@@ -82,8 +82,20 @@ export async function trial(job, config) {
       const check = pixelCheck(bytes, color(c.index, phase));
       result.measurements.at(-1).pixelCheck = check;
       assert(check.correct, 'Wrong target or stale screenshot pixels');
-      assert.equal(check.width, 1100, 'Screenshot viewport width differs');
-      assert.equal(check.height, 760, 'Screenshot viewport height differs');
+      const scale = check.width / 1100;
+      assert(
+        scale >= 1 && scale <= 3 && Math.abs(check.height - 760 * scale) < 1,
+        'Screenshot is not the requested logical viewport',
+      );
+      result.measurements.at(-1).resolution = {
+        width: check.width,
+        height: check.height,
+        pixelsPerCssPixel: scale,
+        comparisonCaveat:
+          scale === 1
+            ? 'CSS resolution'
+            : 'Native device resolution: do not pool with CSS-resolution screenshot timings',
+      };
       result.checks.pixelIdentityAndPhase = true;
       result.measurements.at(-1).payloadBytes = bytes.length;
       return check;
@@ -260,17 +272,18 @@ export async function trial(job, config) {
     }
     if (job.scenario === 'browser-crash')
       result.checks.human = {
-        inputPreserved: true,
-        humanTargetUnchanged: true,
+        inputPreserved: null,
+        humanTargetUnchanged: null,
         selectedTabPreserved: null,
         notApplicable:
           'Whole disposable browser intentionally terminated; human-survival invariant not asserted',
       };
     else result.checks.human = await env.humanInvariant();
-    assert(
-      result.checks.human.inputPreserved && result.checks.human.humanTargetUnchanged,
-      'Human fixture mutated',
-    );
+    if (job.scenario !== 'browser-crash')
+      assert(
+        result.checks.human.inputPreserved && result.checks.human.humanTargetUnchanged,
+        'Human fixture mutated',
+      );
     if (result.checks.human.selectedTabPreserved !== null)
       assert(result.checks.human.selectedTabPreserved, 'Human selected tab changed');
     if (stopObserver) {
@@ -305,6 +318,7 @@ export async function trial(job, config) {
     if (stopObserver) result.desktopObservation = await stopObserver().catch(() => null);
     if (stopResources)
       result.resources = await stopResources().catch(() => ({ error: 'Resource sampling failed' }));
+    if (config.output) await writeFile(config.output + '.progress', JSON.stringify(result));
     const cleanup = performance.now();
     await env?.close().catch((e) => {
       result.cleanupError = e.message;

@@ -55,7 +55,7 @@ const subsets = {
   smoke: ['performance', 'authentication', 'concurrency'],
   performance: ['performance', 'screenshots'],
   concurrency: ['concurrency'],
-  recovery: ['recovery', 'mutations'],
+  recovery: ['recovery', 'mutations', 'renderer-crash', 'browser-crash', 'tab-close'],
   security: ['security'],
 };
 const config = {
@@ -254,8 +254,12 @@ try {
         try {
           row = JSON.parse(await readFile(output, 'utf8'));
         } catch {
+          const partial = await readFile(output + '.progress', 'utf8')
+            .then(JSON.parse)
+            .catch(() => ({}));
           row = {
             ...job,
+            ...partial,
             status: 'ERROR',
             reason: child.timedOut
               ? 'Infrastructure deadline terminated only benchmark-owned processes; outcome unknown; no replay'

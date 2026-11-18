@@ -63,6 +63,9 @@ export function pixelCheck(bytes, expected) {
     bytes: b.length,
     actual,
     expected,
-    correct: actual.every((v, i) => Math.abs(v - expected[i]) <= 1),
+    exact: actual.every((v, i) => v === expected[i]),
+    maxChannelError: Math.max(...actual.map((v, i) => Math.abs(v - expected[i]))),
+    identityTolerance: 6,
+    correct: actual.every((v, i) => Math.abs(v - expected[i]) <= 6),
   };
 }

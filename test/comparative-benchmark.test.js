@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plan, exclusion, validateRow } from '../benchmarks/runner/plan.mjs';
 import { summarize, report } from '../benchmarks/runner/report.mjs';
+import { color } from '../benchmarks/fixtures/site.mjs';
 import { site } from '../benchmarks/fixtures/site.mjs';
 import { boundedWorker } from '../benchmarks/runner/processes.mjs';
 import { pixelCheck } from '../benchmarks/runner/png.mjs';
@@ -164,4 +165,17 @@ test('page routing handles the pinned server title-and-parenthesized-URL format'
     '9: Suite client 10 (http://127.0.0.1:1234/agent?client=10) [selected]\n4: Suite client 1 (http://127.0.0.1:1234/agent?client=1)';
   assert.equal(pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client=1'), 4);
   assert.equal(pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client=10'), 9);
+});
+
+test('pixel identity tolerance cannot confuse any supported target/phase color', () => {
+  const palette = Array.from({ length: 65 }, (_, i) => [color(i), color(i, 1)]).flat();
+  let minimum = Infinity;
+  for (let i = 0; i < palette.length; i++)
+    for (let j = i + 1; j < palette.length; j++)
+      minimum = Math.min(
+        minimum,
+        Math.max(...palette[i].map((v, k) => Math.abs(v - palette[j][k]))),
+      );
+  assert.equal(minimum, 13);
+  assert(6 * 2 < minimum);
 });
