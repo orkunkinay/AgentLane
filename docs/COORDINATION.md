@@ -81,13 +81,13 @@ retaining the exact in-memory tab capability. Reconnect with the same file and c
 `opened: false`, and `observationRequired: true`. The supplied URL is not navigated.
 Take a new screenshot before input. A conflicting live client gets `SESSION_IN_USE`.
 
-If the worker or Chrome lost the capability registry, recovery fails closed with
-`SESSION_RECOVERY_FAILED`. No tab is adopted from disk IDs, titles or URLs. After
-reviewing the loss, `lane_close` acknowledges/reset the logical session; a later
-`lane_open` can create a fresh tab. A fresh tab is not described as recovered. Old
-orphan tabs may remain for manual cleanup. Browser/worker restart restoration is
-not implemented; only MCP/native-host survival while the worker retains ownership
-has been demonstrated. A changed page is observed as it is, never restored by URL.
+A terminated worker can reconcile a trusted Chrome-session witness against live
+DevTools target identity, original window, unchanged settings/environment and retained
+browser rules. It begins in HUMAN_CONTROL and requires explicit popup handback;
+old screenshot tokens and operations are discarded. See [session continuity](SESSION-CONTINUITY.md).
+Chrome restart/extension reload clears the witness: recovery fails closed with
+SESSION_RECOVERY_FAILED. No disk tab-ID, URL or title adoption occurs. Explicit
+lane_close acknowledges the loss before a fresh open; a new tab is not recovered.
 
 ## Operations, cancellation and unknown outcomes
 
@@ -158,13 +158,13 @@ The popup updates from lifecycle events; there is no health-polling timer.
 
 ## Limits and verification
 
-Selected websites remains an exact-origin restriction on direct open/navigation,
-not on redirects, links, subframes or network traffic. Shared authentication means
-shared account authority and server effects. No raw JS, cookie, storage or header
-extraction interface has been added. There is no tab sharing or ownership transfer
-between agents. Popups/native dialogs can still activate browser UI before an event
-handler can respond. General zero-interference on arbitrary sites is not achievable
-with this extension layer; unsupported boundaries must be reported.
+Source 0.2.0 enforces selected origins on document destinations with browser-held
+rules and Fetch, including redirects and child documents. It adds CSP sandbox and
+Permissions Policy restrictions; these alter modal/popup/download semantics. Site
+subresource requests and account effects are still shared. No raw JS, cookies or
+storage tool is exposed. See [browser boundaries](BROWSER-BOUNDARIES.md) and the
+[physical acceptance protocol](PHYSICAL-ACCEPTANCE.md). Chrome restart restoration
+is a safe failure, not target adoption. Unsupported browser UI remains possible.
 
 ```sh
 npm test
@@ -178,7 +178,7 @@ node experiments/recovery.mjs
 These use synthetic data/disposable profiles. Reliability tests cover 1/2/5/10/20
 real MCP clients, exact distinct server submissions, human selected-tab/input
 preservation and resource cleanup. Recovery injects a native-host loss after a real
-server effect and before its acknowledgement. Worker-registry loss is a simulation,
-not a claim of actual worker restart recovery. Physical concurrency, real-account
+server effect and before its acknowledgement. The lifecycle harness additionally exercises actual worker termination, renderer crash,
+graceful Chrome restoration and SIGKILL/relaunch. Physical concurrency, real-account
 compatibility and comparative baselines need separate evidence. See EVIDENCE.md and
 benchmark documentation for measured results and omissions.

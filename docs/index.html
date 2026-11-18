@@ -156,7 +156,7 @@ Show me the result, then close your owned tab.</code></pre><button type="button"
           </table></div>
           <div class="code"><pre><code>https://www.google.com
 http://127.0.0.1:8741</code></pre><button type="button" class="copy" data-copy>Copy</button></div>
-          <p>Settings persist across popup reopening and browser restarts and can only be changed when no agent sessions are active. Empty or invalid older settings stay in Selected websites mode and never enable Any website. <b>This setting restricts direct opening and navigation only.</b> Links, redirects, iframes and other page requests are not filtered.</p>
+          <p>Settings persist across popup reopening and browser restarts and can only be changed when no agent sessions are active. Empty or invalid older settings stay in Selected websites mode and never enable Any website. <b>Store 0.1.1 restricts direct tool opening/navigation only.</b> Unreleased 0.2.0 also checks document redirects, links/forms and child documents through tab-scoped browser rules. Other page requests remain unfiltered.</p>
           <div class="pair">
             <img src="images/lane-setup-any.png" width="384" height="438" loading="lazy" alt="AgentLane setup with Any website chosen." />
           </div>
@@ -255,7 +255,7 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
           <ul class="bul">
             <li>AgentLane is a <b>local trusted browser controller</b>, not a sandbox against other processes running as your user, a malicious extension, a compromised Chrome, or an agent that also has shell or desktop tools.</li>
             <li>No cookie, password or token extraction; no TCP listener; the host's extension-origin allowlist and owner-only socket restrict who can connect.</li>
-            <li>The manifest requests exactly three permissions: <code>debugger</code> (drive the owned tab), <code>nativeMessaging</code> (talk to the local host) and <code>storage</code> (remember starting-website settings and your consent). It requests no host permissions.</li>
+            <li>Store 0.1.1 requests three permissions: <code>debugger</code> (drive the owned tab), <code>nativeMessaging</code> (talk to the local host) and <code>storage</code> (remember starting-website settings and your consent). Unreleased 0.2.0 source additionally requests <code>declarativeNetRequest</code> and HTTP(S) host permissions for browser-enforced owned-tab document/modal rules. Review these broad grants before loading source.</li>
             <li>The extension itself holds broad <code>debugger</code> authority. Review it before use on a real profile.</li>
             <li>Sharing authentication also shares <b>authority</b>: an agent can perform account actions through visible page UI. Confirm consequential actions under your agent's normal policy.</li>
             <li>Screenshots and typed text go through your MCP client and may reach its model provider. Page content is untrusted and can attempt prompt injection.</li>
@@ -272,10 +272,10 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
             <li>Profile storage, cookies, service workers and server-side account state are shared between lanes and your tabs.</li>
             <li>Some sites use tab-local or device-bound authentication that a new lane tab cannot inherit.</li>
             <li><code>Tab</code> and browser shortcuts are unavailable; file uploads are not implemented; downloads are not suppressed.</li>
-            <li>A worker restart does not adopt old tabs. Orphaned windows may need manual cleanup.</li>
+            <li>Source worker restart reconciles a trusted browser-session witness against the exact target/window/browser rules, with explicit human handback. Chrome restart loses this witness and fails closed; orphaned windows need review.</li>
             <li>A hung command poisons the lane; recovery needs a new lane window or an extension reload.</li>
             <li>ChatGPT navigation was blocked in the tested profile (Chrome refuses access to another extension's URL; not bypassed).</li>
-            <li><b>Redirects are not blocked.</b> Selected websites checks the address the agent asks to open; links and redirects on those pages can lead elsewhere, and Any website allows every HTTP(S) address. Neither is a network policy.</li>
+            <li><b>Document policy differs by version.</b> Store 0.1.1 checks direct tool URLs. Source 0.2.0 also enforces document destinations, including redirects/frames. Ordinary network traffic remains outside this boundary; it is not DLP.</li>
             <li>The viewport is fixed at 1100×760, so responsive sites render their desktop layout and an element hidden by a sticky banner stays hidden until the agent scrolls.</li>
             <li>Screenshots reach the model as MCP image results. A client or model that drops images makes the tools unusable, and very large images may hit a client's size limit.</li>
             <li>The store extension updates through Chrome. Updating local bridge/MCP source requires restarting its running processes after active tasks finish; editing the checkout does not update the installed extension.</li>
@@ -333,11 +333,16 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
           <h2>0.2.0 coordination preview</h2>
           <p><b>Unreleased source; the published 0.1.1 extension does not include these changes.</b> The local native host now coordinates bounded per-agent queues, private session capabilities and an operation metadata journal. Independent tab input can overlap; screenshots share a staging mutex.</p>
           <a href="images/coordination.svg" aria-label="Open full-size coordination diagram"><img src="images/coordination.svg" alt="Multiple MCP adapters share the native broker and extension ownership gate; the human keeps a separate window in the same authenticated profile." style="width:100%;height:auto" /></a>
-          <p>Opt in to reconnectable sessions with <code>node scripts/create-session.mjs /private/path/session.json</code> and set <code>AGENTLANE_SESSION_FILE</code> for that MCP process. Use a separate private file per agent. After reconnecting, <code>lane_open</code> recovers the exact surviving capability without navigating, then requires a fresh screenshot. Worker or Chrome capability loss fails closed; it does not adopt tabs from saved IDs.</p>
-          <p>The popup offers <b>Take control</b>, explicit <b>Hand back to agent</b>, <b>Release tab to me</b> and <b>Observe only</b>. Wait for HUMAN_CONTROL before acting. Return to your own window before handback. Delayed agent commands are fenced; already-dispatched effects cannot be undone.</p>
+          <p>Opt in to reconnectable sessions with <code>node scripts/create-session.mjs /private/path/session.json</code> and set <code>AGENTLANE_SESSION_FILE</code> for that MCP process. Use a separate private file per agent. After reconnecting, <code>lane_open</code> recovers the exact surviving capability without navigating, then requires a fresh screenshot. Worker termination can reconcile a browser-session witness and exact live target, then requires human handback. Chrome restart clears the witness and fails closed. No disk tab-ID adoption occurs.</p>
+          <p>Guarded documents suppress common JS dialogs, print, popups and downloads; document Permissions Policy denies listed device/auth ceremonies. These restrictions alter website behavior and cannot be lifted by a tool. The popup offers <b>Take control</b>, explicit <b>Hand back to agent</b>, <b>Release tab to me</b> and <b>Observe only</b>. Wait for HUMAN_CONTROL before acting. Return to your own window before handback. Delayed agent commands are fenced; already-dispatched effects cannot be undone.</p>
           <p>Unknown mutation outcomes are never replayed automatically. Authentication and account effects remain shared. Native dialogs, popups, arbitrary-site isolation and full browser-restart restoration remain limitations. Read <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/COORDINATION.md" rel="noopener">coordination and recovery</a> and the <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/IMPLEMENTATION-REPORT.md" rel="noopener">implementation report</a> before testing source in a disposable profile.</p>
         </section>
 
+        <section id="browser-boundaries">
+          <h2>Browser safety and lifecycle evidence</h2>
+          <a href="images/browser-reliability.svg" aria-label="Open full-size browser reliability diagram"><img src="images/browser-reliability.svg" alt="Browser-held document rules protect owned resources across worker termination; exact-target recovery requires human handback, Chrome restart fails closed, unknown mutations are never replayed." style="width:100%;height:auto" /></a>
+          <p>Read the <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/BROWSER-BOUNDARIES.md" rel="noopener">modal/navigation matrix</a>, <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/SESSION-CONTINUITY.md" rel="noopener">recovery lifecycle</a> and <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/PHYSICAL-ACCEPTANCE.md" rel="noopener">physical acceptance protocol</a>. Actual worker termination, renderer crash and Chrome restart/crash are exercised in disposable profiles. Physical-human testing remains pending; browser menus, notifications, security interstitials and other native controls are not universally isolated.</p>
+        </section>
         <section id="develop">
           <h2>Develop &amp; verify</h2>
           <div class="code"><pre><code>npm test                  # syntax checks + unit/IPC/MCP tests

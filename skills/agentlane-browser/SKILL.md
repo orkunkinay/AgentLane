@@ -89,11 +89,11 @@ Report a login requirement accurately rather than extracting authentication data
 
 The setup offers **Selected websites** (default) and explicit **Any website** modes.
 Selected websites restricts both `lane_open` and `lane_navigate` to matching protocol,
-hostname and port. Links and redirects can lead elsewhere; page resources are not
-filtered. Any website permits direct opening and navigation to any HTTP(S) address
+hostname and port. Store 0.1.1 links/redirects can lead elsewhere. Source 0.2.0 also enforces document
+destinations and child documents, but ordinary subresource traffic is not filtered. Any website permits direct opening and navigation to any HTTP(S) address
 without embedded credentials. Empty or missing lists never mean unrestricted access.
-Fresh installations prefill Google; saved settings persist across restarts, but tab
-ownership does not. Both modes retain all focus and owned-tab restrictions.
+Fresh installations prefill Google; saved settings persist across restarts. Source worker recovery requires an exact
+browser-session witness and explicit human handback; Chrome restart fails closed. Both modes retain all focus and owned-tab restrictions.
 
 The skill does not grant permission to send, publish, buy, delete or change account settings. Follow the user's
 actual task and the environment's action policy; preserve approvals already given.
@@ -145,7 +145,7 @@ Screenshots may contain private data and reach the configured model provider.
   The human can add it under **Selected websites** in the AgentLane panel, or explicitly
   choose **Any website**, after closing active sessions, then click **Save starting websites**.
   This reuses the existing window; no reload is required. Do not edit the implementation to bypass
-  the starting-URL check. It is not a restriction on links or redirects.
+  the starting-URL check. Source 0.2.0 also restricts document redirects/links; do not try another tool to escape it.
 - **Debugger detach:** the backend may reattach after `target_closed` only to the
   same still-owned tab. Respect user cancellation and ownership revocation. A tab
   moved into a human window must be left alone.
@@ -162,3 +162,15 @@ do not certify every website, Space transition, popup, native dialog or long run
 When a checkout is available, its README and docs/EVIDENCE.md contain setup and the
 full evidence log; docs/TROUBLESHOOTING.md covers recovery. Do not present a failed or
 untested path as working because the general architecture is plausible.
+
+## Guarded source 0.2.0 browser behavior
+
+Common JS dialogs/print/beforeunload, popups and downloads are browser-suppressed.
+Confirm may return false and prompt null; dispatch success does not mean the intended
+website flow completed. Device/credential ceremonies and file uploads can be denied.
+MODAL_REQUIRES_HUMAN / MODAL_BLOCKED_BY_POLICY fences work for explicit handback.
+Report unsupported flows; do not retry repeatedly, approve dialogs or switch backends.
+Takeover does not lift document CSP. Release and human review/reload may be needed.
+A worker-reconciled session starts in HUMAN_CONTROL even if its exact tab survived.
+Wait for popup handback, call lane_open and obtain a fresh screenshot; never replay
+pre-restart input. Chrome-restart SESSION_RECOVERY_FAILED is not exact recovery.

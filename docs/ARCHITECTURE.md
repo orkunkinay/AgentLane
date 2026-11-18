@@ -24,8 +24,8 @@ flowchart LR
    copy, registers that copy’s exact origin with the native host (the store origin is
    `chrome-extension://mpiigaljakpfmmihkahppdaaccmpgmmk/`) and
    chooses Selected websites (default) or explicit Any website through the popup.
-   Selected websites checks direct opening and navigation against exact origins;
-   links and redirects can lead elsewhere. Setup creates a separate unfocused
+   Source 0.2.0 checks document destinations against exact origins through browser-held
+   tab-scoped rules and Fetch; subresource traffic remains shared. Setup creates a separate unfocused
    window containing an anchor. No automatic Chrome restart or launch-flag change.
 2. A native port starts `src/native-host.js`. It creates a 0700 directory and 0600
    Unix socket, then sends a readiness handshake. Setup reports a connection only
@@ -98,8 +98,10 @@ by an empty list or wildcard. Both `open` and `navigate` use the same HTTP(S),
 credential and policy validation. Only the setup page can save policy, and active
 sessions prevent changes. Settings are saved even if the bridge connection fails.
 
-Worker restart intentionally does not adopt tabs from storage: a mistaken adoption
-could capture a human tab. Old tabs/anchor windows may remain for manual cleanup.
+Worker restart reconciles only a trusted browser-session witness against the exact
+live DevTools target, window, settings/environment and retained browser rules. Human
+handback is mandatory. Chrome restart clears session memory; no disk tab-ID adoption.
+See [continuity](SESSION-CONTINUITY.md) and [browser boundaries](BROWSER-BOUNDARIES.md).
 A crash can leave a socket. A kernel-held SQLite lock serializes current-host
 startup/reclamation and releases on process death; a live legacy socket is preserved.
 Corrupt/unknown journal schemas fail closed. There is no silent profile fallback or automatic focus repair.
@@ -143,19 +145,22 @@ guard blocks native select activation if computed picker styles conflict and rep
 a fixed failure through an isolated-world binding. No focus restoration is attempted.
 Other native controls and closed shadow-root pickers are outside the verified fix.
 
-## Boundaries still missing
+## Browser-enforced guard and remaining boundaries
 
-Profile storage, cookies, service workers, permissions and server-side account state
-are shared. A site can change another tab through shared state or its application
-backend. Browser-created popups, native permission UI, security interstitials and
-OS authentication sheets are outside this renderer lane. Dismissing JS dialogs
-through CDP reduces one failure mode, but does not prove they cannot activate a
-window before that event is handled. Popups are not controlled or adopted in v0.1.
+Before first navigation, tab-scoped declarative session rules append CSP sandbox and
+Permissions Policy headers and deny unapproved document destinations. Fetch checks
+requests/responses, cancels HTTP auth and rejects attachments/unsupported document
+types. Native file choosers are intercepted. Common JS modals, print, beforeunload,
+popups and downloads are suppressed; confirm/prompt behavior changes explicitly.
+Only scripts/forms/same-origin authority are allowed by the added sandbox. Original
+site policies remain. Service workers are bypassed in owned targets. Fetch-only CSP
+injection failed to enforce browser-side sandbox flags and is not the security basis.
 
-Strict general isolation needs a Chrome-owned target class whose browser UI cannot
-activate a desktop window, whose popup descendants inherit ownership, and whose
-modal surfaces are rendered into the lane. Such a change should live upstream;
-after-the-fact focus restoration is interference and is not an acceptable substitute.
+Rules persist across worker loss; session restoration validates their presence.
+The original authentication/account effects remain shared. Notifications, security
+interstitials, other native pickers, OS sheets and the browser's non-atomic
+check/dispatch interval remain unsupported universal-isolation boundaries. See the
+support/refusal matrix in BROWSER-BOUNDARIES.md. No focus restoration is attempted.
 
 The setup popup updates from lifecycle events without a polling interval. Only its
 trusted extension-origin sender can change access or pause/resume/release an owner.

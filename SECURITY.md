@@ -30,9 +30,14 @@ Browsing policy is stored locally as an explicit `selected` or `any` mode. Only 
 fresh installation without saved configuration receives a selected Google default.
 Older empty or invalid configurations remain selected with no permitted addresses
 until corrected. The extension rejects non-HTTP(S) URLs and embedded credentials in
-both modes. Links and redirects can lead elsewhere; this policy does not filter
-page requests. Changing modes requires no active sessions. Worker restart preserves
-settings but never restores tab ownership.
+both modes. In source 0.2.0, tab-scoped declarative rules and Fetch interception
+also check main/subframe document origins, including redirects/forms/links. Site
+subresource traffic remains unfiltered; this is not a network/DLP sandbox. Store
+0.1.1 only restricts direct tool navigation. Changing modes requires no active
+sessions. See [browser boundaries](docs/BROWSER-BOUNDARIES.md) for permissions and
+modal restrictions. Worker recovery requires a browser-session witness and explicit
+human handback; Chrome restart clears that witness and fails closed. See
+[session continuity](docs/SESSION-CONTINUITY.md).
 
 The backend installs a fixed isolated-world presentation script only in owned tabs
 and their child frames. It styles ordinary select dropdowns with Chrome's in-page
@@ -101,3 +106,22 @@ logs. This repository has no designated hosted security-reporting service yet.
 For a renamed installation, see [migration and legacy cleanup](docs/MIGRATION.md).
 An active legacy socket/host must be preserved until its sessions finish; do not
 remove a Chrome profile or broaden extension allowlists during migration.
+
+## Browser policy grants and remaining escape paths
+
+Unreleased source adds declarativeNetRequest and HTTP(S) host permissions to append
+Chrome-enforced sandbox/Permissions Policy headers and restrict owned-tab document
+requests. The extension's installation grant is broad; rules are tab-scoped and never
+installed on unrelated human tabs. Browser rules outlive worker termination but are
+cleared on browser restart. Restrictive headers already committed into a document
+remain until navigation/reload, even after release. Orphans can retain guarded behavior
+until reviewed and reloaded by the human. Disabling the extension does not undo a
+document's already-committed CSP.
+
+No universal prevention claim covers notifications, browser security interstitials,
+color/date pickers, closed-shadow controls, extension bugs, OS authentication sheets
+or the non-atomic check/dispatch interval. Permissions Policy is a finite feature
+list, not a guarantee that all future browser prompts are denied. Same-origin script
+execution/forms and account authority remain enabled. Do not infer network isolation
+or credential redaction from document-origin controls. The finite acceptance observer
+records counts only and is development instrumentation, never continuous monitoring.

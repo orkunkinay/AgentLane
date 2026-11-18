@@ -69,7 +69,7 @@ The same setup controls are used by the store extension.*
 *Disposable-profile UI capture. A workspace window alone does not prove the local
 bridge is connected; check the popup and `npm run doctor`.*
 
-Selected websites checks the exact protocol, host and port for direct opening and
+Store 0.1.1 Selected websites checks the exact protocol, host and port for direct opening and
 navigation. Links and redirects can lead elsewhere. `localhost` and `127.0.0.1`
 are different origins.
 
@@ -166,3 +166,7 @@ old native-host ID. Routine repair does not require deleting Chrome profile data
 
 See [troubleshooting](TROUBLESHOOTING.md) for Node paths, moved checkouts, live-host
 conflicts and connection recovery.
+
+Source 0.2.0 screenshots may show the updated guard wording. Its new permissions and
+document/modal restrictions are described in [browser boundaries](BROWSER-BOUNDARIES.md);
+they are not part of the historical 0.1.1 store package.

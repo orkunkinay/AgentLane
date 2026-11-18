@@ -7,7 +7,9 @@
 Keep using your logged-in Chrome while agents work in their own visual lanes.
 
 > **0.2.0 source is unreleased.** It adds per-owner scheduling, opt-in MCP/native-host
-> session survival, a metadata journal and human takeover. The verified store version
+> session survival, browser-witnessed worker recovery, guarded document/modal policy,
+> a metadata journal and human takeover. It adds broad HTTP(S) host access and
+> declarativeNetRequest permission; review before loading source. The verified store version
 > is still 0.1.1. [Coordination, setup and exact recovery limits](docs/COORDINATION.md).
 
 **Website and documentation:** open [`index.html`](index.html) (static; served by GitHub Pages) or run `npm run site` and visit <http://localhost:4173>. Check it with `npm run check:site`.
@@ -160,10 +162,12 @@ is incomplete, the panel shows **Not connected** and offers a retry.
 
 ![The redesigned empty agent window with instructions to keep it open and return to your usual window.](docs/images/agent-window.png)
 
-**Selected websites restricts direct opening (`lane_open`) and navigation
-(`lane_navigate`). Links and redirects can lead elsewhere.** Iframes and other page
-requests are not filtered by this setting. Any website changes only the direct
-navigation policy; tab ownership and focus protections still apply.
+**Store 0.1.1:** Selected websites restricts direct opening/navigation; links,
+redirects and iframes can leave the list. **Unreleased 0.2.0 source:** browser-held
+rules also restrict main/subframe document destinations and suppress popup/modal/
+download capabilities. Ordinary subresource traffic and account effects remain shared.
+Read [browser boundaries](docs/BROWSER-BOUNDARIES.md), [session continuity](docs/SESSION-CONTINUITY.md)
+and [physical acceptance](docs/PHYSICAL-ACCEPTANCE.md) for exact behavior and limits.
 
 ### 5. Connect Codex to AgentLane
 

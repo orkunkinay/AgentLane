@@ -171,3 +171,56 @@ No separate database server, extra resident broker or npm dependency was needed.
 Per-target input concurrency was adopted after real MCP/Chrome fixtures verified
 exact distinct submissions and preserved human fixture state. Capture staging stays
 serialized. Comparative tool performance remains unmeasured.
+
+## 2026-11-18 — Browser-enforced guard and continuity experiments
+
+The next pass reproduced the 80-test/MCP/navigation/recovery/concurrency baseline
+at `3e679f3` before behavior changes. See BROWSER-BOUNDARIES.md,
+SESSION-CONTINUITY.md and PHYSICAL-ACCEPTANCE.md for implemented contracts.
+
+Hypothesis: append a browser-enforced CSP sandbox while preserving scripts,
+forms and same-origin authentication, rather than monkey-patching page APIs.
+Fetch continueResponse and fulfillRequest prototypes applied Permissions Policy
+but did not apply browser-side sandbox flags in Chrome 159: three JS dialogs,
+one popup and one download were observed. A server-provided CSP sandbox suppressed
+all of them. Tab-scoped declarative response-header rules also suppressed them
+without server changes. This difference was measured, not assumed from header names.
+Chromium's NavigationRequest::ComputeSandboxFlagsToCommit uses parsed response CSP;
+this suggests different browser-side parsing paths, but that causal explanation is
+an inference, not a bisected Chromium bug fix.
+
+Primary references:
+- [CSP sandbox](https://www.w3.org/TR/CSP/#directive-sandbox) and
+  [HTML sandbox flags](https://html.spec.whatwg.org/multipage/browsers.html#sandboxing).
+- [Declarative rules and priorities](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest):
+  session rules, tabIds, modifyHeaders and rule ordering. New source uses host access
+  to modify HTTP(S) responses. Original site CSP is appended to, not replaced.
+- [Fetch interception](https://chromedevtools.github.io/devtools-protocol/tot/Fetch/):
+  request/response stages and authentication cancellation. No response body buffering
+  or authentication-data export was necessary.
+- [Permissions Policy](https://www.w3.org/TR/permissions-policy/): finite feature
+  restrictions, not a complete list of browser/OS prompts.
+- [Chromium navigation implementation](https://chromium.googlesource.com/chromium/src/+/main/content/browser/renderer_host/navigation_request.cc):
+  browser/renderer sandbox enforcement differs from renderer-only policy changes.
+- [Chrome storage](https://developer.chrome.com/docs/extensions/reference/api/storage):
+  trusted session memory survives worker termination but clears on browser/extension
+  lifecycle boundaries; unlike local disk IDs it is not a cross-boot capability.
+- [Actual worker termination testing](https://developer.chrome.com/docs/extensions/how-to/test/test-serviceworker-termination-with-puppeteer)
+  and [WebUI Stop testing](https://developer.chrome.com/blog/eyeos-journey-to-testing-mv3-service%20worker-suspension).
+  A Playwright worker-object event was not a valid termination oracle here. The WebUI
+  Stop action plus absence of a prior global marker proved real worker-global loss.
+
+Alternatives rejected: main-world API shims can be bypassed by hostile pages;
+profile-wide Browser.setPermission/download overrides affect human permissions;
+a separate profile loses the required authenticated environment; OS focus restoration
+allows the original interruption; raw persisted tab IDs and page markers cannot prove
+ownership. A proxy would introduce TLS interception and credential exposure. None was
+adopted. Browser-session target witnesses plus mandatory human handback improved worker
+survival without pretending to solve cross-boot target identity.
+
+Costs: additional Chrome host permissions, changed modal/download semantics, bypassed
+site service workers, restricted document MIME types, and per-request interception
+overhead. OAuth popups/SSO chains/device ceremonies may need human review/release.
+Notifications, other native pickers, security interstitials and OS sheets remain
+unsupported universal-isolation boundaries. Actual graceful Chrome restoration and
+SIGKILL/relaunch verify failure without ownership adoption, not seamless recovery.

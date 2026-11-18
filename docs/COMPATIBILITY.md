@@ -42,8 +42,9 @@ using Node 22.13.0. Current browser tests use Chrome for Testing 159.0.8154.6.
 The declared Chrome 134 minimum is a feature gate, not a fresh test of every version.
 
 Opt-in logical sessions preserve the exact tab across SDK MCP/native-host restarts
-while the worker retains ownership. Worker/Chrome registry loss is an explicit
-failure, not automatic restoration. Handoff/policy UI is tested in a disposable
+while the worker retains ownership. Actual worker termination can reconcile exact
+targets with a browser-session witness and human handback. Chrome/extension reload
+witness loss is an explicit failure, not automatic restoration. Handoff/policy UI is tested in a disposable
 profile. A headed observer test records only its bounded interval; physical active
 human participation, fresh real-account validation and cross-product multi-model
 sessions were not run for this source revision. Linux CI is configured but its new

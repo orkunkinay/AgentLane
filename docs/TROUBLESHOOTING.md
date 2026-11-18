@@ -82,7 +82,7 @@ A target_closed event can reattach only to the same validated owned tab. Other
 detach reasons require closing the session and creating a fresh one. Do not attach to a human tab or bypass Chrome’s restriction on another extension URL.
 
 **Starting websites:** **Selected websites** restricts direct opening and navigation
-by protocol, hostname and port. Links and redirects can lead elsewhere; page requests
+by protocol, hostname and port. Store 0.1.1 links and redirects can lead elsewhere; page requests
 are not filtered. **Any website** explicitly permits any HTTP(S) address without
 embedded credentials. To change either mode or list, finish agent sessions and click
 **Save starting websites**. No reload is needed. Settings persist across restarts;
@@ -126,8 +126,11 @@ v0.1. Stop the workflow and report it. Dialog dismissal through CDP is not a gua
 that browser chrome never appeared. File choosers are intercepted; uploads are not
 implemented. Downloads are not blocked by this build.
 
-**Worker restart leaves windows:** ownership is deliberately not reconstructed from
-persisted tab IDs. Manually close only clearly identified AgentLane windows and reprepare.
+**Worker restart:** source 0.2.0 reconciles only a Chrome-session witness plus live
+target/window/policy identity, then requires human handback. A Chrome restart or
+missing witness leaves orphan tabs for review, not automatic adoption. See
+[session continuity](SESSION-CONTINUITY.md). Do not delete the journal or replay an
+unknown mutation to force recovery.
 
 **Codex still uses native Computer Use:** the MCP server is a separate toolset. Start
 a session with AgentLane enabled and explicitly request lane tools. No supported hook was
@@ -141,3 +144,8 @@ new lane and use a fresh MCP conversation. The updated build renders standard se
 inside the page. If it reports a blocked native picker, stop that dropdown workflow;
 do not retry with desktop input or focus restoration. Other native controls and
 closed shadow-root pickers still need separate validation.
+
+**Blocked authentication, download or dialog:** guarded 0.2.0 source suppresses
+common browser UI and denies listed device/credential ceremonies. Review the
+[browser support matrix](BROWSER-BOUNDARIES.md). Use explicit takeover/release;
+handback does not relax CSP. A human reload after release may be required.

@@ -79,3 +79,9 @@ Retain a failed benchmark trial and its configuration. Renderer-controlled human
 surrogates do not establish physical keyboard/pointer isolation. Comparative results
 need matched configurations and repeated/counterbalanced trials; do not infer a
 competitor failure from design documentation or an unavailable baseline.
+
+For guarded document/modal changes, run `node experiments/browser-boundaries.mjs`.
+For actual worker/renderer/Chrome faults, run `node experiments/lifecycle.mjs`.
+These use disposable profiles only. Native select cross-origin fixtures explicitly
+approve both test origins; do not remove the document policy to make them pass.
+See docs/PHYSICAL-ACCEPTANCE.md for finite headed and actual-human acceptance.

@@ -96,3 +96,11 @@ Policy references checked on 17 November 2026:
 
 This checklist preserves first-submission evidence. Verify the developer dashboard
 before claiming a current review/approval status or the outcome of a future release.
+
+### Guarded 0.2.0 source follow-up
+
+The current local ZIP has 18 allowlisted files, adding browser-safety.js and
+continuity.js. It requests declarativeNetRequest and HTTP(S) host permissions;
+review source listing/privacy/setup and permission prompts before any submission.
+The historical 0.1.1 submitted archive/hash is unchanged. Browser enforcement,
+worker continuity and physical acceptance matrices are in the main docs.

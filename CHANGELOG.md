@@ -2,6 +2,14 @@
 
 ## 0.2.0 — unreleased source
 
+- Browser-held tab-scoped document allowlists and sandbox/Permissions Policy headers;
+  preemptive common modal/popup/download restrictions, attachment rejection and HTTP
+  auth cancellation. Adds declarativeNetRequest and HTTP(S) host permissions.
+- Browser-session ownership witness and actual-worker reconciliation requiring human
+  handback; actual Chrome restart/crash remains a verified safe failure.
+- Real worker/renderer/browser faults and finite count-only headed acceptance observer;
+  physical-human mode and manual protocol remain unattested until a person participates.
+
 - Per-owner operation queues with a shared screenshot/tab-management mutex.
 - Per-command ownership, cancellation and focus-generation fencing; tab moves revoke
   ownership immediately. Renderer failure fences its owner rather than every agent.

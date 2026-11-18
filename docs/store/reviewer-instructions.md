@@ -143,3 +143,10 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
 After reviewing, stop the synthetic server and remove only the disposable test
 installation per docs/TROUBLESHOOTING.md and SECURITY.md. Do not delete Chrome profiles
 or personal installation files as part of testing.
+
+Current 0.2.0 source additionally requests declarativeNetRequest and HTTP(S) host
+permissions for tab-scoped document/modal rules. Browser-held sandbox/Permissions
+Policy suppress common dialogs, popups and downloads. Source-only behavior and
+compatibility trade-offs are in docs/BROWSER-BOUNDARIES.md. Worker reconciliation
+requires human handback; Chrome restart fails closed. None of these changes alters
+the historical 0.1.1 submitted ZIP. Do not submit a rebuilt archive under its old hash.

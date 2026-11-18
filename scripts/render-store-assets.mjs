@@ -34,7 +34,7 @@ try {
   }
   await render(
     '01-configure.png',
-    `<div style="padding:42px 52px">${brand}</div><section style="position:absolute;left:70px;top:190px;width:570px"><div class="tag">YOUR LOGGED-IN CHROME, ANOTHER LANE</div><h1>Give your agent<br>a place to work.</h1><p>Choose selected starting websites<br>or explicitly allow any HTTP(S) website.</p><p class="pill">Screenshots and clicks. Your existing logins.</p><p style="font-size:15px;margin-top:24px;max-width:510px">Selected websites checks direct opening and navigation.<br>Links and redirects can lead elsewhere.</p></section><div class="card" style="position:absolute;left:790px;top:96px;width:386px"><img src="${setup}" style="display:block;width:384px" alt="Real AgentLane setup"></div>${footer}`,
+    `<div style="padding:42px 52px">${brand}</div><section style="position:absolute;left:70px;top:190px;width:570px"><div class="tag">YOUR LOGGED-IN CHROME, ANOTHER LANE</div><h1>Give your agent<br>a place to work.</h1><p>Choose selected starting websites<br>or explicitly allow any HTTP(S) website.</p><p class="pill">Screenshots and clicks. Your existing logins.</p><p style="font-size:15px;margin-top:24px;max-width:510px">Unreleased source guards document destinations and common browser UI.<br>Other network traffic and account effects remain shared.</p></section><div class="card" style="position:absolute;left:790px;top:96px;width:386px"><img src="${setup}" style="display:block;width:384px" alt="Real AgentLane setup"></div>${footer}`,
   );
   await render(
     '02-two-workspaces.png',

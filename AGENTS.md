@@ -23,6 +23,8 @@ must be demonstrated before being claimed.
 
 ## Repository map
 
+- `extension/browser-safety.js`: tab-scoped browser rules and Fetch document/modal guard.
+- `extension/continuity.js`: browser-session witness and human-gated worker reconciliation.
 - `extension/lane.js`: ownership, command queue, window generations, screenshot
   tokens, input dispatch, URL policy and focus guards.
 - `extension/worker.js`: Chrome lifecycle/events, setup messages, settings and native
@@ -65,7 +67,9 @@ dependencies and scripts where they fit; keep changes focused.
   `lane_open` for fresh ownership after recreation/reconnection. Never automatically
   replay an interrupted click, typing, key or navigation with an uncertain outcome.
 - Selected websites restricts direct `lane_open` and `lane_navigate` by exact origin.
-  Links and redirects can lead elsewhere. Any website is an explicit HTTP(S) policy
+  Store 0.1.1 links and redirects can lead elsewhere; 0.2.0 source additionally
+  restricts document destinations with tab-scoped browser rules. Subresource traffic
+  is not a network/DLP boundary. Any website is an explicit HTTP(S) policy
   mode, never an empty list or wildcard. Empty/malformed older settings fail closed;
   only genuinely absent configuration gets the selected Google default.
 - Preserve the affirmative screenshot/input disclosure and its stored acceptance.

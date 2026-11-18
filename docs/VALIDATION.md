@@ -87,3 +87,14 @@ status after a simulated focus change and recovery after closing the lane. The
 connected popup is checked to fit within a 600 px height. It does not certify real
 macOS focus transitions: headless Chrome can report both windows focused after
 synthetic window-focus operations. The test preserves the production focus guard.
+
+## Guarded source follow-up
+
+For current 0.2.0 browser-held document/modal rules use
+[BROWSER-BOUNDARIES.md](BROWSER-BOUNDARIES.md). Worker termination now has a
+browser-session/live-target witness and mandatory human handback; Chrome restart
+still fails closed, as tested in [SESSION-CONTINUITY.md](SESSION-CONTINUITY.md).
+Run `node experiments/browser-boundaries.mjs` and `node experiments/lifecycle.mjs`.
+Use the finite count-only observer and distinct manual mode in
+[PHYSICAL-ACCEPTANCE.md](PHYSICAL-ACCEPTANCE.md). A contaminated observation must stay
+NEEDS_REVIEW rather than being called a clean physical-isolation result.
