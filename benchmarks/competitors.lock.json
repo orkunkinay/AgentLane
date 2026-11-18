@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "reviewDate": "2026-11-18",
+  "competitors": [
+    {
+      "id": "agentlane",
+      "repository": "https://github.com/orkunkinay/AgentLane",
+      "commit": null,
+      "version": "0.2.0-source",
+      "license": "MIT",
+      "configuration": "mcp-native-extension",
+      "reviewed": "2026-11-18",
+      "runtime": "Node >=22.18 (suite)",
+      "authenticationClass": "same-disposable-profile-seeded-before-control",
+      "boundary": "mcp-tool-result",
+      "sourceEvidence": "current checkout SHA and source hashes recorded per run"
+    },
+    {
+      "id": "agentlane-persistent",
+      "repository": "https://github.com/orkunkinay/AgentLane",
+      "commit": null,
+      "version": "0.2.0-source",
+      "license": "MIT",
+      "configuration": "mcp-native-extension-capability-file",
+      "reviewed": "2026-11-18",
+      "runtime": "Node >=22.18 (suite)",
+      "authenticationClass": "same-disposable-profile-seeded-before-control",
+      "boundary": "mcp-tool-result",
+      "sourceEvidence": "current checkout SHA and source hashes recorded per run"
+    },
+    {
+      "id": "playwright-mcp",
+      "repository": "https://github.com/microsoft/playwright-mcp",
+      "commit": "4e0794dd0a0176519830a5ed27b491137cf9338f",
+      "version": "0.0.85",
+      "license": "Apache-2.0",
+      "configuration": "mcp-cdp-background",
+      "reviewed": "2026-11-18",
+      "runtime": "Node >=22.18 (suite)",
+      "authenticationClass": "same-disposable-profile-seeded-before-control",
+      "boundary": "mcp-tool-result",
+      "sourceEvidence": "https://github.com/microsoft/playwright-mcp/tree/4e0794dd0a0176519830a5ed27b491137cf9338f"
+    },
+    {
+      "id": "chrome-devtools-mcp",
+      "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "commit": "b1e35e3ab1774664dfc66a2cb813a392535fe160",
+      "version": "1.13.0",
+      "license": "Apache-2.0",
+      "configuration": "mcp-explicit-websocket-background-new-page",
+      "reviewed": "2026-11-18",
+      "runtime": "Node >=22.18 (suite)",
+      "authenticationClass": "same-disposable-profile-seeded-before-control",
+      "boundary": "mcp-tool-result",
+      "sourceEvidence": "https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/b1e35e3ab1774664dfc66a2cb813a392535fe160"
+    },
+    {
+      "id": "agent-lanes",
+      "repository": "https://github.com/ZipLyne-Agency/agent-lanes",
+      "commit": "4b67532cc81555a72520eed646a140ce7f16c972",
+      "version": "source-2026-10-09",
+      "license": "Apache-2.0",
+      "configuration": "macOS-virtual-display-extension",
+      "reviewed": "2026-11-18",
+      "runtime": "Node >=22.18 (suite)",
+      "authenticationClass": "not-evaluated",
+      "boundary": "not-evaluated",
+      "sourceEvidence": "https://github.com/ZipLyne-Agency/agent-lanes/tree/4b67532cc81555a72520eed646a140ce7f16c972",
+      "blocker": "Official installer installs a launchd virtual-display helper and Chrome app launcher, validates real Chrome launch flags and requires a human-only unpacked extension setup. Not run automatically: it changes desktop/global installation state; no safe disposable-profile adapter implemented. Not a performance failure."
+    },
+    {
+      "id": "browser-use",
+      "repository": "https://github.com/browser-use/browser-use",
+      "commit": "ccbdb8095fbaf903c748880a600054a34c7b6191",
+      "version": "1.0.6",
+      "license": "MIT",
+      "configuration": "native-python-repl-cdp",
+      "reviewed": "2026-11-18",
+      "runtime": "Python >=3.11",
+      "authenticationClass": "same-disposable-profile-seeded-before-control",
+      "boundary": "native-sdk",
+      "sourceEvidence": "https://github.com/browser-use/browser-use/tree/ccbdb8095fbaf903c748880a600054a34c7b6191"
+    },
+    {
+      "id": "stagehand",
+      "repository": "https://github.com/browserbase/stagehand",
+      "commit": "5a5b48acfadf637f2243233745fc5fc277b89b34",
+      "version": "4.4.0",
+      "license": "MIT",
+      "configuration": "native-sdk-local-browser",
+      "reviewed": "2026-11-18",
+      "runtime": "Node >=22.18 (suite)",
+      "authenticationClass": "same-disposable-profile-seeded-before-control",
+      "boundary": "native-sdk",
+      "sourceEvidence": "https://github.com/browserbase/stagehand/tree/5a5b48acfadf637f2243233745fc5fc277b89b34"
+    }
+  ]
+}

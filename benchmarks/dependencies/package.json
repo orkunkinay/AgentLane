@@ -1,0 +1,10 @@
+{
+  "name": "agentlane-benchmark-dependencies",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@playwright/mcp": "0.0.85",
+    "chrome-devtools-mcp": "1.13.0",
+    "@browserbasehq/stagehand": "4.4.0"
+  }
+}
