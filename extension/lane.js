@@ -1,4 +1,5 @@
 import { CoordinationError, describeFailure } from './errors.js';
+import { BrowserSafety } from './browser-safety.js';
 import { installSelectPicker } from './select-picker.js';
 import { parseStartingPolicy } from './starting-websites.js';
 
@@ -6,6 +7,7 @@ import { parseStartingPolicy } from './starting-websites.js';
 export class Lane {
   constructor(api, commandTimeoutMs = 10000) {
     this.api = api;
+    this.safety = new BrowserSafety(this);
     this.commandTimeoutMs = commandTimeoutMs;
     this.failed = null;
     this.captureSettleMs = 150;
@@ -100,6 +102,7 @@ export class Lane {
         if (context.dispatched) {
           error.details.mayHaveExecuted = true;
           error.details.retrySafe = false;
+          error.details.reasonCode = error.details.code;
           error.details.code = 'OPERATION_OUTCOME_UNKNOWN';
         }
         throw error;
@@ -225,6 +228,7 @@ export class Lane {
   }
   async prepareTarget(s) {
     await this.command(s, 'Page.enable');
+    await this.safety.prepare(s);
     const support = await this.command(s, 'Runtime.evaluate', {
       expression: "CSS.supports('appearance', 'base-select')",
       returnByValue: true,
@@ -271,6 +275,7 @@ export class Lane {
     const preparation = (async () => {
       await this.owned(id);
       const frame = { tabId: source.tabId, childSessionId: params.sessionId, generation, owner };
+      await this.safety.prepare(frame);
       await this.preparePicker(frame);
       await this.owned(id);
       // Only child frames of an owned tab are resumed; never attach to another tab.
@@ -402,6 +407,7 @@ export class Lane {
     s.controlEpoch++;
     this.sessions.delete(session);
     await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
+    await this.safety.removeRules(s.tabId);
     return { released: true };
   }
   tabDetached(tabId) {
@@ -410,6 +416,7 @@ export class Lane {
       s.controlEpoch++;
       this.sessions.delete(session);
       this.api.debugger.detach({ tabId }).catch(() => {});
+      this.safety.removeRules(tabId).catch(() => {});
     }
   }
   cancel(session) {
@@ -486,6 +493,7 @@ export class Lane {
         s,
       );
       this.sessions.delete(session);
+      await this.safety.removeRules(s.tabId);
       return { closed: true };
     }
     if (this.failed) throw Error(this.failed);
@@ -547,6 +555,7 @@ export class Lane {
       this.sessions.set(session, s);
       try {
         this.assertOwner(s);
+        await this.safety.installRules(tab.id);
         await this.api.debugger.attach({ tabId: tab.id }, '1.3');
         await this.prepareTarget(s);
         await this.tabEdit(
@@ -563,6 +572,7 @@ export class Lane {
         const current = await this.api.tabs.get(tab.id).catch(() => null);
         if (generation === this.generation && current?.windowId === this.windowId)
           await this.api.tabs.remove(tab.id).catch(() => {});
+        await this.safety.removeRules(tab.id).catch(() => {});
         throw e;
       }
     }
@@ -603,7 +613,11 @@ export class Lane {
             captureBeyondViewport: false,
           });
         } catch (e) {
-          if (attempt === 7 || !/Not attached to an active page/.test(e.message)) throw e;
+          if (
+            attempt === 7 ||
+            !/Not attached to an active page|Unable to capture screenshot/.test(e.message)
+          )
+            throw e;
           // Observation only: provisional navigation targets may temporarily lack a surface.
           await new Promise((resolve) => setTimeout(resolve, 150));
           await this.assertLane();
@@ -649,6 +663,7 @@ export class Lane {
       );
     }
     s.frame = null;
+    s.safetyBlock = null;
     s.pickerBlocked = false;
     const point = () => {
       if (
@@ -705,6 +720,12 @@ export class Lane {
         deltaY: args.deltaY,
       });
     }
+    if (s.safetyBlock)
+      throw new CoordinationError(
+        s.safetyBlock,
+        'Browser safety policy blocked a document or modal capability. Inspect current state; use explicit human takeover/release for unsupported work.',
+        { mayHaveExecuted: true, humanActionRequired: true },
+      );
     if (s.pickerBlocked)
       throw Error(
         'Native select picker was blocked to prevent a window switch. This dropdown cannot be used safely in the lane.',

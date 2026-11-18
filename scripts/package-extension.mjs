@@ -14,7 +14,7 @@ if (manifest.minimum_chrome_version !== '134' || manifest.description.length > 1
   throw Error('Check minimum Chrome support and store description length');
 if (
   JSON.stringify([...manifest.permissions].sort()) !==
-  JSON.stringify(['debugger', 'nativeMessaging', 'storage'])
+  JSON.stringify(['debugger', 'declarativeNetRequest', 'nativeMessaging', 'storage'])
 )
   throw Error('Review unexpected permission changes before packaging');
 const files = [
@@ -22,6 +22,7 @@ const files = [
   'worker.js',
   'lane.js',
   'errors.js',
+  'browser-safety.js',
   'select-picker.js',
   'starting-websites.js',
   'setup.html',

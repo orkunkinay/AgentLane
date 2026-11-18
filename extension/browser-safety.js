@@ -1,0 +1,174 @@
+// Browser-enforced document restrictions. No page source, credentials or bodies are read.
+export function documentHeaders(headers, mode, origins) {
+  const frames = mode === 'any' ? 'http: https:' : origins.join(' ') || "'none'";
+  return [
+    ...headers,
+    {
+      name: 'Content-Security-Policy',
+      value: `object-src 'none'; frame-src ${frames}`,
+    },
+    {
+      name: 'Permissions-Policy',
+      value:
+        'camera=(), microphone=(), geolocation=(), display-capture=(), fullscreen=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), publickey-credentials-get=(), publickey-credentials-create=(), screen-wake-lock=(), window-management=(), clipboard-read=(), clipboard-write=()',
+    },
+  ];
+}
+export function approvedDocument(url, mode, origins) {
+  try {
+    const u = new URL(url);
+    return (
+      ['http:', 'https:'].includes(u.protocol) &&
+      !u.username &&
+      !u.password &&
+      (mode === 'any' || origins.includes(u.origin))
+    );
+  } catch {
+    return false;
+  }
+}
+export class BrowserSafety {
+  constructor(lane) {
+    this.lane = lane;
+  }
+  async installRules(tabId) {
+    const api = this.lane.api.declarativeNetRequest;
+    if (!api) throw Error('Browser-enforced background policy is unavailable');
+    const rules = await api.getSessionRules();
+    let id = Math.max(0, ...rules.map((r) => r.id)) + 1;
+    const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const allowed =
+      this.lane.mode === 'any'
+        ? '^https?://'
+        : '^(' + this.lane.origins.map(escape).join('|') + ')(/|$)';
+    if (allowed.length > 1500)
+      throw Error('Starting website policy is too large for browser enforcement');
+    const condition = { tabIds: [tabId], resourceTypes: ['main_frame', 'sub_frame'] };
+    await api.updateSessionRules({
+      addRules: [
+        { id: id++, priority: 1, action: { type: 'block' }, condition },
+        {
+          id: id++,
+          priority: 2,
+          action: { type: 'allow' },
+          condition: { ...condition, regexFilter: allowed },
+        },
+        {
+          id: id++,
+          priority: 3,
+          action: {
+            type: 'modifyHeaders',
+            responseHeaders: [
+              {
+                header: 'content-security-policy',
+                operation: 'append',
+                value: `sandbox allow-scripts allow-same-origin allow-forms; object-src 'none'; frame-src ${this.lane.mode === 'any' ? 'http: https:' : this.lane.origins.join(' ') || "'none'"}`,
+              },
+              {
+                header: 'permissions-policy',
+                operation: 'append',
+                value: documentHeaders([], this.lane.mode, this.lane.origins)[1].value,
+              },
+            ],
+          },
+          condition,
+        },
+      ],
+    });
+  }
+  async removeRules(tabId) {
+    const api = this.lane.api.declarativeNetRequest;
+    const rules = await api.getSessionRules();
+    await api.updateSessionRules({
+      removeRuleIds: rules.filter((r) => r.condition.tabIds?.includes(tabId)).map((r) => r.id),
+    });
+  }
+  async prepare(s) {
+    await this.lane.command(s, 'Network.setBypassServiceWorker', { bypass: true });
+    await this.lane.command(s, 'Fetch.enable', {
+      handleAuthRequests: true,
+      patterns: [
+        { urlPattern: '*', resourceType: 'Document', requestStage: 'Request' },
+        { urlPattern: '*', resourceType: 'Document', requestStage: 'Response' },
+      ],
+    });
+  }
+  async event(source, method, p) {
+    if (
+      ![
+        'Fetch.requestPaused',
+        'Fetch.authRequired',
+        'Page.fileChooserOpened',
+        'Page.javascriptDialogOpening',
+      ].includes(method)
+    )
+      return;
+    const lane = this.lane;
+    const s = [...lane.sessions.values()].find((s) => s.tabId === source.tabId);
+    if (!s) return;
+    // Interception responses must still deny unsafe requests when human focus/control
+    // fences normal commands. Only the exact current capability may be addressed.
+    const send = async (method, params) => {
+      if (lane.sessions.get(s.session) !== s || s.generation !== lane.generation) return;
+      return lane.api.debugger.sendCommand(source, method, params);
+    };
+    const block = (reason) => {
+      s.safetyBlock = reason;
+      lane.invalidate(s.tabId, reason);
+    };
+    try {
+      if (method === 'Fetch.authRequired') {
+        block('MODAL_REQUIRES_HUMAN');
+        await send('Fetch.continueWithAuth', {
+          requestId: p.requestId,
+          authChallengeResponse: { response: 'CancelAuth' },
+        });
+      } else if (method === 'Page.fileChooserOpened') {
+        block('MODAL_BLOCKED_BY_POLICY');
+      } else if (method === 'Page.javascriptDialogOpening') {
+        // Unexpected fallback: cancellation is not proof the modal never appeared.
+        block('MODAL_OUTCOME_UNKNOWN');
+        await send('Page.handleJavaScriptDialog', { accept: false });
+      } else {
+        const fail = async (reason) => {
+          block(reason);
+          await send('Fetch.failRequest', {
+            requestId: p.requestId,
+            errorReason: 'BlockedByClient',
+          });
+        };
+        if (!approvedDocument(p.request.url, lane.mode, lane.origins)) {
+          await fail('NAVIGATION_BLOCKED_BY_POLICY');
+        } else if (p.responseStatusCode !== undefined) {
+          const headers = p.responseHeaders || [];
+          const get = (name) => headers.find((h) => h.name.toLowerCase() === name)?.value || '';
+          if (/attachment/i.test(get('content-disposition')))
+            await fail('DOWNLOAD_BLOCKED_BY_POLICY');
+          else if (p.responseStatusCode >= 300 && p.responseStatusCode < 400) {
+            await send('Fetch.continueResponse', { requestId: p.requestId });
+          } else if (
+            !/^text\/(html|plain)\b|^application\/xhtml\+xml\b/i.test(get('content-type'))
+          ) {
+            await fail('DOCUMENT_TYPE_UNSUPPORTED');
+          } else {
+            await send('Fetch.fulfillRequest', {
+              requestId: p.requestId,
+              responseCode: p.responseStatusCode,
+              responseHeaders: documentHeaders(headers, lane.mode, lane.origins),
+            });
+          }
+        } else {
+          await send('Fetch.continueRequest', { requestId: p.requestId });
+        }
+      }
+    } catch {
+      s.failed =
+        'Browser safety interception failed; release this tab for human review. No operation will be replayed.';
+      if (method === 'Fetch.requestPaused')
+        await send('Fetch.failRequest', {
+          requestId: p.requestId,
+          errorReason: 'BlockedByClient',
+        }).catch(() => {});
+    }
+  }
+}

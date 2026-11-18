@@ -13,6 +13,7 @@ const server = createServer((req, res) => {
     res.setHeader('Set-Cookie', 'agentlane_fixture=local-session; HttpOnly; SameSite=Lax; Path=/');
     res.end('Synthetic human session established');
   } else if (req.url === '/auth') {
+    res.setHeader('Content-Type', 'text/plain');
     res.end(
       req.headers.cookie?.includes('agentlane_fixture=local-session')
         ? 'AUTHENTICATED'

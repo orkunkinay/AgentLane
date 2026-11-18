@@ -7,6 +7,7 @@ function fixture() {
   const calls = [];
   const window = { focused: false, state: 'normal' };
   const api = {
+    declarativeNetRequest: { getSessionRules: async () => [], updateSessionRules: async () => {} },
     windows: { get: async () => window },
     tabs: {
       create: async () => {

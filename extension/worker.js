@@ -235,13 +235,7 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
   }
   if (method === 'Page.frameNavigated' || method === 'Page.navigatedWithinDocument')
     lane.invalidate(source.tabId, method);
-  if (method === 'Page.javascriptDialogOpening') {
-    lane.invalidate(source.tabId, method);
-    // Cancel beforeunload rather than consenting to leave; never accept dialogs silently.
-    chrome.debugger
-      .sendCommand(source, 'Page.handleJavaScriptDialog', { accept: false })
-      .catch(() => {});
-  }
+  lane.safety.event(source, method, params);
 });
 chrome.windows.onRemoved.addListener((windowId) => {
   lane.windowRemoved(windowId);
@@ -258,6 +252,7 @@ chrome.tabs.onDetached.addListener((tabId) => {
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   for (const [id, s] of lane.sessions) if (s.tabId === tabId) lane.sessions.delete(id);
+  lane.safety.removeRules(tabId).catch(() => {});
   notifySetup();
 });
 // Intentionally no startup adoption: worker restart loses capabilities and fails closed.
