@@ -252,6 +252,7 @@ async function mcp(path, args, env, agentlane = false) {
     command: process.execPath,
     args: [resolve(root, path), ...args],
     env,
+    cwd: env.HOME,
     stderr: 'pipe',
   });
   let stderr = '';
@@ -290,6 +291,7 @@ async function mcp(path, args, env, agentlane = false) {
 async function pythonClient(endpoint, home) {
   const child = spawn(python, [join(root, 'benchmarks/adapters/browser-use.py'), endpoint, home], {
     env: safeEnv(home),
+    cwd: home,
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   let n = 0,

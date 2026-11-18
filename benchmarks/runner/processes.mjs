@@ -134,7 +134,7 @@ export async function sampler(browserPid, frameworkPids) {
       peakSampledFrameworkRssKiB: Math.max(...samples.map((s) => s.frameworkRssKiB)),
       rssGrowthKiB: samples.at(-1).browserRssKiB - samples[0].browserRssKiB,
       method:
-        '250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded.',
+        '250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded. In-process SDK cost (Stagehand) resides in the excluded worker, so zero separate-process RSS is not zero overhead.',
     };
   };
 }
