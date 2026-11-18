@@ -12,8 +12,8 @@
     "test": "node --test test/*.test.js",
     "test:browser": "node experiments/browser.mjs",
     "mcp": "node src/mcp.js",
-    "format": "prettier --write src extension scripts experiments test package.json",
-    "format:check": "prettier --check src extension scripts experiments test package.json",
+    "format": "prettier --write src extension scripts experiments test benchmarks package.json",
+    "format:check": "prettier --check src extension scripts experiments test benchmarks package.json",
     "check": "node scripts/check.mjs",
     "pretest": "npm run check",
     "check:site": "node scripts/check-site.mjs",
@@ -23,7 +23,14 @@
     "doctor": "node scripts/doctor.mjs",
     "bench": "node experiments/benchmark/cli.mjs",
     "test:reliability": "node experiments/reliability.mjs",
-    "test:recovery": "node experiments/recovery.mjs"
+    "test:recovery": "node experiments/recovery.mjs",
+    "benchmark:all": "node benchmarks/bootstrap.mjs --suite all",
+    "benchmark:smoke": "node benchmarks/bootstrap.mjs --suite smoke",
+    "benchmark:performance": "node benchmarks/bootstrap.mjs --suite performance",
+    "benchmark:concurrency": "node benchmarks/bootstrap.mjs --suite concurrency",
+    "benchmark:recovery": "node benchmarks/bootstrap.mjs --suite recovery",
+    "benchmark:security": "node benchmarks/bootstrap.mjs --suite security",
+    "benchmark:report": "node benchmarks/bootstrap.mjs --suite report"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.0",

@@ -3,3 +3,4 @@ artifacts/
 .env
 *.sock
 .DS_Store
+benchmark-results/
