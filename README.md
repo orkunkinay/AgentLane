@@ -319,9 +319,10 @@ three 1280 × 800 screenshots, 128px icon and 440 × 280 promotional tile.
 and [reviewer setup](docs/store/reviewer-instructions.md) are maintained with source.
 A prepared package is not a claim that the item is submitted or approved.
 
-## Reproducible benchmarks
+## Historical AgentLane-only benchmark
 
-The [benchmark suite](docs/benchmarks/README.md) measures real MCP latency, scripted
+For the current cross-product suite, use [Reproduce AgentLane Benchmarks](#reproduce-agentlane-benchmarks).
+The earlier [benchmark suite](docs/benchmarks/README.md) measures real MCP latency, scripted
 fixture tasks and controlled renderer concurrency in disposable profiles. It includes
 raw observations, confidence intervals, JSON/CSV export and a local interactive
 dashboard. [Recorded findings and limitations](docs/benchmarks/FINDINGS.md) include
@@ -406,3 +407,19 @@ The [implementation report](docs/IMPLEMENTATION-REPORT.md) covers the unreleased
 release blockers. [Synthetic benchmark results](docs/BENCHMARK-RESULTS.md) include
 1/2/5/10/20-client measurements and fault-injection outcomes. They do not establish
 arbitrary-site isolation or an advantage over other browser tools.
+
+## Reproduce AgentLane Benchmarks
+
+```sh
+npm run benchmark:all
+```
+
+The first run installs pinned benchmark dependencies and prepares disposable browsers.
+For a quick check use `npm run benchmark:smoke`; filter implementations, client counts,
+trials and seed as described in the [benchmark guide](benchmarks/README.md).
+Reports include real Playwright MCP, Chrome DevTools MCP, Browser Use and Stagehand
+routes, with MCP/native boundaries separated and unsupported setups visible. No
+personal profile, account credentials or external LLM is used. Full default runs
+are substantial; start with smoke on a workstation. [Measured results](docs/BENCHMARK-RESULTS.md).
+
+![Benchmark plan, disposable implementations, independent oracles and append-only reporting.](docs/images/benchmark-pipeline.svg)

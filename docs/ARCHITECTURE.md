@@ -167,3 +167,12 @@ trusted extension-origin sender can change access or pause/resume/release an own
 Human takeover fences work before reporting readiness. The popup displays owned
 session titles, never enumerating human tabs. Starting policy changes still require
 no active sessions. See [coordination](COORDINATION.md) for exact guarantees and limits.
+
+## Comparative benchmark trust boundary
+
+`npm run benchmark:all` invokes benchmarks/bootstrap.mjs and the isolated comparative
+runner. Each randomized trial owns a disposable profile and competitor process tree.
+Adapters perform tasks through normal MCP or native SDK APIs; fixture/PNG/CDP oracles
+only inspect synthetic state or inject owned faults. They never act as a faster
+replacement backend or silently restore competitor state. Model-free comparisons
+retain protocol, profile and client-model differences. See benchmarks/README.md.

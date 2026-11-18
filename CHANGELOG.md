@@ -2,6 +2,11 @@
 
 ## 0.2.0 — unreleased source
 
+- One-command comparative benchmark runner with pinned real MCP/native adapters,
+  disposable authenticated fixtures, independent-trial statistics, actual owned
+  browser faults, append-only evidence and standalone reports. Agent-Lanes remains
+  explicitly untested; physical-human acceptance is not inferred from headed probes.
+
 - Browser-held tab-scoped document allowlists and sandbox/Permissions Policy headers;
   preemptive common modal/popup/download restrictions, attachment rejection and HTTP
   auth cancellation. Adds declarativeNetRequest and HTTP(S) host permissions.
