@@ -1,0 +1,43 @@
+{
+  "mode": "headed",
+  "physicalHuman": "pending",
+  "scenarios": {
+    "sandbox": {
+      "confirm": false,
+      "prompt": null,
+      "popup": true,
+      "fullscreen": true,
+      "geo": true,
+      "media": true,
+      "pointer": true,
+      "dialogs": 0,
+      "popups": 0,
+      "downloads": 0
+    },
+    "fileChooserIntercepted": true,
+    "fileChooserRequiresHandback": true,
+    "redirectDeniedBeforeDestinationRequest": true,
+    "crossOriginFrameDenied": true,
+    "formNavigationDenied": true,
+    "attachmentDenied": true,
+    "httpAuthCancelled": true
+  },
+  "desktopObservation": {
+    "durationMs": 1202.8229236602783,
+    "foregroundAppChanges": 0,
+    "foregroundWindowChanges": 0,
+    "keyboardRecording": false,
+    "physicalHuman": "not attested",
+    "pointerChanges": 0,
+    "sampleIntervalMs": 10,
+    "spaceNotifications": 0
+  },
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "forbiddenHits": 0
+}

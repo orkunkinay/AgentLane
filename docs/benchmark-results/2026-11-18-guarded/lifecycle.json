@@ -1,0 +1,14 @@
+{
+  "physicalHuman": "pending",
+  "actualWorkerGlobalsLost": true,
+  "actualWorkerTerminationReconcilesExactTarget": true,
+  "handbackRequired": true,
+  "staleFrameFenced": true,
+  "noNavigationReplay": true,
+  "actualRendererCrashFailsSafely": true,
+  "chromeRestartRetainsSyntheticAuthentication": true,
+  "chromeRestartDoesNotAdoptRestoredTargets": true,
+  "chromeRestartTabCount": 9,
+  "chromeRestartLogicalSessionFailsClosed": true,
+  "actualBrowserCrashFailsClosed": true
+}

@@ -1,88 +1,157 @@
-# Reliability smoke measurements — 2026-11-18
+# Guarded browser reliability results — 2026-11-18
 
-These are measured synthetic workloads, not production certification or a ranking
-against other browser tools. One trial per scenario; four correlated screenshot
-samples per client. P50/P95 are interpolated descriptive quantiles, not independent
-trial statistics. The final matrix ran without the other test browsers concurrently.
-Normal workstation activity was not controlled.
+This pass reproduced baseline `3e679f3` before changing behavior: 80 tests,
+MCP/navigation, recovery and all ten 1/2/5/10/20-client scenarios passed, confirming
+76 synthetic authenticated effects. Local raw data is retained below. No competitor
+performance or universal physical-isolation claim follows from these measurements.
 
 Environment: Apple M4 Pro, macOS Darwin 24.5.0, Node 24.18.0, MCP SDK 1.32.2,
-Chrome for Testing 159.0.8154.6, extension source 0.2.0. Production-source SHA-256
-hashes and Git revision are in [concurrency.json](benchmark-results/2026-11-18/concurrency.json).
-The worktree was dirty with documentation changes; source hashes identify tested code.
+Chrome for Testing 159.0.8154.6, unreleased extension source 0.2.0. Worktree/source
+hashes identify the timed code; some documentation/test work ran concurrently and
+normal workstation activity was not controlled. No dedicated benchmark machine,
+randomized ordering or independent-trial latency confidence interval is claimed.
+The main matrix predates the final witness-shape/release-persistence patch; later
+lifecycle/unit tests and two repeat matrices exercise that patch. No hot-path speed
+improvement is inferred from these different snapshots.
 
-Each client uses a real SDK stdio MCP process, native socket/host and extension CDP
-commands in one disposable profile. It opens an owned tab, observes, edits a distinct
-field and submits to a synthetic server. All 76 commits required a profile-shared
-synthetic Lax cookie, seeded in the human fixture without reading/exporting it.
-The active renderer surrogate dispatches finite page events; it is not physical
-human keyboard/mouse/Spaces participation. All scenarios preserved the selected
-human tab and its field, confirmed exact distinct effects without duplicates and
-cleaned up owned sessions. No personal authenticated profile was touched.
+## Functional concurrency and descriptive timing
 
-| Clients | Human fixture | Screenshot P50 ms | P95 ms | Scenario ms | Ending sum RSS MiB |
+Final headless matrix: all ten scenarios passed, 76 distinct authenticated synthetic
+commits, preserved human selected tab/input, no duplicates and zero owned sessions
+after cleanup. Actual SDK stdio, broker socket/native framing and extension CDP are
+used. Synthetic Lax authentication is recognized without cookie export. Renderer
+activity is a surrogate, not a person. Four screenshots per client are correlated.
+
+| Clients | Activity | Baseline screenshot P50 / P95 ms | Guarded P50 / P95 ms | Guarded scenario ms | Ending sum RSS MiB |
 | ---: | --- | ---: | ---: | ---: | ---: |
-| 1 | idle | 205 | 211 | 997 | 1030 |
-| 1 | renderer-active | 204 | 214 | 982 | 1034 |
-| 2 | idle | 361 | 395 | 1748 | 1210 |
-| 2 | renderer-active | 364 | 397 | 1782 | 1215 |
-| 5 | idle | 917 | 988 | 4321 | 1743 |
-| 5 | renderer-active | 916 | 984 | 4309 | 1748 |
-| 10 | idle | 1868 | 1992 | 8689 | 2630 |
-| 10 | renderer-active | 1848 | 1953 | 8568 | 2644 |
-| 20 | idle | 3710 | 3924 | 17068 | 4391 |
-| 20 | renderer-active | 3664 | 3936 | 17073 | 4430 |
+| 1 | idle | 209 / 213 | 202 / 213 | 979 | 1033 |
+| 1 | renderer-active | 196 / 212 | 199 / 211 | 987 | 1040 |
+| 2 | idle | 356 / 377 | 354 / 369 | 1748 | 1227 |
+| 2 | renderer-active | 360 / 372 | 348 / 375 | 1722 | 1219 |
+| 5 | idle | 917 / 969 | 902 / 959 | 4309 | 1749 |
+| 5 | renderer-active | 911 / 979 | 889 / 930 | 4221 | 1763 |
+| 10 | idle | 1827 / 1955 | 1811 / 1942 | 8525 | 2644 |
+| 10 | renderer-active | 1826 / 1955 | 1794 / 1959 | 8496 | 2616 |
+| 20 | idle | 3661 / 3859 | 3645 / 3839 | 17166 | 3980 |
+| 20 | renderer-active | 3644 / 3845 | 3599 / 3708 | 16904 | 3733 |
 
-RSS sums two snapshots of owned browser/native/MCP process trees and may count shared
-pages more than once. It is not peak physical memory. JSON includes lifetime-average
-CPU snapshots; these are not interval CPU utilization and cannot establish CPU
-improvement. Screenshot staging is serialized, so latency grows with clients.
+Additional headless repetitions at 1/2/5/10 clients passed 36 effects each (72
+additional effects). The following summarizes three runs' scenario-level screenshot
+medians; it is not a pooled independent screenshot distribution.
 
-## Baseline and failures
+| Clients | Activity | Median of run P50s ms | Minimum–maximum run P50 ms |
+| ---: | --- | ---: | ---: |
+| 1 | idle | 202 | 198–203 |
+| 1 | renderer-active | 196 | 192–199 |
+| 2 | idle | 354 | 339–358 |
+| 2 | renderer-active | 353 | 348–362 |
+| 5 | idle | 902 | 886–911 |
+| 5 | renderer-active | 909 | 889–909 |
+| 10 | idle | 1808 | 1792–1811 |
+| 10 | renderer-active | 1811 | 1794–1811 |
 
-[Before JSON](benchmark-results/2026-11-18/before-concurrency.json) runs baseline
-`2aa926f` in a disposable worktree with benchmark-only instrumentation. One initial
-attempt failed the first screenshot with `Unable to capture screenshot`; no server
-submission happened. A subsequent full matrix passed 76 effects. This failure is
-retained here rather than erased from the interpretation. Baseline and new runs
-were sequential, not randomized or counterbalanced. Baseline screenshot tails differ
-because the scheduler differs; no performance improvement is claimed.
+Two process-tree snapshots sum RSS and lifetime-average CPU for owned browser/native/
+MCP processes. RSS can double-count shared pages; it is not peak physical memory.
+Lifetime CPU is not interval utilization. Background validation load can affect
+wall-clock latency. These observations cannot establish efficiency gains. A separate
+interval/peak/leak study and randomized repeated baseline runs remain needed.
 
-Playwright MCP, Chrome DevTools MCP, Agent Lanes, Browser Use/Stagehand and native
-Codex tooling were not benchmarked. Source research is not comparative evidence.
+The existing benchmark CLI smoke also completed screenshot and click groups with
+three measured samples each (one warmup): zero attempted-call failures. Screenshot
+P50 was 192.45 ms; click P50 4.64 ms. Native comparator samples were unavailable,
+not failed or replaced with another backend. This tiny smoke test is not a performance
+claim. [Calculated summary](benchmark-results/2026-11-18-guarded/micro-summary.csv).
+Reproduce with `npm run bench -- micro --samples 3 --warmups 1 --operations screenshot,click --port 0 --out artifacts/benchmarks/new-smoke`.
 
-## Recovery and side effects
+## Headed acceptance and contamination
 
-[Recovery JSON](benchmark-results/2026-11-18/recovery.json) records exact-tab survival
-across an MCP restart (102 ms) and native-host restart (88 ms), one run each. Timing
-covers triggered reconciliation, not a complete model/client startup. A competing
-live capability lease was refused. Lost capability-memory state failed closed.
+All eight headed functional workloads at 1/2/5/10 clients passed (36 synthetic
+commits). **The final desktop observation is NEEDS_REVIEW**, not a clean isolation
+pass: six intervals had no recorded changes, while two contained 49 pointer changes,
+one foreground-app change and two foreground-window changes in aggregate. Space
+notifications were zero. An earlier exploratory run also had one interval containing
+52 pointer changes; it is not a clean run either. Aggregate counts cannot attribute
+these changes to a person, the agent, setup or another application. They are neither
+silently discarded nor classified as confirmed agent interference.
 
-Each of message, record, order, form and delete committed exactly once in the
-controlled fixture despite acknowledgement loss. The form connection was lost
-before server commit, the other four after commit, all before client acknowledgement.
-No replay was attempted. This is not an exactly-once guarantee for arbitrary sites.
-Worker capability loss was simulated; actual worker/Chrome restart recovery is not
-implemented. Physical isolation was not measured by these headless runs.
+The separate headed adversarial-modal fixture measured zero foreground application,
+window, pointer and Space changes during its bounded 1.2-second interval. Its
+script attempted alert/confirm/prompt/print/popup, blob download, fullscreen, location,
+microphone and pointer lock. All tested protected features were suppressed/refused;
+file chooser/auth handling and explicit handback also passed. The forbidden-origin
+server received zero redirect/frame/form requests. This is narrow evidence, not
+coverage of all browser/OS surfaces. Notifications, native color/date controls,
+security interstitials, child-frame lifecycle recovery and physical displays remain
+outside the certified scope. Observer sampling is 10 ms and can miss shorter changes.
 
-Finite headed observer runs on the supported browser and select fixtures recorded
-zero foreground/pointer/Space transitions. Raw observer output is deliberately kept
-out of Git because it contains desktop identifiers. A physical concurrent-human run
-against final source remains a release requirement.
+**Actual physical-human acceptance remains pending.** The finite count-only observer
+never records keys, titles, coordinates or raw desktop identifiers. Physical mode
+permits deliberate tab/app/Space changes and requires an operator's action notes and
+attestation for causal review. Do not reuse historical human reports for this source.
+See [physical protocol](PHYSICAL-ACCEPTANCE.md).
 
-## Reproduce
+## Real faults and operation effects
+
+- Actual extension-worker Stop/global loss: same live target reconciled, mandatory
+  popup handback, old frame rejected, no recovery navigation/replay.
+- Actual renderer Page.crash: explicit failure without foreign ownership.
+- Actual graceful Chrome close/relaunch with session restoration: synthetic cookie
+  recognized, but session witness cleared; no target adoption and logical recovery
+  returned SESSION_RECOVERY_FAILED. Nine test pages existed after restoration;
+  this count is not exact resource survival.
+- Actual own-browser SIGKILL/relaunch: no ownership adoption, safe failure.
+- Existing native/MCP restart and five mutation acknowledgement-loss cases passed;
+  message/record/order/form/delete each committed once. Form loss occurred before
+  server commit, other four after commit, all before client acknowledgement. No
+  automatic replay occurred. Arbitrary sites do not gain exactly-once semantics.
+
+Extension reload/update, machine restart, every possible fault timing and extended
+real-client/physical-human workloads are not all measured. Safe failure is reported
+honestly rather than claimed as seamless Chrome restart restoration.
+
+## Validation, packaging and retained failures
+
+83/83 tests pass on Node 24.18.0 and Node 22.13.0. Setup/takeover, approved cross-origin
+select, MCP navigation, recovery, boundary and actual lifecycle tests passed.
+The final local ZIP has 18 allowlisted files and SHA-256
+`533108d09510428e663caa3e14fd073de0c3fd7077393fe1c92cfb18ce527b7d`;
+its extracted setup flow passed. This is not the submitted 0.1.1 archive.
+Site/style/whitespace and desktop/mobile visual checks passed; current setup/store
+preparation captures use synthetic data. CI jobs were added but no new hosted result
+is claimed. No new source was pushed or installed in personal Chrome by this pass.
+
+Retained failures: Fetch-only sandbox allowed dialogs/popup/download; worker-object
+restart-event oracle was invalid; initial lifecycle capture was temporarily unavailable;
+strict policy blocked a previously unapproved select iframe; an incomplete witness
+unit fixture failed shape validation; desktop repeats were contaminated. Fixes did
+not disable origin/focus/ownership checks. See [report](IMPLEMENTATION-REPORT.md).
+
+## Raw synthetic evidence and reproduction
+
+- [baseline.json](benchmark-results/2026-11-18-guarded/baseline.json)
+- [concurrency.json](benchmark-results/2026-11-18-guarded/concurrency.json)
+- [headed.json](benchmark-results/2026-11-18-guarded/headed.json)
+- [repeat2.json](benchmark-results/2026-11-18-guarded/repeat2.json)
+- [repeat3.json](benchmark-results/2026-11-18-guarded/repeat3.json)
+- [lifecycle.json](benchmark-results/2026-11-18-guarded/lifecycle.json)
+- [modals-headed.json](benchmark-results/2026-11-18-guarded/modals-headed.json)
+- [mutation-recovery.json](benchmark-results/2026-11-18-guarded/mutation-recovery.json)
 
 ```sh
 npm ci
 npx playwright install chromium
 npm test
-npm run test:reliability
-npm run test:recovery
-AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
+node experiments/browser-boundaries.mjs
+node experiments/lifecycle.mjs
 node experiments/setup.mjs
 node experiments/dropdown.mjs
+AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
+npm run test:recovery
+npm run test:reliability
 ```
 
-Generated reports live in ignored `artifacts/reliability/`. Do not use a personal
-profile, credentials or account screenshots. See [implementation report](IMPLEMENTATION-REPORT.md)
-for omitted fault cases, compatibility limits and release blockers.
+Run headed observation only with the finite observer/protocol in
+PHYSICAL-ACCEPTANCE.md. All fault injection targets disposable profiles. Baseline
+and earlier 0.2.0-pass measurements remain available in the prior Git revision and
+`docs/benchmark-results/2026-11-18/`; they are not overwritten or promoted to new
+physical evidence.

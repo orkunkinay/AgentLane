@@ -1,199 +1,192 @@
-# Coordination implementation report — 2026-11-18
+# AgentLane 0.2.0 reliability implementation — 2026-11-18
 
-Status: substantial reliability work implemented and locally verified; the full
-mission is **not complete**. Version 0.2.0 is unreleased. No new extension submission,
-push, personal-profile migration or installed-skill update was performed. The store
-0.1.1 snapshot remains unchanged. This is not yet a production-readiness claim.
+**Status: implemented browser-side hardening with bounded evidence; not a universal
+isolation or production-readiness claim.** This pass starts at published `3e679f3`.
+All new commits are local; no personal extension, native host, MCP settings or installed
+skill copies were changed. No push or store submission was performed in this pass.
+The published store 0.1.1 archive is unchanged.
 
-## Before and after
+## Original gaps and architecture decision
 
-At baseline `2aa926f`, the Chrome-launched native host already multiplexed MCP
-connections and the extension held explicit tab capabilities in a human-prepared
-background window. Fixed debugger operations, single-use screenshot tokens, exact
-native origins, owner-only sockets and refusal to repair focus were preserved.
+The previous pass supplied native-host broker election, per-owner FIFOs, capability
+ownership/fencing, a transactional metadata journal, exact MCP/native-host recovery,
+explicit human handback and observation-only policy. It left browser UI interception,
+worker/Chrome continuity, indirect document navigation and actual browser faults
+largely unverified. The initial 80-test suite and browser/navigation, recovery and
+1/2/5/10/20-client matrix were reproduced before changing behavior.
 
-The baseline equated socket lifetime with session lifetime, serialized all lane
-operations, accepted the next socket response without correlating its ID and had
-no durable outcome journal. Timeout, disconnect and asynchronous continuations
-could invalidate unrelated work. These were inspected implementation risks, not
-claims that every race had occurred in a user's account.
+Retain the Chrome-launched broker and extension authority. The key change is to put
+some restrictions into **Chrome-held per-tab rules**, independent of the worker's
+JavaScript lifetime. Those same retained rules form part of a worker-continuity
+witness. No second profile, persistent supervisor, proxy, OS focus repair or new npm
+dependency was needed. Authentication remains in the existing Chrome profile.
 
-The same native host now serves as the broker. A separate always-running service
-was unnecessary. The extension remains the only authority over browser targets;
-disk records cannot confer ownership. A kernel-held SQLite transaction prevents
-competing hosts; the operation journal uses a separate database and committed
-writes. No heartbeat, telemetry collector or health supervisor was added.
+## Research, failed candidates and adopted mechanisms
 
-Independent owners have FIFO operation queues. Screenshot capture and tab creation/
-closure share a staging mutex; renderer input and navigation can overlap across
-owners. Every browser command checks current ownership, control/focus generations,
-cancellation and window membership. A moved tab loses ownership, even if moved back.
-Timeouts fence the affected owner instead of destroying every agent's state.
+The [research log](RESEARCH.md) links current official CSP, HTML, Chrome declarative
+rules, Fetch, storage, MV3 and worker-testing sources. Chromium navigation source
+was inspected for browser-side sandbox flag calculation.
 
-See the [architecture](ARCHITECTURE.md), [decision record](decisions/001-coordination.md)
-and [implemented lifecycle and configuration](COORDINATION.md).
+1. **Fetch-only sandbox header injection failed.** Both continueResponse and
+   fulfillRequest prototypes still allowed three JS dialogs, one popup and one
+   download in Chrome 159. Permissions Policy did apply. Server-delivered sandbox
+   headers suppressed those surfaces. Header presence alone was not evidence.
+2. **Tab-scoped declarative response headers passed the same probe.** Original CSP
+   is preserved; an additional sandbox permits scripts/forms/same-origin state but
+   denies common modals, print, beforeunload, popups, downloads and pointer lock.
+   Permissions Policy denies a finite list of device/credential/UI features.
+3. **Document navigation gets browser-held origin rules plus Fetch checks.** Redirects,
+   frames and form/link/script navigation cannot use a different tool as a bypass.
+   Fetch rejects attachments/unsupported MIME responses and cancels HTTP auth.
+   Service workers are bypassed in owned targets. This changes site compatibility.
+4. **Browser-session witnesses improve worker survival.** Trusted storage.session,
+   exact live DevTools target ID, original window, environment/settings and retained
+   policy are checked together. Reconciled sessions always start in HUMAN_CONTROL.
+5. **Actual global loss, not a worker-object event, proves termination.** Preliminary
+   Target.closeTarget/ServiceWorker.stopWorker probes did not produce a new Playwright
+   worker object. The disposable profile's WebUI Stop plus loss of an old global
+   marker supplied the lifecycle oracle. Debugger attachments can survive that loss;
+   reattachment first probes this extension's existing attachment, never evicts another.
 
-## Implemented components
+Rejected alternatives: page-world shims are bypassable; profile-global permission or
+download overrides affect human tabs; profile copying loses the authentication
+requirement; proxies introduce TLS/authentication risk; raw disk IDs/page markers
+cannot prove ownership; focus-stealing followed by restoration still interrupts.
 
-| Component | Source | Behavior |
+## Source changes and contracts
+
+| Area | Implemented source | Contract |
 | --- | --- | --- |
-| Broker and routing | `src/native-host.js` | Bounded connections/requests, host-assigned IDs, correlated replies, fixed operation allowlist, live socket leases, disclosure negotiation |
-| Crash-safe metadata | `src/broker-store.js` | Kernel singleton lock, transactional schema migrations, bounded metadata journal, interrupted mutations become unknown, no replay |
-| Client transport | `src/client.js` | UTF-8/byte bounds, reply correlation, bridge protocol negotiation before browser dispatch, cancellation fencing, journal operation IDs |
-| Session capabilities | `src/session-key.js`, `scripts/create-session.mjs` | Private exclusive bearer-file creation, hashed credentials, browser-environment binding, conflicting live lease rejection |
-| Scheduling and ownership | `extension/lane.js` | Per-owner ordering, bounded queues, staged screenshots, per-command generation checks, tab-move revocation, focus-safe cleanup |
-| Human control | `extension/worker.js`, `extension/setup.*` | Human-only takeover/handback/release and observation-only policy; event-updated popup; no agent policy tool |
-| Failure API | `extension/errors.js`, `src/mcp.js` | Structured uncertainty/retry/recovery fields; original text and eight public tool schemas retained |
-| Diagnostics | `scripts/operation-status.mjs` | Explicit read-only lookup of one retained journal record, never a retry or continuous probe |
-| Installation | `scripts/install-host.mjs` | Native launcher pins the selected state directory rather than relying on Chrome's inherited shell environment |
+| Browser safety | `extension/browser-safety.js`, `extension/manifest.json` | Tab-scoped browser-session rules, exact document origins, CSP/Permissions Policy, Fetch auth/attachment guards; serialized rule allocation/removal |
+| Ownership continuity | `extension/continuity.js`, `extension/lane.js` | Browser-session witness snapshots; strict shape/duplicate validation; exact live target/window/rule/settings checks; fresh generation/token; human handback |
+| Handoff | `extension/worker.js`, `extension/setup.html` | File chooser/auth/unexpected JS dialog fences work and requests human control; bounded interception; takeover never grants new browser capabilities |
+| Acceptance | `experiments/observe-acceptance.swift`, `acceptance-observer.mjs`, `reliability.mjs` | Finite count-only observer; stationary headed and separately labelled physical/unattested modes |
+| Adversarial browser | `experiments/browser-boundaries.mjs` | Real extension/native/MCP path, blocked destination server oracle, modal/popup/download and device-feature checks |
+| Actual lifecycle faults | `experiments/lifecycle.mjs` | Worker Stop/global loss, explicit UI handback, stale tokens, renderer crash, graceful restoration and own-browser SIGKILL/relaunch |
+| Packaging/CI | `scripts/package-extension.mjs`, `.github/workflows/test.yml` | Explicit 18-file allowlist and new permission checks; boundary/lifecycle jobs added |
 
-New adapters negotiate compatibility before browser actions. Older native hosts fail
-with an upgrade-required error instead of accepting a mutation and returning an
-uncorrelated response. Updated hosts retain older client compatibility. Older
-extensions do not enable new journal retention; optional persistent sessions require
-the updated disclosure/extension. Updating source does not update the installed store
-extension or already-running native process.
+The eight public tool names and schemas remain. After a possibly dispatched action,
+errors preserve OPERATION_OUTCOME_UNKNOWN with a reasonCode rather than suggesting
+rollback or safe replay. Modal suppression changes site semantics: confirm is false,
+prompt null, popup OAuth/download/print/beforeunload flows are unavailable. Success
+of an input dispatch never proves a website transaction completed.
 
-## Research and rejected alternatives
+New source requests declarativeNetRequest and broad HTTP(S) host permissions. These
+are a material installation/security change and need store review. Rules themselves
+are limited to explicitly owned tabs. Existing source users must reload/update their
+manual extension and review the new grants to test this code; store installation
+alone does not provide these features. No automatic personal migration was run.
 
-The [research log](RESEARCH.md) includes pinned revisions, source paths and licenses.
-Primary material reviewed includes [CDP target/session semantics](https://chromedevtools.github.io/devtools-protocol/tot/Target/),
-[extension debugger attachment](https://developer.chrome.com/docs/extensions/reference/api/debugger),
-[MV3 lifecycle](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle),
-[native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging),
-[default-profile remote-debugging restrictions](https://developer.chrome.com/blog/remote-debugging-port),
-[Playwright's extension](https://github.com/microsoft/playwright/tree/8124fc39233c4c349b9dbebd4abc4103738eae81/packages/extension),
-[DevTools MCP routing](https://github.com/ChromeDevTools/chrome-devtools-mcp/tree/343e6b1e82a80221d1e17ed9d46b174da7563075),
-[Agent Lanes](https://github.com/ZipLyne-Agency/agent-lanes), Browser Use's current
-REPL/browser-harness and Stagehand persistence. No upstream code was copied.
+## Evidence and support matrices
 
-A new profile would discard the required shared login environment. Direct default-
-profile remote debugging adds installation/security constraints and does not itself
-solve ownership or modal focus. A separate daemon would duplicate the existing
-Chrome-launched host. Private display/window pools add platform-specific machinery
-without demonstrated benefit here. Shared extension control plus narrow opaque tab
-capabilities preserved the working authentication path and minimized change.
+See the [modal/navigation enforcement matrix](BROWSER-BOUNDARIES.md),
+[recovery-by-event matrix](SESSION-CONTINUITY.md),
+[physical acceptance protocol](PHYSICAL-ACCEPTANCE.md) and
+[measurements with raw synthetic reports](BENCHMARK-RESULTS.md).
 
-Filesystem PID/heartbeat leases were rejected in favor of a kernel lock: process
-death releases it without PID-reuse guesses or recurring polling. Durable tab-ID
-adoption was rejected because a saved integer is not a surviving capability.
+Fully implemented and tested in disposable fixtures:
 
-Current Playwright and DevTools MCP support background/concurrent configurations;
-this work does not establish that they necessarily steal focus or perform worse.
-Their source was inspected, but external competitor workloads were not executed.
+- Exact approved document origins prevent redirect, cross-origin frame and form
+  destination requests; the unapproved server observed zero requests in the probe.
+- Browser-held sandbox suppresses alert/confirm/prompt/print, popup and blob download.
+  Fullscreen, geolocation, microphone and pointer lock attempts were refused.
+- File chooser interception fences the owner into human control; explicit handback is
+  needed. HTTP-auth credentials are never supplied or exported.
+- Actual worker global loss reconciles the same live target, requires human handback,
+  refuses the old screenshot token and does not navigate the recovery URL.
+- Actual renderer crash produces explicit failure without ownership redirection.
+- Graceful same-profile Chrome restart retains the synthetic HTTP cookie but clears
+  the ownership witness. Restored tabs are not adopted; the logical session reports
+  SESSION_RECOVERY_FAILED. Actual own-browser SIGKILL/relaunch also fails closed.
+- Existing five server-mutation acknowledgement-loss cases still commit once without
+  automatic replay. This is finite no-replay evidence, not exactly-once websites.
 
-## Achieved boundaries
+Implemented with partial evidence:
 
-- Public tools cannot choose human/other-agent tabs, issue arbitrary JavaScript or
-  CDP, or extract cookies, storage and authentication headers.
-- Private session capabilities survive MCP/native-host restarts only while the
-  original extension ownership capability remains alive. A concurrent claimant is
-  rejected. No target is reclaimed by URL, title or a persisted tab ID.
-- Cancellation before dispatch is safe. After possible dispatch it fences future
-  work and reports uncertainty; cancellation is never described as rollback.
-- Browser acknowledgements are distinguished from website effects. Retained IDs
-  are deduplicated within the bounded journal window, not forever. Lost mutation
-  acknowledgements are never automatically retried.
-- Explicit takeover fences queued/new actions, waits for current work, and requires
-  human handback plus a fresh observation. Policy changes fence old operations.
-- Observe-only denies all input/navigation rather than guessing whether a click
-  submits externally visible changes. Restrictions survive logical close/reopen.
-- Focused/minimized/human-controlled resources are retained when cleanup would be
-  unsafe. No focus activation or physical pointer/keyboard recovery is attempted.
+- Permissions Policy lists more features than the probe invokes. Notifications,
+  browser security interstitials, color/date/closed-shadow pickers and OS sheets are
+  not universally intercepted. HTTPS permission behavior across Chrome versions,
+  child-frame worker recovery, navigation/takeover at every fault boundary and long
+  memory-leak trials need additional work.
+- Actual extension reload/update and OS restart are not in the current fault harness;
+  documented storage-session semantics imply safe failure, but are not measured here.
+- Chrome-restart automatic resource restoration and human reassignment UI are not
+  implemented. Level 4 safe failure is the strongest verified alternative; a new tab
+  is never described as recovered. Orphans need manual review.
 
-These are code-enforced boundaries with regression evidence, not a guarantee of
-zero interference on arbitrary hostile pages. Chrome's ownership check and debugger
-dispatch are separate API calls, not an atomic browser transaction. Popups and native
-modal surfaces can act before extension event handlers run. Shared profile/account
-effects remain shared, and a process that fully controls the same OS user can read
-private files or replace the software. See [security](../SECURITY.md).
+Physical acceptance:
 
-## Validation and measurements
+- The headed modal probe measured zero changes. An earlier exploratory multi-client
+  run had seven zero-change intervals and one with 52 pointer changes.
+  A later repeat had six zero-change intervals and two contaminated intervals: 49
+  pointer changes, one foreground-app change and two foreground-window changes in
+  aggregate. Space notifications remained zero. That repeat is NEEDS_REVIEW; aggregate
+  counts cannot attribute the activity and are not a clean isolation result.
+- The observer samples at 10 ms and cannot prove absence of all sub-sample transitions.
+  It records counts only, no keys/titles/coordinates or raw desktop identifiers.
+- **New physical-human participation remains pending.** The manual mode/protocol
+  permits deliberate tab/application/Space changes and requires operator causal
+  review; counts alone never label those human actions as agent interference.
+  Multi-display physical testing and real model-client product combinations remain
+  unverified. Historical normal-profile reports do not certify this source.
 
-The [benchmark record](BENCHMARK-RESULTS.md) contains exact environment, results,
-reproduction commands and raw synthetic JSON. Tests use disposable profiles and
-synthetic accounts/content; no personal observer recording is committed.
+## Validation and failures retained
 
-The current suite has 80 passing tests on Node 24.18.0 and the declared minimum
-Node 22.13.0. It includes real stdio/socket/native framing, reply reordering, broker
-election/process death, journal corruption/migrations, duplicate delivery, late
-continuations, ownership moves, focus epochs, cancellation and policy-change races.
+The suite now has 83 tests (80 original plus document/witness security regressions).
+Local Node and real browser results, minimum-runtime checks, package hash and matrix
+measurements are recorded in BENCHMARK-RESULTS.md/EVIDENCE.md. Source syntax, formatting,
+site links and actual desktop/mobile layouts are checked. No whole-project static
+typechecker or fresh hosted CI success is claimed; CI is configured, not substituted
+for a hosted result. Native and browser test artifacts remain ignored except reviewed
+synthetic summaries copied into docs.
 
-Real Chrome tests passed for MCP/navigation, setup/takeover, packaged setup and
-native select handling. The finite headed observer previously recorded zero
-foreground/pointer/Space transitions during the supported browser and dropdown
-fixtures. This does not substitute for a person concurrently using applications,
-Spaces, keyboard and mouse. The final protocol tests were headless.
+Failures retained: Fetch-only sandbox did not work; awaiting a new worker object did
+not prove termination; first screenshot in a lifecycle probe hit transient compositor
+capture failure (read-only retry is bounded); select regression originally failed
+because its localhost child origin was unapproved. The select fixture now approves
+both deliberate test origins, while the forbidden-origin probe still blocks requests.
+A malformed unit fixture missing the required failure bit was corrected after strict
+witness validation rejected it. None of these failures was counted as a passing run.
 
-Recovery passed exact-tab preservation across MCP and native-host restart, live-lease
-rejection, fresh-frame enforcement and capability-memory-loss failure. Five synthetic
-server mutation kinds each committed once with acknowledgements lost; the form case
-lost connection before server commit, the other four after commit. This verifies
-absence of blind replay in those scenarios, not general exactly-once websites.
+## Limits, next work and release readiness
 
-Formatting, site links, whitespace, source syntax and allowlisted packaging were
-checked. The 16-file 0.2.0 extension ZIP was extracted and its actual setup flow tested.
-There is no whole-project static typechecker. Expanded CI configuration exists, but
-these unpushed commits have no hosted CI run; historical account billing restrictions
-prevented prior Test jobs from starting. Local success is not hosted CI success.
+1. Complete physical-human acceptance across apps/Spaces/displays and actual client
+   products. Until then, no broad physical non-interference certification.
+2. Add browser/OS supported handling or conservative refusal for remaining native UI
+   and notification/security surfaces. Browser ownership validation and dispatch
+   remain separate calls; Chrome supplies no atomic application-level transaction.
+3. Design human-authorized cross-boot reassignment without adopting disk IDs; test
+   extension reload/update, worker child sessions, tab move/replacement and all
+   mid-commit/policy/handback fault timings with repeated trials.
+4. Evaluate network/DLP and MIME/service-worker compatibility separately. Document
+   allowlists do not control fetch/XHR/beacons/images/WebSockets or shared account
+   changes. Screenshots can contain authentication-sensitive visible data.
+5. Review new Chrome permission grants, independent security review, multiple Chrome
+   versions, hosted CI, randomized benchmarks and longer resource-leak tests before
+   a public 0.2.0 release. No speed advantage over other tools is established.
 
-## Remaining work, in priority order
+This pass delivers working hardening and actual failure experiments. It does not
+mark every mission acceptance criterion complete. Installation/usage is in README,
+COORDINATION and the linked matrices. For development use npm ci, install Playwright
+Chromium, then run the documented disposable suites. No cookies are copied.
 
-1. Establish browser-supported non-activating modal/popup behavior or explicitly
-   refuse more unsupported controls. Run a fresh physical-human acceptance protocol
-   against the new source and multiple actual MCP client products.
-2. Design worker/Chrome restart reconciliation with browser-verifiable resource
-   capabilities. Current registry loss fails closed and may leave manual-cleanup
-   orphans; automatic full-browser restoration is not implemented.
-3. Expand fault coverage to actual worker suspension/restart, renderer crashes,
-   browser termination, reordered native acknowledgements and concurrent human
-   interaction during pending debugger dispatch. Memory-loss simulation is narrower.
-4. Evaluate network/redirect/subframe/download policies. Starting origins constrain
-   direct navigation only. There is no general DLP or semantic transaction classifier.
-5. Run supported external baselines, randomized repeated trials, interval CPU/peak
-   memory measurements and long-duration leak tests. Current timings are smoke data.
-6. Add feasible static checking, validate hosted CI, review migration/consent UX and
-   perform independent security review before a release. Broader OS/Chrome/client
-   compatibility remains experimental or untested.
+## Git delivery
 
-## Install, review and delivery
+Repository-local identity for this pass is Murat-Barkin-Kinay <kinaybarkin@gmail.com>.
+Small implementation/test/documentation commits follow `3e679f3`; review with
+`git log --reverse --oneline 3e679f3..HEAD`. No attribution trailers or agent names
+were added. No new changes were pushed or published in this pass.
 
-For existing users, the website retains the Chrome Store installation route and an
-optional manual download/source route for newer changes. Source 0.2.0 requires Node
-22.13+, macOS and Chrome 134+ as the declared target; local browser validation used
-Chrome for Testing 159, not every intervening version. Follow [installation](../README.md)
-and [coordination](COORDINATION.md), preserving unrelated profiles and active sessions.
-For development, use `npm ci`, `npx playwright install chromium` and disposable tests.
-
-All mission changes are small local commits on `main` after `2aa926f`. Review with
-`git log --reverse --oneline 2aa926f..HEAD`. The repository-local identity is
-`orkunkinay <orkunkinay@sabanciuniv.edu>`; no attribution trailers were added. Nothing
-from this mission was pushed or submitted. This report documents completed work and
-release blockers rather than claiming the entire mission is achieved.
-
-### Implementation commits
+### Commits in this pass
 
 ```text
-d7c51b8 docs: assess coordination architecture and recovery boundaries
-0b2e2fc fix: correlate broker replies and bound in-flight requests
-25a40dd fix: fence cancellation and ownership at every debugger dispatch
-411223f feat: order per-owner work and coordinate shared screenshot staging
-075aa6c feat: journal operation outcomes under a crash-safe broker lock
-d97f07d feat: fence human takeover and enforce observation-only capabilities
-720bd64 feat: resume capability-bound logical sessions without replaying input
-feafa3f fix: fence focus changes and preserve disconnected human takeovers
-10c7950 fix: retain session access restrictions and fence broker election races
-7314bc1 test: verify duplicate suppression and late-timeout fencing
-0ced53e test: expand multi-client reliability matrix and supported-platform CI
-d1f09bb fix: report uncertainty for duplicate in-flight requests
-807cdab fix: fail closed on corrupt persisted access policies
-95fbc37 test: inject acknowledgement loss around five synthetic mutation kinds
-4fcf74b fix: pin the broker state directory in native launchers
-9245a72 fix: protect human-focused tabs during close and disconnect cleanup
-5951c32 fix: negotiate bridge compatibility before browser dispatch
-b681626 test: measure authenticated concurrency and explicit recovery outcomes
-eeb4525 docs: explain coordination lifecycles and unreleased source setup
+390425e feat: enforce browser-side modal and document navigation boundaries
+6953809 feat: reconcile browser-witnessed ownership after worker termination
+4c123a3 test: add finite headed observer and separate physical acceptance mode
+e3fe539 fix: fence modal handoff and bound browser policy continuations
+37f5190 fix: validate continuity records and persist release before detaching
+35bd3df test: classify contaminated headed observations and run lifecycle checks in CI
+3038ac4 docs: publish guarded browser contracts and verified recovery limits
 ```
 
-The final evidence-only commit follows this list; use the Git command above for the
-complete range.
+The final evidence commit follows this list; the Git range above includes it.

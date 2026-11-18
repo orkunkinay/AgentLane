@@ -560,3 +560,48 @@ comparisons are descriptive, sequential, single-trial and not a speed claim. No
 external competitor benchmark, new real-account/physical-human acceptance, full
 worker/Chrome restoration or hosted CI success is claimed. See release blockers
 in the report. Raw desktop observer recordings remain ignored and uncommitted.
+
+## 2026-11-18: guarded browser policy and actual lifecycle faults
+
+Follow-up to published `3e679f3`; source-only local work. See updated
+[implementation report](IMPLEMENTATION-REPORT.md), [raw benchmark results](BENCHMARK-RESULTS.md),
+[modal/document matrix](BROWSER-BOUNDARIES.md), [session lifecycle](SESSION-CONTINUITY.md)
+and [physical protocol](PHYSICAL-ACCEPTANCE.md).
+
+- Baseline 80 tests plus browser/navigation, recovery and all ten concurrency cases
+  reproduced before behavior changes. New suite: 83 passing on Node 24.18 and 22.13.
+- Fetch-only added CSP did not enforce browser-side sandbox: three dialogs, one popup,
+  one download. Server CSP and then tab-scoped declarative response rules suppressed
+  the same fixture. No claim based on header presence alone.
+- Actual worker WebUI Stop lost a test global; trusted browser-session/live-target
+  reconciliation required human popup handback and refused stale frames. Existing
+  debugger attachment could survive worker loss; no other controller was detached.
+- Actual renderer crash failed safely. Actual graceful Chrome restoration retained
+  synthetic authentication but cleared ownership witness; no restored tab adoption.
+  Actual disposable Chrome SIGKILL/relaunch also failed closed. No personal PID signalled.
+- Guarded final headless 1/2/5/10/20 matrix: ten passing cases, 76 distinct authenticated
+  effects, no duplicate submissions, human fixture state preserved and owned sessions
+  cleaned up. Two 1/2/5/10 repeat matrices added 72 passing effects.
+- Headed functional matrix passed 36 effects, but final desktop observation is
+  NEEDS_REVIEW: six zero-change intervals, two contaminated intervals totaling 49
+  pointer changes, one foreground-app change, two foreground-window changes, zero
+  Space notifications. An earlier exploratory run also had a 52-pointer-change
+  interval. Neither is a clean whole-run isolation result. Counts cannot attribute
+  those transitions. Earlier progress summaries suggesting clean whole runs were
+  corrected after full aggregate review.
+- The separate headed modal probe measured zero foreground/window/pointer/Space
+  changes in its bounded interval; forbidden redirect/frame/form destinations saw
+  zero requests. Physical-human participation and multiple displays remain pending.
+- Existing five real mutation acknowledgement-loss fixtures passed without replay;
+  exactly-once website behavior is not claimed. Select test initially failed because
+  localhost child origin was unapproved; both intended fixture origins are now
+  explicitly approved, while adversarial cross-origin tests still deny requests.
+- Final 18-file ZIP SHA-256:
+  `533108d09510428e663caa3e14fd073de0c3fd7077393fe1c92cfb18ce527b7d`.
+  Extracted setup passed; setup/store-preparation captures, diagrams and desktop/mobile
+  website layouts were inspected. No submitted archive or installed extension changed.
+
+No continuous health monitoring was introduced. Broad new host grants and altered
+site semantics need release review. Notifications/security/other native UI, full
+Chrome resource restoration, physical-human certification, long leakage trials and
+new hosted CI success remain outside the completed evidence.

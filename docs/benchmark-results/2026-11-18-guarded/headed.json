@@ -1,0 +1,452 @@
+{
+  "schema": 2,
+  "sourceRevision": "e3fe539fd2babc5dc8838a796ee4c9f8582c619f",
+  "sourceDirty": true,
+  "sourceHashes": {
+    "src/native-host.js": "5a11c568d90043e61a80002914d6cebab22e4b89cccdc3c79f3c554b2c243f53",
+    "src/client.js": "843fa5a8118a6becbe2c998fe928361753d490c681726d76dab99ff618effd3f",
+    "src/mcp.js": "6c45be4c94c1454720b2152c049803321b10b61abac825227b90d9190e2c1017",
+    "src/broker-store.js": "18ab7f3be27b4b3c69585d4e6cd8243d02857853152cc971fa1096f49db9643e",
+    "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+    "extension/lane.js": "8e81198757f81de74619e8f33a583994b293c754051b69d5999f0d4d5761ea15",
+    "extension/worker.js": "a10a00a7f219e433fb3ba044bc0fd7f4be95083bcbf8d845c262172ab9bd4eba",
+    "extension/errors.js": "4b64424441810fb21fa8969334f4c9a4328f5cc461d584fa8d644e559013429d",
+    "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+    "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+    "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+    "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+    "extension/browser-safety.js": "9cf69c019d19e9580ee3b3cf2449fef8f87f0910cf5aacbf335442cb0d4e0b10",
+    "extension/continuity.js": "2273d608b0860b6c8d00505fcdbf2c87cba51a1f88b27f62dee6afb2fc064236",
+    "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+  },
+  "nodeVersion": "24.18.0",
+  "sdkVersion": "1.32.2",
+  "extensionVersion": "0.2.0",
+  "trialsPerScenario": 1,
+  "authenticatedCommits": 36,
+  "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+  "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+  "os": "darwin",
+  "release": "24.5.0",
+  "cpu": "Apple M4 Pro",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "mode": "headed",
+  "physicalInput": "not measured",
+  "baselineComparisons": "not measured",
+  "results": [
+    {
+      "agents": 1,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 11,
+        "rssKiB": 917520,
+        "lifetimeCpuPercent": 116.10000000000001
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 1033280,
+        "lifetimeCpuPercent": 25.100000000000005
+      },
+      "screenshotSamples": [
+        179.00716699999998,
+        186.019583,
+        189.31495799999993,
+        191.34183299999995
+      ],
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 935.7752499999997,
+      "screenshotP50Ms": 187.66727049999997,
+      "screenshotP95Ms": 191.03780174999994,
+      "desktopObservation": {
+        "durationMs": 975.5890369415283,
+        "foregroundAppChanges": 1,
+        "foregroundWindowChanges": 2,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 15,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 1,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 35,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 11,
+        "rssKiB": 934368,
+        "lifetimeCpuPercent": 22.900000000000002
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 1039280,
+        "lifetimeCpuPercent": 26.3
+      },
+      "screenshotSamples": [
+        179.10766700000022,
+        180.99924999999985,
+        184.69312499999978,
+        188.0071250000001
+      ],
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 921.786791,
+      "screenshotP50Ms": 182.84618749999981,
+      "screenshotP95Ms": 187.51002500000004,
+      "desktopObservation": {
+        "durationMs": 958.3319425582886,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 2,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 12,
+        "rssKiB": 1019600,
+        "lifetimeCpuPercent": 71.4
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1221824,
+        "lifetimeCpuPercent": 19.599999999999998
+      },
+      "screenshotSamples": [
+        183.66820899999993,
+        326.6095,
+        328.6135839999997,
+        331.05570799999987,
+        335.6167920000007,
+        337.71012500000006,
+        337.9266669999997,
+        359.20783299999994
+      ],
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 1650.2784579999998,
+      "screenshotP50Ms": 333.3362500000003,
+      "screenshotP95Ms": 351.75942489999983,
+      "desktopObservation": {
+        "durationMs": 1691.5160417556763,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 2,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 66,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 12,
+        "rssKiB": 1022256,
+        "lifetimeCpuPercent": 43.9
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1223088,
+        "lifetimeCpuPercent": 22.700000000000003
+      },
+      "screenshotSamples": [
+        178.28408300000046,
+        333.0178329999999,
+        338.9356659999994,
+        343.4636250000003,
+        346.31733299999996,
+        350.75245899999936,
+        356.97358299999996,
+        365.3468750000002
+      ],
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 1688.1866250000003,
+      "screenshotP50Ms": 344.89047900000014,
+      "screenshotP95Ms": 362.4162228000001,
+      "desktopObservation": {
+        "durationMs": 1727.6910543441772,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 34,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 5,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 15,
+        "rssKiB": 1261232,
+        "lifetimeCpuPercent": 102.80000000000001
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1766880,
+        "lifetimeCpuPercent": 10.7
+      },
+      "screenshotSamples": [
+        185.02199999999993,
+        363.62995800000044,
+        536.220875,
+        713.6221249999999,
+        836.0778750000009,
+        841.8793330000008,
+        842.7964579999989,
+        844.1844579999997,
+        844.5235839999996,
+        846.3697499999998,
+        849.1248340000002,
+        849.6920829999999,
+        855.0958339999997,
+        861.4432080000006,
+        861.7427909999988,
+        865.7769580000004,
+        866.0841249999994,
+        867.3652920000004,
+        868.0420000000013,
+        886.6377499999999
+      ],
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 4081.038084,
+      "screenshotP50Ms": 847.747292,
+      "screenshotP95Ms": 868.9717875000013,
+      "desktopObservation": {
+        "durationMs": 4102.370977401733,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 5,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 162,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 15,
+        "rssKiB": 1268032,
+        "lifetimeCpuPercent": 103.3
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1774624,
+        "lifetimeCpuPercent": 15.7
+      },
+      "screenshotSamples": [
+        177.37133299999914,
+        356.0568750000002,
+        534.5188749999998,
+        712.5289580000008,
+        842.1079579999987,
+        843.1128750000007,
+        843.2206659999993,
+        845.9932079999999,
+        849.6983749999999,
+        849.9340829999983,
+        851.849166,
+        852.7703750000001,
+        853.142167,
+        856.0283340000005,
+        857.9782079999986,
+        860.5342920000003,
+        865.2849999999999,
+        866.5960409999989,
+        867.5488750000004,
+        883.8852910000005
+      ],
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 4050.40525,
+      "screenshotP50Ms": 850.8916244999991,
+      "screenshotP95Ms": 868.3656958000005,
+      "desktopObservation": {
+        "durationMs": 4089.1640186309814,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 10,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 20,
+        "rssKiB": 1663504,
+        "lifetimeCpuPercent": 120.69999999999999
+      },
+      "resourcesAfter": {
+        "processes": 30,
+        "rssKiB": 2669296,
+        "lifetimeCpuPercent": 8.9
+      },
+      "screenshotSamples": [
+        183.0069999999996,
+        360.43862499999886,
+        543.1822500000017,
+        722.5790830000005,
+        900.3739170000008,
+        1094.0543749999997,
+        1272.0296670000007,
+        1446.9717079999991,
+        1625.1480410000022,
+        1709.4503330000007,
+        1711.2642080000005,
+        1714.984625000001,
+        1715.0001249999987,
+        1715.720916000002,
+        1718.2545839999984,
+        1720.817916,
+        1723.0470419999983,
+        1725.9532089999993,
+        1728.6907500000016,
+        1729.4246249999997,
+        1730.9959579999995,
+        1732.9183329999978,
+        1733.6109579999975,
+        1734.2146250000005,
+        1734.2617920000012,
+        1734.5772920000018,
+        1735.595666000001,
+        1735.7617500000015,
+        1737.502916999998,
+        1737.576333000001,
+        1738.0038749999985,
+        1738.075832999999,
+        1740.1268329999984,
+        1741.061791,
+        1755.2790830000013,
+        1761.6877910000003,
+        1772.5755829999998,
+        1776.5463750000017,
+        1788.8125839999993,
+        1803.5167920000022
+      ],
+      "ok": true,
+      "sideEffects": 10,
+      "durationMs": 8141.208041000002,
+      "screenshotP50Ms": 1730.2102914999996,
+      "screenshotP95Ms": 1777.1596854500015,
+      "desktopObservation": {
+        "durationMs": 8176.590919494629,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    },
+    {
+      "agents": 10,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 325,
+      "humanAcceptance": "automated stationary desktop",
+      "resourcesBefore": {
+        "processes": 20,
+        "rssKiB": 1659696,
+        "lifetimeCpuPercent": 121.1
+      },
+      "resourcesAfter": {
+        "processes": 30,
+        "rssKiB": 2672176,
+        "lifetimeCpuPercent": 22.200000000000003
+      },
+      "screenshotSamples": [
+        184.11212499999965,
+        355.5941249999996,
+        531.5093749999978,
+        724.541707999997,
+        907.3403749999998,
+        1091.213834000002,
+        1265.132333999998,
+        1443.0547499999993,
+        1635.2991250000014,
+        1690.188374999998,
+        1690.8215419999979,
+        1692.2996249999997,
+        1694.4440409999988,
+        1697.6414580000019,
+        1700.9127080000035,
+        1707.5682500000003,
+        1716.0202500000014,
+        1716.3548749999973,
+        1716.8247499999998,
+        1718.3899999999994,
+        1719.3237090000002,
+        1719.9480829999993,
+        1720.9728749999995,
+        1724.5852090000008,
+        1725.1050829999986,
+        1727.1543749999983,
+        1727.770875000002,
+        1729.432041,
+        1735.0522500000006,
+        1735.203458,
+        1741.6411249999983,
+        1741.692667000003,
+        1744.3375000000015,
+        1745.075499999999,
+        1758.9367500000008,
+        1771.633249999999,
+        1787.0764170000002,
+        1791.8556249999965,
+        1797.2903329999972,
+        1816.1497090000012
+      ],
+      "ok": true,
+      "sideEffects": 10,
+      "durationMs": 8112.418125,
+      "screenshotP50Ms": 1718.8568544999998,
+      "screenshotP95Ms": 1792.1273603999966,
+      "desktopObservation": {
+        "durationMs": 8149.492979049683,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      }
+    }
+  ]
+}
