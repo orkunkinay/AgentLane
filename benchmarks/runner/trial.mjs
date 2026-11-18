@@ -36,6 +36,7 @@ export async function trial(job, config) {
     result.environment = env.metadata;
     result.metrics.startupMs = env.metadata.startupMs;
     result.capabilities = capabilities(job.competitor);
+    result.toolInventory = env.clients[0]?.tools?.map((t) => t.name) || [];
     stopResources = await sampler(env.browserPid, () => env.pids);
     if (job.scenario === 'focus') stopObserver = await observe();
     const connectStart = performance.now();
@@ -43,6 +44,7 @@ export async function trial(job, config) {
       Array.from({ length: job.clients }, (_, i) => env.createClient(i + 1)),
     );
     result.metrics.connectionMs = performance.now() - connectStart;
+    result.toolInventory = clients[0]?.tools?.map((t) => t.name) || [];
     const urls = clients.map((c) => f.origin + '/agent?client=' + c.index);
     const openStart = performance.now();
     await Promise.all(clients.map((c, i) => open(c, urls[i])));
@@ -73,7 +75,8 @@ export async function trial(job, config) {
       result.measurements.at(-1).payloadBytes = bytes.length;
       return check;
     };
-    await Promise.all(clients.map((c) => shot(c))); // retained warmup separately from measured repetitions
+    await Promise.all(clients.map((c) => shot(c)));
+    result.metrics.firstUsefulObservationMs = performance.now() - start; // retained warmup separately from measured repetitions
     for (const r of result.measurements) r.warmup = true;
     if (['performance', 'screenshots', 'concurrency', 'focus'].includes(job.scenario)) {
       for (let i = 0; i < 3; i++) await Promise.all(clients.map((c) => shot(c)));
@@ -87,6 +90,12 @@ export async function trial(job, config) {
             'Snapshot missing fixture content',
           );
           result.metrics.snapshotPayloadBytes = Buffer.byteLength(value);
+          result.snapshotObservationType =
+            job.competitor === 'browser-use'
+              ? 'DOM innerText via real REPL'
+              : job.competitor === 'stagehand'
+                ? 'Stagehand SDK snapshot'
+                : 'MCP accessibility snapshot';
         } else
           result.snapshot = {
             status: 'UNSUPPORTED',

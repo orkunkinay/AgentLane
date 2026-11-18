@@ -90,11 +90,16 @@ await mkdir(join(out, 'logs'), { recursive: true });
 const raw = join(out, 'raw-results.jsonl');
 let completed = new Set();
 let resumeMetadata;
+let uncertain = [];
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 if (v.resume) {
   const saved = JSON.parse(await readFile(join(out, 'metadata.json'), 'utf8'));
   resumeMetadata = saved;
-  if (saved.agentlaneCommit !== sha || JSON.stringify(saved.config) !== JSON.stringify(config))
+  if (
+    saved.node !== process.version ||
+    saved.agentlaneCommit !== sha ||
+    JSON.stringify(saved.config) !== JSON.stringify(config)
+  )
     throw Error(
       'Resume requires identical source revision/configuration; unresolved running operations are not replayed',
     );
@@ -109,18 +114,7 @@ if (v.resume) {
     .split('\n')
     .filter(Boolean)
     .map(JSON.parse);
-  for (const job of started)
-    if (!completed.has(job.id)) {
-      await appendFile(
-        raw,
-        JSON.stringify({
-          ...job,
-          status: 'ERROR',
-          reason: 'Previous trial interrupted; outcome unknown, never automatically replayed',
-        }) + '\n',
-      );
-      completed.add(job.id);
-    }
+  uncertain = started.filter((job) => !completed.has(job.id));
 } else {
   await writeFile(raw, '', { flag: 'wx' });
   await writeFile(join(out, 'started.jsonl'), '', { flag: 'wx' });
@@ -144,14 +138,23 @@ for (const dir of ['src', 'extension', 'benchmarks']) {
   };
   await walk(dir);
 }
-if (resumeMetadata && JSON.stringify(resumeMetadata.sourceHashes) !== JSON.stringify(fingerprint))
-  throw Error('Resume refused: source/dependency fingerprints changed');
 for (const name of ['package.json', 'package-lock.json'])
   fingerprint[name] = createHash('sha256')
     .update(await readFile(join(root, name)))
     .digest('hex');
 if (resumeMetadata && JSON.stringify(resumeMetadata.sourceHashes) !== JSON.stringify(fingerprint))
   throw Error('Resume refused: source/dependency fingerprints changed');
+for (const job of uncertain) {
+  await appendFile(
+    raw,
+    JSON.stringify({
+      ...job,
+      status: 'ERROR',
+      reason: 'Previous trial interrupted; outcome unknown, never automatically replayed',
+    }) + '\n',
+  );
+  completed.add(job.id);
+}
 const executable = chromium.executablePath();
 const browserCache = executable.slice(0, executable.lastIndexOf('/chromium-'));
 if (!browserCache) throw Error('Cannot identify pinned Playwright browser cache');

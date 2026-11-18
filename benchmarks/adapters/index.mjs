@@ -19,6 +19,24 @@ export const capabilities = (id) => ({
   nativeSessionResume: id === 'agentlane-persistent',
   humanTakeover: ['agentlane', 'agentlane-persistent'].includes(id),
   physicalHuman: false,
+  localBrowserConnection: true,
+  headedOperation: true,
+  multipleIndependentClients:
+    id === 'stagehand'
+      ? 'single SDK connection; harness Page multiplexing'
+      : id === 'agent-lanes'
+        ? 'not evaluated'
+        : 'separate protocol processes',
+  tabLevelIsolation: ['agentlane', 'agentlane-persistent'].includes(id)
+    ? 'enforced opaque ownership'
+    : 'not enforced/claimed by tested configuration',
+  browserRestartRecovery: 'not established by common adapter; AgentLane specialist fails closed',
+  rawEvaluation: !id.startsWith('agentlane'),
+  downloads: id.startsWith('agentlane') ? 'denied' : 'not evaluated',
+  backgroundOperation:
+    id === 'playwright-mcp'
+      ? 'CDP mode tested; extension background/default-profile not tested'
+      : 'see selected configuration and measured observation',
   exactDefaultHumanProfile: 'NOT_TESTED',
 });
 export async function environment(id, fixture, config) {
