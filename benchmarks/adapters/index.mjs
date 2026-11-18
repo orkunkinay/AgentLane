@@ -456,7 +456,9 @@ export async function commit(c) {
 }
 
 export function pageIdForUrl(text, url) {
-  const line = text.split('\n').find((line) => line.split(/\s+/).some((token) => token === url));
+  const line = text
+    .split('\n')
+    .find((line) => line.split(/\s+/).some((token) => token === url || token === '(' + url + ')'));
   const match = line?.match(/^\s*(\d+)[\s:]/);
   if (!match) throw Error('Exact fixture URL missing from DevTools page list');
   return Number(match[1]);

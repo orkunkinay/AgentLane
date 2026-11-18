@@ -158,3 +158,10 @@ test('page routing matches exact URL tokens, never client 1 to client 10', () =>
   assert.equal(pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client=1'), 4);
   assert.throws(() => pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client='));
 });
+
+test('page routing handles the pinned server title-and-parenthesized-URL format', () => {
+  const t =
+    '9: Suite client 10 (http://127.0.0.1:1234/agent?client=10) [selected]\n4: Suite client 1 (http://127.0.0.1:1234/agent?client=1)';
+  assert.equal(pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client=1'), 4);
+  assert.equal(pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client=10'), 9);
+});
