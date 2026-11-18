@@ -170,6 +170,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       if (m.op === 'access') {
         lane.setAccess(m.session, m.access);
         await chrome.storage.local.set({ accessPolicies: Object.fromEntries(lane.policies) });
+        await lane.checkpoint();
       } else await lane[m.op](m.session);
       notifySetup();
       return setupState();

@@ -58,6 +58,29 @@ export class Continuity {
         JSON.stringify(snapshot.origins) !== JSON.stringify(this.policy.websites))
     )
       return { level: 'SAFE_FAILURE', restored: 0 };
+    const sessions = new Set(),
+      tabs = new Set();
+    for (const owner of snapshot.owners) {
+      if (
+        !owner ||
+        typeof owner.session !== 'string' ||
+        !owner.session ||
+        owner.session.length > 100 ||
+        !Number.isInteger(owner.tabId) ||
+        typeof owner.target !== 'string' ||
+        !owner.target ||
+        owner.target.length > 128 ||
+        !['observe', 'interact'].includes(owner.access) ||
+        !Number.isSafeInteger(owner.controlEpoch) ||
+        owner.controlEpoch < 0 ||
+        typeof owner.failed !== 'boolean' ||
+        sessions.has(owner.session) ||
+        tabs.has(owner.tabId)
+      )
+        throw Error('Invalid browser-session owner witness');
+      sessions.add(owner.session);
+      tabs.add(owner.tabId);
+    }
     const w = await this.api.windows.get(snapshot.windowId).catch(() => null);
     if (!w) return { level: 'SAFE_FAILURE', restored: 0 };
     const targets = await this.api.debugger.getTargets();

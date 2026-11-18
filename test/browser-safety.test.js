@@ -40,8 +40,22 @@ test('continuity requires browser target, window and live policy witness and alw
     mode: 'selected',
     origins: ['https://safe.test'],
     owners: [
-      { session: 'a', tabId: 1, target: 'original', access: 'interact', controlEpoch: 4 },
-      { session: 'b', tabId: 2, target: 'stale', access: 'interact', controlEpoch: 1 },
+      {
+        session: 'a',
+        tabId: 1,
+        target: 'original',
+        access: 'interact',
+        controlEpoch: 4,
+        failed: false,
+      },
+      {
+        session: 'b',
+        tabId: 2,
+        target: 'stale',
+        access: 'interact',
+        controlEpoch: 1,
+        failed: false,
+      },
     ],
   };
   const api = {
@@ -69,4 +83,9 @@ test('continuity requires browser target, window and live policy witness and alw
   assert.equal(lane.sessions.get('a').suspended, true);
   const wrong = new Continuity(new Lane(api), api, 'another');
   await assert.rejects(wrong.restore(), /Invalid/);
+  snapshot.owners.push({ ...snapshot.owners[0] });
+  await assert.rejects(
+    new Continuity(new Lane(api), api, 'env').restore(),
+    /Invalid browser-session owner/,
+  );
 });

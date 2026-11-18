@@ -27,6 +27,7 @@ const sourceFiles = [
   'src/paths.js',
   'extension/browser-safety.js',
   'extension/continuity.js',
+  'extension/manifest.json',
 ];
 const sourceHashes = Object.fromEntries(
   await Promise.all(

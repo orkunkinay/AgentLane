@@ -419,6 +419,7 @@ export class Lane {
     if (!s || s.control !== 'HUMAN_CONTROL') throw Error('Take human control before releasing');
     s.controlEpoch++;
     this.sessions.delete(session);
+    await this.checkpoint();
     await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
     await this.safety.removeRules(s.tabId);
     await this.checkpoint();
