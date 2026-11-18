@@ -27,6 +27,10 @@ export function summarize(rows, seed = 1) {
       if (a.length < 10) d.ci95 = null;
       return { ...d, independentTrials: a.length, underpowered: a.length < 10 };
     };
+    const peak = (name) => {
+      const values = pass.map((r) => r.resources?.[name]).filter(Number.isFinite);
+      return values.length ? Math.max(...values) : null;
+    };
     return {
       competitor: rs[0].competitor,
       scenario: rs[0].scenario,
@@ -42,14 +46,8 @@ export function summarize(rows, seed = 1) {
       startup: metric('startupMs'),
       recovery: metric('nativeRecoveryMs'),
       resources: {
-        peakSampledBrowserRssKiB: Math.max(
-          0,
-          ...pass.map((r) => r.resources?.peakSampledBrowserRssKiB || 0),
-        ),
-        peakSampledFrameworkRssKiB: Math.max(
-          0,
-          ...pass.map((r) => r.resources?.peakSampledFrameworkRssKiB || 0),
-        ),
+        peakSampledBrowserRssKiB: peak('peakSampledBrowserRssKiB'),
+        peakSampledFrameworkRssKiB: peak('peakSampledFrameworkRssKiB'),
         sampledCpuSeconds: pass.map((r) => r.resources?.sampledCpuSeconds || null),
       },
       throughputTasksPerSecond: pass.map((r) =>
@@ -82,7 +80,7 @@ export async function report(out) {
   await writeFile(join(out, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
   await writeFile(join(out, 'summary.csv'), csv(summary));
   const method =
-    'Independent trials use fresh browser/profile and framework processes. Requests within a trial are correlated: screenshot statistics aggregate one median per trial. Percentile bootstrap 1,000 seeded resamples; CI suppressed below 10 successful independent trials; P99 suppressed below 100. Failed attempts remain in state denominators; successful latency is conditional on success. No overall winner score. MCP and native SDK boundaries must not be ranked as equivalent. Internal queue/capture/encoding/transport timings are null when unobservable. Resource RSS is a sampled process sum, not precise physical memory. Focus changes require causal review; no physical-human claim.';
+    'Independent trials use fresh browser/profile and framework processes. Requests within a trial are correlated: screenshot statistics aggregate one median per trial. Percentile bootstrap 1,000 seeded resamples; CI suppressed below 10 successful independent trials; P99 suppressed below 100. Failed attempts remain in state denominators; successful latency is conditional on success. No overall winner score. MCP and native SDK boundaries must not be ranked as equivalent. Internal queue/capture/encoding/transport timings are null when unobservable. Resource RSS is a sampled process sum, not precise physical memory. Focus changes require causal review; no physical-human claim. Fault-probe PASS records an observed response, not recovery; inspect the retained fault outcomes. In-process SDK costs are not represented by separate-process RSS.';
   let md =
     '# Browser infrastructure comparison\n\n' +
     method +
@@ -126,7 +124,7 @@ export async function report(out) {
   const table = summary
     .map(
       (r) =>
-        `<tr><td>${escape(r.competitor)}</td><td>${escape(r.scenario)}</td><td>${r.clients}</td><td>${escape(r.boundary || 'not run')}</td><td>${r.states.PASS}/${r.states.FAIL}/${r.states.ERROR}<br>Unavailable: ${r.planned - r.attempted}</td><td>${r.screenshot.n}</td><td>${r.screenshot.p50?.toFixed(2) || '—'}<br>${r.screenshot.ci95 ? '[' + r.screenshot.ci95.p50.map((v) => v.toFixed(2)).join(', ') + '] 95% CI' : 'Underpowered / unavailable'}</td><td>${escape(r.reasons.join('; '))}</td></tr>`,
+        `<tr><td>${escape(r.competitor)}</td><td>${escape(r.scenario)}</td><td>${r.clients}</td><td>${escape(r.boundary || 'not run')}</td><td>${r.states.PASS}/${r.states.FAIL}/${r.states.ERROR}<br>Unavailable: ${r.planned - r.attempted}</td><td>${r.screenshot.n}</td><td>${r.screenshot.p50?.toFixed(2) || '—'}<br>${r.screenshot.ci95 ? '[' + r.screenshot.ci95.p50.map((v) => v.toFixed(2)).join(', ') + '] 95% CI' : 'Underpowered / unavailable'}</td><td>${escape([...r.reasons, ...(r.faultOutcomes.length ? ['Fault observations (not recovery): ' + JSON.stringify(r.faultOutcomes)] : [])].join('; '))}</td></tr>`,
     )
     .join('');
   const points = summary.filter((r) => r.scenario === 'screenshots' && r.screenshot.p50 !== null);
