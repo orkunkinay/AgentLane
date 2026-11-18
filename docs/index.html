@@ -51,7 +51,6 @@
             <a href="#uninstall">Uninstall</a>
             <a href="#coordination">0.2.0 coordination preview</a>
             <a href="#develop">Develop &amp; verify</a>
-            <a href="#reproduce-benchmarks">Reproduce benchmarks</a>
             <a href="#more">More reading</a>
           </nav>
         </details>
@@ -356,12 +355,6 @@ node experiments/dropdown.mjs  # select dropdown isolation</code></pre><button t
           <p>Contributing: <a href="https://github.com/orkunkinay/AgentLane/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>. Never commit profiles, cookies, tokens or screenshots of real accounts.</p>
         </section>
 
-        <section id="reproduce-benchmarks">
-          <h2>Reproduce browser infrastructure comparisons</h2>
-          <p>Run <code>npm run benchmark:all</code> for the supported automated suite, or <code>npm run benchmark:smoke</code> for a short check. First run downloads locked dependencies and disposable browser binaries. No real credentials, personal Chrome profile or model inference is used.</p>
-          <a href="images/benchmark-pipeline.svg"><img src="images/benchmark-pipeline.svg" alt="Pinned implementations and seeded jobs run in fresh disposable profiles; independent server and PNG oracles feed append-only reports with uncertainty and exclusions." style="width:100%;height:auto" /></a>
-          <p><a href="https://github.com/orkunkinay/AgentLane/blob/main/benchmarks/README.md" rel="noopener">Commands, fairness and adapter guide</a> · <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/BENCHMARK-RESULTS.md" rel="noopener">Measured results and remaining coverage</a>. <a href="benchmark-results/2026-11-18-comparative/measured/comparison.html">Open the measured comparison dashboard</a>. MCP and native SDK timings are separate. Unsupported policies and incomplete setups are not counted as competitor failures. Physical-human acceptance remains separate.</p>
-        </section>
         <section id="more">
           <h2>More reading</h2>
           <ul class="bul">

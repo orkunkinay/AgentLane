@@ -155,29 +155,3 @@ PHYSICAL-ACCEPTANCE.md. All fault injection targets disposable profiles. Baselin
 and earlier 0.2.0-pass measurements remain available in the prior Git revision and
 `docs/benchmark-results/2026-11-18/`; they are not overwritten or promoted to new
 physical evidence.
-
-## Reproducible external comparisons — additional 18 November 2026 campaign
-
-The new [comparative evidence index](benchmark-results/2026-11-18-comparative/README.md)
-preserves raw rows, source/artifact pins, failures, statistics and locally viewable
-reports. It adds to the historical results above. Reproduce with:
-
-```sh
-npm run benchmark:all
-```
-
-The primary campaign passed 150 independent trials across AgentLane, Playwright MCP,
-Chrome DevTools MCP, Browser Use and Stagehand. AgentLane was slower in the tested
-screenshot workload (one/two-client median 180.12/271.72ms; see the index for equivalent
-boundaries, all competitors and confidence intervals). Supplemental actual-fault,
-mutation, 20-task and headed campaigns are separately identified and underpowered.
-Agent-Lanes remains NOT_TESTED because its desktop-wide installation cannot safely
-be automated in this disposable harness. One Stagehand renderer-fault read timed out
-and remains ERROR; probe PASS never means recovery. Physical-human acceptance and the
-full default matrix remain unexecuted. [Methodology and commands](../benchmarks/README.md).
-
-A subsequent [five-task campaign](benchmark-results/2026-11-18-comparative/five-measured/comparison.html)
-passed 50/50 additional independent trials (ten per runnable implementation). Its
-separate source revision, medians and intervals are recorded in the evidence index.
-AgentLane's five-task screenshot median was 554.42ms [551.86, 560.42]; this is not
-a full-task latency or physical-human interference measurement.

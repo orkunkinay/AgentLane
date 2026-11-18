@@ -85,13 +85,3 @@ For actual worker/renderer/Chrome faults, run `node experiments/lifecycle.mjs`.
 These use disposable profiles only. Native select cross-origin fixtures explicitly
 approve both test origins; do not remove the document policy to make them pass.
 See docs/PHYSICAL-ACCEPTANCE.md for finite headed and actual-human acceptance.
-
-## Comparative benchmarks
-
-Run `npm run benchmark:smoke` for a disposable-browser check, or
-`npm run benchmark:all` for the full supported automated matrix. First-run external
-artifacts need network access; no model or personal credentials are required.
-[Benchmark contribution and methodology guide](benchmarks/README.md) describes exact
-pins, normal-interface adapters, independent trials, offline mode, failure retention
-and unsupported states. Never replace a competitor with oracle operations or credit
-harness repair as native recovery. Physical acceptance remains a separate procedure.

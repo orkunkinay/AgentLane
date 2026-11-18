@@ -605,13 +605,3 @@ No continuous health monitoring was introduced. Broad new host grants and altere
 site semantics need release review. Notifications/security/other native UI, full
 Chrome resource restoration, physical-human certification, long leakage trials and
 new hosted CI success remain outside the completed evidence.
-
-## Subsequent comparative benchmark evidence — 18 November 2026
-
-[Comparative campaign index](benchmark-results/2026-11-18-comparative/README.md)
-contains pinned real-interface comparisons, raw trials, statistical intervals,
-retained adapter failures, actual owned fault responses and headed observations.
-Use `npm run benchmark:all`; [methodology](../benchmarks/README.md) distinguishes
-unsupported policy from failure, native SDK from MCP, and a returned image from
-correct target recovery. Existing evidence above remains historical and unchanged.
-No physical-human participation or personal-profile compatibility is inferred.

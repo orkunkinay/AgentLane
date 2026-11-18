@@ -1,9 +1,5 @@
 # Reproducing the AgentLane benchmark
 
-This is the historical AgentLane-only harness. The current cross-product entry point
-is `npm run benchmark:all`; see [the comparative guide](../../benchmarks/README.md).
-The measurements and commands below remain available for historical reproduction.
-
 This suite measures real AgentLane MCP calls against deterministic loopback fixtures.
 Native Codex is a separate comparator: it is never replaced with Playwright or a
 similarly named API. See [the protocol](METHODOLOGY.md) and [findings](FINDINGS.md).
