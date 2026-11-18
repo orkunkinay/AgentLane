@@ -149,6 +149,8 @@ test('partial report regeneration is deterministic, escapes content and preserve
     await report(dir);
     assert.equal(first, await readFile(join(dir, 'comparison.html'), 'utf8'));
     assert(!first.includes('<script>evil()'));
+    assert(first.includes('Unavailable: 1'));
+    assert(first.includes('Underpowered / unavailable'));
     assert.equal(JSON.parse(await readFile(join(dir, 'summary.json')))[0].states.NOT_TESTED, 1);
   } finally {
     await rm(dir, { recursive: true, force: true });
