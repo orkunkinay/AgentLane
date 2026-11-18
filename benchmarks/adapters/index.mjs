@@ -375,10 +375,7 @@ export async function open(c, url) {
   }
   const r = await c.call('new_page', { url, background: true });
   const t = text(r);
-  const line = t.split('\n').find((l) => l.includes(url));
-  const match = line?.match(/^\s*(\d+)[\s:]/);
-  if (!match) throw Error('DevTools page ID not present: ' + t.slice(0, 300));
-  c.pageId = Number(match[1]);
+  c.pageId = pageIdForUrl(t, url);
 }
 export async function navigate(c, url) {
   if (c.agentlane) return c.call('lane_navigate', { url });
@@ -456,4 +453,11 @@ export async function commit(c) {
   if (c.id === 'browser-use') return c.request('click', { x: 130, y: 160 });
   if (c.id === 'playwright-mcp') return c.call('browser_click', { target: '#commit' });
   return c.call('click', { pageId: c.pageId, uid: c.button });
+}
+
+export function pageIdForUrl(text, url) {
+  const line = text.split('\n').find((line) => line.split(/\s+/).some((token) => token === url));
+  const match = line?.match(/^\s*(\d+)[\s:]/);
+  if (!match) throw Error('Exact fixture URL missing from DevTools page list');
+  return Number(match[1]);
 }

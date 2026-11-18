@@ -1,3 +1,4 @@
+import { pageIdForUrl } from '../benchmarks/adapters/index.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
@@ -149,4 +150,11 @@ test('partial report regeneration is deterministic, escapes content and preserve
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('page routing matches exact URL tokens, never client 1 to client 10', () => {
+  const t =
+    '9: http://127.0.0.1:1234/agent?client=10 [selected]\n4: http://127.0.0.1:1234/agent?client=1\n7: http://127.0.0.1:1234/agent?client=2';
+  assert.equal(pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client=1'), 4);
+  assert.throws(() => pageIdForUrl(t, 'http://127.0.0.1:1234/agent?client='));
 });

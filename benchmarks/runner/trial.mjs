@@ -68,6 +68,7 @@ export async function trial(job, config) {
     const shot = async (c, phase = 0) => {
       const bytes = await time('screenshot', c, () => screenshot(c));
       const check = pixelCheck(bytes, color(c.index, phase));
+      result.measurements.at(-1).pixelCheck = check;
       assert(check.correct, 'Wrong target or stale screenshot pixels');
       assert.equal(check.width, 1100, 'Screenshot viewport width differs');
       assert.equal(check.height, 760, 'Screenshot viewport height differs');
