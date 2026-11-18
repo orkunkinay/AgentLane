@@ -1,4 +1,5 @@
 // Actual browser-enforced sandbox/request-policy probe, disposable profile only.
+import { observe } from './acceptance-observer.mjs';
 import { createServer } from 'node:http';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -36,7 +37,7 @@ const server = createServer((req, res) => {
     res.end('synthetic');
     return;
   }
-  if (req.url === '/auth') {
+  if (req.url === '/auth' || req.url === '/auth-resource') {
     res.writeHead(401, {
       'WWW-Authenticate': 'Basic realm="synthetic"',
       'Content-Type': 'text/html',
@@ -51,7 +52,7 @@ const server = createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-let rig;
+let rig, stopObserver;
 const result = {
   mode: process.env.AGENTLANE_HEADED ? 'headed' : 'headless',
   physicalHuman: 'pending',
@@ -63,6 +64,7 @@ try {
     timeout: 15000,
     headed: Boolean(process.env.AGENTLANE_HEADED),
   });
+  stopObserver = await observe();
   const page = await rig.page();
   let dialogs = 0,
     downloads = 0,
@@ -108,6 +110,21 @@ try {
     'MODAL_BLOCKED_BY_POLICY',
   );
   result.scenarios.fileChooserIntercepted = true;
+  for (let i = 0; i < 100; i++) {
+    if (
+      await rig.worker.evaluate(
+        () => [...benchLane.sessions.values()][0].control === 'HUMAN_CONTROL',
+      )
+    )
+      break;
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  assert.equal(
+    await rig.worker.evaluate(() => [...benchLane.sessions.values()][0].control),
+    'HUMAN_CONTROL',
+  );
+  result.scenarios.fileChooserRequiresHandback = true;
+  await rig.worker.evaluate(() => benchLane.resume([...benchLane.sessions.keys()][0]));
   await rig.call('navigate', { url: origin + '/redirect' }).catch(() => {});
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(forbiddenHits, 0);
@@ -141,10 +158,26 @@ try {
     () => [...benchLane.sessions.values()][0].safetyBlock === 'MODAL_REQUIRES_HUMAN',
   );
   assert(result.scenarios.httpAuthCancelled);
+  result.desktopObservation = await stopObserver();
+  stopObserver = null;
+  if (result.desktopObservation) {
+    for (const key of [
+      'foregroundAppChanges',
+      'foregroundWindowChanges',
+      'pointerChanges',
+      'spaceNotifications',
+    ])
+      assert.equal(
+        result.desktopObservation[key],
+        0,
+        'stationary desktop contamination/interference: ' + key,
+      );
+  }
   result.browser = rig.metadata.browserVersion;
   result.forbiddenHits = forbiddenHits;
   console.log(JSON.stringify(result, null, 2));
 } finally {
+  if (stopObserver) result.desktopObservation = await stopObserver();
   await mkdir('artifacts/browser-boundaries', { recursive: true });
   await writeFile('artifacts/browser-boundaries/result.json', JSON.stringify(result, null, 2));
   await rig?.close();

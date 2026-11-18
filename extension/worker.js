@@ -244,7 +244,7 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
   }
   if (method === 'Page.frameNavigated' || method === 'Page.navigatedWithinDocument')
     lane.invalidate(source.tabId, method);
-  lane.safety.event(source, method, params);
+  lane.safety.event(source, method, params).finally(notifySetup);
 });
 chrome.windows.onRemoved.addListener((windowId) => {
   lane.windowRemoved(windowId);

@@ -27,7 +27,20 @@ export async function observe() {
     }
   });
   const exited = new Promise((resolve) => child.once('exit', resolve));
-  await started;
+  let timer;
+  try {
+    await Promise.race([
+      started,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          child.kill('SIGTERM');
+          reject(Error('Observer did not become ready'));
+        }, 5000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
   return async () => {
     child.kill('SIGTERM');
     await exited;

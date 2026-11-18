@@ -100,7 +100,7 @@ export class BrowserSafety {
     await this.lane.command(s, 'Fetch.enable', {
       handleAuthRequests: true,
       patterns: [
-        { urlPattern: '*', resourceType: 'Document', requestStage: 'Request' },
+        { urlPattern: '*', requestStage: 'Request' },
         { urlPattern: '*', resourceType: 'Document', requestStage: 'Response' },
       ],
     });
@@ -122,11 +122,25 @@ export class BrowserSafety {
     // fences normal commands. Only the exact current capability may be addressed.
     const send = async (method, params) => {
       if (lane.sessions.get(s.session) !== s || s.generation !== lane.generation) return;
-      return lane.api.debugger.sendCommand(source, method, params);
+      let timer;
+      try {
+        return await Promise.race([
+          lane.api.debugger.sendCommand(source, method, params),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(Error('Safety interception timed out')), 10000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
     };
     const block = (reason) => {
       s.safetyBlock = reason;
       lane.invalidate(s.tabId, reason);
+    };
+    const handoff = () => {
+      if (['AGENT_CONTROL', 'DISCONNECTED'].includes(s.control))
+        lane.pause(s.session).catch(() => {});
     };
     try {
       if (method === 'Fetch.authRequired') {
@@ -135,12 +149,17 @@ export class BrowserSafety {
           requestId: p.requestId,
           authChallengeResponse: { response: 'CancelAuth' },
         });
+        handoff();
       } else if (method === 'Page.fileChooserOpened') {
         block('MODAL_BLOCKED_BY_POLICY');
+        handoff();
       } else if (method === 'Page.javascriptDialogOpening') {
         // Unexpected fallback: cancellation is not proof the modal never appeared.
         block('MODAL_OUTCOME_UNKNOWN');
-        await send('Page.handleJavaScriptDialog', { accept: false });
+        if (s.control !== 'HUMAN_CONTROL') {
+          await send('Page.handleJavaScriptDialog', { accept: false });
+          handoff();
+        }
       } else {
         const fail = async (reason) => {
           block(reason);
@@ -149,7 +168,9 @@ export class BrowserSafety {
             errorReason: 'BlockedByClient',
           });
         };
-        if (!approvedDocument(p.request.url, lane.mode, lane.origins)) {
+        if (p.resourceType && p.resourceType !== 'Document') {
+          await send('Fetch.continueRequest', { requestId: p.requestId });
+        } else if (!approvedDocument(p.request.url, lane.mode, lane.origins)) {
           await fail('NAVIGATION_BLOCKED_BY_POLICY');
         } else if (p.responseStatusCode !== undefined) {
           const headers = p.responseHeaders || [];

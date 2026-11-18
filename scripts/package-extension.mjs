@@ -17,6 +17,11 @@ if (
   JSON.stringify(['debugger', 'declarativeNetRequest', 'nativeMessaging', 'storage'])
 )
   throw Error('Review unexpected permission changes before packaging');
+if (
+  JSON.stringify([...(manifest.host_permissions || [])].sort()) !==
+  JSON.stringify(['http://*/*', 'https://*/*'])
+)
+  throw Error('Review unexpected host permission changes before packaging');
 const files = [
   'manifest.json',
   'worker.js',

@@ -41,7 +41,7 @@ try {
       width: 1100,
       height: 760,
     });
-    testLane.configure(w.id, [origin]);
+    testLane.configure(w.id, [origin, origin.replace('127.0.0.1', 'localhost')]);
   }, origin);
   const call = (op, args = {}) =>
     worker.evaluate(({ op, args }) => testLane.run({ session: 'dropdown', op, args }), {
