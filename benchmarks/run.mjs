@@ -158,7 +158,17 @@ for (const job of uncertain) {
 const executable = chromium.executablePath();
 const browserCache = executable.slice(0, executable.lastIndexOf('/chromium-'));
 if (!browserCache) throw Error('Cannot identify pinned Playwright browser cache');
-const preparation = await prepare(ids, Boolean(v.offline));
+let preparation;
+try {
+  preparation = await prepare(ids, Boolean(v.offline));
+} catch (error) {
+  preparation = {
+    browser: {
+      status: 'ERROR',
+      reason: 'Shared browser prerequisite: ' + sanitize(error.message).slice(0, 800),
+    },
+  };
+}
 const metadata = {
   schema: 1,
   startedAt: new Date().toISOString(),
@@ -219,7 +229,7 @@ try {
     await appendFile(join(out, 'started.jsonl'), JSON.stringify(job) + '\n');
     const entry = lock.competitors.find((c) => c.id === job.competitor);
     let row = exclusion(job, config, entry);
-    const dependency = preparation[job.competitor];
+    const dependency = preparation[job.competitor] || preparation.browser;
     if (!row && dependency?.status === 'ERROR')
       row = { status: 'ERROR', reason: dependency.reason };
     if (row) row = { ...job, ...row };
@@ -309,6 +319,7 @@ if (
   ids.some((id) => id.startsWith('agentlane'))
 ) {
   const specialist = [];
+  const specialistBox = await mkdtemp(join(platform() === 'darwin' ? '/tmp' : tmpdir(), 'albs-'));
   for (const script of [
     'experiments/recovery.mjs',
     'experiments/lifecycle.mjs',
@@ -316,7 +327,7 @@ if (
   ]) {
     const result = await boundedWorker(process.execPath, [join(root, script)], {
       timeout: 180000,
-      env: { ...process.env, ANONYMIZED_TELEMETRY: 'false' },
+      env: safeEnv(specialistBox, { PLAYWRIGHT_BROWSERS_PATH: browserCache }),
       cwd: root,
     });
     specialist.push({
@@ -332,6 +343,8 @@ if (
     );
   }
   await writeFile(join(out, 'specialists.json'), JSON.stringify(specialist, null, 2));
+  if (specialist.some((r) => r.status === 'ERROR')) process.exitCode = 1;
+  await rm(specialistBox, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 if (interrupted) process.exitCode = 130;
 else {

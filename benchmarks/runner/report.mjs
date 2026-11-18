@@ -57,6 +57,15 @@ export function summarize(rows, seed = 1) {
       ),
       effects: pass.reduce((s, r) => s + (r.metrics?.successfulEffects || 0), 0),
       reasons: [...new Set(rs.map((r) => r.reason || r.error?.message).filter(Boolean))],
+      faultOutcomes: rs
+        .filter((r) => r.fault)
+        .map((r) => ({
+          trial: r.trial,
+          kind: r.fault.kind,
+          outcome: r.fault.outcome,
+          nativeRecoveryClaim: false,
+          harnessRecovery: false,
+        })),
       desktopNeedsReview: rs.filter((r) => r.desktopAcceptance === 'NEEDS_REVIEW').length,
     };
   });

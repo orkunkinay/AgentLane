@@ -10,35 +10,48 @@ import { createRig } from '../../experiments/benchmark/rig.mjs';
 import { createSessionKey } from '../../src/session-key.js';
 import { root, npmRoot, python } from '../runner/prepare.mjs';
 import { safeEnv } from '../runner/processes.mjs';
-export const capabilities = (id) => ({
-  screenshot: true,
-  authentication: true,
-  concurrency: true,
-  dom: id !== 'agentlane' && id !== 'agentlane-persistent',
-  policy: ['agentlane', 'agentlane-persistent'].includes(id),
-  nativeSessionResume: id === 'agentlane-persistent',
-  humanTakeover: ['agentlane', 'agentlane-persistent'].includes(id),
-  physicalHuman: false,
-  localBrowserConnection: true,
-  headedOperation: true,
-  multipleIndependentClients:
-    id === 'stagehand'
-      ? 'single SDK connection; harness Page multiplexing'
-      : id === 'agent-lanes'
-        ? 'not evaluated'
-        : 'separate protocol processes',
-  tabLevelIsolation: ['agentlane', 'agentlane-persistent'].includes(id)
-    ? 'enforced opaque ownership'
-    : 'not enforced/claimed by tested configuration',
-  browserRestartRecovery: 'not established by common adapter; AgentLane specialist fails closed',
-  rawEvaluation: !id.startsWith('agentlane'),
-  downloads: id.startsWith('agentlane') ? 'denied' : 'not evaluated',
-  backgroundOperation:
-    id === 'playwright-mcp'
-      ? 'CDP mode tested; extension background/default-profile not tested'
-      : 'see selected configuration and measured observation',
-  exactDefaultHumanProfile: 'NOT_TESTED',
-});
+export const capabilities = (id) =>
+  id === 'agent-lanes'
+    ? {
+        execution: 'NOT_TESTED',
+        declaredByProject: {
+          authenticatedProfileReuse: true,
+          exclusiveTabs: true,
+          backgroundVirtualDisplay: true,
+          maxAgents: 64,
+        },
+        evidence: 'pinned README; no disposable adapter executed',
+      }
+    : {
+        screenshot: true,
+        authentication: true,
+        concurrency: true,
+        dom: id !== 'agentlane' && id !== 'agentlane-persistent',
+        policy: ['agentlane', 'agentlane-persistent'].includes(id),
+        nativeSessionResume: id === 'agentlane-persistent',
+        humanTakeover: ['agentlane', 'agentlane-persistent'].includes(id),
+        physicalHuman: false,
+        localBrowserConnection: true,
+        headedOperation: true,
+        multipleIndependentClients:
+          id === 'stagehand'
+            ? 'single SDK connection; harness Page multiplexing'
+            : id === 'agent-lanes'
+              ? 'not evaluated'
+              : 'separate protocol processes',
+        tabLevelIsolation: ['agentlane', 'agentlane-persistent'].includes(id)
+          ? 'enforced opaque ownership'
+          : 'not enforced/claimed by tested configuration',
+        browserRestartRecovery:
+          'not established by common adapter; AgentLane specialist fails closed',
+        rawEvaluation: !id.startsWith('agentlane'),
+        downloads: id.startsWith('agentlane') ? 'denied' : 'not evaluated',
+        backgroundOperation:
+          id === 'playwright-mcp'
+            ? 'CDP mode tested; extension background/default-profile not tested'
+            : 'see selected configuration and measured observation',
+        exactDefaultHumanProfile: 'NOT_TESTED',
+      };
 export async function environment(id, fixture, config) {
   const box = config.box;
   let context, rig, stageBrowser, stagehand;

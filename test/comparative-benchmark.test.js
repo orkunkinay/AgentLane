@@ -8,6 +8,8 @@ import { plan, exclusion, validateRow } from '../benchmarks/runner/plan.mjs';
 import { summarize, report } from '../benchmarks/runner/report.mjs';
 import { color } from '../benchmarks/fixtures/site.mjs';
 import { site } from '../benchmarks/fixtures/site.mjs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { boundedWorker } from '../benchmarks/runner/processes.mjs';
 import { pixelCheck } from '../benchmarks/runner/png.mjs';
 const config = {
@@ -178,4 +180,18 @@ test('pixel identity tolerance cannot confuse any supported target/phase color',
       );
   assert.equal(minimum, 13);
   assert(6 * 2 < minimum);
+});
+
+test('CLI refuses arbitrary Chrome endpoints and unknown competitors before browser startup', async () => {
+  for (const args of [
+    ['--browser-url', 'http://127.0.0.1:9222'],
+    ['--competitors', 'not-a-framework'],
+  ]) {
+    await assert.rejects(
+      promisify(execFile)(process.execPath, ['benchmarks/bootstrap.mjs', '--offline', ...args], {
+        timeout: 10000,
+      }),
+      (error) => /Unknown|unknown|argument|option/i.test(error.stderr),
+    );
+  }
 });
