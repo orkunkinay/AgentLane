@@ -10,6 +10,9 @@ export const scenarios = [
   'e2e',
   'focus',
   'longrun',
+  'renderer-crash',
+  'browser-crash',
+  'tab-close',
 ];
 export const states = [
   'PASS',

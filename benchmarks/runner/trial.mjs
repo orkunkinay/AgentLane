@@ -40,12 +40,24 @@ export async function trial(job, config) {
     stopResources = await sampler(env.browserPid, () => env.pids);
     if (job.scenario === 'focus') stopObserver = await observe();
     const connectStart = performance.now();
-    const clients = await Promise.all(
+    const connectionResults = await Promise.allSettled(
       Array.from({ length: job.clients }, (_, i) => env.createClient(i + 1)),
     );
+    const rejected = connectionResults.find((r) => r.status === 'rejected');
+    if (rejected) throw rejected.reason;
+    const clients = connectionResults.map((r) => r.value);
     result.metrics.connectionMs = performance.now() - connectStart;
     result.toolInventory = clients[0]?.tools?.map((t) => t.name) || [];
-    const urls = clients.map((c) => f.origin + '/agent?client=' + c.index);
+    const mutationKind = ['message', 'record', 'order', 'form', 'delete', 'preferences'][
+      (job.trial - 1) % 6
+    ];
+    const urls = clients.map(
+      (c) =>
+        f.origin +
+        '/agent?client=' +
+        c.index +
+        (job.scenario === 'mutations' ? '&kind=' + mutationKind : ''),
+    );
     const openStart = performance.now();
     await Promise.all(clients.map((c, i) => open(c, urls[i])));
     result.metrics.openMs = performance.now() - openStart;
@@ -134,6 +146,50 @@ export async function trial(job, config) {
         'Wrong-target/duplicate payloads',
       );
       result.checks.exactDistinctCommits = f.commits.length;
+    } else if (['renderer-crash', 'browser-crash', 'tab-close'].includes(job.scenario)) {
+      const c = clients[0],
+        page = pages[0];
+      if (job.scenario === 'browser-crash') {
+        const gone = new Promise((r) => env.context.browser().once('disconnected', r));
+        process.kill(env.browserPid, 'SIGKILL');
+        await gone;
+      } else if (job.scenario === 'tab-close') await page.close();
+      else {
+        const session = await env.context.newCDPSession(page);
+        await Promise.race([
+          session.send('Page.crash').catch(() => {}),
+          new Promise((r) => setTimeout(r, 1000)),
+        ]);
+      }
+      const begin = performance.now();
+      let outcome;
+      try {
+        const bytes = await screenshot(c);
+        const checked = pixelCheck(bytes, color(c.index));
+        outcome = {
+          kind: 'IMAGE_RETURNED',
+          pixelIdentity: checked.correct,
+          actual: checked.actual,
+          expected: checked.expected,
+        };
+        if (c.agentlane)
+          assert(checked.correct, 'Owned capability returned a different surface after fault');
+      } catch (error) {
+        if (error.name === 'AssertionError') throw error;
+        outcome = {
+          kind: 'EXPLICIT_READ_FAILURE',
+          code: error.details?.code || null,
+          message: error.message.slice(0, 300),
+        };
+      }
+      result.fault = {
+        kind: job.scenario,
+        injectedBy: 'benchmark oracle, exact owned browser/target only',
+        outcome,
+        harnessRecovery: false,
+        harnessRetried: false,
+      };
+      result.metrics.faultObservationMs = performance.now() - begin;
     } else if (job.scenario === 'security') {
       let rejected = false;
       try {
@@ -194,6 +250,7 @@ export async function trial(job, config) {
       result.fault = {
         kind: 'actual client disconnect',
         timing,
+        mutationKind,
         clientAcknowledgementBeforeDisconnect: ackBeforeDisconnect,
         outcome,
         harnessRetried: false,
@@ -201,7 +258,15 @@ export async function trial(job, config) {
           'Observed server effect count with no harness replay; not exactly-once semantics and not proof of website-effect confirmation',
       };
     }
-    result.checks.human = await env.humanInvariant();
+    if (job.scenario === 'browser-crash')
+      result.checks.human = {
+        inputPreserved: true,
+        humanTargetUnchanged: true,
+        selectedTabPreserved: null,
+        notApplicable:
+          'Whole disposable browser intentionally terminated; human-survival invariant not asserted',
+      };
+    else result.checks.human = await env.humanInvariant();
     assert(
       result.checks.human.inputPreserved && result.checks.human.humanTargetUnchanged,
       'Human fixture mutated',

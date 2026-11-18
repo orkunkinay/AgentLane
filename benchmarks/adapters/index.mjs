@@ -245,8 +245,14 @@ async function mcp(path, args, env, agentlane = false) {
   transport.stderr?.on('data', (b) => {
     if (stderr.length < 50000) stderr += b;
   });
-  await protocol.connect(transport);
-  const tools = (await protocol.listTools()).tools;
+  let tools;
+  try {
+    await protocol.connect(transport);
+    tools = (await protocol.listTools()).tools;
+  } catch (error) {
+    await protocol.close().catch(() => {});
+    throw error;
+  }
   return {
     protocol,
     transport,

@@ -58,11 +58,16 @@ export async function site() {
       res.end();
       return;
     }
+    const kind = ['message', 'record', 'order', 'form', 'delete', 'preferences'].includes(
+      u.searchParams.get('kind'),
+    )
+      ? u.searchParams.get('kind')
+      : 'record';
     const client = Number(u.searchParams.get('client') || 0),
       bg = color(client).join(','),
       next = color(client, 1).join(',');
     res.end(
-      `<!doctype html><meta charset=utf-8><title>Suite client ${client}</title><style>*{box-sizing:border-box}body{font:20px system-ui;margin:0;background:white}#stamp{position:fixed;left:0;top:0;width:48px;height:48px;background:rgb(${bg});z-index:100}input{position:absolute;left:60px;top:70px;width:320px;height:40px}button{position:absolute;left:60px;top:140px;width:180px;height:50px}a{position:absolute;top:220px;left:60px}</style><div id=stamp></div><h1 style="margin-left:60px">Synthetic authenticated administration</h1><input id=value aria-label="Record value"><button id=commit aria-label="Commit record">Commit record</button><a href="/next?client=${client}">Next research page</a><p id=result style="position:absolute;top:280px;left:60px">Record AL-204: 42 credits. Client ${client}.</p><script>window.fixtureClient=${client};window.authenticated=${Boolean(req.headers.cookie?.includes('suite_session=synthetic'))};commit.onclick=()=>fetch('/commit?client=${client}&kind=record',{method:'POST',body:document.querySelector('input').value}).then(r=>{if(!r.ok)throw Error('login');stamp.style.background='rgb(${next})';result.textContent='Saved';window.fixturePhase=1});window.fixturePhase=0;</script>`,
+      `<!doctype html><meta charset=utf-8><title>Suite client ${client}</title><style>*{box-sizing:border-box}body{font:20px system-ui;margin:0;background:white}#stamp{position:fixed;left:0;top:0;width:48px;height:48px;background:rgb(${bg});z-index:100}input{position:absolute;left:60px;top:70px;width:320px;height:40px}button{position:absolute;left:60px;top:140px;width:180px;height:50px}a{position:absolute;top:220px;left:60px}</style><div id=stamp></div><h1 style="margin-left:60px">Synthetic authenticated administration</h1><input id=value aria-label="Record value"><button id=commit aria-label="Commit record">Commit record</button><a href="/next?client=${client}">Next research page</a><p id=result style="position:absolute;top:280px;left:60px">Record AL-204: 42 credits. Client ${client}.</p><script>window.fixtureClient=${client};window.authenticated=${Boolean(req.headers.cookie?.includes('suite_session=synthetic'))};commit.onclick=()=>fetch('/commit?client=${client}&kind=${kind}',{method:'POST',body:document.querySelector('input').value}).then(r=>{if(!r.ok)throw Error('login');stamp.style.background='rgb(${next})';result.textContent='Saved';window.fixturePhase=1});window.fixturePhase=0;</script>`,
     );
   };
   const server = createServer((q, r) =>

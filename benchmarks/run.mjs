@@ -125,7 +125,7 @@ const sanitize = (s) =>
     .replaceAll(homedir(), '<home>')
     .replace(/\/private\/var\/folders\/[^\s"']+/g, '<temporary-path>');
 const fingerprint = {};
-for (const dir of ['src', 'extension', 'benchmarks']) {
+for (const dir of ['src', 'extension', 'benchmarks', 'experiments']) {
   const walk = async (p) => {
     for (const d of await readdir(join(root, p), { withFileTypes: true })) {
       const path = join(p, d.name);
