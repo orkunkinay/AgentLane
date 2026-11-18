@@ -173,6 +173,14 @@ export async function trial(job, config) {
           new Promise((r) => setTimeout(r, 1000)),
         ]);
       }
+      result.fault = {
+        kind: job.scenario,
+        injectedBy: 'benchmark oracle',
+        outcome: { kind: 'OUTCOME_UNKNOWN', reason: 'Read response pending' },
+        harnessRecovery: false,
+        harnessRetried: false,
+      };
+      if (config.output) await writeFile(config.output + '.progress', JSON.stringify(result));
       const begin = performance.now();
       let outcome;
       try {

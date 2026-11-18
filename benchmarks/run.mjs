@@ -91,6 +91,7 @@ const raw = join(out, 'raw-results.jsonl');
 let completed = new Set();
 let resumeMetadata;
 let uncertain = [];
+const configIdentity = createHash('sha256').update(JSON.stringify(config)).digest('hex');
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 if (v.resume) {
   const saved = JSON.parse(await readFile(join(out, 'metadata.json'), 'utf8'));
@@ -98,7 +99,7 @@ if (v.resume) {
   if (
     saved.node !== process.version ||
     saved.agentlaneCommit !== sha ||
-    JSON.stringify(saved.config) !== JSON.stringify(config)
+    saved.configIdentity !== configIdentity
   )
     throw Error(
       'Resume requires identical source revision/configuration; unresolved running operations are not replayed',
@@ -130,7 +131,7 @@ for (const dir of ['src', 'extension', 'benchmarks', 'experiments']) {
     for (const d of await readdir(join(root, p), { withFileTypes: true })) {
       const path = join(p, d.name);
       if (d.isDirectory() && d.name !== 'node_modules') await walk(path);
-      else if (d.isFile() && /\.(js|mjs|py|json|txt|in)$/.test(d.name))
+      else if (d.isFile() && /\.(js|mjs|py|swift|json|txt|in)$/.test(d.name))
         fingerprint[path] = createHash('sha256')
           .update(await readFile(join(root, path)))
           .digest('hex');
@@ -179,6 +180,7 @@ const metadata = {
   ),
   sourceHashes: fingerprint,
   config,
+  configIdentity,
   node: process.version,
   os: { platform: platform(), release: release(), arch: arch() },
   hardware: { cpu: cpus()[0]?.model, logicalCpus: cpus().length, memoryBytes: totalmem() },
@@ -212,7 +214,7 @@ const metadata = {
   },
 };
 if (!v.resume)
-  await writeFile(join(out, 'metadata.json'), JSON.stringify(metadata, null, 2) + '\n');
+  await writeFile(join(out, 'metadata.json'), sanitize(JSON.stringify(metadata, null, 2)) + '\n');
 const jobs = plan(config);
 if (!v.resume) await writeFile(join(out, 'plan.json'), JSON.stringify(jobs, null, 2) + '\n');
 let interrupted = false;
