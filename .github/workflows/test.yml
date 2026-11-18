@@ -31,3 +31,5 @@ jobs:
       - run: node experiments/dropdown.mjs
       - run: AGENTLANE_COUNTS=1,2,5 npm run test:reliability
       - run: npm run test:recovery
+      - run: node experiments/browser-boundaries.mjs
+      - run: node experiments/lifecycle.mjs

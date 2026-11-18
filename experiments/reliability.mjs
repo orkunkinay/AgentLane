@@ -227,7 +227,19 @@ try {
         screenshotP95Ms: quantile(latencies, 0.95),
       });
       observation = await stopObserver();
-      if (observation) results.at(-1).desktopObservation = observation;
+      if (observation) {
+        results.at(-1).desktopObservation = observation;
+        results.at(-1).desktopAcceptance = physical
+          ? 'CAUSAL_REVIEW_REQUIRED'
+          : [
+                'foregroundAppChanges',
+                'foregroundWindowChanges',
+                'pointerChanges',
+                'spaceNotifications',
+              ].every((key) => observation[key] === 0)
+            ? 'MEASURED_NO_TRANSITIONS'
+            : 'CONTAMINATED_OR_INTERFERENCE_NEEDS_REVIEW';
+      }
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) {
       results.push({
