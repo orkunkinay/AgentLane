@@ -1,0 +1,60 @@
+# Session continuity: browser resources must prove survival
+
+Unreleased 0.2.0 source. Browser authentication and resource ownership have different
+lifetimes. No persisted URL, title or disk tab ID grants control.
+
+| Event | Witness | Result |
+| --- | --- | --- |
+| MCP/native-host restart | Live extension capability + private broker session credential | Exact tab, fresh observation; no navigation/replay |
+| Actual worker termination | Trusted `storage.session` record + live DevTools target ID + same prepared window + retained tab-scoped browser policy + environment/settings match | Exact target requires explicit human handback; never auto-resumes |
+| Renderer crash | Original capability remains, debugger may fail | Explicit failure; no adoption of a replacement/other tab |
+| Extension reload/update/disable | Browser session memory may be cleared | Fail closed; not claimed recovered |
+| Graceful Chrome restart with restored tabs | Browser session memory cleared, target identities may change | Logical broker identity retained but resource recovery fails closed |
+| Actual Chrome SIGKILL and relaunch | Journal retained; no browser witness | Fail closed; unknown mutations never replayed |
+| Browser/OS update or machine restart | No validated browser witness | No automatic restoration; manually review retained/orphan resources |
+
+Worker snapshots contain only opaque session/target IDs, tab/window IDs, policy mode,
+approved origins, access level, control generation and failure bit. They are kept in
+Chrome's trusted extension-session memory, not local disk storage. No frames, typed
+text, page URLs, body data or pending commands are retained. Existing Chrome-local
+starting website settings and broker capability hashes retain their existing scopes.
+
+Snapshots are serialized, written before the initial navigation and after handoff,
+release, close, disconnect and failure events. A missing/mismatched/failed witness
+cannot be manufactured by installing new rules on an arbitrary tab. Reconciliation
+requires the browser-held target identity and existing browser-held rules. Restored
+owners begin in HUMAN_CONTROL with invalid tokens; queued/in-flight work is not
+restored. Human handback is mandatory even if the page appears unchanged, covering
+unobservable human interaction while the worker was absent.
+
+An extension's own debugger connection can survive worker-global termination. The
+new worker first probes that same exact capability using Page.enable; it only attaches
+when Chrome confirms this extension has no attachment. It never detaches another
+controller to win a conflict. Child-frame attachment recovery remains less tested
+than the top-level fixture and needs further lifecycle coverage.
+
+## Reproduce actual lifecycle faults
+
+```sh
+node experiments/lifecycle.mjs
+```
+
+The test uses the disposable profile's `chrome://serviceworker-internals` Stop
+control, verifies an old global marker is gone, wakes the worker through the actual
+setup page, requires explicit UI handback, refuses old image tokens and verifies no
+recovery navigation. It then exercises Page.crash, closes/relaunches the same profile
+with session restoration, verifies server-side recognition of a synthetic cookie,
+checks logical recovery failure, SIGKILLs only its own CDP-reported browser PID and
+relaunches again. No personal Chrome process is signalled.
+
+The WebUI stop control is test instrumentation, not production automation or a public
+MCP tool. Target.closeTarget and ServiceWorker.stopWorker did not produce a new
+Playwright worker-object event in preliminary probes; testing that event alone was
+incorrect. Actual global loss is the lifecycle oracle. Chrome/extension version
+updates and machine restart have not been physically exercised by this harness.
+
+Chrome-restart resource adoption is deliberately not implemented. The strongest
+current safe alternative is to retain the logical session, report
+SESSION_RECOVERY_FAILED, let a human review orphaned tabs, then explicitly acknowledge
+loss with lane_close and create a fresh owned resource. A fresh tab is not recovery.
+A future human reassignment UI requires a separately reviewable capability protocol.

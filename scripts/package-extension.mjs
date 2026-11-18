@@ -23,6 +23,7 @@ const files = [
   'lane.js',
   'errors.js',
   'browser-safety.js',
+  'continuity.js',
   'select-picker.js',
   'starting-websites.js',
   'setup.html',

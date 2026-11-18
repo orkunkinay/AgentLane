@@ -39,6 +39,7 @@ export async function createRig(origin, options) {
         height: 760,
       });
       globalThis.benchLane.configure(w.id, [origin]);
+      await chrome.storage.local.set({ startingPolicy: { mode: 'selected', websites: [origin] } });
       return { windowId: w.id, humanWindow };
     }, origin);
     let call;

@@ -30,8 +30,20 @@ export function approvedDocument(url, mode, origins) {
 export class BrowserSafety {
   constructor(lane) {
     this.lane = lane;
+    this.rulesTail = Promise.resolve();
   }
-  async installRules(tabId) {
+  rules(execute) {
+    const next = this.rulesTail.then(execute);
+    this.rulesTail = next.catch(() => {});
+    return next;
+  }
+  installRules(tabId) {
+    return this.rules(() => this.install(tabId));
+  }
+  removeRules(tabId) {
+    return this.rules(() => this.remove(tabId));
+  }
+  async install(tabId) {
     const api = this.lane.api.declarativeNetRequest;
     if (!api) throw Error('Browser-enforced background policy is unavailable');
     const rules = await api.getSessionRules();
@@ -76,7 +88,7 @@ export class BrowserSafety {
       ],
     });
   }
-  async removeRules(tabId) {
+  async remove(tabId) {
     const api = this.lane.api.declarativeNetRequest;
     const rules = await api.getSessionRules();
     await api.updateSessionRules({
@@ -164,6 +176,7 @@ export class BrowserSafety {
     } catch {
       s.failed =
         'Browser safety interception failed; release this tab for human review. No operation will be replayed.';
+      lane.checkpoint?.().catch(() => {});
       if (method === 'Fetch.requestPaused')
         await send('Fetch.failRequest', {
           requestId: p.requestId,

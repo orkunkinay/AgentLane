@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { approvedDocument, BrowserSafety } from '../extension/browser-safety.js';
+import { Continuity } from '../extension/continuity.js';
+import { Lane } from '../extension/lane.js';
 test('document approval rejects schemes, credentials, ports and lookalike origins', () => {
   for (const url of [
     'https://safe.test.evil/',
@@ -29,4 +31,42 @@ test('security interception never continues a revoked owner request', async () =
     request: { url: 'https://safe.test/' },
   });
   assert.deepEqual(calls, []);
+});
+test('continuity requires browser target, window and live policy witness and always human handback', async () => {
+  const snapshot = {
+    schema: 1,
+    environment: 'env',
+    windowId: 7,
+    mode: 'selected',
+    origins: ['https://safe.test'],
+    owners: [
+      { session: 'a', tabId: 1, target: 'original', access: 'interact', controlEpoch: 4 },
+      { session: 'b', tabId: 2, target: 'stale', access: 'interact', controlEpoch: 1 },
+    ],
+  };
+  const api = {
+    storage: { session: { get: async () => ({ continuity: snapshot }) } },
+    windows: { get: async () => ({ id: 7 }) },
+    tabs: { get: async () => ({ windowId: 7 }) },
+    debugger: {
+      getTargets: async () => [
+        { id: 'original', tabId: 1, type: 'page' },
+        { id: 'replacement', tabId: 2, type: 'page' },
+      ],
+    },
+    declarativeNetRequest: {
+      getSessionRules: async () => [
+        { condition: { tabIds: [1, 2] }, action: { type: 'modifyHeaders' } },
+      ],
+    },
+  };
+  const lane = new Lane(api);
+  const continuity = new Continuity(lane, api, 'env');
+  await continuity.restore();
+  assert.equal(lane.sessions.size, 1);
+  assert.equal(lane.sessions.get('a').control, 'HUMAN_CONTROL');
+  assert.equal(lane.sessions.get('a').frame, null);
+  assert.equal(lane.sessions.get('a').suspended, true);
+  const wrong = new Continuity(new Lane(api), api, 'another');
+  await assert.rejects(wrong.restore(), /Invalid/);
 });

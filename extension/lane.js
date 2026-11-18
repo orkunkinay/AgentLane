@@ -7,6 +7,7 @@ import { parseStartingPolicy } from './starting-websites.js';
 export class Lane {
   constructor(api, commandTimeoutMs = 10000) {
     this.api = api;
+    this.checkpoint = async () => {};
     this.safety = new BrowserSafety(this);
     this.commandTimeoutMs = commandTimeoutMs;
     this.failed = null;
@@ -189,8 +190,16 @@ export class Lane {
         );
       // Chrome can destroy the debugging target while retaining the same tab.
       // No cancellation override: only a still-owned tab after target_closed may recover.
-      await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
+      if (s.reconciled) {
+        try {
+          await this.command(s, 'Page.enable');
+        } catch (error) {
+          if (!/not attached/i.test(error.message)) throw error;
+          await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
+        }
+      } else await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
       s.detached = false;
+      s.reconciled = false;
       this.invalidate(s.tabId, 'Debugger target reattached');
       await this.prepareTarget(s);
     }
@@ -326,6 +335,7 @@ export class Lane {
               'Renderer command timed out (a covered, minimized or other-Space agent window is a common cause); keep the agent window visible, then close this owned session and open a fresh tab; ask the human to release/reset it if cleanup fails. Interrupted input was not replayed';
             if (generation === this.generation && this.sessions.get(owner.session) === owner) {
               owner.failed = failure;
+              this.checkpoint().catch(() => {});
               this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
             }
             reject(Error(failure));
@@ -361,6 +371,7 @@ export class Lane {
     s.suspended = true;
     s.frame = null;
     if (s.control === 'AGENT_CONTROL') s.control = 'DISCONNECTED';
+    this.checkpoint().catch(() => {});
   }
   async pause(session) {
     const s = this.sessions.get(session);
@@ -374,6 +385,7 @@ export class Lane {
     await this.sessionTails.get(session);
     if (this.sessions.get(session) !== s) throw Error('Ownership changed during handoff');
     s.control = 'HUMAN_CONTROL';
+    await this.checkpoint();
     return { control: s.control, mayHaveExecuted };
   }
   async resume(session) {
@@ -386,6 +398,7 @@ export class Lane {
     s.control = s.suspended ? 'DISCONNECTED' : 'AGENT_CONTROL';
     s.frame = null;
     s.frameInvalidation = 'Explicit human handback; fresh observation required';
+    await this.checkpoint();
     return { control: s.control, observationRequired: true };
   }
   setAccess(session, access) {
@@ -408,6 +421,7 @@ export class Lane {
     this.sessions.delete(session);
     await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
     await this.safety.removeRules(s.tabId);
+    await this.checkpoint();
     return { released: true };
   }
   tabDetached(tabId) {
@@ -494,6 +508,7 @@ export class Lane {
       );
       this.sessions.delete(session);
       await this.safety.removeRules(s.tabId);
+      await this.checkpoint();
       return { closed: true };
     }
     if (this.failed) throw Error(this.failed);
@@ -564,6 +579,7 @@ export class Lane {
           false,
           s,
         );
+        await this.checkpoint();
         await this.command(s, 'Page.navigate', { url });
         return { opened: true, width: 1100, height: 760 };
       } catch (e) {
@@ -573,6 +589,7 @@ export class Lane {
         if (generation === this.generation && current?.windowId === this.windowId)
           await this.api.tabs.remove(tab.id).catch(() => {});
         await this.safety.removeRules(tab.id).catch(() => {});
+        await this.checkpoint();
         throw e;
       }
     }

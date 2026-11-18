@@ -45,7 +45,8 @@ const server = createServer((req, res) => {
     return;
   }
   res.setHeader('Content-Type', 'text/html');
-  if (process.env.AGENTLANE_SERVER_SANDBOX) res.setHeader('Content-Security-Policy','sandbox allow-scripts allow-same-origin allow-forms');
+  if (process.env.AGENTLANE_SERVER_SANDBOX)
+    res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-same-origin allow-forms');
   res.end(html);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -66,7 +67,7 @@ try {
   let dialogs = 0,
     downloads = 0,
     popups = 0;
-  page.on('console', m=>console.log('fixture',m.text()));
+  page.on('console', (m) => console.log('fixture', m.text()));
   page.on('dialog', (d) => {
     dialogs++;
     d.dismiss().catch(() => {});
@@ -87,7 +88,7 @@ try {
     media: await result.media,
     pointer: await result.pointer,
   }));
-  console.log({values,dialogs,popups,downloads});
+  console.log({ values, dialogs, popups, downloads });
   assert.deepEqual(values, {
     confirm: false,
     prompt: null,

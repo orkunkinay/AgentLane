@@ -1,3 +1,4 @@
+import { Continuity } from './continuity.js';
 import { Lane } from './lane.js';
 import { describeFailure } from './errors.js';
 import {
@@ -28,6 +29,13 @@ const settingsReady = chrome.storage.local
       await chrome.storage.local.set({ browserEnvironmentId: environmentId });
     }
   });
+let continuity;
+const runtimeReady = settingsReady.then(async () => {
+  continuity = new Continuity(lane, chrome, environmentId, settings);
+  await continuity.restore();
+  lane.checkpoint = () => continuity.save();
+});
+
 let port;
 let bridge = 'disconnected';
 let connectionAttempt;
@@ -54,7 +62,7 @@ function connect() {
     connection.onMessage.addListener(async (m) => {
       if (port !== connection) return;
       if (m.event === 'ready') {
-        await settingsReady;
+        await runtimeReady;
         connection.postMessage({ event: 'disclosure', version: 2, environmentId });
         if (m.disclosureProtocol === 2) return;
         clearTimeout(timer);
@@ -125,7 +133,7 @@ function connect() {
   return connectionAttempt;
 }
 async function setupState() {
-  await settingsReady;
+  await runtimeReady;
   let window;
   if (lane.windowId !== null) {
     try {
@@ -174,7 +182,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
   }
   if (m.op === 'prepare') {
     (async () => {
-      await settingsReady;
+      await runtimeReady;
       const policy = parseStartingPolicy(m.mode ?? 'selected', m.origins);
       const origins = policy.websites;
       if (!accessConsent && m.consent !== true)
@@ -225,6 +233,7 @@ chrome.debugger.onDetach.addListener(({ tabId }, reason) => {
       s.frame = null;
     }
   lane.invalidate(tabId, 'Debugger detached');
+  lane.checkpoint().catch(() => {});
 });
 chrome.debugger.onEvent.addListener((source, method, params) => {
   if (method === 'Target.attachedToTarget') lane.attachFrame(source, params);
@@ -248,11 +257,14 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
 chrome.windows.onBoundsChanged.addListener(notifySetup);
 chrome.tabs.onDetached.addListener((tabId) => {
   lane.tabDetached(tabId);
+  lane.checkpoint().catch(() => {});
   notifySetup();
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   for (const [id, s] of lane.sessions) if (s.tabId === tabId) lane.sessions.delete(id);
   lane.safety.removeRules(tabId).catch(() => {});
+  lane.checkpoint().catch(() => {});
   notifySetup();
 });
-// Intentionally no startup adoption: worker restart loses capabilities and fails closed.
+// Session-memory witness permits exact-target reconciliation only with human handback.
+// Chrome restart clears it; no disk tab-ID adoption or automatic navigation.
