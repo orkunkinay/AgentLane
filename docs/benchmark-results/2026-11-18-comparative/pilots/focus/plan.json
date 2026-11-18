@@ -1,0 +1,47 @@
+[
+  {
+    "id": "trial-5",
+    "competitor": "browser-use",
+    "scenario": "focus",
+    "clients": 1,
+    "trial": 1,
+    "seed": 15,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-4",
+    "competitor": "stagehand",
+    "scenario": "focus",
+    "clients": 1,
+    "trial": 1,
+    "seed": 15,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "focus",
+    "clients": 1,
+    "trial": 1,
+    "seed": 15,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-3",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "focus",
+    "clients": 1,
+    "trial": 1,
+    "seed": 15,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-2",
+    "competitor": "playwright-mcp",
+    "scenario": "focus",
+    "clients": 1,
+    "trial": 1,
+    "seed": 15,
+    "kind": "trial"
+  }
+]

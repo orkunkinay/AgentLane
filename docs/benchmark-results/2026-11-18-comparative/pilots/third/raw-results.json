@@ -1,0 +1,3702 @@
+[
+  {
+    "id": "trial-8",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 359.96354199999996,
+      "connectionMs": 255.46004199999993,
+      "openMs": 151.78945899999997,
+      "cleanupMs": 76.67470800000012,
+      "totalMs": 918.151542,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.254249999999956,
+        "payloadBytes": 39661,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 359.96354199999996,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 577200,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 74.60000000000001
+        },
+        {
+          "browserRssKiB": 580864,
+          "frameworkRssKiB": 237968,
+          "browserProcesses": 7,
+          "frameworkProcesses": 3,
+          "lifetimeCpuPercent": 123.3
+        },
+        {
+          "browserRssKiB": 693376,
+          "frameworkRssKiB": 257808,
+          "browserProcesses": 8,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 129.7
+        }
+      ],
+      "peakSampledBrowserRssKiB": 693376,
+      "peakSampledFrameworkRssKiB": 257808,
+      "rssGrowthKiB": 116176,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-13",
+    "competitor": "playwright-mcp",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 252.40358400000002,
+      "connectionMs": 146.09962499999995,
+      "openMs": 78.618833,
+      "cleanupMs": 70.88866700000017,
+      "totalMs": 6819.086042,
+      "screenshotTrialMedianMs": 28.70191650000004,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 35.36591699999997,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 27.715416000000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 34.23570799999993,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 29.688417000000072,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 15.405708000000004
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 6049.477125
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 25.846332999999504,
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 6099.138291
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 252.40358400000002,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 575344,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 67.30000000000001
+        },
+        {
+          "browserRssKiB": 695536,
+          "frameworkRssKiB": 153856,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 129.1
+        },
+        {
+          "browserRssKiB": 703968,
+          "frameworkRssKiB": 155968,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 115.8
+        },
+        {
+          "browserRssKiB": 703968,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 46.1
+        },
+        {
+          "browserRssKiB": 705600,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 16.700000000000003
+        },
+        {
+          "browserRssKiB": 707168,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 6.1
+        },
+        {
+          "browserRssKiB": 707216,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 3
+        },
+        {
+          "browserRssKiB": 707216,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.3
+        },
+        {
+          "browserRssKiB": 702272,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 702272,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 4.1
+        },
+        {
+          "browserRssKiB": 702288,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 2.3000000000000003
+        },
+        {
+          "browserRssKiB": 702288,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.1
+        },
+        {
+          "browserRssKiB": 702208,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.4
+        },
+        {
+          "browserRssKiB": 702080,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.9
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.8
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156144,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702240,
+          "frameworkRssKiB": 156208,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 2.3
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 156208,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.7000000000000001
+        },
+        {
+          "browserRssKiB": 702096,
+          "frameworkRssKiB": 156208,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.3
+        },
+        {
+          "browserRssKiB": 702000,
+          "frameworkRssKiB": 156208,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.4
+        },
+        {
+          "browserRssKiB": 702032,
+          "frameworkRssKiB": 156208,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702032,
+          "frameworkRssKiB": 156208,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 710928,
+          "frameworkRssKiB": 157232,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        }
+      ],
+      "peakSampledBrowserRssKiB": 710928,
+      "peakSampledFrameworkRssKiB": 157232,
+      "rssGrowthKiB": 135584,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-3",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 254.476792,
+      "connectionMs": 228.532042,
+      "openMs": 150.17575,
+      "snapshotPayloadBytes": 368,
+      "cleanupMs": 71.08687499999996,
+      "totalMs": 1383.429875,
+      "screenshotTrialMedianMs": 28.294395500000007,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 13.285875000000033,
+        "payloadBytes": 39661,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 25.065458000000035,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.88387499999999,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.52333299999998,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 6.826667000000043
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 234.327583
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 240.53987500000017
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 19.510957999999846,
+        "payloadBytes": 38526
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 512.629959
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 254.476792,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576032,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 60.300000000000004
+        },
+        {
+          "browserRssKiB": 601232,
+          "frameworkRssKiB": 289376,
+          "browserProcesses": 8,
+          "frameworkProcesses": 3,
+          "lifetimeCpuPercent": 145.2
+        },
+        {
+          "browserRssKiB": 695376,
+          "frameworkRssKiB": 199744,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 92.9
+        },
+        {
+          "browserRssKiB": 702176,
+          "frameworkRssKiB": 205952,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 46.400000000000006
+        },
+        {
+          "browserRssKiB": 716336,
+          "frameworkRssKiB": 206096,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 28.2
+        },
+        {
+          "browserRssKiB": 713232,
+          "frameworkRssKiB": 206112,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 28.2
+        }
+      ],
+      "peakSampledBrowserRssKiB": 716336,
+      "peakSampledFrameworkRssKiB": 289376,
+      "rssGrowthKiB": 137200,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-10",
+    "competitor": "browser-use",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 249.215709,
+      "connectionMs": 369.836875,
+      "openMs": 4.671124999999961,
+      "cleanupMs": 95.48116699999991,
+      "totalMs": 832.501708,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 53.23666700000001,
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 249.215709,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 574880,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 97.9
+        },
+        {
+          "browserRssKiB": 652848,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 8,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 80.39999999999999
+        },
+        {
+          "browserRssKiB": 685040,
+          "frameworkRssKiB": 133296,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 106.29999999999998
+        }
+      ],
+      "peakSampledBrowserRssKiB": 685040,
+      "peakSampledFrameworkRssKiB": 133296,
+      "rssGrowthKiB": 110160,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-15",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 255.19829099999998,
+      "connectionMs": 229.58362500000004,
+      "openMs": 155.63995899999998,
+      "cleanupMs": 71.26379100000008,
+      "totalMs": 1349.232875,
+      "screenshotTrialMedianMs": 15.924166500000013,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 12.728666999999973,
+        "payloadBytes": 39661,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 7.519999999999982,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 15.206999999999994,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 16.64133300000003,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 261.09120799999994
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 238.58333300000004
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 16.978500000000167,
+        "payloadBytes": 38526
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 535.6685
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 255.19829099999998,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 574912,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 88.4
+        },
+        {
+          "browserRssKiB": 596736,
+          "frameworkRssKiB": 278400,
+          "browserProcesses": 8,
+          "frameworkProcesses": 3,
+          "lifetimeCpuPercent": 132.3
+        },
+        {
+          "browserRssKiB": 700416,
+          "frameworkRssKiB": 205488,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 108.80000000000001
+        },
+        {
+          "browserRssKiB": 704112,
+          "frameworkRssKiB": 205664,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 56.6
+        },
+        {
+          "browserRssKiB": 712592,
+          "frameworkRssKiB": 206464,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 27.6
+        }
+      ],
+      "peakSampledBrowserRssKiB": 712592,
+      "peakSampledFrameworkRssKiB": 278400,
+      "rssGrowthKiB": 137680,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-17",
+    "competitor": "stagehand",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 505.45304100000004,
+      "connectionMs": 0.18174999999996544,
+      "openMs": 207.87775,
+      "cleanupMs": 27.276333000000022,
+      "totalMs": 1144.766167,
+      "screenshotTrialMedianMs": 64.03485450000005,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 61.482624999999985,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 60.85441700000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 65.66399999999999,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 65.49016700000016,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 8.625042000000121
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 5.590708000000177
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 62.57954199999995,
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 98.98162500000012
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 505.45304100000004,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 926240,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 174.5
+        },
+        {
+          "browserRssKiB": 1045520,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 99.10000000000001
+        },
+        {
+          "browserRssKiB": 1067216,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 65
+        },
+        {
+          "browserRssKiB": 1070672,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 65
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1070672,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 144432,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-14",
+    "competitor": "playwright-mcp",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 250.92729200000002,
+      "connectionMs": 143.90699999999998,
+      "openMs": 114.88262500000008,
+      "cleanupMs": 66.70045899999968,
+      "totalMs": 6849.189084,
+      "screenshotTrialMedianMs": 29.018937499999936,
+      "successfulEffects": 2
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 36.506208000000015,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 39.425250000000005,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.79429200000004,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 26.630915999999957,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 29.785749999999894,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 31.201208000000065,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 30.355083000000036,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 31.80045800000005,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 16.368375000000015
+      },
+      {
+        "operation": "fill",
+        "client": 2,
+        "durationMs": 16.908208999999943
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 6044.206167
+      },
+      {
+        "operation": "commit-click",
+        "client": 2,
+        "durationMs": 6044.701916
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 27.922833999999966,
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 6097.476041
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 28.252124999999978,
+        "payloadBytes": 23948
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 2,
+        "durationMs": 6098.462208
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 2,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 250.92729200000002,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576128,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 89.7
+        },
+        {
+          "browserRssKiB": 787104,
+          "frameworkRssKiB": 314432,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 169
+        },
+        {
+          "browserRssKiB": 822592,
+          "frameworkRssKiB": 318272,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 195.89999999999998
+        },
+        {
+          "browserRssKiB": 822672,
+          "frameworkRssKiB": 318272,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 82.5
+        },
+        {
+          "browserRssKiB": 824384,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 31.3
+        },
+        {
+          "browserRssKiB": 826752,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 11.799999999999999
+        },
+        {
+          "browserRssKiB": 826832,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 4.7
+        },
+        {
+          "browserRssKiB": 826832,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 1.9000000000000001
+        },
+        {
+          "browserRssKiB": 816224,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 818320,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 1.3
+        },
+        {
+          "browserRssKiB": 818336,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 5.9
+        },
+        {
+          "browserRssKiB": 818336,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 2.1
+        },
+        {
+          "browserRssKiB": 818256,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 818000,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.7
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.6
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 818016,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 818032,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 817824,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 817824,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 817840,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 817792,
+          "frameworkRssKiB": 318832,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 831152,
+          "frameworkRssKiB": 317024,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 0
+        }
+      ],
+      "peakSampledBrowserRssKiB": 831152,
+      "peakSampledFrameworkRssKiB": 318832,
+      "rssGrowthKiB": 255024,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-20",
+    "competitor": "browser-use",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 299.54770799999994,
+      "connectionMs": 370.1508329999999,
+      "openMs": 7.409416999999962,
+      "cleanupMs": 103.1718330000001,
+      "totalMs": 1068.494959,
+      "screenshotTrialMedianMs": 29.578041499999927,
+      "successfulEffects": 2
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.66779199999996,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 41.34450000000004,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 19.66416700000002,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 28.556332999999995,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 23.38245900000004,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 45.10800000000006,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 27.832540999999992,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.961667000000034,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 6.950625000000173
+      },
+      {
+        "operation": "fill",
+        "client": 2,
+        "durationMs": 6.976292000000058
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 3.5101250000000164
+      },
+      {
+        "operation": "commit-click",
+        "client": 2,
+        "durationMs": 3.5962079999999332
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 30.599749999999858,
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 68.13545899999986
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 43.403749999999945,
+        "payloadBytes": 23952
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 2,
+        "durationMs": 76.07358399999998
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 2,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 299.54770799999994,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 577312,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 92.99999999999999
+        },
+        {
+          "browserRssKiB": 729520,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 9,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 86.3
+        },
+        {
+          "browserRssKiB": 781504,
+          "frameworkRssKiB": 278656,
+          "browserProcesses": 9,
+          "frameworkProcesses": 8,
+          "lifetimeCpuPercent": 180.60000000000002
+        },
+        {
+          "browserRssKiB": 807328,
+          "frameworkRssKiB": 289296,
+          "browserProcesses": 9,
+          "frameworkProcesses": 8,
+          "lifetimeCpuPercent": 145.69999999999996
+        }
+      ],
+      "peakSampledBrowserRssKiB": 807328,
+      "peakSampledFrameworkRssKiB": 289296,
+      "rssGrowthKiB": 230016,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-5",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 244.76850000000002,
+      "connectionMs": 367.277,
+      "openMs": 6.582499999999982,
+      "snapshotPayloadBytes": 110,
+      "cleanupMs": 97.82562499999995,
+      "totalMs": 972.925292,
+      "screenshotTrialMedianMs": 30.46274999999997,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 38.810749999999985,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 15.812207999999941,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.018417,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 48.58016600000008,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 2.3144170000000486
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 4.178458999999975
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 3.201041999999916
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 28.907082999999943,
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 63.996791999999914
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 244.76850000000002,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576544,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 141.70000000000002
+        },
+        {
+          "browserRssKiB": 654640,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 8,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 79.00000000000001
+        },
+        {
+          "browserRssKiB": 685872,
+          "frameworkRssKiB": 138480,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 98.2
+        },
+        {
+          "browserRssKiB": 698992,
+          "frameworkRssKiB": 142720,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 80.8
+        }
+      ],
+      "peakSampledBrowserRssKiB": 698992,
+      "peakSampledFrameworkRssKiB": 142720,
+      "rssGrowthKiB": 122448,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-9",
+    "competitor": "stagehand",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 469.72995799999995,
+      "connectionMs": 0.20641699999998764,
+      "openMs": 68.80145800000003,
+      "cleanupMs": 27.612666999999988,
+      "totalMs": 656.126583,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 45.36937499999999,
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 469.72995799999995,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 925056,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 176.5
+        },
+        {
+          "browserRssKiB": 1049424,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 165.1
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1049424,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 124368,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-12",
+    "competitor": "agentlane",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 735.793833,
+      "connectionMs": 79.89020800000003,
+      "openMs": 44.299458999999956,
+      "cleanupMs": 97.20520899999974,
+      "totalMs": 3964.7245410000005,
+      "screenshotTrialMedianMs": 332.3202295000001,
+      "successfulEffects": 2
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 195.474375,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 392.4063329999999,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 183.66420799999992,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 369.0507910000001,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 178.8481670000001,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 359.26704100000006,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 180.43970799999988,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 366.29841599999963,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "fill",
+        "client": 2,
+        "durationMs": 558.3503330000003
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 736.89975
+      },
+      {
+        "operation": "commit-click",
+        "client": 2,
+        "durationMs": 360.9722499999998
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 370.1025420000001
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 335.77475000000004,
+        "payloadBytes": 23952
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 2,
+        "durationMs": 1286.362792
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 328.86570900000015,
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 1465.395708
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 2,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 735.793833,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 876272,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 87.49999999999999
+        },
+        {
+          "browserRssKiB": 1075824,
+          "frameworkRssKiB": 162112,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 165.6
+        },
+        {
+          "browserRssKiB": 1077984,
+          "frameworkRssKiB": 162160,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 72.80000000000001
+        },
+        {
+          "browserRssKiB": 1080880,
+          "frameworkRssKiB": 162336,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 30.9
+        },
+        {
+          "browserRssKiB": 1082960,
+          "frameworkRssKiB": 162480,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 24.300000000000004
+        },
+        {
+          "browserRssKiB": 1085056,
+          "frameworkRssKiB": 162592,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 18.3
+        },
+        {
+          "browserRssKiB": 1088272,
+          "frameworkRssKiB": 162704,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 12.500000000000002
+        },
+        {
+          "browserRssKiB": 1088416,
+          "frameworkRssKiB": 162768,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 21.000000000000004
+        },
+        {
+          "browserRssKiB": 1097184,
+          "frameworkRssKiB": 162928,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 17.599999999999998
+        },
+        {
+          "browserRssKiB": 1099904,
+          "frameworkRssKiB": 162992,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 23.599999999999994
+        },
+        {
+          "browserRssKiB": 1102240,
+          "frameworkRssKiB": 163136,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 20.199999999999996
+        },
+        {
+          "browserRssKiB": 1114640,
+          "frameworkRssKiB": 163248,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 16.800000000000004
+        },
+        {
+          "browserRssKiB": 1115104,
+          "frameworkRssKiB": 163248,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 24.300000000000004
+        },
+        {
+          "browserRssKiB": 1115312,
+          "frameworkRssKiB": 163248,
+          "browserProcesses": 12,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 15.6
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1115312,
+      "peakSampledFrameworkRssKiB": 163248,
+      "rssGrowthKiB": 239040,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-18",
+    "competitor": "stagehand",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 500.08620900000005,
+      "connectionMs": 0.22316699999998946,
+      "openMs": 100.24337500000001,
+      "cleanupMs": 31.082625000000007,
+      "totalMs": 1334.597125,
+      "screenshotTrialMedianMs": 99.93195849999995,
+      "successfulEffects": 2
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 58.016209,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 99.67258400000003,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 86.31812500000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 148.88425000000007,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 74.95700000000011,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 114.35379200000011,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 73.27366600000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 113.54579199999989,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 9.331249999999955
+      },
+      {
+        "operation": "fill",
+        "client": 2,
+        "durationMs": 9.265750000000025
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 6.190374999999904
+      },
+      {
+        "operation": "commit-click",
+        "client": 2,
+        "durationMs": 6.744458000000122
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 66.74195899999995,
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 109.77266700000018
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 124.11583399999995,
+        "payloadBytes": 23948
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 2,
+        "durationMs": 167.06554200000005
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 2,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 500.08620900000005,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 924960,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 175.99999999999997
+        },
+        {
+          "browserRssKiB": 1153760,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 13,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 175.4
+        },
+        {
+          "browserRssKiB": 1157616,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 13,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 93.19999999999999
+        },
+        {
+          "browserRssKiB": 1191280,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 13,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 82.49999999999999
+        },
+        {
+          "browserRssKiB": 1191360,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 13,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 65
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1191360,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 266400,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-19",
+    "competitor": "browser-use",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 250.80345799999998,
+      "connectionMs": 349.80304200000006,
+      "openMs": 6.587084000000004,
+      "cleanupMs": 95.6887079999999,
+      "totalMs": 972.341125,
+      "screenshotTrialMedianMs": 31.407603999999992,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 41.51049999999998,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.897249999999985,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 30.917958,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.46499999999992,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 4.320500000000038
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 2.695791999999983
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 28.736125000000015,
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 66.08387500000003
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 250.80345799999998,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576528,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 140
+        },
+        {
+          "browserRssKiB": 655152,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 8,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 76.49999999999999
+        },
+        {
+          "browserRssKiB": 686672,
+          "frameworkRssKiB": 140800,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 94.80000000000001
+        },
+        {
+          "browserRssKiB": 700032,
+          "frameworkRssKiB": 148912,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 94.80000000000001
+        }
+      ],
+      "peakSampledBrowserRssKiB": 700032,
+      "peakSampledFrameworkRssKiB": 148912,
+      "rssGrowthKiB": 123504,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-16",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 244.922833,
+      "connectionMs": 233.99304199999995,
+      "openMs": 178.80629199999998,
+      "cleanupMs": 72.92491599999994,
+      "totalMs": 1420.877,
+      "screenshotTrialMedianMs": 21.976458500000035,
+      "successfulEffects": 2
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 16.832374999999956,
+        "payloadBytes": 39676,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 20.863667000000078,
+        "payloadBytes": 39661,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 12.169042000000104,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.50683300000003,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 19.893125000000055,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.86820799999998,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 19.47691599999996,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.811207999999965,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 262.309708
+      },
+      {
+        "operation": "fill",
+        "client": 2,
+        "durationMs": 265.77324999999996
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 236.417375
+      },
+      {
+        "operation": "commit-click",
+        "client": 2,
+        "durationMs": 236.81841600000007
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 8.840999999999894,
+        "payloadBytes": 38617
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 2,
+        "durationMs": 521.3363750000001
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.059792000000016,
+        "payloadBytes": 38526
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 533.6685829999999
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 2,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 244.922833,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 574400,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 121.3
+        },
+        {
+          "browserRssKiB": 580304,
+          "frameworkRssKiB": 580256,
+          "browserProcesses": 7,
+          "frameworkProcesses": 6,
+          "lifetimeCpuPercent": 191
+        },
+        {
+          "browserRssKiB": 792656,
+          "frameworkRssKiB": 479312,
+          "browserProcesses": 9,
+          "frameworkProcesses": 3,
+          "lifetimeCpuPercent": 184.2
+        },
+        {
+          "browserRssKiB": 810816,
+          "frameworkRssKiB": 407136,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 100.3
+        },
+        {
+          "browserRssKiB": 819840,
+          "frameworkRssKiB": 407360,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 49.3
+        },
+        {
+          "browserRssKiB": 830112,
+          "frameworkRssKiB": 407904,
+          "browserProcesses": 9,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 43.9
+        }
+      ],
+      "peakSampledBrowserRssKiB": 830112,
+      "peakSampledFrameworkRssKiB": 580256,
+      "rssGrowthKiB": 255712,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 698.684083,
+      "connectionMs": 78.41700000000003,
+      "openMs": 19.63824999999997,
+      "cleanupMs": 93.59750000000031,
+      "totalMs": 2524.2096250000004,
+      "screenshotTrialMedianMs": 182.81658349999998,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 207.8347080000001,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 175.09154200000012,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 183.71787500000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 181.9152919999999,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 388.1410000000003
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 222.33058399999982
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 189.90445799999998,
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 817.2237919999998
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 698.684083,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "reason": "AgentLane deliberately exposes pixels, not DOM/a11y snapshots"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 875136,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 87.80000000000001
+        },
+        {
+          "browserRssKiB": 978752,
+          "frameworkRssKiB": 80064,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 88.30000000000001
+        },
+        {
+          "browserRssKiB": 980976,
+          "frameworkRssKiB": 80336,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 39
+        },
+        {
+          "browserRssKiB": 982656,
+          "frameworkRssKiB": 80352,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 23.6
+        },
+        {
+          "browserRssKiB": 985104,
+          "frameworkRssKiB": 80400,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 14.399999999999999
+        },
+        {
+          "browserRssKiB": 993536,
+          "frameworkRssKiB": 80480,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 11.5
+        },
+        {
+          "browserRssKiB": 1002960,
+          "frameworkRssKiB": 80688,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 28.500000000000007
+        },
+        {
+          "browserRssKiB": 1003936,
+          "frameworkRssKiB": 80688,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 23.800000000000004
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1003936,
+      "peakSampledFrameworkRssKiB": 80688,
+      "rssGrowthKiB": 128800,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-7",
+    "competitor": "playwright-mcp",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 249.934458,
+      "connectionMs": 139.48804200000006,
+      "openMs": 87.10449999999992,
+      "cleanupMs": 71.17075,
+      "totalMs": 622.3579159999999,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.80012499999998,
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 249.934458,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 575632,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 144.20000000000002
+        },
+        {
+          "browserRssKiB": 695040,
+          "frameworkRssKiB": 152576,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 146.3
+        },
+        {
+          "browserRssKiB": 692480,
+          "frameworkRssKiB": 152656,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 146.3
+        }
+      ],
+      "peakSampledBrowserRssKiB": 695040,
+      "peakSampledFrameworkRssKiB": 152656,
+      "rssGrowthKiB": 116848,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-4",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 482.245917,
+      "connectionMs": 0.17783299999996416,
+      "openMs": 72.72362499999997,
+      "snapshotPayloadBytes": 1286,
+      "cleanupMs": 27.144542,
+      "totalMs": 935.132791,
+      "screenshotTrialMedianMs": 52.10370849999998,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 40.59358299999997,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 46.26308299999994,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 48.01200000000006,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 64.5233750000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 8.936000000000035
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 7.662540999999919
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 17.679415999999947
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 56.19541699999991,
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 92.8762079999999
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 482.245917,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 923744,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 174.29999999999998
+        },
+        {
+          "browserRssKiB": 1051152,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 134.89999999999998
+        },
+        {
+          "browserRssKiB": 1071376,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 104.19999999999999
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1071376,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 147632,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-11",
+    "competitor": "agentlane",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 708.96525,
+      "connectionMs": 81.61679100000003,
+      "openMs": 22.92112499999996,
+      "cleanupMs": 94.83587500000021,
+      "totalMs": 2552.607708,
+      "screenshotTrialMedianMs": 184.34743750000007,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 199.76387499999998,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 176.084875,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 186.5479170000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 182.14695800000004,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 378.1871669999998
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 217.00383299999976
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 200.13875000000007,
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 829.6080829999999
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 708.96525,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 875184,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 92.6
+        },
+        {
+          "browserRssKiB": 979280,
+          "frameworkRssKiB": 80656,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 114.5
+        },
+        {
+          "browserRssKiB": 982208,
+          "frameworkRssKiB": 80960,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 49.300000000000004
+        },
+        {
+          "browserRssKiB": 984144,
+          "frameworkRssKiB": 81072,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 26
+        },
+        {
+          "browserRssKiB": 986560,
+          "frameworkRssKiB": 81120,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 18.6
+        },
+        {
+          "browserRssKiB": 995184,
+          "frameworkRssKiB": 81344,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 15.599999999999998
+        },
+        {
+          "browserRssKiB": 1004272,
+          "frameworkRssKiB": 81408,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 9.5
+        },
+        {
+          "browserRssKiB": 1005344,
+          "frameworkRssKiB": 81408,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 18.2
+        }
+      ],
+      "peakSampledBrowserRssKiB": 1005344,
+      "peakSampledFrameworkRssKiB": 81408,
+      "rssGrowthKiB": 130160,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-2",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 260.41220799999996,
+      "connectionMs": 149.00566600000008,
+      "openMs": 89.21737499999995,
+      "snapshotPayloadBytes": 568,
+      "cleanupMs": 71.7769159999998,
+      "totalMs": 6849.286375,
+      "screenshotTrialMedianMs": 28.919437000000016,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 36.23599999999999,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 26.71320800000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.125666000000024,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 34.34454100000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 3.3251249999999573
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 15.758166000000074
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 6045.775083
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.6415420000003,
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 6099.880875000001
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 260.41220799999996,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 578384,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 94.89999999999999
+        },
+        {
+          "browserRssKiB": 689136,
+          "frameworkRssKiB": 157280,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 130.4
+        },
+        {
+          "browserRssKiB": 706720,
+          "frameworkRssKiB": 159472,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 118.3
+        },
+        {
+          "browserRssKiB": 706720,
+          "frameworkRssKiB": 159472,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 47.1
+        },
+        {
+          "browserRssKiB": 708320,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 16.700000000000003
+        },
+        {
+          "browserRssKiB": 709840,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 6.200000000000001
+        },
+        {
+          "browserRssKiB": 709888,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 3
+        },
+        {
+          "browserRssKiB": 709888,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.3
+        },
+        {
+          "browserRssKiB": 704800,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 704800,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 5.999999999999999
+        },
+        {
+          "browserRssKiB": 704864,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 2.1
+        },
+        {
+          "browserRssKiB": 704864,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1
+        },
+        {
+          "browserRssKiB": 704736,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 704608,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 704608,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 704608,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.30000000000000004
+        },
+        {
+          "browserRssKiB": 704608,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 704608,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 704656,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 704656,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.30000000000000004
+        },
+        {
+          "browserRssKiB": 704544,
+          "frameworkRssKiB": 159520,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 704544,
+          "frameworkRssKiB": 159728,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 704448,
+          "frameworkRssKiB": 159728,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 704448,
+          "frameworkRssKiB": 159728,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.8999999999999999
+        },
+        {
+          "browserRssKiB": 704448,
+          "frameworkRssKiB": 159728,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 704448,
+          "frameworkRssKiB": 159728,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 713168,
+          "frameworkRssKiB": 159888,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        }
+      ],
+      "peakSampledBrowserRssKiB": 713168,
+      "peakSampledFrameworkRssKiB": 159888,
+      "rssGrowthKiB": 134784,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-6",
+    "competitor": "agentlane",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 693.688167,
+      "connectionMs": 77.388375,
+      "openMs": 22.723375000000033,
+      "cleanupMs": 92.43420800000013,
+      "totalMs": 1142.032667,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 201.9403749999999,
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 693.688167,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 877296,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 96.10000000000001
+        },
+        {
+          "browserRssKiB": 980528,
+          "frameworkRssKiB": 79808,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 108.49999999999997
+        },
+        {
+          "browserRssKiB": 981968,
+          "frameworkRssKiB": 79968,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 108.49999999999997
+        }
+      ],
+      "peakSampledBrowserRssKiB": 981968,
+      "peakSampledFrameworkRssKiB": 79968,
+      "rssGrowthKiB": 104672,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  }
+]

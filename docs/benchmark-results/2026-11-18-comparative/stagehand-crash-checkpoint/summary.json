@@ -1,0 +1,95 @@
+[
+  {
+    "competitor": "stagehand",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 0,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 1,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 0,
+    "failureWilson95": [
+      0.20654931437723745,
+      1
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": null,
+      "peakSampledFrameworkRssKiB": null,
+      "sampledCpuSeconds": []
+    },
+    "throughputTasksPerSecond": [],
+    "effects": 0,
+    "reasons": [
+      "Infrastructure deadline terminated only benchmark-owned processes; outcome unknown; no replay"
+    ],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "renderer-crash",
+        "outcome": {
+          "kind": "OUTCOME_UNKNOWN",
+          "reason": "Read response pending"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  }
+]

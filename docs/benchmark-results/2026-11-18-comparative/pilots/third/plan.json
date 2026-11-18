@@ -1,0 +1,182 @@
+[
+  {
+    "id": "trial-8",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-13",
+    "competitor": "playwright-mcp",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-3",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-10",
+    "competitor": "browser-use",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-15",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-17",
+    "competitor": "stagehand",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-14",
+    "competitor": "playwright-mcp",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-20",
+    "competitor": "browser-use",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-5",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-9",
+    "competitor": "stagehand",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-12",
+    "competitor": "agentlane",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-18",
+    "competitor": "stagehand",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-19",
+    "competitor": "browser-use",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-16",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "concurrency",
+    "clients": 2,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-7",
+    "competitor": "playwright-mcp",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-4",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-11",
+    "competitor": "agentlane",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-2",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-6",
+    "competitor": "agentlane",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  }
+]

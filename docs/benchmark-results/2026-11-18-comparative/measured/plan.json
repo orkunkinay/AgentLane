@@ -1,0 +1,1352 @@
+[
+  {
+    "id": "trial-105",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-96",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-82",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-74",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-72",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-101",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-84",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-33",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-144",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-66",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-95",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-93",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-43",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-125",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-46",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-5",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-32",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-26",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-140",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-120",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-35",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-112",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-94",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-48",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-97",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-55",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-132",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-57",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-89",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-20",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-56",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-52",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-91",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-114",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-85",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-19",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-25",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-34",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-44",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-111",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-133",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-115",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-60",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-69",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-110",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-127",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-131",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-139",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-141",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-87",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-149",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-80",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-88",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-62",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-99",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-6",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-16",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-64",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-10",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-118",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-42",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-77",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-147",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-102",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-135",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-121",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-17",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-22",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-113",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-103",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-90",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-143",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-21",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-50",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-2",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-79",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-28",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-67",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-15",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-76",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-126",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-31",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-3",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-68",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-39",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-14",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-38",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-29",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-40",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-11",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-58",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-7",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-63",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-13",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-71",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-138",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-108",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-100",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-123",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-45",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-129",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-78",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-150",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-30",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-70",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-107",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-23",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-24",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-124",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-18",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-51",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-86",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-142",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-136",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-9",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-49",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-117",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-54",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-65",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-53",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-36",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-134",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-119",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-104",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-12",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-27",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 2,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-148",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-4",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-61",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-81",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-47",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-83",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 6,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-37",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-116",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-109",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-8",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 1,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-59",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 4,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-146",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-98",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-41",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 3,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-122",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-130",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-75",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-106",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 8,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-128",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 9,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-92",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 7,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-137",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-145",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 1,
+    "trial": 10,
+    "seed": 20261118,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-73",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 2,
+    "trial": 5,
+    "seed": 20261118,
+    "kind": "trial"
+  }
+]

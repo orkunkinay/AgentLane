@@ -1,0 +1,1497 @@
+[
+  {
+    "competitor": "browser-use",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 1970.760083,
+      "sd": null,
+      "p50": 1970.760083,
+      "p90": 1970.760083,
+      "p95": 1970.760083,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 703.6418329999999,
+      "sd": null,
+      "p50": 703.6418329999999,
+      "p90": 703.6418329999999,
+      "p95": 703.6418329999999,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 615232,
+      "peakSampledFrameworkRssKiB": 133360,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.06000000000000002,
+          "framework": 0.33
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "browser-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "BrowserConnectionLost: browser connection lost: the browser ended (crashed, stopped, or a cloud browser hit its timeout)\n[The browser is gone: its browser-harness daemon stopped and could not reattach: Browser(cdp_url=...) could not connect to a browser at ws://127.0.0.1:61531: CDP WS handshake fail"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "tab-close",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 808.533334,
+      "sd": null,
+      "p50": 808.533334,
+      "p90": 808.533334,
+      "p95": 808.533334,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 260.015417,
+      "sd": null,
+      "p50": 260.015417,
+      "p90": 260.015417,
+      "p95": 260.015417,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 599696,
+      "peakSampledFrameworkRssKiB": 257184,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.14,
+          "framework": 0.4
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "tab-close",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "Error: No page found"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "playwright-mcp",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 1699.710292,
+      "sd": null,
+      "p50": 1699.710292,
+      "p90": 1699.710292,
+      "p95": 1699.710292,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 253.97112499999997,
+      "sd": null,
+      "p50": 253.97112499999997,
+      "p90": 253.97112499999997,
+      "p95": 253.97112499999997,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 687568,
+      "peakSampledFrameworkRssKiB": 158048,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.3699999999999999,
+          "framework": 0.27
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "renderer-crash",
+        "outcome": {
+          "kind": "IMAGE_RETURNED",
+          "pixelIdentity": false,
+          "actual": [
+            255,
+            255,
+            255
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ]
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "agentlane",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 1168.1877080000002,
+      "sd": null,
+      "p50": 1168.1877080000002,
+      "p90": 1168.1877080000002,
+      "p95": 1168.1877080000002,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 782.916167,
+      "sd": null,
+      "p50": 782.916167,
+      "p90": 782.916167,
+      "p95": 782.916167,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 987664,
+      "peakSampledFrameworkRssKiB": 83008,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.18999999999999995,
+          "framework": 0.11
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "browser-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": "BROWSER_CONNECTION_LOST",
+          "message": "Browser bridge unavailable. Open AgentLane in Chrome, create or connect the agent window, then retry lane_open in this conversation."
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 1788.248875,
+      "sd": null,
+      "p50": 1788.248875,
+      "p90": 1788.248875,
+      "p95": 1788.248875,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 265.310583,
+      "sd": null,
+      "p50": 265.310583,
+      "p90": 265.310583,
+      "p95": 265.310583,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 693104,
+      "peakSampledFrameworkRssKiB": 269264,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.26,
+          "framework": 0.39
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "renderer-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "Error: Protocol error (Page.captureScreenshot): Internal error"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "stagehand",
+    "scenario": "tab-close",
+    "clients": 1,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 808.332583,
+      "sd": null,
+      "p50": 808.332583,
+      "p90": 808.332583,
+      "p95": 808.332583,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 604.9773339999999,
+      "sd": null,
+      "p50": 604.9773339999999,
+      "p90": 604.9773339999999,
+      "p95": 604.9773339999999,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 1057552,
+      "peakSampledFrameworkRssKiB": 0,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.25000000000000006,
+          "framework": 0
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "tab-close",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "-32001 Session with given id not found."
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "browser-use",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 6832.058917,
+      "sd": null,
+      "p50": 6832.058917,
+      "p90": 6832.058917,
+      "p95": 6832.058917,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 247.88379100000003,
+      "sd": null,
+      "p50": 247.88379100000003,
+      "p90": 247.88379100000003,
+      "p95": 247.88379100000003,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 683600,
+      "peakSampledFrameworkRssKiB": 135680,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.3400000000000001,
+          "framework": 0.39
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "renderer-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "Traceback (most recent call last):\n  File \"<cell 3>\", line 1, in <module>\nRuntimeError: {'code': -32603, 'message': 'Internal error'}"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "stagehand",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 655.824125,
+      "sd": null,
+      "p50": 655.824125,
+      "p90": 655.824125,
+      "p95": 655.824125,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 479.372292,
+      "sd": null,
+      "p50": 479.372292,
+      "p90": 479.372292,
+      "p95": 479.372292,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 922784,
+      "peakSampledFrameworkRssKiB": 0,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0,
+          "framework": 0
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "browser-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "RPC client is closed"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "agentlane",
+    "scenario": "tab-close",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 1172.2946670000001,
+      "sd": null,
+      "p50": 1172.2946670000001,
+      "p90": 1172.2946670000001,
+      "p95": 1172.2946670000001,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 705.226625,
+      "sd": null,
+      "p50": 705.226625,
+      "p90": 705.226625,
+      "p95": 705.226625,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 979856,
+      "peakSampledFrameworkRssKiB": 79408,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.22000000000000008,
+          "framework": 0.11
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "tab-close",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": "SESSION_RECOVERY_REQUIRED",
+          "message": "No owned tab. If the lane was reopened or the bridge reconnected, call lane_open to create a fresh owned tab."
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "playwright-mcp",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 562.2145830000001,
+      "sd": null,
+      "p50": 562.2145830000001,
+      "p90": 562.2145830000001,
+      "p95": 562.2145830000001,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 247.071041,
+      "sd": null,
+      "p50": 247.071041,
+      "p90": 247.071041,
+      "p95": 247.071041,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 693200,
+      "peakSampledFrameworkRssKiB": 154560,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.13999999999999999,
+          "framework": 0.24
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "browser-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "### Error\nError: async initializeServer: WebSocket error: connect ECONNREFUSED 127.0.0.1:61602\nCall log:\n  - <ws connecting> ws://127.0.0.1:61602/devtools/browser/95141320-3d76-4d77-b61e-86aed3bae886\n  - <ws error> ws://127.0.0.1:61602/devtools/browser/95141320-3d76-4d77-b61e-86aed3bae886 error conn"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 713.339417,
+      "sd": null,
+      "p50": 713.339417,
+      "p90": 713.339417,
+      "p95": 713.339417,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 255.81266600000004,
+      "sd": null,
+      "p50": 255.81266600000004,
+      "p90": 255.81266600000004,
+      "p95": 255.81266600000004,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 580640,
+      "peakSampledFrameworkRssKiB": 278240,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.029999999999999943,
+          "framework": 0.41000000000000003
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "browser-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": null,
+          "message": "Could not connect to Chrome. Check if Chrome is running.\nCause: connect ECONNREFUSED 127.0.0.1:61609"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "playwright-mcp",
+    "scenario": "tab-close",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 675.5839169999999,
+      "sd": null,
+      "p50": 675.5839169999999,
+      "p90": 675.5839169999999,
+      "p95": 675.5839169999999,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 248.64145799999997,
+      "sd": null,
+      "p50": 248.64145799999997,
+      "p90": 248.64145799999997,
+      "p95": 248.64145799999997,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 696096,
+      "peakSampledFrameworkRssKiB": 151056,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.18999999999999995,
+          "framework": 0.24
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "tab-close",
+        "outcome": {
+          "kind": "IMAGE_RETURNED",
+          "pixelIdentity": false,
+          "actual": [
+            40,
+            40,
+            40
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ]
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "browser-use",
+    "scenario": "tab-close",
+    "clients": 1,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 859.2629159999999,
+      "sd": null,
+      "p50": 859.2629159999999,
+      "p90": 859.2629159999999,
+      "p95": 859.2629159999999,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 244.416209,
+      "sd": null,
+      "p50": 244.416209,
+      "p90": 244.416209,
+      "p95": 244.416209,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 669040,
+      "peakSampledFrameworkRssKiB": 135440,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.18999999999999995,
+          "framework": 0.29
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "tab-close",
+        "outcome": {
+          "kind": "IMAGE_RETURNED",
+          "pixelIdentity": false,
+          "actual": [
+            255,
+            255,
+            255
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ]
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "agentlane",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 2167.159375,
+      "sd": null,
+      "p50": 2167.159375,
+      "p90": 2167.159375,
+      "p95": 2167.159375,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 692.56825,
+      "sd": null,
+      "p50": 692.56825,
+      "p90": 692.56825,
+      "p95": 692.56825,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 982512,
+      "peakSampledFrameworkRssKiB": 82320,
+      "sampledCpuSeconds": [
+        {
+          "browser": 0.3400000000000001,
+          "framework": 0.12
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [
+      {
+        "trial": 1,
+        "kind": "renderer-crash",
+        "outcome": {
+          "kind": "EXPLICIT_READ_FAILURE",
+          "code": "OPERATION_FAILED",
+          "message": "Page.captureScreenshot: {\"code\":-32603,\"message\":\"Internal error\"}"
+        },
+        "nativeRecoveryClaim": false,
+        "harnessRecovery": false
+      }
+    ],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "stagehand",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "boundary": null,
+    "planned": 1,
+    "states": {
+      "PASS": 0,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 1,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 0,
+    "failureWilson95": [
+      0.20654931437723745,
+      1
+    ],
+    "screenshot": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": null,
+      "peakSampledFrameworkRssKiB": null,
+      "sampledCpuSeconds": []
+    },
+    "throughputTasksPerSecond": [],
+    "effects": 0,
+    "reasons": [
+      "Infrastructure deadline terminated only benchmark-owned processes; outcome unknown; no replay"
+    ],
+    "faultOutcomes": [],
+    "desktopNeedsReview": 0
+  }
+]

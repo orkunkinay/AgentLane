@@ -1,0 +1,3511 @@
+[
+  {
+    "id": "trial-4",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 10,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 878.6697499999999,
+      "connectionMs": 336.48370899999986,
+      "openMs": 514.9539159999999,
+      "firstUsefulObservationMs": 1879.240833,
+      "cleanupMs": 116.30966699999999,
+      "totalMs": 2312.160291,
+      "screenshotTrialMedianMs": 83.56316700000025,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 97.68895900000007,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 101.29958299999976,
+        "payloadBytes": 24986,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 105.24629099999993,
+        "payloadBytes": 24989,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 106.75479099999984,
+        "payloadBytes": 24977,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 108.306916,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 111.58470799999986,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 114.34825000000001,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 116.6867920000002,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 122.62270799999988,
+        "payloadBytes": 24843,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 124.14229199999977,
+        "payloadBytes": 25007,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 40.90733300000011,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 81.16345799999999,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 83.3753340000003,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 84.94570799999974,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 86.27670899999976,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 87.50145799999973,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 88.3800839999999,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 89.30074999999988,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 90.5925830000001,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 92.26291700000002,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 78.59033400000044,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 79.70716700000003,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 80.70216699999992,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 81.767292,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 82.7967920000001,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 83.7510000000002,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 84.77445899999975,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 85.75045799999998,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 86.82150000000001,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 87.86412500000006,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 75.89437500000031,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 77.12779199999977,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 78.1708749999998,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 79.18458299999975,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 80.53454200000033,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 81.87416699999994,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 83.09720799999968,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 84.09808399999974,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 85.09091699999999,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 87.58095800000001,
+        "payloadBytes": 24745
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 878.6697499999999,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "CDP mode tested; extension background/default-profile not tested",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "browser_close",
+      "browser_resize",
+      "browser_console_messages",
+      "browser_handle_dialog",
+      "browser_emulate_media",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_drop",
+      "browser_find",
+      "browser_fill_form",
+      "browser_press_key",
+      "browser_type",
+      "browser_mouse_move_xy",
+      "browser_mouse_click_xy",
+      "browser_mouse_drag_xy",
+      "browser_mouse_down",
+      "browser_mouse_up",
+      "browser_mouse_wheel",
+      "browser_navigate",
+      "browser_navigate_back",
+      "browser_network_requests",
+      "browser_network_request",
+      "browser_run_code_unsafe",
+      "browser_take_screenshot",
+      "browser_snapshot",
+      "browser_click",
+      "browser_drag",
+      "browser_hover",
+      "browser_select_option",
+      "browser_tabs",
+      "browser_wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 587456,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 101.6
+        },
+        {
+          "browserRssKiB": 519632,
+          "frameworkRssKiB": 857616,
+          "browserProcesses": 7,
+          "frameworkProcesses": 7,
+          "lifetimeCpuPercent": 288.6
+        },
+        {
+          "browserRssKiB": 851216,
+          "frameworkRssKiB": 1339792,
+          "browserProcesses": 14,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 558.5
+        },
+        {
+          "browserRssKiB": 1526384,
+          "frameworkRssKiB": 1357456,
+          "browserProcesses": 17,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 723.3
+        },
+        {
+          "browserRssKiB": 1664192,
+          "frameworkRssKiB": 1444208,
+          "browserProcesses": 17,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 722.8999999999999
+        },
+        {
+          "browserRssKiB": 1653584,
+          "frameworkRssKiB": 1451952,
+          "browserProcesses": 17,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 440.49999999999994
+        },
+        {
+          "browserRssKiB": 1651712,
+          "frameworkRssKiB": 1451248,
+          "browserProcesses": 17,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 376.9
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 2.250000000000001,
+        "framework": 5.640000000000001
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1664192,
+      "peakSampledFrameworkRssKiB": 1451952,
+      "rssGrowthKiB": 1064256,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-10",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 10,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 272.60783299999997,
+      "connectionMs": 690.5267909999999,
+      "openMs": 24.554208000000017,
+      "firstUsefulObservationMs": 1147.252833,
+      "cleanupMs": 162.3218750000001,
+      "totalMs": 1549.915375,
+      "screenshotTrialMedianMs": 42.92556250000007,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 52.29037500000004,
+        "payloadBytes": 24986,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 56.60858299999995,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 59.9792910000001,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 61.62970799999994,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 64.61720800000012,
+        "payloadBytes": 24843,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 71.64420800000016,
+        "payloadBytes": 24989,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 76.73683400000004,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 82.83762499999989,
+        "payloadBytes": 25007,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 89.79237499999999,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 95.35512500000004,
+        "payloadBytes": 24977,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 14.918916000000081,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 20.40383299999985,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 26.161124999999856,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 31.854958000000124,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 37.594957999999906,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 43.9084170000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 51.27683400000001,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 57.29237499999999,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 62.867041999999856,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 68.96849999999995,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 14.288000000000011,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 20.209957999999915,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 25.735833000000184,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 31.90258300000005,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 37.83791700000006,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 43.68100000000004,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 49.79541599999993,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 57.326041999999916,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 64.19441599999982,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 71.27537499999994,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 15.916042000000061,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 25.78458300000011,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 29.515709000000015,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 36.06579099999999,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 42.1701250000001,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 47.61616700000013,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 53.52025000000003,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 59.592083999999886,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 65.58349999999996,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 71.10237499999994,
+        "payloadBytes": 24977
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 272.60783299999997,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576400,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 143
+        },
+        {
+          "browserRssKiB": 579968,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 63.300000000000004
+        },
+        {
+          "browserRssKiB": 1322528,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 17,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 167.79999999999998
+        },
+        {
+          "browserRssKiB": 1505760,
+          "frameworkRssKiB": 1356112,
+          "browserProcesses": 17,
+          "frameworkProcesses": 40,
+          "lifetimeCpuPercent": 560.6999999999999
+        },
+        {
+          "browserRssKiB": 1555952,
+          "frameworkRssKiB": 1504912,
+          "browserProcesses": 17,
+          "frameworkProcesses": 40,
+          "lifetimeCpuPercent": 378.99999999999994
+        },
+        {
+          "browserRssKiB": 1556224,
+          "frameworkRssKiB": 1527296,
+          "browserProcesses": 17,
+          "frameworkProcesses": 40,
+          "lifetimeCpuPercent": 378.99999999999994
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 1.3500000000000005,
+        "framework": 4.38
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1556224,
+      "peakSampledFrameworkRssKiB": 1527296,
+      "rssGrowthKiB": 979824,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-6",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 10,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "FAIL",
+    "metrics": {
+      "startupMs": 256.38091699999995,
+      "connectionMs": 438.996542,
+      "openMs": 516.089458,
+      "cleanupMs": 126.31591700000013,
+      "totalMs": 1449.143375,
+      "screenshotTrialMedianMs": 48.22854199999995,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 35.69533299999989,
+        "payloadBytes": 39867
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 40.0609579999998,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 43.53929099999982,
+        "payloadBytes": 39748
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 45.52475000000004,
+        "payloadBytes": 39897
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 46.962958999999955,
+        "payloadBytes": 39906
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 49.49412499999994,
+        "payloadBytes": 39916
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 51.10958299999993,
+        "payloadBytes": 39939
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 52.99195800000007,
+        "payloadBytes": 39925
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 54.3470420000001,
+        "payloadBytes": 39721
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 55.764666000000034
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 256.38091699999995,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "click",
+      "close_page",
+      "drag",
+      "emulate",
+      "evaluate_script",
+      "fill",
+      "fill_form",
+      "get_console_message",
+      "get_css_styles",
+      "get_network_request",
+      "handle_dialog",
+      "hover",
+      "lighthouse_audit",
+      "list_console_messages",
+      "list_network_requests",
+      "list_pages",
+      "navigate_page",
+      "new_page",
+      "performance_analyze_insight",
+      "performance_start_trace",
+      "performance_stop_trace",
+      "press_key",
+      "resize_page",
+      "screencast_start",
+      "screencast_stop",
+      "select_page",
+      "set_logpoints",
+      "take_heapsnapshot",
+      "take_screenshot",
+      "take_snapshot",
+      "type_text",
+      "upload_file",
+      "wait_for"
+    ],
+    "error": {
+      "name": "AssertionError",
+      "message": "Wrong target or stale screenshot pixels",
+      "stage": "execution"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 575904,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 145.3
+        },
+        {
+          "browserRssKiB": 579904,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 63.900000000000006
+        },
+        {
+          "browserRssKiB": 580848,
+          "frameworkRssKiB": 3122720,
+          "browserProcesses": 7,
+          "frameworkProcesses": 30,
+          "lifetimeCpuPercent": 757.6999999999999
+        },
+        {
+          "browserRssKiB": 1367232,
+          "frameworkRssKiB": 2710800,
+          "browserProcesses": 17,
+          "frameworkProcesses": 20,
+          "lifetimeCpuPercent": 612.6
+        },
+        {
+          "browserRssKiB": 1565040,
+          "frameworkRssKiB": 1963344,
+          "browserProcesses": 17,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 361.59999999999997
+        },
+        {
+          "browserRssKiB": 1565040,
+          "frameworkRssKiB": 1963344,
+          "browserProcesses": 17,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 361.59999999999997
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 1.2200000000000004,
+        "framework": 5.76
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1565040,
+      "peakSampledFrameworkRssKiB": 3122720,
+      "rssGrowthKiB": 989136,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-2",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 10,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 815.3295,
+      "connectionMs": 125.256667,
+      "openMs": 224.777959,
+      "firstUsefulObservationMs": 3193.437083,
+      "cleanupMs": 148.8717919999999,
+      "totalMs": 8887.072333,
+      "screenshotTrialMedianMs": 1010.2616245000004,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 196.74749999999995,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 393.38533299999995,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 594.8975,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 796.5251669999998,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 995.4515409999999,
+        "payloadBytes": 24986,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 1192.099125,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 1395.7922919999999,
+        "payloadBytes": 25007,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 1597.883209,
+        "payloadBytes": 24989,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 1798.6088340000001,
+        "payloadBytes": 24977,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 1996.614459,
+        "payloadBytes": 24843,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 175.95216699999992,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 362.4084579999999,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 549.4400839999998,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 730.5169999999998,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 913.5060830000002,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 1095.947666,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 1279.290958,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 1463.4268749999997,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 1649.4592499999999,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 1837.7243750000002,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 190.66529100000025,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 370.2222090000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 559.9697079999996,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 741.1522919999998,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 924.5755830000007,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 1101.4057910000001,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 1285.3107919999993,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 1473.0781669999997,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 1657.9316250000002,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 1839.9691670000002,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 180.38195899999937,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 365.81854099999964,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 545.4974999999995,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 731.29025,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 915.5684579999997,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 1100.173417,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 1280.9958750000005,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 1462.0610829999987,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 1647.3117920000004,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 1832.1916250000004,
+        "payloadBytes": 24977
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 815.3295,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "enforced opaque ownership",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": false,
+      "downloads": "denied",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "lane_open",
+      "lane_screenshot",
+      "lane_click",
+      "lane_type",
+      "lane_key",
+      "lane_scroll",
+      "lane_navigate",
+      "lane_close"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 876320,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 87
+        },
+        {
+          "browserRssKiB": 1389984,
+          "frameworkRssKiB": 834976,
+          "browserProcesses": 16,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 452.3
+        },
+        {
+          "browserRssKiB": 1850592,
+          "frameworkRssKiB": 835264,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 277.59999999999997
+        },
+        {
+          "browserRssKiB": 1852528,
+          "frameworkRssKiB": 835424,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 107.39999999999999
+        },
+        {
+          "browserRssKiB": 1854672,
+          "frameworkRssKiB": 835504,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 55.40000000000001
+        },
+        {
+          "browserRssKiB": 1858960,
+          "frameworkRssKiB": 835568,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 33.699999999999996
+        },
+        {
+          "browserRssKiB": 1866736,
+          "frameworkRssKiB": 835600,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 20.700000000000014
+        },
+        {
+          "browserRssKiB": 1868096,
+          "frameworkRssKiB": 835792,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 18.500000000000018
+        },
+        {
+          "browserRssKiB": 1868784,
+          "frameworkRssKiB": 835968,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 24.599999999999998
+        },
+        {
+          "browserRssKiB": 1869232,
+          "frameworkRssKiB": 836080,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 22.00000000000001
+        },
+        {
+          "browserRssKiB": 1869872,
+          "frameworkRssKiB": 836256,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 15.799999999999997
+        },
+        {
+          "browserRssKiB": 1870464,
+          "frameworkRssKiB": 836368,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 18.200000000000003
+        },
+        {
+          "browserRssKiB": 1870752,
+          "frameworkRssKiB": 836432,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 17.5
+        },
+        {
+          "browserRssKiB": 1870368,
+          "frameworkRssKiB": 836432,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 11.3
+        },
+        {
+          "browserRssKiB": 1870400,
+          "frameworkRssKiB": 836576,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 17.6
+        },
+        {
+          "browserRssKiB": 1870752,
+          "frameworkRssKiB": 836672,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 15.099999999999998
+        },
+        {
+          "browserRssKiB": 1871008,
+          "frameworkRssKiB": 836784,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 10.600000000000001
+        },
+        {
+          "browserRssKiB": 1871344,
+          "frameworkRssKiB": 837392,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 27.999999999999996
+        },
+        {
+          "browserRssKiB": 1871312,
+          "frameworkRssKiB": 837472,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 16.400000000000006
+        },
+        {
+          "browserRssKiB": 1871424,
+          "frameworkRssKiB": 837472,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 10.200000000000001
+        },
+        {
+          "browserRssKiB": 1871408,
+          "frameworkRssKiB": 837472,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 20.300000000000004
+        },
+        {
+          "browserRssKiB": 1871584,
+          "frameworkRssKiB": 837488,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 16.4
+        },
+        {
+          "browserRssKiB": 1871328,
+          "frameworkRssKiB": 837584,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 14.899999999999999
+        },
+        {
+          "browserRssKiB": 1871376,
+          "frameworkRssKiB": 837584,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 16.8
+        },
+        {
+          "browserRssKiB": 1871232,
+          "frameworkRssKiB": 837632,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 12.899999999999999
+        },
+        {
+          "browserRssKiB": 1871504,
+          "frameworkRssKiB": 837936,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 21.300000000000008
+        },
+        {
+          "browserRssKiB": 1871616,
+          "frameworkRssKiB": 837968,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 14.699999999999996
+        },
+        {
+          "browserRssKiB": 1871856,
+          "frameworkRssKiB": 837984,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 9.7
+        },
+        {
+          "browserRssKiB": 1871936,
+          "frameworkRssKiB": 838000,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 19.400000000000002
+        },
+        {
+          "browserRssKiB": 1872000,
+          "frameworkRssKiB": 838048,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 15.7
+        },
+        {
+          "browserRssKiB": 1872016,
+          "frameworkRssKiB": 838080,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 10.100000000000001
+        },
+        {
+          "browserRssKiB": 1872112,
+          "frameworkRssKiB": 838096,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 18.2
+        },
+        {
+          "browserRssKiB": 1872192,
+          "frameworkRssKiB": 838144,
+          "browserProcesses": 20,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 11
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 2.46,
+        "framework": 1.4599999999999997
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1872192,
+      "peakSampledFrameworkRssKiB": 838144,
+      "rssGrowthKiB": 995872,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-8",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 10,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 613.4659999999999,
+      "connectionMs": 0.45983400000000074,
+      "openMs": 278.08729200000005,
+      "firstUsefulObservationMs": 1448.448625,
+      "cleanupMs": 52.837625000000116,
+      "totalMs": 3392.982917,
+      "screenshotTrialMedianMs": 346.4306039999999,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 61.82308400000011,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 110.05983400000014,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 145.5719999999999,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 197.07891599999994,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 242.17220799999996,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 292.75458300000014,
+        "payloadBytes": 24986,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 359.9336250000001,
+        "payloadBytes": 24843,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 410.3070829999999,
+        "payloadBytes": 24989,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 479.492125,
+        "payloadBytes": 24977,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 520.7448750000001,
+        "payloadBytes": 25007,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 72.64041700000007,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 122.68074999999999,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 188.93979200000012,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 235.31412499999988,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 303.25408300000004,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 370.91037499999993,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 419.6027079999999,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 485.814292,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 555.4433749999998,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 615.2225840000001,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 69.54574999999977,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 117.52083399999992,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 185.23962500000016,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 255.013375,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 321.9508329999999,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 371.6087500000003,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 442.6744160000003,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 504.1802499999999,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 572.1957500000003,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 612.0071250000001,
+        "payloadBytes": 25007
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 73.93712499999992,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 123.0808750000001,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 191.16550000000007,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 237.5854159999999,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 306.89816599999995,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 6,
+        "durationMs": 375.65412499999957,
+        "payloadBytes": 24986
+      },
+      {
+        "operation": "screenshot",
+        "client": 7,
+        "durationMs": 438.895,
+        "payloadBytes": 24843
+      },
+      {
+        "operation": "screenshot",
+        "client": 8,
+        "durationMs": 504.262209,
+        "payloadBytes": 24989
+      },
+      {
+        "operation": "screenshot",
+        "client": 9,
+        "durationMs": 572.0442080000003,
+        "payloadBytes": 24977
+      },
+      {
+        "operation": "screenshot",
+        "client": 10,
+        "durationMs": 633.8389580000003,
+        "payloadBytes": 25007
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 613.4659999999999,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "single SDK connection; harness Page multiplexing",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 925136,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 170.79999999999998
+        },
+        {
+          "browserRssKiB": 1882336,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 21,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 337.5
+        },
+        {
+          "browserRssKiB": 1950752,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 21,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 203.59999999999997
+        },
+        {
+          "browserRssKiB": 1957504,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 21,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 105.79999999999998
+        },
+        {
+          "browserRssKiB": 1958944,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 21,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 78.00000000000001
+        },
+        {
+          "browserRssKiB": 1961520,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 21,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 64.5
+        },
+        {
+          "browserRssKiB": 1968128,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 21,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 61.49999999999999
+        },
+        {
+          "browserRssKiB": 1917360,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 20,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 51.1
+        },
+        {
+          "browserRssKiB": 1918256,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 20,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 49
+        },
+        {
+          "browserRssKiB": 1918416,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 20,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 57.699999999999996
+        },
+        {
+          "browserRssKiB": 1922224,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 20,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 59.3
+        },
+        {
+          "browserRssKiB": 1922736,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 20,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 51.70000000000002
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 2.7300000000000004,
+        "framework": 0
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1968128,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 997600,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 5,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 727.700334,
+      "connectionMs": 93.20070899999996,
+      "openMs": 109.61150000000009,
+      "firstUsefulObservationMs": 1955.319625,
+      "cleanupMs": 109.97783299999992,
+      "totalMs": 4841.668708,
+      "screenshotTrialMedianMs": 550.9183750000002,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 208.68854199999987,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 405.36529100000007,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 605.052375,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 800.622791,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 991.1842499999998,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 180.35325000000012,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 362.3402080000001,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 545.0728330000002,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 726.7336670000004,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 912.6841249999998,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 180.02054100000032,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 364.50720900000033,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 550.9183750000002,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 732.8966660000001,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 912.6081670000003,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 183.19700000000012,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 369.17650000000003,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 551.809334,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 730.5999589999997,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 914.427083,
+        "payloadBytes": 24961
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 727.700334,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "enforced opaque ownership",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": false,
+      "downloads": "denied",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "lane_open",
+      "lane_screenshot",
+      "lane_click",
+      "lane_type",
+      "lane_key",
+      "lane_scroll",
+      "lane_navigate",
+      "lane_close"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 875312,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 72.60000000000001
+        },
+        {
+          "browserRssKiB": 1361616,
+          "frameworkRssKiB": 416400,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 294.59999999999997
+        },
+        {
+          "browserRssKiB": 1368688,
+          "frameworkRssKiB": 416448,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 166.69999999999996
+        },
+        {
+          "browserRssKiB": 1370432,
+          "frameworkRssKiB": 416544,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 73.99999999999999
+        },
+        {
+          "browserRssKiB": 1372544,
+          "frameworkRssKiB": 416624,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 35.49999999999999
+        },
+        {
+          "browserRssKiB": 1378704,
+          "frameworkRssKiB": 416848,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 21.299999999999997
+        },
+        {
+          "browserRssKiB": 1381184,
+          "frameworkRssKiB": 416864,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 20.8
+        },
+        {
+          "browserRssKiB": 1382080,
+          "frameworkRssKiB": 416912,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 25.500000000000007
+        },
+        {
+          "browserRssKiB": 1382320,
+          "frameworkRssKiB": 416976,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 13.799999999999999
+        },
+        {
+          "browserRssKiB": 1382752,
+          "frameworkRssKiB": 417248,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 18.7
+        },
+        {
+          "browserRssKiB": 1382816,
+          "frameworkRssKiB": 417264,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 13.399999999999999
+        },
+        {
+          "browserRssKiB": 1383072,
+          "frameworkRssKiB": 417296,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 11.799999999999999
+        },
+        {
+          "browserRssKiB": 1383376,
+          "frameworkRssKiB": 417296,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 17.1
+        },
+        {
+          "browserRssKiB": 1383600,
+          "frameworkRssKiB": 417520,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 12.999999999999998
+        },
+        {
+          "browserRssKiB": 1383824,
+          "frameworkRssKiB": 417552,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 11
+        },
+        {
+          "browserRssKiB": 1384032,
+          "frameworkRssKiB": 417760,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 17.6
+        },
+        {
+          "browserRssKiB": 1384160,
+          "frameworkRssKiB": 417856,
+          "browserProcesses": 15,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 11.5
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 1.2500000000000004,
+        "framework": 0.63
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1384160,
+      "peakSampledFrameworkRssKiB": 417856,
+      "rssGrowthKiB": 508848,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-7",
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 5,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 522.218625,
+      "connectionMs": 0.32320800000002237,
+      "openMs": 159.30341699999997,
+      "firstUsefulObservationMs": 1056.0271249999998,
+      "cleanupMs": 34.74670900000001,
+      "totalMs": 2013.740041,
+      "screenshotTrialMedianMs": 186.83370800000012,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 70.90249999999992,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 137.015041,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 204.574792,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 295.59570899999994,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 349.83570800000007,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 71.50529200000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 121.51095799999985,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 188.63358399999993,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 238.18720800000006,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 296.73229100000003,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 74.11366700000008,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 139.44662500000004,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 186.63712499999997,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 252.68425000000002,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 296.9231659999998,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 70.29083300000002,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 141.68562500000007,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 186.83370800000012,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 258.7009579999999,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 300.018333,
+        "payloadBytes": 24972
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 522.218625,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "single SDK connection; harness Page multiplexing",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 925728,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 169.70000000000002
+        },
+        {
+          "browserRssKiB": 1454112,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 16,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 258.7
+        },
+        {
+          "browserRssKiB": 1460256,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 16,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 127.3
+        },
+        {
+          "browserRssKiB": 1460656,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 16,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 84.5
+        },
+        {
+          "browserRssKiB": 1462688,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 16,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 63.5
+        },
+        {
+          "browserRssKiB": 1467152,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 16,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 58.8
+        },
+        {
+          "browserRssKiB": 1467728,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 16,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 53.50000000000001
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 1.3800000000000003,
+        "framework": 0
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1467728,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 542000,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-5",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 5,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 246.20320800000002,
+      "connectionMs": 278.024416,
+      "openMs": 268.1845840000001,
+      "firstUsefulObservationMs": 849.3076669999999,
+      "cleanupMs": 83.36037499999998,
+      "totalMs": 1049.44875,
+      "screenshotTrialMedianMs": 19.757292000000007,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 21.35512499999993,
+        "payloadBytes": 39661,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 25.021665999999982,
+        "payloadBytes": 39676,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 28.552832999999964,
+        "payloadBytes": 39748,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 30.37533300000007,
+        "payloadBytes": 39867,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 33.156375000000025,
+        "payloadBytes": 39906,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 13.219291999999996,
+        "payloadBytes": 39748
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 14.971291999999949,
+        "payloadBytes": 39867
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 21.875290999999947,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 23.472958000000062,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 33.37483299999997,
+        "payloadBytes": 39906
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 12.22808400000008,
+        "payloadBytes": 39867
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 18.911707999999862,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 26.7650000000001,
+        "payloadBytes": 39906
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 28.036833000000115,
+        "payloadBytes": 39748
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 32.16874999999982,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 10.339375000000018,
+        "payloadBytes": 39748
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 11.754333000000088,
+        "payloadBytes": 39867
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 18.46008400000005,
+        "payloadBytes": 39676
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 19.757292000000007,
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 27.28433300000006,
+        "payloadBytes": 39906
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 246.20320800000002,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "click",
+      "close_page",
+      "drag",
+      "emulate",
+      "evaluate_script",
+      "fill",
+      "fill_form",
+      "get_console_message",
+      "get_css_styles",
+      "get_network_request",
+      "handle_dialog",
+      "hover",
+      "lighthouse_audit",
+      "list_console_messages",
+      "list_network_requests",
+      "list_pages",
+      "navigate_page",
+      "new_page",
+      "performance_analyze_insight",
+      "performance_start_trace",
+      "performance_stop_trace",
+      "press_key",
+      "resize_page",
+      "screencast_start",
+      "screencast_stop",
+      "select_page",
+      "set_logpoints",
+      "take_heapsnapshot",
+      "take_screenshot",
+      "take_snapshot",
+      "type_text",
+      "upload_file",
+      "wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 574592,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 67.39999999999999
+        },
+        {
+          "browserRssKiB": 579232,
+          "frameworkRssKiB": 1179040,
+          "browserProcesses": 7,
+          "frameworkProcesses": 14,
+          "lifetimeCpuPercent": 460.70000000000005
+        },
+        {
+          "browserRssKiB": 1071696,
+          "frameworkRssKiB": 1296352,
+          "browserProcesses": 12,
+          "frameworkProcesses": 10,
+          "lifetimeCpuPercent": 487.9
+        },
+        {
+          "browserRssKiB": 1093456,
+          "frameworkRssKiB": 985200,
+          "browserProcesses": 12,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 273.8
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.7000000000000002,
+        "framework": 2.24
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1093456,
+      "peakSampledFrameworkRssKiB": 1296352,
+      "rssGrowthKiB": 518864,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-9",
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 5,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 261.996416,
+      "connectionMs": 396.105958,
+      "openMs": 11.141000000000076,
+      "firstUsefulObservationMs": 772.261333,
+      "cleanupMs": 125.66091600000004,
+      "totalMs": 1071.484083,
+      "screenshotTrialMedianMs": 36.04224999999997,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 30.500042000000008,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 35.2506249999999,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 41.40987499999994,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 46.930582999999956,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 57.72554200000002,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 24.16108399999996,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 30.80433299999993,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 36.04224999999997,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 42.956916999999976,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 48.8683749999999,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 23.883542000000034,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 29.731499999999983,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 35.847125000000005,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 42.378249999999866,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 47.419708000000014,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 25.25370900000007,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 31.07829199999992,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 36.51412500000015,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 42.26258299999995,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 51.08570799999984,
+        "payloadBytes": 24961
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 261.996416,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576176,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 137.79999999999998
+        },
+        {
+          "browserRssKiB": 744208,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 63.5
+        },
+        {
+          "browserRssKiB": 1074320,
+          "frameworkRssKiB": 700992,
+          "browserProcesses": 12,
+          "frameworkProcesses": 20,
+          "lifetimeCpuPercent": 384.39999999999986
+        },
+        {
+          "browserRssKiB": 1071616,
+          "frameworkRssKiB": 747152,
+          "browserProcesses": 12,
+          "frameworkProcesses": 20,
+          "lifetimeCpuPercent": 296.69999999999993
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.6300000000000001,
+        "framework": 1.7500000000000004
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1074320,
+      "peakSampledFrameworkRssKiB": 747152,
+      "rssGrowthKiB": 495440,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-3",
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 5,
+    "trial": 1,
+    "seed": 7,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 256.284667,
+      "connectionMs": 158.87895799999995,
+      "openMs": 188.66045800000006,
+      "firstUsefulObservationMs": 682.227291,
+      "cleanupMs": 97.36541599999987,
+      "totalMs": 952.3685830000001,
+      "screenshotTrialMedianMs": 38.02912500000002,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 45.13258399999995,
+        "payloadBytes": 24961,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 48.95124999999996,
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 52.18333400000006,
+        "payloadBytes": 24972,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 53.83062499999994,
+        "payloadBytes": 24740,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 55.44320800000003,
+        "payloadBytes": 24823,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 34.63629199999991,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 36.65787499999999,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 38.02912500000002,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 51.94883400000003,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 53.31574999999998,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 35.347666000000004,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 36.68787499999996,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 38.05108400000006,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 39.45383400000003,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 45.261999999999944,
+        "payloadBytes": 24823
+      },
+      {
+        "operation": "screenshot",
+        "client": 2,
+        "durationMs": 33.05962499999998,
+        "payloadBytes": 24740
+      },
+      {
+        "operation": "screenshot",
+        "client": 3,
+        "durationMs": 34.12566599999991,
+        "payloadBytes": 24961
+      },
+      {
+        "operation": "screenshot",
+        "client": 5,
+        "durationMs": 35.135332999999946,
+        "payloadBytes": 24972
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 48.45054200000004,
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 4,
+        "durationMs": 49.73858400000006,
+        "payloadBytes": 24823
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 256.284667,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "CDP mode tested; extension background/default-profile not tested",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "browser_close",
+      "browser_resize",
+      "browser_console_messages",
+      "browser_handle_dialog",
+      "browser_emulate_media",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_drop",
+      "browser_find",
+      "browser_fill_form",
+      "browser_press_key",
+      "browser_type",
+      "browser_mouse_move_xy",
+      "browser_mouse_click_xy",
+      "browser_mouse_drag_xy",
+      "browser_mouse_down",
+      "browser_mouse_up",
+      "browser_mouse_wheel",
+      "browser_navigate",
+      "browser_navigate_back",
+      "browser_network_requests",
+      "browser_network_request",
+      "browser_run_code_unsafe",
+      "browser_take_screenshot",
+      "browser_snapshot",
+      "browser_click",
+      "browser_drag",
+      "browser_hover",
+      "browser_select_option",
+      "browser_tabs",
+      "browser_wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 577248,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 122.69999999999999
+        },
+        {
+          "browserRssKiB": 879888,
+          "frameworkRssKiB": 766992,
+          "browserProcesses": 12,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 339.5
+        },
+        {
+          "browserRssKiB": 1137264,
+          "frameworkRssKiB": 806576,
+          "browserProcesses": 12,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 420.19999999999993
+        },
+        {
+          "browserRssKiB": 1137616,
+          "frameworkRssKiB": 807168,
+          "browserProcesses": 12,
+          "frameworkProcesses": 5,
+          "lifetimeCpuPercent": 420.19999999999993
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.9199999999999997,
+        "framework": 1.75
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1137616,
+      "peakSampledFrameworkRssKiB": 807168,
+      "rssGrowthKiB": 560368,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "script": "experiments/recovery.mjs",
+    "status": "PASS",
+    "exitCode": 0,
+    "timedOut": false,
+    "comparison": "AgentLane-specific actual-fault validation, not cross-product timing"
+  },
+  {
+    "script": "experiments/lifecycle.mjs",
+    "status": "PASS",
+    "exitCode": 0,
+    "timedOut": false,
+    "comparison": "AgentLane-specific actual-fault validation, not cross-product timing"
+  },
+  {
+    "script": "experiments/browser-boundaries.mjs",
+    "status": "PASS",
+    "exitCode": 0,
+    "timedOut": false,
+    "comparison": "AgentLane-specific actual-fault validation, not cross-product timing"
+  }
+]

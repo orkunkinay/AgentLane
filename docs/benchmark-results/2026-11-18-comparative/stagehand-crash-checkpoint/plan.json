@@ -1,0 +1,11 @@
+[
+  {
+    "id": "trial-1",
+    "competitor": "stagehand",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial"
+  }
+]

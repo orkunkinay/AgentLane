@@ -1,0 +1,437 @@
+[
+  {
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "screenshots",
+    "clients": 20,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 1,
+      "mean": 66.07254149999972,
+      "sd": null,
+      "p50": 66.07254149999972,
+      "p90": 66.07254149999972,
+      "p95": 66.07254149999972,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 3183.249333,
+      "sd": null,
+      "p50": 3183.249333,
+      "p90": 3183.249333,
+      "p95": 3183.249333,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 451.707584,
+      "sd": null,
+      "p50": 451.707584,
+      "p90": 451.707584,
+      "p95": 451.707584,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 2499120,
+      "peakSampledFrameworkRssKiB": 5296480,
+      "sampledCpuSeconds": [
+        {
+          "browser": 2.8699999999999988,
+          "framework": 13.879999999999997
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "stagehand",
+    "scenario": "screenshots",
+    "clients": 20,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 1,
+      "mean": 663.7639995000002,
+      "sd": null,
+      "p50": 663.7639995000002,
+      "p90": 663.7639995000002,
+      "p95": 663.7639995000002,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 6331.228917,
+      "sd": null,
+      "p50": 6331.228917,
+      "p90": 6331.228917,
+      "p95": 6331.228917,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 563.597084,
+      "sd": null,
+      "p50": 563.597084,
+      "p90": 563.597084,
+      "p95": 563.597084,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 2961136,
+      "peakSampledFrameworkRssKiB": 0,
+      "sampledCpuSeconds": [
+        {
+          "browser": 5.4099999999999975,
+          "framework": 0
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "browser-use",
+    "scenario": "screenshots",
+    "clients": 20,
+    "boundary": "native-sdk",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 1,
+      "mean": 79.08331299999998,
+      "sd": null,
+      "p50": 79.08331299999998,
+      "p90": 79.08331299999998,
+      "p95": 79.08331299999998,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 2193.889625,
+      "sd": null,
+      "p50": 2193.889625,
+      "p90": 2193.889625,
+      "p95": 2193.889625,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 259.01770799999997,
+      "sd": null,
+      "p50": 259.01770799999997,
+      "p90": 259.01770799999997,
+      "p95": 259.01770799999997,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 2501504,
+      "peakSampledFrameworkRssKiB": 3056336,
+      "sampledCpuSeconds": [
+        {
+          "browser": 2.7500000000000004,
+          "framework": 8.939999999999998
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "agentlane",
+    "scenario": "screenshots",
+    "clients": 20,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 1,
+      "mean": 1922.8475204999995,
+      "sd": null,
+      "p50": 1922.8475204999995,
+      "p90": 1922.8475204999995,
+      "p95": 1922.8475204999995,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 16780.952791,
+      "sd": null,
+      "p50": 16780.952791,
+      "p90": 16780.952791,
+      "p95": 16780.952791,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 807.466334,
+      "sd": null,
+      "p50": 807.466334,
+      "p90": 807.466334,
+      "p95": 807.466334,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 2859024,
+      "peakSampledFrameworkRssKiB": 1691584,
+      "sampledCpuSeconds": [
+        {
+          "browser": 4.759999999999996,
+          "framework": 3.07
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [],
+    "desktopNeedsReview": 0
+  },
+  {
+    "competitor": "playwright-mcp",
+    "scenario": "screenshots",
+    "clients": 20,
+    "boundary": "mcp-tool-result",
+    "planned": 1,
+    "states": {
+      "PASS": 1,
+      "FAIL": 0,
+      "UNSUPPORTED": 0,
+      "NOT_APPLICABLE": 0,
+      "SKIPPED": 0,
+      "ERROR": 0,
+      "NOT_TESTED": 0
+    },
+    "attempted": 1,
+    "successRate": 1,
+    "failureWilson95": [
+      0,
+      0.7934506856227626
+    ],
+    "screenshot": {
+      "n": 1,
+      "mean": 177.78729150000004,
+      "sd": null,
+      "p50": 177.78729150000004,
+      "p90": 177.78729150000004,
+      "p95": 177.78729150000004,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "elapsed": {
+      "n": 1,
+      "mean": 2915.1657499999997,
+      "sd": null,
+      "p50": 2915.1657499999997,
+      "p90": 2915.1657499999997,
+      "p95": 2915.1657499999997,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "startup": {
+      "n": 1,
+      "mean": 267.927583,
+      "sd": null,
+      "p50": 267.927583,
+      "p90": 267.927583,
+      "p95": 267.927583,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 1,
+      "underpowered": true
+    },
+    "recovery": {
+      "n": 0,
+      "mean": null,
+      "sd": null,
+      "p50": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "ci95": null,
+      "independentTrials": 0,
+      "underpowered": true
+    },
+    "resources": {
+      "peakSampledBrowserRssKiB": 2763984,
+      "peakSampledFrameworkRssKiB": 3351008,
+      "sampledCpuSeconds": [
+        {
+          "browser": 5.300000000000002,
+          "framework": 14.95
+        }
+      ]
+    },
+    "throughputTasksPerSecond": [
+      0
+    ],
+    "effects": 0,
+    "reasons": [],
+    "faultOutcomes": [],
+    "desktopNeedsReview": 0
+  }
+]

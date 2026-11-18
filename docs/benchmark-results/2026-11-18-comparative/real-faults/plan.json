@@ -1,0 +1,137 @@
+[
+  {
+    "id": "trial-10",
+    "competitor": "browser-use",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-13",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "tab-close",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-2",
+    "competitor": "playwright-mcp",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-6",
+    "competitor": "agentlane",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-3",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-14",
+    "competitor": "stagehand",
+    "scenario": "tab-close",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-5",
+    "competitor": "browser-use",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-9",
+    "competitor": "stagehand",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-11",
+    "competitor": "agentlane",
+    "scenario": "tab-close",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-7",
+    "competitor": "playwright-mcp",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-8",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "browser-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-12",
+    "competitor": "playwright-mcp",
+    "scenario": "tab-close",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-15",
+    "competitor": "browser-use",
+    "scenario": "tab-close",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  },
+  {
+    "id": "trial-4",
+    "competitor": "stagehand",
+    "scenario": "renderer-crash",
+    "clients": 1,
+    "trial": 1,
+    "seed": 8,
+    "kind": "trial"
+  }
+]

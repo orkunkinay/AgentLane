@@ -1,0 +1,4379 @@
+[
+  {
+    "id": "trial-13",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 402.549667,
+      "connectionMs": 273.8040420000001,
+      "openMs": 151.90375000000006,
+      "firstUsefulObservationMs": 883.895917,
+      "cleanupMs": 79.27141600000004,
+      "totalMs": 1612.568625,
+      "screenshotTrialMedianMs": 31.48652100000004,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.23283399999991,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.900292000000036,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 30.792707999999948,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.18033400000013,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 243.78808400000003
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 236.8067920000001
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 40.352542000000085,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 38526,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 38526
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 534.382625
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 402.549667,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "click",
+      "close_page",
+      "drag",
+      "emulate",
+      "evaluate_script",
+      "fill",
+      "fill_form",
+      "get_console_message",
+      "get_css_styles",
+      "get_network_request",
+      "handle_dialog",
+      "hover",
+      "lighthouse_audit",
+      "list_console_messages",
+      "list_network_requests",
+      "list_pages",
+      "navigate_page",
+      "new_page",
+      "performance_analyze_insight",
+      "performance_start_trace",
+      "performance_stop_trace",
+      "press_key",
+      "resize_page",
+      "screencast_start",
+      "screencast_stop",
+      "select_page",
+      "set_logpoints",
+      "take_heapsnapshot",
+      "take_screenshot",
+      "take_snapshot",
+      "type_text",
+      "upload_file",
+      "wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 575856,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 79.49999999999999
+        },
+        {
+          "browserRssKiB": 579232,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 83.3
+        },
+        {
+          "browserRssKiB": 692368,
+          "frameworkRssKiB": 281424,
+          "browserProcesses": 8,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 135
+        },
+        {
+          "browserRssKiB": 701872,
+          "frameworkRssKiB": 201952,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 73.19999999999999
+        },
+        {
+          "browserRssKiB": 707872,
+          "frameworkRssKiB": 202064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 34.4
+        },
+        {
+          "browserRssKiB": 713200,
+          "frameworkRssKiB": 202496,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 23.4
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.29000000000000004,
+        "framework": 0.47000000000000003
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 713200,
+      "peakSampledFrameworkRssKiB": 281424,
+      "rssGrowthKiB": 137344,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-12",
+    "competitor": "playwright-mcp",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 253.958958,
+      "connectionMs": 155.77291599999995,
+      "openMs": 85.685292,
+      "firstUsefulObservationMs": 553.185084,
+      "cleanupMs": 76.20620800000052,
+      "totalMs": 6814.9344169999995,
+      "screenshotTrialMedianMs": 25.09687450000007,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 34.75162499999999,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 27.065291000000002,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.314916999999923,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 14.604749999999967,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 14.541625000000067
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 6037.890167
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 23.128458000000137,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23882,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 6087.726707999999
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 253.958958,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "CDP mode tested; extension background/default-profile not tested",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "browser_close",
+      "browser_resize",
+      "browser_console_messages",
+      "browser_handle_dialog",
+      "browser_emulate_media",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_drop",
+      "browser_find",
+      "browser_fill_form",
+      "browser_press_key",
+      "browser_type",
+      "browser_mouse_move_xy",
+      "browser_mouse_click_xy",
+      "browser_mouse_drag_xy",
+      "browser_mouse_down",
+      "browser_mouse_up",
+      "browser_mouse_wheel",
+      "browser_navigate",
+      "browser_navigate_back",
+      "browser_network_requests",
+      "browser_network_request",
+      "browser_run_code_unsafe",
+      "browser_take_screenshot",
+      "browser_snapshot",
+      "browser_click",
+      "browser_drag",
+      "browser_hover",
+      "browser_select_option",
+      "browser_tabs",
+      "browser_wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 577248,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 57.20000000000001
+        },
+        {
+          "browserRssKiB": 687552,
+          "frameworkRssKiB": 155456,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 148.2
+        },
+        {
+          "browserRssKiB": 704944,
+          "frameworkRssKiB": 157488,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 86.4
+        },
+        {
+          "browserRssKiB": 704944,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 31.8
+        },
+        {
+          "browserRssKiB": 706672,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 13.9
+        },
+        {
+          "browserRssKiB": 708240,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 5.2
+        },
+        {
+          "browserRssKiB": 708288,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 2.1999999999999997
+        },
+        {
+          "browserRssKiB": 708288,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.6
+        },
+        {
+          "browserRssKiB": 703264,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 14.4
+        },
+        {
+          "browserRssKiB": 703264,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 5.3
+        },
+        {
+          "browserRssKiB": 703280,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 2.4000000000000004
+        },
+        {
+          "browserRssKiB": 703280,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 703184,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1
+        },
+        {
+          "browserRssKiB": 703056,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.30000000000000004
+        },
+        {
+          "browserRssKiB": 703104,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.7
+        },
+        {
+          "browserRssKiB": 703104,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 703136,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.9
+        },
+        {
+          "browserRssKiB": 703136,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 703136,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.30000000000000004
+        },
+        {
+          "browserRssKiB": 703136,
+          "frameworkRssKiB": 157504,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 703120,
+          "frameworkRssKiB": 157648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.8
+        },
+        {
+          "browserRssKiB": 703104,
+          "frameworkRssKiB": 157648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.6
+        },
+        {
+          "browserRssKiB": 702912,
+          "frameworkRssKiB": 157648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.8999999999999999
+        },
+        {
+          "browserRssKiB": 702912,
+          "frameworkRssKiB": 157648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702880,
+          "frameworkRssKiB": 157648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 702880,
+          "frameworkRssKiB": 157648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 711840,
+          "frameworkRssKiB": 157792,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.39,
+        "framework": 0.31
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 711840,
+      "peakSampledFrameworkRssKiB": 157792,
+      "rssGrowthKiB": 134592,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-15",
+    "competitor": "browser-use",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 246.00758400000004,
+      "connectionMs": 384.00104200000004,
+      "openMs": 4.677625000000035,
+      "firstUsefulObservationMs": 733.9033750000001,
+      "cleanupMs": 93.56029200000012,
+      "totalMs": 1002.55,
+      "screenshotTrialMedianMs": 26.545812999999953,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 55.390041999999994,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 20.88754199999994,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 14.84816699999999,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.204083999999966,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 5.24066700000003
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 2.8028339999999616
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 45.581500000000005,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23882,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 84.19391700000006
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 246.00758400000004,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 575984,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 65.1
+        },
+        {
+          "browserRssKiB": 585328,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 8,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 56.59999999999999
+        },
+        {
+          "browserRssKiB": 688464,
+          "frameworkRssKiB": 137648,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 94.60000000000001
+        },
+        {
+          "browserRssKiB": 698688,
+          "frameworkRssKiB": 141600,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 75.6
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.19999999999999996,
+        "framework": 0.32
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 698688,
+      "peakSampledFrameworkRssKiB": 141600,
+      "rssGrowthKiB": 122704,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-14",
+    "competitor": "stagehand",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 525.554,
+      "connectionMs": 0.21795800000006693,
+      "openMs": 66.631167,
+      "firstUsefulObservationMs": 664.377667,
+      "cleanupMs": 32.11745900000005,
+      "totalMs": 1000.0933749999999,
+      "screenshotTrialMedianMs": 64.253062,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 48.224875,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 44.74208400000009,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 66.95762500000001,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 64.46679100000006,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 8.234332999999992
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 5.937250000000063
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 64.03933299999994,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23882,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 100.67908399999988
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 525.554,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "single SDK connection; harness Page multiplexing",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 924496,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 174.4
+        },
+        {
+          "browserRssKiB": 1051664,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 145.1
+        },
+        {
+          "browserRssKiB": 1069328,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 84
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.31999999999999995,
+        "framework": 0
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1069328,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 144832,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-9",
+    "competitor": "stagehand",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 559.8344999999999,
+      "connectionMs": 0.23129200000005312,
+      "openMs": 68.782333,
+      "firstUsefulObservationMs": 702.8879999999999,
+      "cleanupMs": 25.578666999999996,
+      "totalMs": 748.753709,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 52.024832999999944,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 559.8344999999999,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "single SDK connection; harness Page multiplexing",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 925200,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 165.09999999999997
+        },
+        {
+          "browserRssKiB": 1049152,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 152.60000000000002
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.22000000000000003,
+        "framework": 0
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1049152,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 123952,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-6",
+    "competitor": "agentlane",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 711.706416,
+      "connectionMs": 79.01295899999991,
+      "openMs": 22.067499999999995,
+      "firstUsefulObservationMs": 1048.69875,
+      "cleanupMs": 87.92291599999999,
+      "totalMs": 1159.418209,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 200.9186669999999,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 711.706416,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "enforced opaque ownership",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": false,
+      "downloads": "denied",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "lane_open",
+      "lane_screenshot",
+      "lane_click",
+      "lane_type",
+      "lane_key",
+      "lane_scroll",
+      "lane_navigate",
+      "lane_close"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 876336,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 91.60000000000001
+        },
+        {
+          "browserRssKiB": 979632,
+          "frameworkRssKiB": 79504,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 111.69999999999999
+        },
+        {
+          "browserRssKiB": 980880,
+          "frameworkRssKiB": 79648,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 73.3
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.18000000000000005,
+        "framework": 0.1
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 980880,
+      "peakSampledFrameworkRssKiB": 79648,
+      "rssGrowthKiB": 104544,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-7",
+    "competitor": "playwright-mcp",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 242.8325,
+      "connectionMs": 142.90387500000003,
+      "openMs": 84.775667,
+      "firstUsefulObservationMs": 526.193958,
+      "cleanupMs": 66.36029199999996,
+      "totalMs": 610.800791,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 34.17908299999999,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 242.8325,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "CDP mode tested; extension background/default-profile not tested",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "browser_close",
+      "browser_resize",
+      "browser_console_messages",
+      "browser_handle_dialog",
+      "browser_emulate_media",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_drop",
+      "browser_find",
+      "browser_fill_form",
+      "browser_press_key",
+      "browser_type",
+      "browser_mouse_move_xy",
+      "browser_mouse_click_xy",
+      "browser_mouse_drag_xy",
+      "browser_mouse_down",
+      "browser_mouse_up",
+      "browser_mouse_wheel",
+      "browser_navigate",
+      "browser_navigate_back",
+      "browser_network_requests",
+      "browser_network_request",
+      "browser_run_code_unsafe",
+      "browser_take_screenshot",
+      "browser_snapshot",
+      "browser_click",
+      "browser_drag",
+      "browser_hover",
+      "browser_select_option",
+      "browser_tabs",
+      "browser_wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576160,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 124.30000000000001
+        },
+        {
+          "browserRssKiB": 694240,
+          "frameworkRssKiB": 157360,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 145.2
+        },
+        {
+          "browserRssKiB": 692672,
+          "frameworkRssKiB": 157424,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 145.2
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.15,
+        "framework": 0.24
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 694240,
+      "peakSampledFrameworkRssKiB": 157424,
+      "rssGrowthKiB": 116512,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-10",
+    "competitor": "browser-use",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 258.41812500000003,
+      "connectionMs": 359.45675,
+      "openMs": 4.563209000000029,
+      "firstUsefulObservationMs": 702.189666,
+      "cleanupMs": 95.44412499999999,
+      "totalMs": 816.090958,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 36.347999999999956,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 258.41812500000003,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 575584,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 63.7
+        },
+        {
+          "browserRssKiB": 653920,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 8,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 72.60000000000001
+        },
+        {
+          "browserRssKiB": 685136,
+          "frameworkRssKiB": 134992,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 111.9
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.17,
+        "framework": 0.27999999999999997
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 685136,
+      "peakSampledFrameworkRssKiB": 134992,
+      "rssGrowthKiB": 109552,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-11",
+    "competitor": "agentlane",
+    "scenario": "concurrency",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 673.85475,
+      "connectionMs": 79.52891699999998,
+      "openMs": 20.433874999999944,
+      "firstUsefulObservationMs": 1015.801916,
+      "cleanupMs": 94.57170900000028,
+      "totalMs": 2493.062375,
+      "screenshotTrialMedianMs": 180.42449999999997,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 206.5938749999999,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 176.27966700000002,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 182.94491700000003,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 177.9040829999999,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 386.7126659999999
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 217.38483300000007
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 198.40870799999993,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23885,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 816.0089169999999
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 673.85475,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "enforced opaque ownership",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": false,
+      "downloads": "denied",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "lane_open",
+      "lane_screenshot",
+      "lane_click",
+      "lane_type",
+      "lane_key",
+      "lane_scroll",
+      "lane_navigate",
+      "lane_close"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 875920,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 80.1
+        },
+        {
+          "browserRssKiB": 979632,
+          "frameworkRssKiB": 79408,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 122.39999999999999
+        },
+        {
+          "browserRssKiB": 982176,
+          "frameworkRssKiB": 80096,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 55.00000000000001
+        },
+        {
+          "browserRssKiB": 984208,
+          "frameworkRssKiB": 80208,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 24.800000000000004
+        },
+        {
+          "browserRssKiB": 986592,
+          "frameworkRssKiB": 80384,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 20.1
+        },
+        {
+          "browserRssKiB": 996048,
+          "frameworkRssKiB": 80864,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 16.599999999999998
+        },
+        {
+          "browserRssKiB": 1005792,
+          "frameworkRssKiB": 81072,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 10.299999999999999
+        },
+        {
+          "browserRssKiB": 1006384,
+          "frameworkRssKiB": 81120,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 16.099999999999998
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.42000000000000004,
+        "framework": 0.11
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1006384,
+      "peakSampledFrameworkRssKiB": 81120,
+      "rssGrowthKiB": 130464,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-1",
+    "competitor": "agentlane",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 696.0795,
+      "connectionMs": 79.42499999999995,
+      "openMs": 21.802667000000042,
+      "firstUsefulObservationMs": 1029.980708,
+      "cleanupMs": 88.99079200000006,
+      "totalMs": 2503.753583,
+      "screenshotTrialMedianMs": 181.1735,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 197.60312499999998,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 175.4257500000001,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 180.566417,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 181.78058299999998,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 392.59633299999996
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 212.40862500000003
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 195.10154199999988,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23885,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 815.5562910000001
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": true,
+        "humanTargetUnchanged": true,
+        "tabObservation": "Chrome extension API"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 696.0795,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "agentlane",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": false,
+      "policy": true,
+      "nativeSessionResume": false,
+      "humanTakeover": true,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "enforced opaque ownership",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": false,
+      "downloads": "denied",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "lane_open",
+      "lane_screenshot",
+      "lane_click",
+      "lane_type",
+      "lane_key",
+      "lane_scroll",
+      "lane_navigate",
+      "lane_close"
+    ],
+    "snapshot": {
+      "status": "UNSUPPORTED",
+      "reason": "AgentLane deliberately exposes pixels, not DOM/a11y snapshots"
+    },
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 874352,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 10,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 106.19999999999999
+        },
+        {
+          "browserRssKiB": 978496,
+          "frameworkRssKiB": 80416,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 97.60000000000001
+        },
+        {
+          "browserRssKiB": 980752,
+          "frameworkRssKiB": 80848,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 42.2
+        },
+        {
+          "browserRssKiB": 982320,
+          "frameworkRssKiB": 80880,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 25.700000000000006
+        },
+        {
+          "browserRssKiB": 984736,
+          "frameworkRssKiB": 80928,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 16.499999999999996
+        },
+        {
+          "browserRssKiB": 993936,
+          "frameworkRssKiB": 81024,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 12.3
+        },
+        {
+          "browserRssKiB": 1003008,
+          "frameworkRssKiB": 81088,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 20.599999999999998
+        },
+        {
+          "browserRssKiB": 1003888,
+          "frameworkRssKiB": 81088,
+          "browserProcesses": 11,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 26.7
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.44000000000000006,
+        "framework": 0.12
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1003888,
+      "peakSampledFrameworkRssKiB": 81088,
+      "rssGrowthKiB": 129536,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-5",
+    "competitor": "browser-use",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 244.13025000000002,
+      "connectionMs": 357.22125,
+      "openMs": 4.395208000000025,
+      "firstUsefulObservationMs": 685.723708,
+      "snapshotPayloadBytes": 110,
+      "cleanupMs": 93.80645900000013,
+      "totalMs": 965.5878749999999,
+      "screenshotTrialMedianMs": 31.431708500000013,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 36.57658300000003,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 32.64408300000002,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.94983400000001,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 30.913583000000017,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 1.5100419999999986
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 4.396000000000072
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 2.7912089999999807
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 28.552165999999943,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23885,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 66.261167
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 244.13025000000002,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "browser-use",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "snapshotObservationType": "DOM innerText via real REPL",
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 574832,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 64.3
+        },
+        {
+          "browserRssKiB": 653200,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 8,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 72.9
+        },
+        {
+          "browserRssKiB": 684944,
+          "frameworkRssKiB": 141856,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 90.1
+        },
+        {
+          "browserRssKiB": 698288,
+          "frameworkRssKiB": 146032,
+          "browserProcesses": 8,
+          "frameworkProcesses": 4,
+          "lifetimeCpuPercent": 90.1
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.20999999999999994,
+        "framework": 0.31
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 698288,
+      "peakSampledFrameworkRssKiB": 146032,
+      "rssGrowthKiB": 123456,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-3",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 241.857208,
+      "connectionMs": 259.496125,
+      "openMs": 156.66837499999997,
+      "firstUsefulObservationMs": 695.333833,
+      "snapshotPayloadBytes": 368,
+      "cleanupMs": 70.72074999999995,
+      "totalMs": 1400.21175,
+      "screenshotTrialMedianMs": 27.929749999999956,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 13.576332999999977,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.63662499999998,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.22287499999993,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.436665999999946,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 4.424207999999908
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 240.56337500000006
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 235.48791600000004
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 22.201916999999867,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 38526,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 38526
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 514.312917
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 241.857208,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "click",
+      "close_page",
+      "drag",
+      "emulate",
+      "evaluate_script",
+      "fill",
+      "fill_form",
+      "get_console_message",
+      "get_css_styles",
+      "get_network_request",
+      "handle_dialog",
+      "hover",
+      "lighthouse_audit",
+      "list_console_messages",
+      "list_network_requests",
+      "list_pages",
+      "navigate_page",
+      "new_page",
+      "performance_analyze_insight",
+      "performance_start_trace",
+      "performance_stop_trace",
+      "press_key",
+      "resize_page",
+      "screencast_start",
+      "screencast_stop",
+      "select_page",
+      "set_logpoints",
+      "take_heapsnapshot",
+      "take_screenshot",
+      "take_snapshot",
+      "type_text",
+      "upload_file",
+      "wait_for"
+    ],
+    "snapshotObservationType": "MCP accessibility snapshot",
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576416,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 138.2
+        },
+        {
+          "browserRssKiB": 579968,
+          "frameworkRssKiB": 240608,
+          "browserProcesses": 7,
+          "frameworkProcesses": 3,
+          "lifetimeCpuPercent": 120
+        },
+        {
+          "browserRssKiB": 693040,
+          "frameworkRssKiB": 197600,
+          "browserProcesses": 8,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 96
+        },
+        {
+          "browserRssKiB": 702592,
+          "frameworkRssKiB": 205200,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 49.60000000000001
+        },
+        {
+          "browserRssKiB": 708656,
+          "frameworkRssKiB": 205488,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 26.2
+        },
+        {
+          "browserRssKiB": 713984,
+          "frameworkRssKiB": 205584,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 26.2
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.27,
+        "framework": 0.4
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 713984,
+      "peakSampledFrameworkRssKiB": 240608,
+      "rssGrowthKiB": 137568,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-8",
+    "competitor": "chrome-devtools-mcp",
+    "scenario": "authentication",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 242.72420799999998,
+      "connectionMs": 233.18824999999998,
+      "openMs": 154.55545800000004,
+      "firstUsefulObservationMs": 665.5379169999999,
+      "cleanupMs": 70.94566699999996,
+      "totalMs": 755.761542,
+      "screenshotTrialMedianMs": null,
+      "successfulEffects": 0
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 11.62579100000005,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 39661,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 39661,
+        "warmup": true
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 242.72420799999998,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "chrome-devtools-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "click",
+      "close_page",
+      "drag",
+      "emulate",
+      "evaluate_script",
+      "fill",
+      "fill_form",
+      "get_console_message",
+      "get_css_styles",
+      "get_network_request",
+      "handle_dialog",
+      "hover",
+      "lighthouse_audit",
+      "list_console_messages",
+      "list_network_requests",
+      "list_pages",
+      "navigate_page",
+      "new_page",
+      "performance_analyze_insight",
+      "performance_start_trace",
+      "performance_stop_trace",
+      "press_key",
+      "resize_page",
+      "screencast_start",
+      "screencast_stop",
+      "select_page",
+      "set_logpoints",
+      "take_heapsnapshot",
+      "take_screenshot",
+      "take_snapshot",
+      "type_text",
+      "upload_file",
+      "wait_for"
+    ],
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576640,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 62.099999999999994
+        },
+        {
+          "browserRssKiB": 582512,
+          "frameworkRssKiB": 271136,
+          "browserProcesses": 8,
+          "frameworkProcesses": 3,
+          "lifetimeCpuPercent": 148
+        },
+        {
+          "browserRssKiB": 694448,
+          "frameworkRssKiB": 259568,
+          "browserProcesses": 8,
+          "frameworkProcesses": 2,
+          "lifetimeCpuPercent": 136.29999999999998
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.16000000000000003,
+        "framework": 0.4
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 694448,
+      "peakSampledFrameworkRssKiB": 271136,
+      "rssGrowthKiB": 117808,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-2",
+    "competitor": "playwright-mcp",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 246.05812500000002,
+      "connectionMs": 141.24058299999996,
+      "openMs": 77.07749999999999,
+      "firstUsefulObservationMs": 511.9045,
+      "snapshotPayloadBytes": 568,
+      "cleanupMs": 67.83554200000071,
+      "totalMs": 6784.424541,
+      "screenshotTrialMedianMs": 25.29720800000024,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 25.24275,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 26.524583000000007,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 31.460459000000014,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 14.48783299999991,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 2.8203750000000127
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 14.504790999999955
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 6052.39225
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 24.06983300000047,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23882,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23882
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 6103.973833
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "mcp-tool-result",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 246.05812500000002,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "mcp-tool-result",
+      "configuration": "playwright-mcp",
+      "clientModel": "independent protocol processes",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "separate protocol processes",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "CDP mode tested; extension background/default-profile not tested",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [
+      "browser_close",
+      "browser_resize",
+      "browser_console_messages",
+      "browser_handle_dialog",
+      "browser_emulate_media",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_drop",
+      "browser_find",
+      "browser_fill_form",
+      "browser_press_key",
+      "browser_type",
+      "browser_mouse_move_xy",
+      "browser_mouse_click_xy",
+      "browser_mouse_drag_xy",
+      "browser_mouse_down",
+      "browser_mouse_up",
+      "browser_mouse_wheel",
+      "browser_navigate",
+      "browser_navigate_back",
+      "browser_network_requests",
+      "browser_network_request",
+      "browser_run_code_unsafe",
+      "browser_take_screenshot",
+      "browser_snapshot",
+      "browser_click",
+      "browser_drag",
+      "browser_hover",
+      "browser_select_option",
+      "browser_tabs",
+      "browser_wait_for"
+    ],
+    "snapshotObservationType": "MCP accessibility snapshot",
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 576448,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 7,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 90.89999999999999
+        },
+        {
+          "browserRssKiB": 692928,
+          "frameworkRssKiB": 156224,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 131.2
+        },
+        {
+          "browserRssKiB": 704208,
+          "frameworkRssKiB": 158048,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 111.30000000000001
+        },
+        {
+          "browserRssKiB": 704208,
+          "frameworkRssKiB": 158048,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 41.8
+        },
+        {
+          "browserRssKiB": 705872,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 15
+        },
+        {
+          "browserRssKiB": 707376,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 6.3999999999999995
+        },
+        {
+          "browserRssKiB": 707440,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 3.3
+        },
+        {
+          "browserRssKiB": 707440,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 1.3
+        },
+        {
+          "browserRssKiB": 702256,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702256,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 7.2
+        },
+        {
+          "browserRssKiB": 702272,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 2.7
+        },
+        {
+          "browserRssKiB": 702272,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.9
+        },
+        {
+          "browserRssKiB": 702256,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.1
+        },
+        {
+          "browserRssKiB": 702128,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.4
+        },
+        {
+          "browserRssKiB": 702192,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702192,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.30000000000000004
+        },
+        {
+          "browserRssKiB": 702192,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702192,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702224,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702224,
+          "frameworkRssKiB": 158064,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702384,
+          "frameworkRssKiB": 158096,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702144,
+          "frameworkRssKiB": 158240,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702064,
+          "frameworkRssKiB": 158240,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.2
+        },
+        {
+          "browserRssKiB": 702016,
+          "frameworkRssKiB": 158240,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.4
+        },
+        {
+          "browserRssKiB": 702000,
+          "frameworkRssKiB": 158240,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0
+        },
+        {
+          "browserRssKiB": 702000,
+          "frameworkRssKiB": 158240,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 0.5
+        },
+        {
+          "browserRssKiB": 710784,
+          "frameworkRssKiB": 158480,
+          "browserProcesses": 8,
+          "frameworkProcesses": 1,
+          "lifetimeCpuPercent": 14.1
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.36,
+        "framework": 0.29
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 710784,
+      "peakSampledFrameworkRssKiB": 158480,
+      "rssGrowthKiB": 134336,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  },
+  {
+    "id": "trial-4",
+    "competitor": "stagehand",
+    "scenario": "performance",
+    "clients": 1,
+    "trial": 1,
+    "seed": 42,
+    "kind": "trial",
+    "status": "PASS",
+    "metrics": {
+      "startupMs": 533.0800839999999,
+      "connectionMs": 0.2002909999999929,
+      "openMs": 67.67220899999995,
+      "firstUsefulObservationMs": 679.633875,
+      "snapshotPayloadBytes": 1286,
+      "cleanupMs": 26.90366599999993,
+      "totalMs": 1006.861083,
+      "screenshotTrialMedianMs": 55.57195849999994,
+      "successfulEffects": 1
+    },
+    "measurements": [
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 55.720709000000056,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745,
+        "warmup": true
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 43.76645899999994,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 67.28716600000007,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 64.87808399999994,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 24745,
+          "actual": [
+            107,
+            81,
+            137
+          ],
+          "expected": [
+            107,
+            81,
+            137
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 24745
+      },
+      {
+        "operation": "dom-or-accessibility-snapshot",
+        "client": 1,
+        "durationMs": 10.147959000000128
+      },
+      {
+        "operation": "fill",
+        "client": 1,
+        "durationMs": 8.000915999999961
+      },
+      {
+        "operation": "commit-click",
+        "client": 1,
+        "durationMs": 5.85287500000004
+      },
+      {
+        "operation": "screenshot",
+        "client": 1,
+        "durationMs": 46.26583299999993,
+        "pixelCheck": {
+          "width": 1100,
+          "height": 760,
+          "bytes": 23885,
+          "actual": [
+            136,
+            134,
+            168
+          ],
+          "expected": [
+            136,
+            134,
+            168
+          ],
+          "exact": true,
+          "maxChannelError": 0,
+          "identityTolerance": 6,
+          "correct": true
+        },
+        "resolution": {
+          "width": 1100,
+          "height": 760,
+          "pixelsPerCssPixel": 1,
+          "comparisonCaveat": "CSS resolution"
+        },
+        "payloadBytes": 23885
+      },
+      {
+        "operation": "authenticated-task",
+        "client": 1,
+        "durationMs": 88.86154199999987
+      }
+    ],
+    "checks": {
+      "authenticatedWithoutCookieTransfer": true,
+      "pixelIdentityAndPhase": true,
+      "exactDistinctCommits": 1,
+      "human": {
+        "inputPreserved": true,
+        "visibleAtBoundary": "visible",
+        "initialVisibility": "visible",
+        "visibilityCaveat": "Boundary observation, not continuous active-tab/window measurement; activation may be allowed by selected configuration",
+        "selectedTabPreserved": null,
+        "humanTargetUnchanged": true,
+        "tabObservation": "not measured continuously; CDP page visibility is not active-tab state"
+      }
+    },
+    "measurementBoundary": "native-sdk",
+    "environment": {
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "startupMs": 533.0800839999999,
+      "authenticationClass": "same disposable profile seeded before agent control; no cookie transfer; not a personal/default-profile test",
+      "boundary": "native-sdk",
+      "configuration": "stagehand",
+      "clientModel": "one native SDK connection; independent per-task Page handles (harness multiplexing); not independent native connections",
+      "viewport": {
+        "width": 1100,
+        "height": 760
+      },
+      "format": "png"
+    },
+    "capabilities": {
+      "screenshot": true,
+      "authentication": true,
+      "concurrency": true,
+      "dom": true,
+      "policy": false,
+      "nativeSessionResume": false,
+      "humanTakeover": false,
+      "physicalHuman": false,
+      "localBrowserConnection": true,
+      "headedOperation": true,
+      "multipleIndependentClients": "single SDK connection; harness Page multiplexing",
+      "tabLevelIsolation": "not enforced/claimed by tested configuration",
+      "browserRestartRecovery": "not established by common adapter; AgentLane specialist fails closed",
+      "rawEvaluation": true,
+      "downloads": "not evaluated",
+      "backgroundOperation": "see selected configuration and measured observation",
+      "exactDefaultHumanProfile": "NOT_TESTED"
+    },
+    "toolInventory": [],
+    "snapshotObservationType": "Stagehand SDK snapshot",
+    "resources": {
+      "samples": [
+        {
+          "browserRssKiB": 924944,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 11,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 176.10000000000002
+        },
+        {
+          "browserRssKiB": 1050800,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 141.5
+        },
+        {
+          "browserRssKiB": 1071168,
+          "frameworkRssKiB": 0,
+          "browserProcesses": 12,
+          "frameworkProcesses": 0,
+          "lifetimeCpuPercent": 85.3
+        }
+      ],
+      "sampledCpuSeconds": {
+        "browser": 0.3600000000000001,
+        "framework": 0
+      },
+      "cpuTimeCaveat": "Accumulated process CPU time between samples. Short-lived/unobserved processes may be missed; excludes startup before sampling, interval wall utilization is not inferred.",
+      "fileDescriptors": null,
+      "debuggingSessions": null,
+      "resourceCoverage": "FDs and live debugger-session counts not measured; repeated tasks provide sampled RSS growth, not long-duration leak certification.",
+      "peakSampledBrowserRssKiB": 1071168,
+      "peakSampledFrameworkRssKiB": 0,
+      "rssGrowthKiB": 146224,
+      "method": "250ms sampled sum of unique process RSS; shared pages can be counted twice. Not peak physical memory. CPU is lifetime-average %, not interval CPU. Framework PIDs exclude browser tree; harness excluded."
+    },
+    "internalTiming": {
+      "queueWaitMs": null,
+      "captureMs": null,
+      "encodingMs": null,
+      "transportMs": null,
+      "reason": "Normal tool/SDK boundary does not expose separable internal stages; no subtraction-based estimates"
+    }
+  }
+]
