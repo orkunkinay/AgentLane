@@ -86,5 +86,37 @@ export async function prepare(ids, offline = false, skipBrowser = false) {
       };
     }
   }
+  const packages = {
+    'playwright-mcp': '@playwright/mcp',
+    'chrome-devtools-mcp': 'chrome-devtools-mcp',
+    stagehand: '@browserbasehq/stagehand',
+  };
+  const expected = {
+    'playwright-mcp': '0.0.85',
+    'chrome-devtools-mcp': '1.13.0',
+    stagehand: '4.4.0',
+  };
+  for (const id of ids.filter((id) => packages[id]))
+    if (result[id]?.status === 'PASS') {
+      const observed = JSON.parse(
+        await readFile(join(npmRoot, packages[id], 'package.json'), 'utf8'),
+      ).version;
+      result[id].observedVersion = observed;
+      if (observed !== expected[id])
+        result[id] = { status: 'ERROR', reason: 'Installed version does not match benchmark lock' };
+    }
+  if (result['browser-use']?.status === 'PASS') {
+    const { stdout } = await exec(python, [
+      '-c',
+      'import sys,importlib.metadata; print(sys.version.split()[0]); print(importlib.metadata.version("browser-use"))',
+    ]);
+    result['browser-use'].pythonVersion = stdout.trim().split('\n')[0];
+    result['browser-use'].observedVersion = stdout.trim().split('\n')[1];
+    if (result['browser-use'].observedVersion !== '1.0.6')
+      result['browser-use'] = {
+        status: 'ERROR',
+        reason: 'Installed Python distribution does not match lock',
+      };
+  }
   return result;
 }

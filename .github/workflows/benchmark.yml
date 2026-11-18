@@ -1,0 +1,35 @@
+name: Reproducible benchmark
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      external:
+        description: Include pinned external implementations (network and longer runtime)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.18.0'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run benchmark:smoke -- --competitors agentlane --clients 1,2 --out artifacts/ci-benchmark
+      - run: npm run benchmark:report -- --out artifacts/ci-benchmark
+      - if: ${{ github.event_name == 'workflow_dispatch' && inputs.external }}
+        run: npm run benchmark:smoke -- --competitors playwright-mcp,chrome-devtools-mcp,stagehand --clients 1,2 --out artifacts/ci-external
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: benchmark-reports
+          path: |
+            artifacts/ci-benchmark
+            artifacts/ci-external

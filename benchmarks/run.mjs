@@ -146,6 +146,12 @@ for (const dir of ['src', 'extension', 'benchmarks']) {
 }
 if (resumeMetadata && JSON.stringify(resumeMetadata.sourceHashes) !== JSON.stringify(fingerprint))
   throw Error('Resume refused: source/dependency fingerprints changed');
+for (const name of ['package.json', 'package-lock.json'])
+  fingerprint[name] = createHash('sha256')
+    .update(await readFile(join(root, name)))
+    .digest('hex');
+if (resumeMetadata && JSON.stringify(resumeMetadata.sourceHashes) !== JSON.stringify(fingerprint))
+  throw Error('Resume refused: source/dependency fingerprints changed');
 const executable = chromium.executablePath();
 const browserCache = executable.slice(0, executable.lastIndexOf('/chromium-'));
 if (!browserCache) throw Error('Cannot identify pinned Playwright browser cache');

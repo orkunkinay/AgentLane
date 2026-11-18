@@ -41,6 +41,20 @@ export function summarize(rows, seed = 1) {
       elapsed: metric('totalMs'),
       startup: metric('startupMs'),
       recovery: metric('nativeRecoveryMs'),
+      resources: {
+        peakSampledBrowserRssKiB: Math.max(
+          0,
+          ...pass.map((r) => r.resources?.peakSampledBrowserRssKiB || 0),
+        ),
+        peakSampledFrameworkRssKiB: Math.max(
+          0,
+          ...pass.map((r) => r.resources?.peakSampledFrameworkRssKiB || 0),
+        ),
+        sampledCpuSeconds: pass.map((r) => r.resources?.sampledCpuSeconds || null),
+      },
+      throughputTasksPerSecond: pass.map((r) =>
+        r.metrics?.totalMs ? ((r.metrics.successfulEffects || 0) * 1000) / r.metrics.totalMs : null,
+      ),
       effects: pass.reduce((s, r) => s + (r.metrics?.successfulEffects || 0), 0),
       reasons: [...new Set(rs.map((r) => r.reason || r.error?.message).filter(Boolean))],
       desktopNeedsReview: rs.filter((r) => r.desktopAcceptance === 'NEEDS_REVIEW').length,
@@ -83,6 +97,23 @@ export async function report(out) {
   md +=
     '\nModel reasoning, real accounts, default personal profiles, physical-human participation, displays/Spaces, full network/DLP isolation, every fault timing and long-duration leak certification are not established by this run. See metadata capabilities, per-trial checks and benchmark README. Native/extension specialist reports, when selected, remain separate from common-adapter timings.\n';
   await writeFile(join(out, 'comparison.md'), md);
+  const capabilityTable =
+    '<table><tr><th>Implementation/config</th><th>Boundary</th><th>Declared capability contract (not measurement)</th></tr>' +
+    metadata.competitors
+      .map(
+        (c) =>
+          '<tr><td>' +
+          escape(c.id) +
+          '<br>' +
+          escape(c.configuration) +
+          '</td><td>' +
+          escape(c.boundary) +
+          '</td><td>' +
+          escape(JSON.stringify(c.capabilities)) +
+          '</td></tr>',
+      )
+      .join('') +
+    '</table>';
   const table = summary
     .map(
       (r) =>
@@ -97,7 +128,7 @@ export async function report(out) {
         `<div class="barrow"><span>${escape(r.competitor)} (${r.clients})</span><div class="bar" style="width:${(r.screenshot.p50 / max) * 65}%"></div><b>${r.screenshot.p50.toFixed(1)} ms</b></div>`,
     )
     .join('');
-  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Browser-agent benchmark comparison</title><style>body{font:16px system-ui;max-width:1300px;margin:30px auto;padding:0 20px;color:#15202b;background:white}h1{border-bottom:3px solid #111;padding-bottom:20px}aside{background:#fff4b3;padding:20px}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #aaa;padding:9px;text-align:left;max-width:400px;overflow-wrap:anywhere}.scroll{overflow:auto}.barrow{display:flex;gap:8px;align-items:center;margin:8px 0}.barrow span{width:240px}.bar{height:20px;background:#29649b}input{padding:8px;margin:15px 0}details{margin:15px 0}pre{overflow:auto;font-size:12px}</style><h1>Browser coordination: evidence, not a winner score</h1><aside>${escape(method)}</aside><p>Environment: ${escape(metadata.hardware.cpu)}, ${escape(metadata.os.platform + ' ' + metadata.os.release)}, Node ${escape(metadata.node)}. Seed ${metadata.config.seed}.</p><h2>Screenshot trial medians</h2><p>Zero-based bar lengths; milliseconds, conditional on successful trials. Compare equivalent boundaries/configurations only. Unavailable/failed groups have no latency bars.</p>${bars || '<p>No successful screenshot comparisons.</p>'}<h2>Capabilities and pinned versions</h2><details open><summary>Recorded implementation manifest</summary><pre>${escape(JSON.stringify(metadata.competitors, null, 2))}</pre></details><h2>Results and failures</h2><input id="filter" placeholder="Filter implementation or scenario" aria-label="Filter results"><div class="scroll"><table><thead><tr><th>Implementation</th><th>Scenario</th><th>Clients</th><th>Boundary</th><th>Pass/fail/error</th><th>Independent n</th><th>Screenshot median ms</th><th>Reasons</th></tr></thead><tbody>${table}</tbody></table></div><details><summary>Environment and reproduction</summary><pre>${escape(JSON.stringify(metadata, null, 2))}</pre></details><p>Raw trials: <a href="raw-results.json">JSON</a> · <a href="summary.json">summary and uncertainty</a> · <a href="comparison.md">Markdown report</a></p><script>document.querySelector('#filter').oninput=e=>{for(const row of document.querySelectorAll('tbody tr'))row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase())}</script>`;
+  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Browser-agent benchmark comparison</title><style>body{font:16px system-ui;max-width:1300px;margin:30px auto;padding:0 20px;color:#15202b;background:white}h1{border-bottom:3px solid #111;padding-bottom:20px}aside{background:#fff4b3;padding:20px}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #aaa;padding:9px;text-align:left;max-width:400px;overflow-wrap:anywhere}.scroll{overflow:auto}.barrow{display:flex;gap:8px;align-items:center;margin:8px 0}.barrow span{width:240px}.bar{height:20px;background:#29649b}input{padding:8px;margin:15px 0}details{margin:15px 0}pre{overflow:auto;font-size:12px}</style><h1>Browser coordination: evidence, not a winner score</h1><aside>${escape(method)}</aside><p>Environment: ${escape(metadata.hardware.cpu)}, ${escape(metadata.os.platform + ' ' + metadata.os.release)}, Node ${escape(metadata.node)}. Seed ${metadata.config.seed}.</p><h2>Screenshot trial medians</h2><p>Zero-based bar lengths; milliseconds, conditional on successful trials. Compare equivalent boundaries/configurations only. Unavailable/failed groups have no latency bars.</p>${bars || '<p>No successful screenshot comparisons.</p>'}<h2>Capabilities and pinned versions</h2><div class="scroll">${capabilityTable}</div><details open><summary>Recorded implementation manifest</summary><pre>${escape(JSON.stringify(metadata.competitors, null, 2))}</pre></details><h2>Results and failures</h2><input id="filter" placeholder="Filter implementation or scenario" aria-label="Filter results"><div class="scroll"><table><thead><tr><th>Implementation</th><th>Scenario</th><th>Clients</th><th>Boundary</th><th>Pass/fail/error</th><th>Independent n</th><th>Screenshot median ms</th><th>Reasons</th></tr></thead><tbody>${table}</tbody></table></div><details><summary>Environment and reproduction</summary><pre>${escape(JSON.stringify(metadata, null, 2))}</pre></details><p>Raw trials: <a href="raw-results.json">JSON</a> · <a href="summary.json">summary and uncertainty</a> · <a href="comparison.md">Markdown report</a></p><script>document.querySelector('#filter').oninput=e=>{for(const row of document.querySelectorAll('tbody tr'))row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase())}</script>`;
   await writeFile(join(out, 'comparison.html'), html);
   await mkdir(join(out, 'charts'), { recursive: true });
   await writeFile(join(out, 'charts/screenshot-data.json'), JSON.stringify(points, null, 2));
