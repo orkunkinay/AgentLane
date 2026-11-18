@@ -1,4 +1,5 @@
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
+import { observe } from './acceptance-observer.mjs';
 import { createServer } from 'node:http';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -24,6 +25,8 @@ const sourceFiles = [
   'extension/select-picker.js',
   'src/framing.js',
   'src/paths.js',
+  'extension/browser-safety.js',
+  'extension/continuity.js',
 ];
 const sourceHashes = Object.fromEntries(
   await Promise.all(
@@ -63,6 +66,9 @@ const snapshot = (browserPid, clients) => {
     lifetimeCpuPercent: [...owned.values()].reduce((s, r) => s + r.cpuPercent, 0),
   };
 };
+const physical = process.env.AGENTLANE_PHYSICAL_ACCEPTANCE === '1';
+if (physical && !process.env.AGENTLANE_HEADED)
+  throw Error('Physical acceptance requires visible disposable Chrome');
 const counts = (process.env.AGENTLANE_COUNTS || '1,2,5,10,20').split(',').map(Number);
 if (!counts.every((n) => Number.isInteger(n) && n > 0 && n <= 20))
   throw Error('Invalid concurrency counts');
@@ -108,9 +114,14 @@ try {
   );
   await rig.human2.locator('input').fill('human-preserved');
   for (const { count, activity } of counts.flatMap((count) =>
-    ['idle', 'renderer-active'].map((activity) => ({ count, activity })),
+    (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
+      count,
+      activity,
+    })),
   )) {
     const clients = [];
+    const stopObserver = await observe();
+    let observation;
     const before = commits.length;
     const start = performance.now();
     try {
@@ -185,8 +196,16 @@ try {
         const tabs = await chrome.tabs.query({ windowId: humanWindow, active: true });
         return tabs.map((t) => t.id);
       }, rig.metadata.humanWindow);
-      assert.deepEqual(humanState, humanSelection);
-      assert.equal(await rig.human2.locator('input').inputValue(), humanResult.value);
+      if (!physical) {
+        assert.deepEqual(humanState, humanSelection);
+        assert.equal(await rig.human2.locator('input').inputValue(), humanResult.value);
+      } else {
+        const humanText = await rig.human2.locator('input').inputValue();
+        assert(
+          !expected.some((value) => humanText.includes(value)),
+          'Agent sentinel appeared in human fixture',
+        );
+      }
       await Promise.all(clients.map((c) => call(c, 'close')));
       assert.equal(await rig.worker.evaluate(() => globalThis.benchLane.sessions.size), 0);
       latencies.sort((a, b) => a - b);
@@ -194,6 +213,9 @@ try {
         agents: count,
         activity,
         simulatedHumanCycles: humanResult.cycles,
+        humanAcceptance: physical
+          ? 'operator attestation and causal review required; counts alone do not attribute changes'
+          : 'automated stationary desktop',
         resourcesBefore,
         resourcesAfter,
         screenshotSamples: latencies,
@@ -203,6 +225,8 @@ try {
         screenshotP50Ms: quantile(latencies, 0.5),
         screenshotP95Ms: quantile(latencies, 0.95),
       });
+      observation = await stopObserver();
+      if (observation) results.at(-1).desktopObservation = observation;
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) {
       results.push({
@@ -216,6 +240,7 @@ try {
       throw error;
     } finally {
       await Promise.allSettled(clients.map((c) => c.close()));
+      if (!observation) await stopObserver();
     }
   }
 } finally {
