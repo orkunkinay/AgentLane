@@ -69,7 +69,10 @@ function render() {
             ? 'Save starting websites'
             : 'Websites saved';
   button.disabled =
-    connecting || state.needsReload || Boolean(state.activeSessions) || (connected && !edited());
+    connecting ||
+    state.needsReload ||
+    (state.activeSessions > 0 && (!state.windowOpen || connected)) ||
+    (connected && !edited());
   button.setAttribute('aria-busy', String(connecting));
   if (state.needsReload) {
     error.textContent =
@@ -118,7 +121,9 @@ form.addEventListener('submit', async (event) => {
   feedback.hidden = true;
   let policy;
   try {
-    policy = parseStartingPolicy(selectedMode(), input.value);
+    policy = state?.activeSessions
+      ? { mode: state.mode, websites: state.websites }
+      : parseStartingPolicy(selectedMode(), input.value);
   } catch (e) {
     error.textContent = e.message;
     error.hidden = false;
@@ -146,6 +151,7 @@ form.addEventListener('submit', async (event) => {
       throw Error(result?.error || 'AgentLane could not prepare the agent window.');
     state = result;
     input.value = result.websites.join('\n');
+    for (const radio of modes) radio.checked = radio.value === state.mode;
     input.removeAttribute('aria-invalid');
     feedback.textContent = 'Connected. Your agent can continue in the same conversation.';
     feedback.hidden = false;

@@ -1,7 +1,7 @@
 // Real MCP/native/Chrome recovery and committed-side-effect fault injection.
 import { createServer } from 'node:http';
-import { resolve, join } from 'node:path';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { dirname, resolve, join } from 'node:path';
+import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -162,6 +162,25 @@ try {
   results.committedEffectNotReplayed = true;
   results.fiveMutationKindsExactlyOnceInFixture = true;
   results.lossBeforeServerCommit = true;
+  // Verify the manual fallback after automatic attempts fail with an owned tab.
+  const manifest = join(
+    dirname(rig.bridgeState),
+    'NativeMessagingHosts/org.agentlane.browser.json',
+  );
+  await rename(manifest, manifest + '.disabled');
+  try {
+    await restartHost();
+    const offline = await raw(client, 'open', { url: origin + '/must-not-navigate' });
+    assert.equal(offline.structuredContent.code, 'BROWSER_CONNECTION_LOST');
+    assert.equal(offline.structuredContent.humanActionRequired, true);
+  } finally {
+    await rename(manifest + '.disabled', manifest);
+  }
+  await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
+  await rig.human2.getByRole('button', { name: 'Connect browser', exact: true }).click();
+  await call('open', { url: origin + '/must-not-navigate' });
+  assert.equal(await page.locator('input').inputValue(), 'preserved logical session');
+  results.manualFallbackPreservedExactTab = true;
   // Simulate lost worker capability memory. Do not adopt the still-live tab.
   await rig.worker.evaluate(() => globalThis.benchLane.sessions.clear());
   await client.close();
