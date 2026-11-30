@@ -247,17 +247,26 @@ try {
   // Kill only the disposable native host whose launcher wrote this test-only PID.
   const nativePid = Number((await readFile(join(profile, 'native.pid'), 'utf8')).trim());
   assert(Number.isSafeInteger(nativePid) && nativePid > 1);
+  const beforeRestart = await client.call('screenshot');
+  const oldTarget = context.pages().find((candidate) => candidate.url() === fixtureOrigin + '/');
+  assert(oldTarget);
+  await page.goto('about:blank');
+  const oldTargetClosed = oldTarget.waitForEvent('close');
   process.kill(nativePid, 'SIGTERM');
-  await page.locator('#connection-label').getByText('Not connected', { exact: true }).waitFor();
-  await assert.rejects(
-    client.call('screenshot'),
-    /Browser bridge unavailable|Browser bridge disconnected/,
-  );
-  await page.waitForFunction(() => !document.querySelector('#origins').disabled);
-  await page.getByRole('button', { name: 'Connect browser', exact: true }).click();
+  await oldTargetClosed;
+  // Check the extension first, independently of the MCP client's retry behavior.
+  let replacement;
+  for (let attempt = 0; attempt < 100; attempt++) {
+    replacement = Number((await readFile(join(profile, 'native.pid'), 'utf8')).trim());
+    if (replacement > 1 && replacement !== nativePid) break;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert(replacement > 1 && replacement !== nativePid, 'Extension relaunched without its popup');
+  await page.goto(url);
   await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
   await assert.rejects(client.call('screenshot'), /call lane_open/);
   await openFixture();
+  await assert.rejects(client.call('click', { frame: beforeRestart.frame, x: 10, y: 10 }), /Stale/);
   await client.call('screenshot');
   await client.call('close');
   await client.close();
@@ -330,7 +339,7 @@ try {
         closedWindowRecreated: true,
         sameMcpSurvivesThreeWindowRecreations: true,
         staleFramesRejectedAfterRecreation: true,
-        sameMcpSurvivesNativeHostRestart: true,
+        sameMcpSurvivesAutomaticNativeHostRestart: true,
         readyPanelHeight: height,
       },
       null,

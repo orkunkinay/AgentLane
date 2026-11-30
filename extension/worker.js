@@ -39,44 +39,95 @@ const runtimeReady = settingsReady.then(async () => {
 let port;
 let bridge = 'disconnected';
 let connectionAttempt;
+let bridgeEpoch = 0;
+const reconnectDelays = [300, 1000, 2500];
 function notifySetup() {
   chrome.runtime.sendMessage({ op: 'stateChanged' }).catch(() => {});
+}
+async function reconnect(generation, epoch) {
+  for (const delay of reconnectDelays) {
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    if (
+      !accessConsent ||
+      lane.windowId === null ||
+      lane.generation !== generation ||
+      lane.failed ||
+      bridgeEpoch !== epoch
+    )
+      return;
+    try {
+      await connect();
+      return;
+    } catch {
+      // The previous host may still be releasing its socket and broker lock.
+    }
+  }
 }
 function connect() {
   if (bridge === 'connected') return Promise.resolve();
   if (connectionAttempt) return connectionAttempt;
   bridge = 'connecting';
+  notifySetup();
   connectionAttempt = new Promise((resolve, reject) => {
     const connection = chrome.runtime.connectNative('org.agentlane.browser');
+    const opening = new Set();
     port = connection;
-    const timer = setTimeout(() => {
-      connection.disconnect();
+    const fail = (message) => {
+      clearTimeout(timer);
       if (port === connection) {
+        const wasConnected = bridge === 'connected';
         port = null;
         bridge = 'disconnected';
+        if (wasConnected) {
+          // Fence old owners, including opens that have not created their tab yet.
+          for (const session of new Set([...lane.sessions.keys(), ...opening])) {
+            if (lane.sessions.get(session)?.persistent) lane.suspend(session);
+            else lane.cancel(session);
+          }
+          if (accessConsent && lane.windowId !== null) void reconnect(lane.generation, bridgeEpoch);
+        }
+        notifySetup();
       }
-      reject(
-        Error('AgentLane did not hear back from Chrome. Check the setup guide, then try again.'),
-      );
+      reject(Error(message));
+    };
+    const timer = setTimeout(() => {
+      fail('AgentLane did not hear back from Chrome. Check the setup guide, then try again.');
+      connection.disconnect();
     }, 5000);
+    const ready = () => {
+      if (bridge === 'connected') return;
+      clearTimeout(timer);
+      bridge = 'connected';
+      bridgeEpoch++;
+      notifySetup();
+      resolve();
+    };
     connection.onMessage.addListener(async (m) => {
       if (port !== connection) return;
       if (m.event === 'ready') {
-        await runtimeReady;
-        connection.postMessage({ event: 'disclosure', version: 2, environmentId });
-        if (m.disclosureProtocol === 2) return;
-        clearTimeout(timer);
-        bridge = 'connected';
-        notifySetup();
-        resolve();
+        try {
+          await runtimeReady;
+          if (port !== connection) return;
+          connection.postMessage({ event: 'disclosure', version: 2, environmentId });
+        } catch (error) {
+          fail(error.message);
+          connection.disconnect();
+          return;
+        }
+        if (m.disclosureProtocol !== 2) ready();
         return;
       }
       if (m.event === 'disclosureAccepted') {
-        clearTimeout(timer);
-        bridge = 'connected';
-        notifySetup();
-        resolve();
+        ready();
         return;
+      }
+      if (bridge !== 'connected') {
+        try {
+          await connectionAttempt;
+        } catch {
+          return;
+        }
+        if (port !== connection || bridge !== 'connected') return;
       }
       if (m.op === 'suspend') {
         lane.suspend(m.session);
@@ -93,6 +144,7 @@ function connect() {
         });
         return;
       }
+      if (m.op === 'open') opening.add(m.session);
       try {
         const result = await lane.run(m);
         connection.postMessage({ id: m.id, result });
@@ -102,29 +154,21 @@ function connect() {
           connection.postMessage({ id: m.id, error: e.message, details: describeFailure(e) });
         } catch {}
         notifySetup();
+      } finally {
+        if (m.op === 'open') opening.delete(m.session);
       }
     });
     connection.onDisconnect.addListener(() => {
       // Reading lastError consumes Chrome's diagnostic; do not expose local paths in the UI.
       void chrome.runtime.lastError;
-      clearTimeout(timer);
-      if (port === connection) {
-        port = null;
-        bridge = 'disconnected';
-        // A new native host assigns new identities. Revoke and close only old owned tabs.
-        for (const [session, s] of lane.sessions) {
-          if (s.persistent) lane.suspend(session);
-          else lane.cancel(session);
-        }
-        notifySetup();
-      }
-      reject(
-        Error('AgentLane could not connect to Chrome. Finish the one-time setup, then try again.'),
-      );
+      fail('AgentLane could not connect to Chrome. Finish the one-time setup, then try again.');
     });
   })
     .catch((error) => {
-      if (bridge !== 'connected') bridge = 'disconnected';
+      if (bridge === 'connecting') {
+        bridge = 'disconnected';
+        notifySetup();
+      }
       throw error;
     })
     .finally(() => {

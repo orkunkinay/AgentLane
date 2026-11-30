@@ -519,7 +519,10 @@ export class Lane {
     if (op === 'open') {
       const surviving = this.sessions.get(session);
       if (surviving?.suspended) {
+        const epoch = surviving.controlEpoch;
         await this.owned(session, true);
+        if (this.sessions.get(session) !== surviving || surviving.controlEpoch !== epoch)
+          throw Error('Ownership changed; session was not resumed.');
         if (surviving.control !== 'DISCONNECTED')
           throw new CoordinationError(
             'HUMAN_CONTROL',
