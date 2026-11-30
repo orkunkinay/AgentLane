@@ -185,6 +185,7 @@ test(
       const absent = await open();
       assert(absent.isError);
       assert.match(absent.content[0].text, /Browser bridge unavailable/);
+      assert.equal(absent.structuredContent.humanActionRequired, true);
       await startHost();
       assert(!(await open()).isError, 'same MCP process connects after human setup');
       const firstSession = observed.find((m) => m.op === 'open').session;
@@ -197,11 +198,10 @@ test(
       const lost = await pending;
       assert(lost.isError);
       assert.match(lost.content[0].text, /outcome is unknown; it was not retried/);
+      const recovering = open();
+      await new Promise((resolve) => setTimeout(resolve, 250));
       await startHost();
-      const stale = await client.callTool({ name: 'lane_screenshot', arguments: {} });
-      assert(stale.isError);
-      assert.match(stale.content[0].text, /No owned tab/);
-      assert(!(await open()).isError, 'same MCP process recovers after native host restart');
+      assert(!(await recovering).isError, 'lane_open waits for the replacement host');
       const opens = observed.filter((m) => m.op === 'open');
       assert.equal(opens.length, 2);
       assert.notEqual(opens[1].session, firstSession, 'reconnect gets a fresh host-owned identity');

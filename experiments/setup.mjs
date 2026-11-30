@@ -254,23 +254,16 @@ try {
   const oldTargetClosed = oldTarget.waitForEvent('close');
   process.kill(nativePid, 'SIGTERM');
   await oldTargetClosed;
-  // Check the extension first, independently of the MCP client's retry behavior.
-  let replacement;
-  for (let attempt = 0; attempt < 100; attempt++) {
-    replacement = Number((await readFile(join(profile, 'native.pid'), 'utf8')).trim());
-    if (replacement > 1 && replacement !== nativePid) break;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  assert(replacement > 1 && replacement !== nativePid, 'Extension relaunched without its popup');
-  await page.goto(url);
-  await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
-  await assert.rejects(client.call('screenshot'), /call lane_open/);
   await openFixture();
+  const replacement = Number((await readFile(join(profile, 'native.pid'), 'utf8')).trim());
+  assert(replacement > 1 && replacement !== nativePid, 'Extension relaunched without its popup');
   await assert.rejects(client.call('click', { frame: beforeRestart.frame, x: 10, y: 10 }), /Stale/);
   await client.call('screenshot');
   await client.call('close');
   await client.close();
   client = null;
+  await page.goto(url);
+  await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
   await page.waitForFunction(() => !document.querySelector('#origins').disabled);
   await page.locator('#origins').fill('https://www.google.com\nhttps://example.com');
   await page.getByRole('button', { name: 'Save starting websites', exact: true }).click();

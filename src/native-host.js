@@ -111,8 +111,13 @@ const server = net.createServer((socket) => {
         if (m.op === '__resume') {
           if (client.persistent || client.used) throw Error('Session identity is already bound');
           if (!journalEnabled)
-            throw Error(
-              'Persistent sessions require the updated extension and accepted disclosure.',
+            throw new CoordinationError(
+              'BROWSER_BRIDGE_STARTING',
+              'The browser bridge is awaiting extension setup. Persistent sessions require the updated extension and accepted disclosure.',
+              {
+                retrySafe: true,
+                recovery: 'Call lane_open, then check extension setup if needed.',
+              },
             );
           if (!/^[0-9a-f]{64}$/.test(m.args?.token || ''))
             throw Error('Invalid session capability');

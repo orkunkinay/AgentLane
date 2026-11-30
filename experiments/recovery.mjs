@@ -34,6 +34,12 @@ const results = {};
 try {
   rig = await createRig(origin, { backend: 'agentlane', timeout: 15000, headed: false });
   await rig.call('close');
+  await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
+  await rig.human2.locator('#origins').fill(origin);
+  await rig.human2.locator('#consent').check();
+  await rig.human2.locator('#prepare').click();
+  await rig.human2.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
+  await rig.human2.goto(origin + '/human-two');
   const key = join(rig.bridgeState, 'recovery-client.json');
   await createSessionKey(key);
   const connect = async () => {
@@ -66,17 +72,6 @@ try {
     assert(Number.isInteger(pid) && pid > 0);
     process.kill(pid, 'SIGTERM');
     await wait(() => rig.worker.evaluate(() => globalThis.benchBridge() === 'disconnected'));
-  };
-  const reconnectBridge = async () => {
-    for (let i = 0; i < 50; i++) {
-      try {
-        await rig.worker.evaluate(() => globalThis.benchConnect());
-        return;
-      } catch {
-        await new Promise((r) => setTimeout(r, 20));
-      }
-    }
-    throw Error('Bridge recovery failed');
   };
   client = await connect();
   await call('open', { url: origin + '/agent' });
@@ -117,10 +112,10 @@ try {
   }
   const nativeRecoveryStart = performance.now();
   await restartHost();
-  await reconnectBridge();
   await call('open', { url: origin + '/must-not-navigate' });
   assert.equal(await page.locator('input').inputValue(), 'preserved logical session');
   results.nativeRestartPreservedExactTab = true;
+  results.nativeRestartRecoveredWithoutSetup = true;
   results.nativeRecoveryMs = performance.now() - nativeRecoveryStart;
   // Drop the response only after the real input sequence has finished. The server
   // effect may already be committed, so reconnect must never repeat the click.
@@ -158,7 +153,6 @@ try {
     assert(lost.structuredContent.mayHaveExecuted);
     assert.equal(lost.structuredContent.operationIdSource, 'journal');
     await wait(async () => effects === index + 1);
-    await reconnectBridge();
     await call('open', { url: origin + '/must-not-navigate' });
     const stale = await raw(client, 'click', { frame: shot.frame, x: 120 + 200 * index, y: 160 });
     assert(stale.isError);

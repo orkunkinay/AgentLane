@@ -1,8 +1,25 @@
 import net from 'node:net';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
 import { CoordinationError } from '../extension/errors.js';
+
+const bridgeRecoveryMs = 5000;
+
+function bridgeUnavailable(retrySafe = false) {
+  return new CoordinationError(
+    'BROWSER_CONNECTION_LOST',
+    'Browser bridge unavailable. Call lane_open to wait for recovery. If lane_open still reports this error, use Connect browser or Create agent window in AgentLane setup.',
+    {
+      retrySafe,
+      humanActionRequired: !retrySafe,
+      recovery:
+        'Use lane_open for connection recovery. If it still fails, check extension setup. Inspect a fresh screenshot before continuing any interrupted work.',
+    },
+  );
+}
+
 export class BrowserClient {
   async connect() {
     if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
@@ -67,7 +84,7 @@ export class BrowserClient {
           p.control ? 'BROWSER_CONNECTION_LOST' : 'OPERATION_OUTCOME_UNKNOWN',
           p.control
             ? 'Browser bridge disconnected during session negotiation. No browser operation was dispatched.'
-            : 'Browser bridge disconnected during the action. Its outcome is unknown; it was not retried. Reconnect from the extension, then call lane_open for a new owned tab.',
+            : 'Browser bridge disconnected during the action. Its outcome is unknown; it was not retried. Call lane_open to recover the connection, then inspect a fresh screenshot.',
           { mayHaveExecuted: !p.control, operationId: p.operationId || p.id },
         );
         error.details.operationIdSource = p.operationId ? 'journal' : 'client-request';
@@ -111,20 +128,35 @@ export class BrowserClient {
       .catch((error) => {
         socket.destroy();
         if (error.details) throw error;
-        throw new CoordinationError(
-          'BROWSER_CONNECTION_LOST',
-          'Browser bridge unavailable. Open AgentLane in Chrome, create or connect the agent window, then retry lane_open in this conversation.',
-          {
-            humanActionRequired: true,
-            recovery:
-              'Connect the browser from extension setup; do not replay an interrupted operation.',
-          },
-        );
+        throw bridgeUnavailable(['ENOENT', 'ECONNREFUSED'].includes(error.code));
       })
       .finally(() => {
         this.connectionAttempt = null;
       });
     return this.connectionAttempt;
+  }
+  async connectForOpen(signal) {
+    const deadline = performance.now() + bridgeRecoveryMs;
+    let interval = 100;
+    while (!signal?.aborted) {
+      try {
+        await this.connect();
+        return;
+      } catch (error) {
+        const { code, retrySafe } = error.details || {};
+        if (!retrySafe || !['BROWSER_CONNECTION_LOST', 'BROWSER_BRIDGE_STARTING'].includes(code))
+          throw error;
+        if (performance.now() >= deadline) throw bridgeUnavailable();
+      }
+      try {
+        await delay(Math.min(interval, Math.max(0, deadline - performance.now())), undefined, {
+          signal,
+        });
+      } catch (error) {
+        if (!signal?.aborted) throw error;
+      }
+      interval = Math.min(interval * 2, 1000);
+    }
   }
   async call(op, args = {}, { signal } = {}) {
     if (signal?.aborted)
@@ -132,14 +164,12 @@ export class BrowserClient {
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
     this.callInProgress = true;
     try {
-      await this.connect();
+      if (op === 'open') await this.connectForOpen(signal);
+      else await this.connect();
       if (signal?.aborted)
         throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
       const socket = this.socket;
-      if (socket.destroyed || socket.readyState !== 'open')
-        throw Error(
-          'Browser bridge disconnected before dispatch; reconnect from the extension and retry lane_open.',
-        );
+      if (socket.destroyed || socket.readyState !== 'open') throw bridgeUnavailable(true);
       const abort = () => socket.destroy();
       signal?.addEventListener('abort', abort, { once: true });
       return await new Promise((resolve, reject) => {
