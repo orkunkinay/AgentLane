@@ -261,7 +261,7 @@ pointer, window/Space, authentication, visual workflow, durability and ownership
 | Lane focused or minimized | Switch to your own window or restore the lane manually. The agent must not activate it. |
 | Changing browsing policy | Finish/close agent sessions, open AgentLane, choose **Selected websites** or **Any website**, edit the list if selected, and click **Save starting websites**. The existing window is reused; no reload is needed. |
 | Lane window was closed | Reopen AgentLane, click **Create agent window**, leave it unfocused, then ask for `lane_open` in the same conversation. Previous tabs and screenshot tokens are gone. |
-| Browser bridge disconnected | Click **Connect browser** in AgentLane. The existing MCP process reconnects on its next call; use `lane_open` for a fresh owned tab. Interrupted actions are never replayed. |
+| Browser bridge disconnected | With 0.2.0 source, the agent can call `lane_open` while the extension retries the bridge. If recovery fails or you use store 0.1.1, click **Connect browser** and have the agent call `lane_open` again. Take a fresh screenshot before input and review the outcome of any interrupted action. |
 | Agent reports stale frame | Take a fresh screenshot before the next input. |
 | Missing host or renderer timeout | Follow [troubleshooting](docs/TROUBLESHOOTING.md); do not copy cookies or switch to desktop input. |
 | Native authentication, permission sheet or popup | Stop at that unsupported boundary and hand off as appropriate. |

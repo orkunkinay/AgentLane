@@ -205,7 +205,7 @@ args = ["/absolute/path/to/AgentLane/src/mcp.js"]</code></pre><button type="butt
               <tr><td>Lane focused or minimized</td><td>Switch to your own window or restore the lane yourself. The agent must not activate it.</td></tr>
               <tr><td>Changing browsing policy</td><td>Close agent sessions, open AgentLane, change mode or list, click <b>Save starting websites</b>. No reload needed.</td></tr>
               <tr><td>Lane window closed</td><td>Click <b>Create agent window</b>, leave it unfocused, then <code>lane_open</code> again in the same conversation. Old tabs and tokens are gone.</td></tr>
-              <tr><td>Browser bridge disconnected</td><td>Click <b>Connect browser</b>. The existing MCP process reconnects on its next call; use <code>lane_open</code> for a fresh tab. Interrupted actions are never replayed.</td></tr>
+              <tr><td>Browser bridge disconnected</td><td>With 0.2.0 source, call <code>lane_open</code> while the extension retries the bridge. If recovery fails or you use store 0.1.1, click <b>Connect browser</b> and retry <code>lane_open</code>. Take a fresh screenshot before input.</td></tr>
               <tr><td>Stale frame reported</td><td>Take a fresh screenshot before the next input.</td></tr>
               <tr><td>Native auth, permission sheet or popup</td><td>Stop at that unsupported boundary and hand off.</td></tr>
             </tbody>

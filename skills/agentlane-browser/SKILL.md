@@ -117,9 +117,10 @@ Screenshots may contain private data and reach the configured model provider.
 - **Window closed/recreated:** have the human use AgentLane's **Create agent window**.
   After **Connected**, call `lane_open` in this conversation. Old tabs/tokens are
   revoked; never attempt to adopt an anchor tab or a human tab.
-- **Browser bridge unavailable/disconnected:** the human can use **Connect browser**
-  in AgentLane. The MCP client reconnects on its next call without a new conversation.
-  Call `lane_open` for ownership reconciliation. In 0.2.0, an explicitly configured
+- **Browser bridge unavailable/disconnected:** call `lane_open` in the same
+  conversation to wait briefly for automatic bridge recovery in 0.2.0. If it still
+  fails or the user runs store 0.1.1, have the human select **Connect browser** in
+  AgentLane and then call `lane_open` again. In 0.2.0, an explicitly configured
   persistent logical session may return `recovered: true`, `opened: false`; its
   requested URL was not navigated. Take a fresh screenshot. `SESSION_RECOVERY_FAILED`
   means the original capability is lost; no tab was adopted or restored. Report it

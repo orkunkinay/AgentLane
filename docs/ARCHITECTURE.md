@@ -106,9 +106,10 @@ A crash can leave a socket. A kernel-held SQLite lock serializes current-host
 startup/reclamation and releases on process death; a live legacy socket is preserved.
 Corrupt/unknown journal schemas fail closed. There is no silent profile fallback or automatic focus repair.
 
-The MCP client checks its actual socket rather than a one-time connected flag. If
-the bridge is absent, later calls retry connecting; if it disconnects, a later call
-can connect to a replacement host without restarting MCP. A broken in-flight call
+After a native-port disconnect, the worker retries the bridge up to three times for
+the same prepared window and accepted disclosure. The MCP client checks its actual
+socket, and `lane_open` briefly retries connection setup before dispatching browser
+work. A broken in-flight call
 returns an unknown-outcome error and is never replayed. Default connections receive new identities and require a fresh owned tab. Opt-in
 logical sessions call `lane_open` to reconcile their surviving capability without
 navigating the supplied URL. Missing worker/Chrome capability state fails explicitly.

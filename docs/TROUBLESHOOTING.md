@@ -27,12 +27,14 @@ shell PATH; the installer pins the absolute Node path. Moving the checkout requi
 re-registering the manifest after reviewing/removing the old one.
 
 **Window exists but “No browser connection” / “Browser bridge unavailable”:** the
-Chrome window and the extension/native/MCP connection are separate. Open AgentLane
-and click **Connect browser** or **Create agent window**, then leave the lane
-unfocused. With the updated MCP code, retry `lane_open` in the same conversation;
-the client reconnects instead of retaining a permanently disconnected flag. If the
-window was recreated or host restarted, old tab ownership and frame tokens are
-invalid. Reopening the anchor URL alone does not establish the connection.
+Chrome window and the extension/native/MCP connection are separate. With 0.2.0
+source, the extension retries a dropped bridge while the prepared window stays open.
+Call `lane_open` in the same conversation to wait briefly and recover ownership. If
+that fails or you use store 0.1.1, open AgentLane and click **Connect browser** or
+**Create agent window**, leave the lane unfocused, then call `lane_open` again.
+Take a fresh screenshot. A default session gets a fresh tab after a host restart.
+An opt-in persistent session can recover its exact surviving tab. See
+[session continuity](SESSION-CONTINUITY.md).
 
 If a tool was interrupted during dispatch, its outcome is unknown. The backend does
 not replay it. Inspect the website's state before deciding whether to repeat any
