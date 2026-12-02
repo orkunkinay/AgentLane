@@ -202,7 +202,9 @@ to its provider. The OS can show a recording indicator. Keep the permit and its
 frame. An application can change the document shown by the same window.
 
 The optional `roles: true` grant exposes a bounded accessibility role inspection
-for an application with exactly one eligible WindowServer window and one AX window.
+for a single-window application or a window with a unique matching rectangle
+in both the application’s AX tree and WindowServer. Two windows with identical
+bounds, incomplete AX geometry or changed identity cause a refusal.
 It reads standardized roles, omits titles and values, and rechecks identity.
 The protected paths passed on a permission-granted Mac with a synthetic AppKit
 application. A covered window produced its own two-color image. A minimized

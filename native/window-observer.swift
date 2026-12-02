@@ -47,11 +47,36 @@ func roles(_ selected: Window) throws -> [String] {
         var windows: CFTypeRef?
         guard witness(selected.pid)==selected.launch,
               let rows=CGWindowListCopyWindowInfo([.optionAll,.excludeDesktopElements],0) as? [[String:Any]] else {throw AXFailure.ambiguous}
-        let candidates=rows.compactMap{window($0,pid:selected.pid)}
-        guard candidates.count==1,candidates.first?.id==selected.id,
-              AXUIElementCopyAttributeValue(app,kAXWindowsAttribute as CFString,&windows) == .success,
-              let targets=windows as? [AXUIElement], targets.count==1 else {throw AXFailure.ambiguous}
-        return targets[0]
+        let candidates = rows.filter { window($0, pid: selected.pid) != nil }
+        guard let targetRow = candidates.first(where: { ($0[kCGWindowNumber as String] as? UInt32) == selected.id }),
+              AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows) == .success,
+              let targets = windows as? [AXUIElement], !targets.isEmpty, targets.count <= 128
+        else { throw AXFailure.ambiguous }
+        if candidates.count == 1 && targets.count == 1 { return targets[0] }
+        // Both APIs use global screen coordinates. Require one match in each registry.
+        func bounds(_ row: [String: Any]) -> CGRect? {
+            guard let raw = row[kCGWindowBounds as String] as? [String: Double],
+                  let x = raw["X"], let y = raw["Y"], let w = raw["Width"], let h = raw["Height"],
+                  w > 0, h > 0 else { return nil }
+            return CGRect(x:x, y:y, width:w, height:h)
+        }
+        guard let selectedBounds = bounds(targetRow),
+              candidates.filter({ bounds($0) == selectedBounds }).count == 1
+        else { throw AXFailure.ambiguous }
+        var matches: [AXUIElement] = []
+        for target in targets {
+            var rawPosition: CFTypeRef?, rawSize: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(target, kAXPositionAttribute as CFString, &rawPosition) == .success,
+                  AXUIElementCopyAttributeValue(target, kAXSizeAttribute as CFString, &rawSize) == .success,
+                  let pos = rawPosition, let size = rawSize, CFGetTypeID(pos) == AXValueGetTypeID(),
+                  CFGetTypeID(size) == AXValueGetTypeID() else { throw AXFailure.ambiguous }
+            var point = CGPoint.zero, dimensions = CGSize.zero
+            guard AXValueGetValue(pos as! AXValue, .cgPoint, &point),
+                  AXValueGetValue(size as! AXValue, .cgSize, &dimensions) else { throw AXFailure.ambiguous }
+            if CGRect(origin:point, size:dimensions) == selectedBounds { matches.append(target) }
+        }
+        guard matches.count == 1 else { throw AXFailure.ambiguous }
+        return matches[0]
     }
     let root = try uniqueWindow()
     let allowed:Set<String>=["AXWindow","AXGroup","AXButton","AXCheckBox","AXTextField","AXTextArea","AXScrollArea","AXStaticText","AXRadioButton","AXList","AXTable","AXRow","AXToolbar","AXPopUpButton","AXSlider","AXTabGroup","AXImage","AXLink","AXWebArea","AXOutline","AXSplitGroup"]
@@ -91,6 +116,12 @@ func capture(_ selected: Window) async throws {
     if #available(macOS 14.2, *) {config.ignoreShadowsSingleWindow=true}
     let image = try await SCScreenshotManager.captureImage(contentFilter:filter,configuration:config)
     guard witness(selected.pid)==selected.launch, NSWorkspace.shared.frontmostApplication?.processIdentifier != selected.pid else {throw CaptureFailure.unavailable}
+    guard let currentRows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], 0) as? [[String: Any]],
+          currentRows.contains(where: { row in
+              guard let live = window(row, pid: selected.pid) else { return false }
+              return live.id == selected.id && live.launch == selected.launch &&
+                     live.width == selected.width && live.height == selected.height && live.onScreen
+          }) else { throw CaptureFailure.unavailable }
     let data=NSMutableData()
     guard let dest=CGImageDestinationCreateWithData(data,UTType.png.identifier as CFString,1,nil) else {throw CaptureFailure.encoding}
     CGImageDestinationAddImage(dest,image,nil)

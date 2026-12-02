@@ -11,7 +11,7 @@ func invoke(_ args: [String], executable: URL = helper) throws -> (Int32, Data) 
   process.executableURL = executable
   process.arguments = args
   process.standardOutput = pipe
-  process.standardError = FileHandle.nullDevice
+  process.standardError = executable == helper ? FileHandle.nullDevice : FileHandle.standardError
   var received = Data()
   // Drain before waiting so a successful capture cannot block on the pipe.
   let group = DispatchGroup()
@@ -68,6 +68,9 @@ let size = Int32(MemoryLayout<proc_bsdinfo>.size)
 guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { exit(2) }
 let launch = "\(info.pbi_start_tvsec)-\(info.pbi_start_tvusec)"
 let panel = surface(NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+let checkbox = NSButton(checkboxWithTitle: "Synthetic checkbox", target: nil, action: nil)
+checkbox.frame = NSRect(x:12,y:8,width:130,height:20)
+panel.contentView?.addSubview(checkbox)
 let target = [String(pid), launch, String(panel.windowNumber)]
 let permissions = try field(["permissions"])
 var outcomes = [[String: Any]]()
@@ -103,7 +106,7 @@ func measure(_ phase: String) throws {
     }
     if CommandLine.arguments.count == 3 {
       let (status, _) = try invoke(["verify"] + target, executable: URL(fileURLWithPath: CommandLine.arguments[2]))
-      guard status == 0 else { throw TrialError.invalid }
+      guard status == 0 else { throw TrialError.surface("MCP integration") }
       row["mcpAuthorizationChecksPassed"] = true
     }
   }
@@ -118,6 +121,19 @@ cover.setFrame(panel.frame, display: true)
 cover.order(.above, relativeTo: panel.windowNumber)
 settle()
 try measure("covered")
+if permissions["accessibility"] as? Bool == true {
+  let (ambiguous, _) = try invoke(["roles"] + target)
+  guard ambiguous != 0 else { throw TrialError.surface("ambiguous AX mapping") }
+  cover.setFrameOrigin(NSPoint(x:panel.frame.minX + 70, y:panel.frame.minY + 50))
+  settle()
+  let (distinct, data) = try invoke(["roles"] + target)
+  guard distinct == 0, try JSONDecoder().decode([String].self, from:data).contains("AXCheckBox")
+  else { throw TrialError.missingRoles }
+  let (other, otherData) = try invoke(["roles",String(pid),launch,String(cover.windowNumber)])
+  guard other == 0, !(try JSONDecoder().decode([String].self, from:otherData)).contains("AXCheckBox")
+  else { throw TrialError.surface("other window mapping") }
+  outcomes.append(["phase":"two-window identity","distinctRoleVerified":true, "equalBoundsRefused":true, "distinctBoundsResolved":true])
+}
 cover.orderOut(nil)
 cover.close()
 let old = panel.frame

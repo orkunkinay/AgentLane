@@ -86,7 +86,7 @@ if (inspectRoles)
     'native_window_roles',
     {
       description:
-        'Read bounded standardized roles in an explicitly granted single-window macOS application.',
+        'Read bounded standardized roles in the explicitly granted and uniquely matched macOS window.',
       inputSchema: {},
     },
     () => {
