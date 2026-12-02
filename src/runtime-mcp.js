@@ -8,12 +8,19 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 
 import { observationRoutes, unavailableObservation } from './observation-router.js';
+import { BrowserTargets } from './browser-targets.js';
+import { BrowserClient } from './client.js';
 import { registerBrowserJobs } from './browser-job-tools.js';
 import { ControlRegistry } from './control-registry.js';
 const path = z.string().startsWith('/');
 const configSchema = z
   .object({
-    browser: z.union([z.literal(true), z.object({ queue: path }).strict()]).optional(),
+    browser: z
+      .union([
+        z.literal(true),
+        z.object({ queue: path.optional(), companions: z.literal(true).optional() }).strict(),
+      ])
+      .optional(),
     display: z
       .object({
         socket: path,
@@ -136,6 +143,9 @@ const launches = {
         : []),
   ],
 };
+let browserTargets,
+  primaryOpen = false,
+  primaryClosing = false;
 const clients = new Map(),
   capabilities = [],
   adapterStatus = new Map();
@@ -157,6 +167,16 @@ try {
     );
     let tools;
     try {
+      if (adapter === 'browser' && config.browser.companions) {
+        const probe = new BrowserClient({ ephemeral: true });
+        try {
+          await probe.connect();
+          if (!probe.environment) throw Error('Companion targets require a source bridge.');
+          env.AGENTLANE_EXPECT_BROWSER_ENVIRONMENT = probe.environment;
+        } finally {
+          probe.close();
+        }
+      }
       await client.connect(
         new StdioClientTransport({
           command: process.execPath,
@@ -171,6 +191,8 @@ try {
       continue;
     }
     clients.set(adapter, client);
+    if (adapter === 'browser' && config.browser.companions)
+      browserTargets = new BrowserTargets(env);
     adapterStatus.set(adapter, 'connected');
     client.onclose = () => {
       adapterStatus.set(adapter, 'disconnected');
@@ -263,7 +285,10 @@ try {
       },
       ({ adapter, id, reason }) => {
         const status = registry.requestHandoff(identity, adapter, id, reason);
-        if (status.state === 'waiting' || status.state === 'human_control') needsFrame.add(adapter);
+        if (status.state === 'waiting' || status.state === 'human_control') {
+          needsFrame.add(adapter);
+          if (adapter === 'browser') browserTargets?.fence();
+        }
         return { content: [{ type: 'text', text: JSON.stringify(status) }] };
       },
     );
@@ -289,6 +314,29 @@ try {
       content: [{ type: 'text', text: JSON.stringify(Object.fromEntries(adapterStatus)) }],
     }),
   );
+  if (browserTargets) {
+    server.registerTool(
+      'runtime_browser_targets',
+      {
+        description: 'List handles for companion tabs created by this connection.',
+        inputSchema: {},
+      },
+      () => ({ content: [{ type: 'text', text: JSON.stringify(browserTargets.list()) }] }),
+    );
+    server.registerTool(
+      'runtime_browser_open_companion',
+      {
+        description:
+          'Open an independent managed tab in this profile and retain the primary target. Supply its known approved destination. Requires an open primary target.',
+        inputSchema: { url: z.string().url().max(2048) },
+      },
+      ({ url }, context) =>
+        admitted('browser', 'companion', () => {
+          if (!primaryOpen || primaryClosing) throw Error('Open the primary browser target first.');
+          return browserTargets.open(url, AbortSignal.any([context.signal, ending.signal]));
+        }),
+    );
+  }
   server.registerTool(
     'runtime_execute',
     {
@@ -297,26 +345,47 @@ try {
       inputSchema: {
         adapter: z.enum(['browser', 'workspace', 'terminal', 'native', 'display']),
         intent: z.string().max(32),
+        target: z.string().uuid().optional(),
         arguments: z.record(z.string(), z.unknown()),
       },
     },
-    ({ adapter, intent, arguments: args }, context) =>
-      executeIntent(adapter, intent, args, context),
+    ({ adapter, intent, arguments: args, target }, context) =>
+      executeIntent(adapter, intent, args, context, target),
   );
-  async function executeIntent(adapter, intent, args, context) {
+  async function executeIntent(adapter, intent, args, context, target) {
     if (
       adapterStatus.get(adapter) !== 'connected' ||
       !capabilities.some((c) => c.adapter === adapter && c.intent === intent)
     )
       throw Error('Capability is unavailable for this connection.');
     return admitted(adapter, intent, async () => {
+      if (target) {
+        if (adapter !== 'browser' || !browserTargets) throw Error('This target is unavailable.');
+        return browserTargets.call(
+          target,
+          methods.browser[intent],
+          args,
+          AbortSignal.any([context.signal, ending.signal]),
+        );
+      }
+      if (adapter === 'browser' && intent === 'close' && browserTargets?.targets.size)
+        throw Error('Close companion targets before the primary tab.');
       if (needsFrame.has(adapter) && args.frame !== undefined)
         throw Error('Observe this adapter again after handback before sending input.');
-      const result = await clients
-        .get(adapter)
-        .callTool({ name: methods[adapter][intent], arguments: args }, undefined, {
-          signal: AbortSignal.any([context.signal, ending.signal]),
-        });
+      let result;
+      const closingPrimary = adapter === 'browser' && intent === 'close';
+      if (closingPrimary) primaryClosing = true;
+      try {
+        result = await clients
+          .get(adapter)
+          .callTool({ name: methods[adapter][intent], arguments: args }, undefined, {
+            signal: AbortSignal.any([context.signal, ending.signal]),
+          });
+      } finally {
+        if (closingPrimary) primaryClosing = false;
+      }
+      if (adapter === 'browser' && !result.isError && ['open', 'close'].includes(intent))
+        primaryOpen = intent === 'open';
       if (
         needsFrame.has(adapter) &&
         !result.isError &&
@@ -417,6 +486,7 @@ try {
     closing = true;
     ending.abort();
     clearInterval(heartbeat);
+    await browserTargets?.close();
     await Promise.allSettled([...clients.values()].map((c) => c.close()));
     browserJobs?.close();
     await server.close();

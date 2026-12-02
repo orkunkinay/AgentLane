@@ -1,0 +1,81 @@
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+// Each child gets a separate broker-assigned connection. Handles never address Chrome tab IDs.
+export class BrowserTargets {
+  constructor(env) {
+    this.env = { ...env };
+    delete this.env.AGENTLANE_SESSION_FILE;
+    this.targets = new Map();
+    this.closed = false;
+  }
+  list() {
+    return [...this.targets].map(([id, { state }]) => ({ id, parent: 'primary', state }));
+  }
+  async open(url, signal) {
+    if (this.closed || this.targets.size >= 2)
+      throw Error('Background companion target limit reached.');
+    const id = randomUUID();
+    const client = new Client({ name: 'agentlane-companion-target', version: '1' });
+    const target = { client, state: 'opening', busy: true, needsFrame: false };
+    this.targets.set(id, target);
+    try {
+      await client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [fileURLToPath(new URL('mcp.js', import.meta.url))],
+          env: this.env,
+        }),
+      );
+      signal.throwIfAborted();
+      if (this.closed) throw Error('Runtime closing.');
+      const result = await client.callTool({ name: 'lane_open', arguments: { url } }, undefined, {
+        signal,
+      });
+      if (result.isError) {
+        this.targets.delete(id);
+        await client.close();
+        return result;
+      }
+      target.state = 'open';
+      target.busy = false;
+      return {
+        content: [{ type: 'text', text: JSON.stringify({ id, parent: 'primary', state: 'open' }) }],
+      };
+    } catch (error) {
+      this.targets.delete(id);
+      await client.close();
+      throw error;
+    }
+  }
+  fence() {
+    for (const target of this.targets.values()) target.needsFrame = true;
+  }
+  async call(id, name, args, signal) {
+    const target = this.targets.get(id);
+    if (!target || target.state !== 'open' || target.busy || name === 'lane_open')
+      throw Error('Target unavailable or busy.');
+    if (target.needsFrame && args.frame !== undefined)
+      throw Error('Observe this target after handback before sending input.');
+    target.busy = true;
+    try {
+      const result = await target.client.callTool({ name, arguments: args }, undefined, { signal });
+      if (!result.isError && name === 'lane_screenshot' && args.format !== 'structure')
+        target.needsFrame = false;
+      if (!result.isError && name === 'lane_close') {
+        this.targets.delete(id);
+        await target.client.close();
+      }
+      return result;
+    } finally {
+      target.busy = false;
+    }
+  }
+  async close() {
+    this.closed = true;
+    await Promise.allSettled([...this.targets.values()].map((t) => t.client.close()));
+    this.targets.clear();
+  }
+}

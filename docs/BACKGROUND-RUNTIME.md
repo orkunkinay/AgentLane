@@ -448,3 +448,20 @@ For a visible link that normally opens another tab, the Chrome click gesture
 `followHere` resolves the link at the observed point and opens its approved
 destination in the current owned tab. Workflows depending on JavaScript opener
 relationships or a fresh passkey ceremony still require human handoff.
+
+## Companion Chrome tabs
+
+Enable `"browser":{"companions":true}` to open a primary tab and up to two
+independent companion tabs in the same authenticated profile. The operator must
+have a connected source bridge. Open the primary with `runtime_execute`, then
+call `runtime_browser_open_companion` with the known approved destination.
+Use the returned opaque `id` as the optional `target` on subsequent browser
+`runtime_execute` calls. Omit it to use the primary tab. List these handles
+with `runtime_browser_targets` and close companions before closing the primary.
+
+Every companion has its own broker identity, ownership checks and screenshot
+tokens. Handles are valid on one runtime connection. Companions share the
+profile's web sessions but have no JavaScript opener. Redirect-based sign-ins
+can work here. Sites that depend on postMessage through window.opener, OS
+authentication sheets or a physical passkey need a different flow or handoff.
+The extension still blocks unsolicited page-created popup windows.

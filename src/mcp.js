@@ -16,7 +16,7 @@ const instructions = [
 ].join(' ');
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane', version }, { instructions });
-const client = new BrowserClient();
+const client = new BrowserClient({ environment: process.env.AGENTLANE_EXPECT_BROWSER_ENVIRONMENT });
 let queue = Promise.resolve();
 let queued = 0;
 function serial(fn) {
