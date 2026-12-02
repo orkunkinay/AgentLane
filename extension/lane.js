@@ -1,6 +1,12 @@
 import { CoordinationError, describeFailure } from './errors.js';
 import { BrowserSafety } from './browser-safety.js';
-import { attachText, dragWithinDocument, downloadText, linkedPage } from './document-actions.js';
+import {
+  attachText,
+  dragWithinDocument,
+  downloadText,
+  linkedPage,
+  workflowControl,
+} from './document-actions.js';
 import { installSelectPicker } from './select-picker.js';
 import { parseStartingPolicy } from './starting-websites.js';
 
@@ -482,6 +488,8 @@ export class Lane {
         'type',
         'attachText',
         'attachBytes',
+        'workflowClick',
+        'workflowFill',
         'drag',
         'downloadText',
         'downloadBytes',
@@ -793,9 +801,16 @@ export class Lane {
         clickCount: 1,
       });
     } else if (
-      ['attachText', 'attachBytes', 'drag', 'downloadText', 'downloadBytes', 'followHere'].includes(
-        op,
-      )
+      [
+        'attachText',
+        'attachBytes',
+        'workflowClick',
+        'workflowFill',
+        'drag',
+        'downloadText',
+        'downloadBytes',
+        'followHere',
+      ].includes(op)
     ) {
       if (!this.documentConsent) throw Error('Accept the current disclosure in AgentLane setup.');
       const source = op.startsWith('attach') ? args.file : args;
@@ -807,7 +822,12 @@ export class Lane {
       if (!coordinate(source.x, source.y)) throw Error('Coordinates outside viewport.');
       const values = [source.x, source.y, origin];
       let action;
-      if (op.startsWith('attach')) {
+      if (op === 'workflowClick' || op === 'workflowFill') {
+        if (op === 'workflowFill' && (typeof args.text !== 'string' || args.text.length > 2048))
+          throw Error('Invalid workflow text.');
+        action = workflowControl;
+        values.push(op, args.text ?? '');
+      } else if (op.startsWith('attach')) {
         if (
           typeof args.text !== 'string' ||
           args.text.length > 10000 ||

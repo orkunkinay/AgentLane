@@ -11,6 +11,7 @@ for (const name of [
   'control-registry.js',
   'attention-control.js',
   'shell-queue.js',
+  'execution-queue.js',
   'paths.js',
 ])
   await copyFile(join('src', name), join(dest, 'runtime', name));

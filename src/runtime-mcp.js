@@ -8,11 +8,12 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 
 import { observationRoutes, unavailableObservation } from './observation-router.js';
+import { registerBrowserJobs } from './browser-job-tools.js';
 import { ControlRegistry } from './control-registry.js';
 const path = z.string().startsWith('/');
 const configSchema = z
   .object({
-    browser: z.literal(true).optional(),
+    browser: z.union([z.literal(true), z.object({ queue: path }).strict()]).optional(),
     display: z
       .object({
         socket: path,
@@ -238,6 +239,15 @@ try {
       ],
     }),
   );
+  let browserJobs;
+  if (config.browser?.queue && clients.has('browser')) {
+    try {
+      browserJobs = registerBrowserJobs(server, config.browser.queue, admitted);
+      adapterStatus.set('browserJobs', 'connected');
+    } catch {
+      adapterStatus.set('browserJobs', 'unavailable');
+    }
+  }
   const needsFrame = new Set();
   if (registry) {
     server.registerTool(
@@ -408,6 +418,7 @@ try {
     ending.abort();
     clearInterval(heartbeat);
     await Promise.allSettled([...clients.values()].map((c) => c.close()));
+    browserJobs?.close();
     await server.close();
     if (registry) {
       registryClosed = true;

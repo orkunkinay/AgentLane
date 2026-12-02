@@ -1,0 +1,47 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { setPriority, constants } from 'node:os';
+export async function supervise(queue, firewall, operation, execute) {
+  const lock = queue.workerLease();
+  let stopping = false,
+    active;
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => {
+      stopping = true;
+      active?.abort();
+    });
+  try {
+    setPriority(0, constants.priority.PRIORITY_LOW);
+    queue.recover();
+    while (!stopping) {
+      if (firewall.inspect(operation) !== 'allowed') {
+        await delay(500);
+        continue;
+      }
+      const job = queue.claim();
+      if (!job) {
+        await delay(350);
+        continue;
+      }
+      active = new AbortController();
+      const timer = setInterval(() => {
+        try {
+          if (queue.status(job.id).state === 'cancelling') active.abort();
+        } catch {
+          active.abort();
+        }
+      }, 150);
+      try {
+        const { result, state } = await execute(job, active.signal);
+        queue.finish(job, result, state);
+      } catch {
+        queue.finish(job, null, 'outcome_unknown');
+      } finally {
+        clearInterval(timer);
+        active = null;
+      }
+    }
+  } finally {
+    lock.close();
+    queue.close();
+  }
+}

@@ -274,6 +274,37 @@ untrusted code. Run staged tests in the isolated container. A failed preparation
 reports its directory for inspection. After review, use ordinary Git worktree
 removal without force so Git can warn about uncommitted changes.
 
+## Durable Chrome workflows
+
+With the source extension prepared and its bridge connected, run
+`node scripts/browser-worker.mjs init "$QUEUE_DIR"` to create a private
+queue bound to this profile's environment and native state directory. Start
+`node scripts/browser-worker.mjs run "$QUEUE_DIR"` in a separate operator
+process. Both commands use the normal `AGENTLANE_STATE_DIR`. Configure the
+runtime with `"browser":{"queue":"/absolute/private/queue"}`. Existing
+`"browser":true` connections keep their original behavior.
+
+Use `runtime_browser_submit` with a fresh UUID and a workflow containing
+`url` and up to twelve steps. Actions are `navigate` (approved URL), `observe`,
+`verify` (expected PNG SHA-256), `click` (top-level button) and `fill`
+(top-level plain-text/search input or textarea). Both mutations require an
+exact origin, an observed coordinate and the expected `sha256` from a
+`lane_screenshot` response. Fill additionally takes the proposed `text`.
+The worker obtains a fresh frame for each step, checks the PNG digest and
+rechecks the origin in the target document. Changing pixels can stop a workflow
+even when the page appears similar. Inspect the outcome before preparing new
+instructions. Pixel identity does not attest to hidden account or server state.
+
+Each job uses a new owned tab. No external client has to stay connected.
+`runtime_browser_status` reports progress, state and observed frame digests.
+The queue stores the submitted URLs, text and coordinates in its private SQLite
+file. It retains digests rather than images. Use synthetic inputs while testing
+and treat queue files as sensitive. `runtime_browser_control` manages priority,
+queued suspension and cancellation. The Control Center's **Select Background
+Job Queue** works with browser and terminal queues. Broker failure during a
+mutation or worker loss after a claim yields an uncertain outcome. The worker
+never repeats that command automatically. A digest mismatch yields `needs_review`.
+
 ## Durable terminal commands
 
 A dedicated worker can execute submitted commands after the MCP client exits.

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { setTimeout as delay } from 'node:timers/promises';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -77,6 +78,7 @@ function tool(name, description, schema, op) {
                 type: 'text',
                 text: JSON.stringify({
                   frame: r.frame,
+                  sha256: createHash('sha256').update(Buffer.from(r.data, 'base64')).digest('hex'),
                   width: r.width,
                   height: r.height,
                   navigationRevision: r.navigationRevision,

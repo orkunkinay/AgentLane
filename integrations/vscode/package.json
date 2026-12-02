@@ -81,11 +81,11 @@
       },
       {
         "command": "agentlane.selectQueue",
-        "title": "AgentLane: Select Terminal Job Queue"
+        "title": "AgentLane: Select Background Job Queue"
       },
       {
         "command": "agentlane.shellJob",
-        "title": "AgentLane: Inspect or Control Terminal Job"
+        "title": "AgentLane: Inspect or Control Background Job"
       },
       {
         "command": "agentlane.handoff",

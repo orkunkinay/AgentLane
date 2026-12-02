@@ -21,6 +21,10 @@ function bridgeUnavailable(retrySafe = false) {
 }
 
 export class BrowserClient {
+  constructor({ environment, ephemeral = false } = {}) {
+    this.expectedEnvironment = environment;
+    this.ephemeral = ephemeral;
+  }
   async connect() {
     if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
     if (this.connectionAttempt) return this.connectionAttempt;
@@ -108,7 +112,13 @@ export class BrowserClient {
             'BROWSER_BRIDGE_UPGRADE_REQUIRED',
             'Restart the native browser bridge to load updated source. No browser operation was dispatched.',
           );
-        if (!process.env.AGENTLANE_SESSION_FILE) return;
+        this.environment = greeting.journal ? greeting.browserEnvironmentId : undefined;
+        if (this.expectedEnvironment && this.expectedEnvironment !== this.environment)
+          throw new CoordinationError(
+            'SESSION_RECOVERY_FAILED',
+            'The authorized browser environment changed. No operation was dispatched.',
+          );
+        if (this.ephemeral || !process.env.AGENTLANE_SESSION_FILE) return;
         let token;
         try {
           token = await readSessionKey(process.env.AGENTLANE_SESSION_FILE);

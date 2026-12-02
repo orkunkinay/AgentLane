@@ -117,3 +117,24 @@ export function linkedPage(x, y, origin) {
     ? url.href
     : false;
 }
+
+export function workflowControl(x, y, origin, action, text) {
+  if (location.origin !== origin) return false;
+  const element = document.elementFromPoint(x, y);
+  if (action === 'workflowClick') {
+    const button = element?.closest('button');
+    if (!(button instanceof HTMLButtonElement) || button.matches(':disabled')) return false;
+    button.click();
+    return true;
+  }
+  if (action !== 'workflowFill' || typeof text !== 'string' || text.length > 2048) return false;
+  if (
+    !(element instanceof HTMLTextAreaElement) &&
+    !(element instanceof HTMLInputElement && ['text', 'search'].includes(element.type))
+  )
+    return false;
+  if (element.matches(':disabled') || element.readOnly) return false;
+  element.value = text;
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+  return true;
+}

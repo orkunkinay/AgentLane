@@ -1,0 +1,52 @@
+import { resolve } from 'node:path';
+import { z } from 'zod';
+import { BrowserClient } from './client.js';
+import { ExecutionQueue } from './execution-queue.js';
+import { stateDir } from './paths.js';
+import { workflowSchema } from './browser-workflow.js';
+import { AttentionFirewall } from './attention-firewall.js';
+export function registerBrowserJobs(server, directory, admitted) {
+  const probe = ExecutionQueue.openForOperator(directory);
+  const { image: environment } = probe.db.prepare('SELECT image FROM grant_record').get();
+  probe.close();
+  const queue = new ExecutionQueue(directory, resolve(stateDir), environment, false, 'browser');
+  const firewall = new AttentionFirewall('browser');
+  const id = z.string().uuid(),
+    priority = z.number().int().min(-5).max(5).optional();
+  function tool(name, description, inputSchema, run) {
+    server.registerTool('runtime_' + name, { description, inputSchema }, (args) =>
+      admitted('browser', name, async () => {
+        firewall.require(name);
+        return { content: [{ type: 'text', text: JSON.stringify(await run(args)) }] };
+      }),
+    );
+  }
+  tool(
+    'browser_submit',
+    'Submit a bounded workflow to the independent Chrome worker. Inputs require an exact observed screenshot SHA-256 and recipient origin. A mismatched image stops the task.',
+    { id, workflow: workflowSchema, priority },
+    async (a) => {
+      const bridge = new BrowserClient({ environment, ephemeral: true });
+      try {
+        await bridge.connect();
+      } finally {
+        bridge.close();
+      }
+      firewall.require('browser_submit');
+      return queue.submit(a.id, JSON.stringify(a.workflow), a.priority);
+    },
+  );
+  tool(
+    'browser_status',
+    'Read durable workflow progress and retained frame digests.',
+    { id },
+    (a) => queue.status(a.id),
+  );
+  tool(
+    'browser_control',
+    'Control queued background browser workflows.',
+    { id, action: z.enum(['pause', 'resume', 'priority', 'cancel']), priority },
+    (a) => queue.control(a.id, a.action, a.priority),
+  );
+  return queue;
+}

@@ -97,7 +97,9 @@ exports.activate = async function (context) {
           return item;
         });
         const commands = (shellQueue?.list() ?? []).map((job) => {
-          const item = new vscode.TreeItem('Shell · ' + job.id.slice(0, 8));
+          const item = new vscode.TreeItem(
+            (shellQueue.kind === 'browser' ? 'Chrome · ' : 'Shell · ') + job.id.slice(0, 8),
+          );
           item.description = job.state + ' · priority ' + job.priority;
           item.tooltip = job.id;
           item.contextValue = 'shellJob';
@@ -165,7 +167,7 @@ exports.activate = async function (context) {
         ? 'Human control · staged edits paused'
         : 'Agent control · staging enabled'
       : shellQueue
-        ? 'Terminal jobs'
+        ? 'Background jobs'
         : registry
           ? 'Runtime connections'
           : 'Select a workspace or control directory to begin.';
@@ -201,7 +203,7 @@ exports.activate = async function (context) {
       canSelectFiles: false,
       canSelectFolders: true,
       canSelectMany: false,
-      openLabel: 'Inspect terminal job queue',
+      openLabel: 'Inspect background job queue',
     });
     if (!paths?.length) return;
     const next = ShellQueue.openForOperator(paths[0].fsPath);
@@ -211,7 +213,7 @@ exports.activate = async function (context) {
   });
   register('shellJob', async (item) => {
     if (!shellQueue || item?.queue !== shellQueue)
-      throw Error('Select a job from the current terminal queue.');
+      throw Error('Select a job from the current queue.');
     const { state, result } = shellQueue.status(item.jobId);
     const choices = [
       'Inspect result',
@@ -230,7 +232,7 @@ exports.activate = async function (context) {
       if (snapshots.size >= 32) throw Error('Close a review before opening another.');
       const uri = vscode.Uri.from({
         scheme,
-        path: '/' + require('node:crypto').randomUUID() + '/shell-result.json',
+        path: '/' + require('node:crypto').randomUUID() + '/job-result.json',
       });
       snapshots.set(uri.toString(), content);
       try {

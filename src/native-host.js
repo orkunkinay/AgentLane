@@ -105,6 +105,7 @@ const server = net.createServer((socket) => {
                 protocol: 2,
                 connectionGeneration: store.generation,
                 journal: journalEnabled,
+                ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
             }) + '\n',
           );

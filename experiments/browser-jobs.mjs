@@ -1,0 +1,124 @@
+import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { randomUUID, createHash } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createRig } from './benchmark/rig.mjs';
+import { ExecutionQueue } from '../src/execution-queue.js';
+const root = await mkdtemp(join(tmpdir(), 'al-flow-')),
+  dir = join(root, 'queue'),
+  cfg = join(root, 'cfg.json');
+const commits = [];
+const fixture = createServer((req, res) => {
+  if (req.url === '/commit') {
+    const body = [];
+    req.on('data', (b) => body.push(b));
+    req.on('end', () => {
+      commits.push(Buffer.concat(body).toString());
+      res.end('ok');
+    });
+    return;
+  }
+  res.setHeader('Content-Type', 'text/html');
+  res.end(
+    "<style>body{margin:0}input,button{position:absolute;left:20px;width:200px;height:40px}input{top:20px}button{top:100px}</style><input><button onclick=\"fetch('/commit',{method:'POST',body:document.querySelector('input').value})\">Submit</button>",
+  );
+});
+await new Promise((r) => fixture.listen(0, '127.0.0.1', r));
+const origin = 'http://127.0.0.1:' + fixture.address().port,
+  url = origin + '/agent';
+let worker, client, rig, queue;
+try {
+  rig = await createRig(origin, { backend: 'agentlane', timeout: 30000 });
+  await rig.worker.evaluate(() => {
+    globalThis.benchLane.documentConsent = true;
+  });
+  const digest = async () =>
+    createHash('sha256')
+      .update(Buffer.from((await rig.call('screenshot')).data, 'base64'))
+      .digest('hex');
+  const before = await digest();
+  await (await rig.ready()).locator('input').evaluate((el) => {
+    el.value = 'approved fixture';
+  });
+  const after = await digest();
+  const env = { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState };
+  const args = (mode) => ['scripts/browser-worker.mjs', mode, dir];
+  await promisify(execFile)(process.execPath, args('init'), { env });
+  queue = ExecutionQueue.openForOperator(dir);
+  await writeFile(cfg, JSON.stringify({ browser: { queue: dir } }));
+  async function connect() {
+    client = new Client({ name: 'browser-job-fixture', version: '1' });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['src/runtime-mcp.js', cfg],
+        env,
+      }),
+    );
+  }
+  async function submit(id, steps) {
+    const r = await client.callTool({
+      name: 'runtime_browser_submit',
+      arguments: { id, workflow: { url, steps } },
+    });
+    assert.ok(!r.isError, r.content[0].text);
+    return JSON.parse(r.content[0].text);
+  }
+  const steps = [
+    { action: 'fill', sha256: before, x: 100, y: 38, origin, text: 'approved fixture' },
+    { action: 'click', sha256: after, x: 90, y: 113, origin },
+    { action: 'verify', sha256: after },
+  ];
+  await connect();
+  const id = randomUUID();
+  await submit(id, steps);
+  await client.close();
+  worker = spawn(process.execPath, args('run'), { env, stdio: ['ignore', 'ignore', 'inherit'] });
+  async function terminal(id) {
+    const end = performance.now() + 35000;
+    while (performance.now() < end) {
+      const s = queue.status(id);
+      if (!['queued', 'running'].includes(s.state)) return s;
+      await delay(50);
+    }
+    throw Error('Worker timed out: ' + queue.status(id).state);
+  }
+  const done = await terminal(id);
+  assert.equal(done.state, 'completed', JSON.stringify(done));
+  assert.equal(done.progress, 3);
+  assert.deepEqual(commits, ['approved fixture']);
+  await connect();
+  assert.equal((await submit(id, steps)).state, 'completed');
+  const rejected = randomUUID();
+  await submit(rejected, [{ ...steps[1], sha256: '0'.repeat(64) }]);
+  const mismatch = await terminal(rejected);
+  assert.equal(mismatch.state, 'needs_review');
+  assert.deepEqual(commits, ['approved fixture']);
+  console.log(
+    JSON.stringify({
+      disconnectedWorkflow: done.state,
+      steps: done.progress,
+      mismatch: mismatch.state,
+      submissions: commits.length,
+    }),
+  );
+} finally {
+  if (worker && worker.exitCode === null && worker.signalCode === null) {
+    const end = once(worker, 'exit');
+    worker.kill('SIGTERM');
+    await end;
+  }
+  await client?.close();
+  queue?.close();
+  await rig?.close();
+  fixture.close();
+  await rm(root, { recursive: true, force: true });
+}
