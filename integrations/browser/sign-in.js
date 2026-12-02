@@ -3,6 +3,7 @@
 export async function waitForSignIn(endpoint, { signal, timeoutMs = 120000 } = {}) {
   const target = new URL(endpoint, location.href);
   if (
+    !['http:', 'https:'].includes(target.protocol) ||
     target.origin !== location.origin ||
     target.username ||
     target.password ||

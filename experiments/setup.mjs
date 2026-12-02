@@ -1,4 +1,5 @@
 // Test the real setup UI and bridge handshake without touching the user's Chrome profile.
+import { verifyDisposablePasskey } from './passkey-fixture.mjs';
 import { chromium } from 'playwright';
 import { mkdtemp, mkdir, writeFile, readFile, chmod, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,7 +20,7 @@ const fixture = createServer((req, res) => {
 });
 try {
   await new Promise((resolve) => fixture.listen(0, '127.0.0.1', resolve));
-  const fixtureOrigin = `http://127.0.0.1:${fixture.address().port}`;
+  const fixtureOrigin = `http://localhost:${fixture.address().port}`;
   context = await chromium.launchPersistentContext(profile, {
     headless: true,
     channel: 'chromium',
@@ -212,6 +213,7 @@ try {
   await signIn.getByText('Open synthetic provider').click();
   const provider = await next;
   assert.ok(await provider.evaluate(() => window.opener !== null));
+  await verifyDisposablePasskey(context, provider);
   await provider.close();
   await signIn.close();
   await loginButton.waitFor({ state: 'hidden' });
@@ -350,6 +352,8 @@ try {
         readyAfterHandshakeOnly: true,
         retryAndSaveReuseWindow: true,
         freshInstallGoogleDefault: true,
+      operatorSignInHasRealOpener: true,
+      disposableWebAuthnSignatureVerified: true,
         nativeRadioKeyboardSupport: true,
         settingsSurvivePopupReopen: true,
         bothModesSurviveBrowserRestart: true,
