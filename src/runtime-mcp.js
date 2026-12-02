@@ -114,6 +114,7 @@ const methods = {
     close: 'pty_close',
   },
   native: {
+    permissions: 'native_permissions',
     observe: 'native_window_state',
     preview: 'native_window_capture',
     roles: 'native_window_roles',

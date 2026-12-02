@@ -11,6 +11,15 @@ if (args.length !== 3 || process.argv.length > 7)
   throw Error('Supply the selected process ID, launch timestamp and window ID.');
 const helper = fileURLToPath(new URL('../artifacts/native/window-observer', import.meta.url));
 const firewall = new AttentionFirewall('native');
+const permissions = () =>
+  JSON.parse(
+    execFileSync(helper, ['permissions'], {
+      timeout: 2000,
+      encoding: 'utf8',
+      env: {},
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }),
+  );
 const observe = () =>
   JSON.parse(
     execFileSync(helper, ['observe', ...args], {
@@ -23,6 +32,18 @@ const observe = () =>
   );
 observe();
 const server = new McpServer({ name: 'agentlane-native-window', version: '0.1.0' });
+server.registerTool(
+  'native_permissions',
+  {
+    description:
+      'Read permission status from the native helper in this runtime without displaying a prompt.',
+    inputSchema: {},
+  },
+  () => {
+    firewall.require('native_permissions');
+    return { content: [{ type: 'text', text: JSON.stringify(permissions()) }] };
+  },
+);
 server.registerTool(
   'native_window_state',
   {
@@ -44,6 +65,10 @@ if (grant && grant !== '-')
     },
     () => {
       firewall.require('window_capture');
+      if (!permissions().screenRecording)
+        throw Error(
+          'Screen Recording permission is missing for this runtime. Capture grant remains unused.',
+        );
       consumeCapture(grant, args);
       const image = execFileSync(helper, ['capture', ...args], {
         env: {},
@@ -66,6 +91,8 @@ if (inspectRoles)
     },
     () => {
       firewall.require('window_roles');
+      if (!permissions().accessibility)
+        throw Error('Accessibility permission is missing for this runtime.');
       const roles = JSON.parse(
         execFileSync(helper, ['roles', ...args], {
           env: {},

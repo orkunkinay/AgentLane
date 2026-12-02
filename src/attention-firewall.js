@@ -14,7 +14,7 @@ const policies = {
     display_resume: 2,
     display_close: 0,
   },
-  native: { window_state: 2, window_capture: 4, window_roles: 2 },
+  native: { native_permissions: 0, window_state: 2, window_capture: 4, window_roles: 2 },
   browser: {
     open: 1,
     close: 0,

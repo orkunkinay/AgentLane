@@ -3,12 +3,12 @@ import AppKit
 import Foundation
 import ImageIO
 
-enum TrialError: Error { case invalid }
+enum TrialError: Error { case invalid, surface(String), color(String), missingRoles }
 let helper = URL(fileURLWithPath: CommandLine.arguments[1])
-func invoke(_ args: [String]) throws -> (Int32, Data) {
+func invoke(_ args: [String], executable: URL = helper) throws -> (Int32, Data) {
   let process = Process()
   let pipe = Pipe()
-  process.executableURL = helper
+  process.executableURL = executable
   process.arguments = args
   process.standardOutput = pipe
   process.standardError = FileHandle.nullDevice
@@ -50,17 +50,24 @@ func surface(_ color: NSColor) -> NSPanel {
   panel.isReleasedWhenClosed = false
   panel.hidesOnDeactivate = false
   panel.backgroundColor = color
+  // Paint a two-region marker so covered-window verification identifies the actual target.
+  let marker = NSView(frame: NSRect(x: 0, y: 0, width: 160, height: 190))
+  marker.wantsLayer = true
+  marker.layer?.backgroundColor = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1).cgColor
+  panel.contentView?.addSubview(marker)
+  panel.displayIfNeeded()
   return panel
 }
 func settle() { RunLoop.current.run(until: Date().addingTimeInterval(0.35)) }
 let app = NSApplication.shared
-guard app.activationPolicy() == .prohibited || app.setActivationPolicy(.prohibited) else { exit(2) }
+guard app.setActivationPolicy(.accessory) else { exit(2) }
+app.finishLaunching()
 let pid = ProcessInfo.processInfo.processIdentifier
 var info = proc_bsdinfo()
 let size = Int32(MemoryLayout<proc_bsdinfo>.size)
 guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { exit(2) }
 let launch = "\(info.pbi_start_tvsec)-\(info.pbi_start_tvusec)"
-let panel = surface(.red)
+let panel = surface(NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
 let target = [String(pid), launch, String(panel.windowNumber)]
 let permissions = try field(["permissions"])
 var outcomes = [[String: Any]]()
@@ -74,23 +81,31 @@ func measure(_ phase: String) throws {
   row["captured"] = status == 0
   if status == 0 {
     guard let bitmap = NSBitmapImageRep(data: bytes),
-      let color = bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)?
-        .usingColorSpace(.deviceRGB)
+      let right = bitmap.colorAt(x: bitmap.pixelsWide * 3 / 4, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB),
+      let left = bitmap.colorAt(x: bitmap.pixelsWide / 4, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB)
     else { throw TrialError.invalid }
-    let matches =
-      color.redComponent > 0.8 && color.greenComponent < 0.2 && color.blueComponent < 0.2
-    guard matches else { throw TrialError.invalid }
-    row["correctSurfaceColor"] = matches
+    guard right.redComponent - max(right.greenComponent, right.blueComponent) > 0.35,
+          left.greenComponent - max(left.redComponent, left.blueComponent) > 0.35
+    else { throw TrialError.color("\(phase) left \(left) right \(right)") }
+    row["correctSurfaceColor"] = true
   } else if permissions["screenRecording"] as? Bool == true
     && (phase == "visible" || phase == "covered")
   {
-    throw TrialError.invalid
+    throw TrialError.surface(phase)
   }
   if phase == "visible" {
     let (axStatus, roles) = try invoke(["roles"] + target)
     row["accessibilityRolesReturned"] =
       axStatus == 0
       && ((try? JSONDecoder().decode([String].self, from: roles))?.contains("AXWindow") == true)
+    if permissions["accessibility"] as? Bool == true && row["accessibilityRolesReturned"] as? Bool != true {
+      throw TrialError.missingRoles
+    }
+    if CommandLine.arguments.count == 3 {
+      let (status, _) = try invoke(["verify"] + target, executable: URL(fileURLWithPath: CommandLine.arguments[2]))
+      guard status == 0 else { throw TrialError.invalid }
+      row["mcpAuthorizationChecksPassed"] = true
+    }
   }
   outcomes.append(row)
 }
@@ -98,7 +113,7 @@ try measure("never ordered")
 panel.orderBack(nil)
 settle()
 try measure("visible")
-let cover = surface(.blue)
+let cover = surface(NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
 cover.setFrame(panel.frame, display: true)
 cover.order(.above, relativeTo: panel.windowNumber)
 settle()

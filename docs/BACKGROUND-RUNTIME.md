@@ -172,8 +172,14 @@ For experimental protected observations, run
 The capture helper requires macOS 14 or later for ScreenCaptureKit. To request
 Screen Recording explicitly from the operator terminal, use
 `artifacts/native/window-observer request-screen-recording` and follow macOS
-System Settings. Enable Accessibility in Privacy & Security only if you choose
-the role inspector. Recheck the actual helper before trying the action.
+System Settings. For the optional role inspector use
+`artifacts/native/window-observer request-accessibility`. Review the application
+identified by macOS in Privacy & Security before enabling either permission.
+To check the actual runtime launch context, call `runtime_execute` with adapter
+`native`, intent `permissions` and empty arguments. A request can return before
+the operator decides. If macOS asks for a restart, restart the identified launcher
+when its work has been saved and recheck. A denied preflight preserves the
+unused capture permit. Revocation after preflight can still consume the permit.
 MCP calls never request permissions or automate the settings UI.
 
 To grant one screenshot, select a dedicated visible background window and use
@@ -189,7 +195,11 @@ frame. An application can change the document shown by the same window.
 The optional `roles: true` grant exposes a bounded accessibility role inspection
 for an application with exactly one eligible WindowServer window and one AX window.
 It reads standardized roles, omits titles and values, and rechecks identity.
-The protected success paths require a permission-granted acceptance machine.
+The protected paths passed on a permission-granted Mac with a synthetic AppKit
+application. A covered window produced its own two-color image. A minimized
+window refused capture. To repeat the experiment after building the helper, run
+`swiftc experiments/native-surfaces.swift -o artifacts/native/native-surfaces`,
+then `artifacts/native/native-surfaces "$PWD/artifacts/native/window-observer" "$PWD/experiments/native-permissions.mjs"`.
 Generic native AX mutations remain outside the qualified capabilities.
 
 ## Optional isolated terminal

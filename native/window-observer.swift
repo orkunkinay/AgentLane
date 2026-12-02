@@ -100,6 +100,9 @@ func capture(_ selected: Window) async throws {
 let args = Array(CommandLine.arguments.dropFirst())
 if args == ["permissions"] {
     try emit(["screenRecording":CGPreflightScreenCaptureAccess(),"accessibility":AXIsProcessTrusted()])
+} else if args == ["request-accessibility"] {
+    let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+    try emit(["accessibility": AXIsProcessTrustedWithOptions([key: true] as CFDictionary)])
 } else if args == ["request-screen-recording"] {
     try emit(["screenRecording":CGRequestScreenCaptureAccess()])
 } else if args.count == 2, args[0] == "list" {
