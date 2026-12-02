@@ -2,8 +2,8 @@
 
 Automated headed fixtures are not physical human participation. The new finite
 observer records aggregate change counts only: foreground application/window,
-pointer movement and active-Space notifications at 10 ms sampling. It needs no
-Accessibility grant, records no titles, coordinates, keys or screenshots, exits
+pointer movement, pasteboard revision changes and active-Space notifications at 10 ms sampling. It needs no
+Accessibility grant, records no titles, coordinates, clipboard contents, keys or screenshots, exits
 within 120 seconds per scenario and is stopped when the scenario ends. It is test
 instrumentation, never installed or run as a background health service.
 

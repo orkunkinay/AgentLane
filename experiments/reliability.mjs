@@ -249,6 +249,7 @@ try {
                 'foregroundAppChanges',
                 'foregroundWindowChanges',
                 'pointerChanges',
+                'clipboardRevisionChanges',
                 'spaceNotifications',
               ].every((key) => observation[key] === 0)
             ? 'MEASURED_NO_TRANSITIONS'

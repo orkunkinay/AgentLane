@@ -1,0 +1,166 @@
+{
+  "runtime": "24.18.0",
+  "rows": [
+    {
+      "agents": 1,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 1149.6375830000002,
+      "screenshotP50Ms": 223.79808349999985,
+      "screenshotP95Ms": 252.57793580000026,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 1188.6630058288574,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 982368,
+        "lifetimeCpuPercent": 21.900000000000006
+      }
+    },
+    {
+      "agents": 1,
+      "activity": "renderer-active",
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 1198.3730000000005,
+      "screenshotP50Ms": 238.04133349999984,
+      "screenshotP95Ms": 262.49918760000054,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 1244.2340850830078,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 984336,
+        "lifetimeCpuPercent": 18.6
+      }
+    },
+    {
+      "agents": 2,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 2066.2585,
+      "screenshotP50Ms": 415.5682705000004,
+      "screenshotP95Ms": 433.7031125,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 2117.403030395508,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1074496,
+        "lifetimeCpuPercent": 14.099999999999998
+      }
+    },
+    {
+      "agents": 2,
+      "activity": "renderer-active",
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 2238.557999999999,
+      "screenshotP50Ms": 417.7931870000002,
+      "screenshotP95Ms": 517.0148021999997,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 2311.336040496826,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1059456,
+        "lifetimeCpuPercent": 15.199999999999998
+      }
+    },
+    {
+      "agents": 5,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 5100.277916999999,
+      "screenshotP50Ms": 1103.40175,
+      "screenshotP95Ms": 1194.3931146,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 5149.968981742859,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1665184,
+        "lifetimeCpuPercent": 8
+      }
+    },
+    {
+      "agents": 5,
+      "activity": "renderer-active",
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 5661.256167,
+      "screenshotP50Ms": 1114.3104795,
+      "screenshotP95Ms": 1252.499041999999,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 5709.724068641663,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1514512,
+        "lifetimeCpuPercent": 11.899999999999999
+      }
+    },
+    {
+      "agents": 10,
+      "activity": "idle",
+      "ok": false,
+      "sideEffects": 0,
+      "durationMs": 3495.9564580000006,
+      "failure": {
+        "operation": "screenshot",
+        "message": "Attention Firewall: memory pressure"
+      }
+    }
+  ]
+}
