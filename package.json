@@ -23,7 +23,8 @@
     "doctor": "node scripts/doctor.mjs",
     "bench": "node experiments/benchmark/cli.mjs",
     "test:reliability": "node experiments/reliability.mjs",
-    "test:recovery": "node experiments/recovery.mjs"
+    "test:recovery": "node experiments/recovery.mjs",
+    "build:native": "node scripts/build-native.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.0",

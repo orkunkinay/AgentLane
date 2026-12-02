@@ -164,13 +164,16 @@ pause writes the marker checked by participating processes on dispatch.
 
 ## Optional native preview and window observation
 
-Build the public-API helpers with Xcode Command Line Tools:
+Build the four public-API helpers with Xcode Command Line Tools.
 
 ```sh
-mkdir -p artifacts/native
-swiftc -O native/render-document.swift -o artifacts/native/render-document
-swiftc -O native/window-observer.swift -o artifacts/native/window-observer
+npm run build:native
+artifacts/native/window-observer permissions
 ```
+
+The build stays inside the checkout. Repeating it checks the compiler, SDK,
+source and binary digests and preserves matching executables. A changed binary
+or launcher can require a fresh macOS permission decision.
 
 Restart the workspace MCP server to discover the `preview` intent. It draws the
 first page of staged text into a 1000 × 760 bitmap, entirely offscreen. The image
