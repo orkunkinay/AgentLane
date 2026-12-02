@@ -4,8 +4,17 @@ import { availableMemory, minimumAvailable } from './memory-budget.js';
 import { join } from 'node:path';
 import { stateDir } from './paths.js';
 
+import { resourcePolicy } from './resource-policy.js';
 const policies = {
-  native: { window_state: 2 },
+  display: {
+    display_open: 6,
+    display_observe: 3,
+    display_input: 1,
+    display_pause: 0,
+    display_resume: 2,
+    display_close: 0,
+  },
+  native: { window_state: 2, window_capture: 4, window_roles: 2 },
   browser: {
     open: 1,
     close: 0,
@@ -17,6 +26,7 @@ const policies = {
     attachText: 1,
     drag: 1,
     downloadText: 2,
+    followHere: 1,
     key: 1,
     scroll: 1,
     navigate: 1,
@@ -24,6 +34,7 @@ const policies = {
   workspace: {
     workspace_list: 0,
     workspace_read: 0,
+    workspace_snapshot: 1,
     workspace_language: 4,
     workspace_changes: 0,
     workspace_diff: 2,
@@ -39,13 +50,19 @@ const policies = {
 export class AttentionFirewall {
   constructor(
     adapter,
-    { directory = stateDir, free = availableMemory, clock = () => performance.now() } = {},
+    {
+      directory = stateDir,
+      free = availableMemory,
+      policy = resourcePolicy,
+      clock = () => performance.now(),
+    } = {},
   ) {
     if (!Object.hasOwn(policies, adapter)) throw Error('Unsupported adapter');
     this.rules = policies[adapter];
     this.marker = join(directory, 'attention-paused');
     this.free = free;
     this.clock = clock;
+    this.policy = policy;
     this.budget = 48;
     this.last = clock();
     this.recent = [];
@@ -61,9 +78,14 @@ export class AttentionFirewall {
     } catch (error) {
       if (error.code !== 'ENOENT') return 'unavailable';
     }
+    const policy = this.policy();
+    if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive) return 'battery reserve';
     if (cost >= 2 && this.free() < minimumAvailable) return 'memory pressure';
     const now = this.clock();
-    this.budget = Math.min(48, this.budget + Math.max(0, now - this.last) * 0.04);
+    this.budget = Math.min(
+      48,
+      this.budget + (Math.max(0, now - this.last) * policy.unitsPerSecond) / 1000,
+    );
     this.last = now;
     if (this.budget < cost) return 'rate limited';
     this.budget -= cost;

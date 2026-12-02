@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { setPriority, constants } from 'node:os';
 import { availableMemory, minimumAvailable } from '../src/memory-budget.js';
 import { AttentionFirewall } from '../src/attention-firewall.js';
+import { resourcePolicy } from '../src/resource-policy.js';
 const firewall = new AttentionFirewall('workspace');
 const directories = process.argv.slice(2);
 if (!directories.length || directories.length > 16)
@@ -35,7 +36,7 @@ try {
       if (sample) queue.sample(decision);
     }
     cursor = (cursor + 1) % queues.length;
-    await delay(worked ? 25 : 500);
+    await delay(worked ? resourcePolicy().workerDelayMs : 500);
   }
 } finally {
   for (const workspace of workspaces) workspace.close();

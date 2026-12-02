@@ -11,6 +11,7 @@ test('admission denies unknown authority, pressure, bursts and human suspension'
     time = 0;
   const gate = new AttentionFirewall('browser', {
     directory,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
     free: () => memory,
     clock: () => time,
   });
@@ -37,4 +38,11 @@ test('Darwin memory budget counts reclaimable pages and rejects incomplete sampl
     163840000,
   );
   assert.equal(purgeableBytes('Pages inactive: 99999.'), 0);
+});
+
+test('worker and dispatch budgets adapt to CPU and battery conditions', async () => {
+  const { scheduleFor } = await import('../src/resource-policy.js');
+  assert.equal(scheduleFor({ cores: 8, load: 11, battery: null }).mode, 'conserve');
+  assert.equal(scheduleFor({ cores: 8, load: 1, battery: 4 }).allowExpensive, false);
+  assert.equal(scheduleFor({ cores: 8, load: 1, battery: null }).workerDelayMs, 25);
 });
