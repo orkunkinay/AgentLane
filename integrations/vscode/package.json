@@ -78,6 +78,14 @@
         "command": "agentlane.emergencyResume",
         "title": "AgentLane: Resume Background Dispatch",
         "icon": "$(debug-continue)"
+      },
+      {
+        "command": "agentlane.selectQueue",
+        "title": "AgentLane: Select Terminal Job Queue"
+      },
+      {
+        "command": "agentlane.shellJob",
+        "title": "AgentLane: Inspect or Control Terminal Job"
       }
     ],
     "menus": {
@@ -111,6 +119,10 @@
         {
           "command": "agentlane.emergencyResume",
           "when": "view == agentlane.work"
+        },
+        {
+          "command": "agentlane.selectQueue",
+          "when": "view == agentlane.work"
         }
       ],
       "view/item/context": [
@@ -136,6 +148,10 @@
         },
         {
           "command": "agentlane.agent",
+          "when": "false"
+        },
+        {
+          "command": "agentlane.shellJob",
           "when": "false"
         }
       ]

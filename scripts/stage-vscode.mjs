@@ -10,6 +10,7 @@ for (const name of [
   'workspace-jobs.js',
   'control-registry.js',
   'attention-control.js',
+  'shell-queue.js',
   'paths.js',
 ])
   await copyFile(join('src', name), join(dest, 'runtime', name));

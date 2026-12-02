@@ -9,7 +9,8 @@ exports.activate = async function (context) {
   context.subscriptions.push(debugObservation);
   const { ControlRegistry } = await load('control-registry.js');
   const { attentionControl } = await load('attention-control.js');
-  let registry;
+  const { ShellQueue } = await load('shell-queue.js');
+  let registry, shellQueue;
   function firewallItem() {
     let label;
     try {
@@ -73,7 +74,22 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('server-environment');
           return item;
         });
-        if (!workspace) return [firewallItem(), ...agents];
+        const commands = (shellQueue?.list() ?? []).map((job) => {
+          const item = new vscode.TreeItem('Shell · ' + job.id.slice(0, 8));
+          item.description = job.state + ' · priority ' + job.priority;
+          item.tooltip = job.id;
+          item.contextValue = 'shellJob';
+          item.queue = shellQueue;
+          item.jobId = job.id;
+          item.iconPath = new vscode.ThemeIcon('terminal');
+          item.command = {
+            command: 'agentlane.shellJob',
+            title: 'Inspect shell job',
+            arguments: [item],
+          };
+          return item;
+        });
+        if (!workspace) return [firewallItem(), ...agents, ...commands];
         const documents = workspace.list().map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
@@ -109,7 +125,7 @@ exports.activate = async function (context) {
           ? Math.round(sample.rss / 1048576) + ' MiB · ' + sample.admission
           : '';
         worker.iconPath = new vscode.ThemeIcon('server-process');
-        return [firewallItem(), ...agents, worker, ...tasks, ...documents];
+        return [firewallItem(), ...agents, ...commands, worker, ...tasks, ...documents];
       },
     },
   });
@@ -118,9 +134,11 @@ exports.activate = async function (context) {
       ? workspace.isHeld()
         ? 'Human control · staged edits paused'
         : 'Agent control · staging enabled'
-      : registry
-        ? 'Runtime connections'
-        : 'Select a workspace or control directory to begin.';
+      : shellQueue
+        ? 'Terminal jobs'
+        : registry
+          ? 'Runtime connections'
+          : 'Select a workspace or control directory to begin.';
     changed.fire();
   }
   const register = (name, fn) =>
@@ -147,6 +165,62 @@ exports.activate = async function (context) {
       attentionControl('resume');
       refresh();
     }
+  });
+  register('selectQueue', async () => {
+    const paths = await vscode.window.showOpenDialog({
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+      openLabel: 'Inspect terminal job queue',
+    });
+    if (!paths?.length) return;
+    const next = ShellQueue.openForOperator(paths[0].fsPath);
+    shellQueue?.close();
+    shellQueue = next;
+    refresh();
+  });
+  register('shellJob', async (item) => {
+    if (!shellQueue || item?.queue !== shellQueue)
+      throw Error('Select a job from the current terminal queue.');
+    const { state, result } = shellQueue.status(item.jobId);
+    const choices = [
+      'Inspect result',
+      ...({
+        queued: ['pause', 'cancel', 'priority'],
+        suspended: ['resume', 'cancel', 'priority'],
+        running: ['cancel'],
+      }[state] ?? []),
+    ];
+    const action = await vscode.window.showQuickPick(choices, {
+      placeHolder: item.jobId + ' · ' + state,
+    });
+    if (!action) return;
+    if (action === 'Inspect result') {
+      const content = JSON.stringify({ id: item.jobId, state, result }, null, 2);
+      if (snapshots.size >= 32) throw Error('Close a review before opening another.');
+      const uri = vscode.Uri.from({
+        scheme,
+        path: '/' + require('node:crypto').randomUUID() + '/shell-result.json',
+      });
+      snapshots.set(uri.toString(), content);
+      try {
+        await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), {
+          preview: true,
+        });
+      } catch (error) {
+        snapshots.delete(uri.toString());
+        throw error;
+      }
+      return;
+    }
+    const priority =
+      action === 'priority'
+        ? await vscode.window.showQuickPick(Array.from({ length: 11 }, (_, i) => String(i - 5)))
+        : undefined;
+    if (action === 'priority' && priority === undefined) return;
+    if (item.queue !== shellQueue) throw Error('Queue selection changed.');
+    shellQueue.control(item.jobId, action, Number(priority));
+    refresh();
   });
   register('registry', async () => {
     const paths = await vscode.window.showOpenDialog({
@@ -354,6 +428,7 @@ exports.activate = async function (context) {
     dispose: () => {
       workspace?.close();
       registry?.close();
+      shellQueue?.close();
     },
   });
   refresh();

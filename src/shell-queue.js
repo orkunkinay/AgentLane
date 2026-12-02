@@ -12,6 +12,18 @@ function database(directory, name, create) {
   return new DatabaseSync(path);
 }
 export class ShellQueue {
+  static openForOperator(directory) {
+    const { uid, mode } = lstatSync(directory);
+    if (uid !== process.getuid() || mode & 0o077 || !lstatSync(directory).isDirectory())
+      throw Error('Select a private queue directory.');
+    const db = database(directory, 'queue.sqlite', false);
+    try {
+      const grant = db.prepare('SELECT socket,image FROM grant_record').get();
+      return new ShellQueue(directory, grant.socket, grant.image);
+    } finally {
+      db.close();
+    }
+  }
   constructor(directory, socket, image, create = false) {
     if (create) mkdirSync(directory, { mode: 0o700 });
     const stat = lstatSync(directory);
