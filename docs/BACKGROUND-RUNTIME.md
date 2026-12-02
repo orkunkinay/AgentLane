@@ -242,6 +242,40 @@ An identical export reconciles with the existing branch. A divergent export
 fails. Inspect the returned ref using `git diff HEAD...REF` before integrating
 it under your ordinary branch review process.
 
+## Durable terminal commands
+
+A dedicated worker can execute submitted commands after the MCP client exits.
+Choose a separate new directory for each grant and use the exact trusted engine
+socket and image from the terminal configuration.
+
+```sh
+node scripts/shell-worker.mjs init "$QUEUE_DIR" "$ENGINE_SOCKET" "$IMAGE_ID"
+node scripts/shell-worker.mjs run "$QUEUE_DIR" "$ENGINE_SOCKET" "$IMAGE_ID"
+```
+
+Run the second command in a separate operator process. Add `queue` with the
+absolute directory path to the runtime's `terminal` object. Use the terminal
+`submit` intent with a UUID `id`, a `script` and optional integer `priority`
+from −5 to 5. `status` reads its result. `control` can pause a queued command,
+resume it, change its priority, or request cancellation. The operator can inspect
+and control the same queue independently.
+
+```sh
+node scripts/shell-control.mjs "$QUEUE_DIR" "$ENGINE_SOCKET" "$IMAGE_ID" list
+node scripts/shell-control.mjs "$QUEUE_DIR" "$ENGINE_SOCKET" "$IMAGE_ID" cancel "$JOB_ID"
+```
+
+A private SQLite record binds the queue to its environment and a kernel-held lock
+admits one worker. Pending work survives a restart. If a worker dies after it
+claims a command, recovery records `outcome_unknown` and does not replay it.
+Cancellation can race command completion. Inspect the recorded state before
+submitting further work. The shell, network and resource boundaries are the
+same as for interactive submissions. Commands, outputs and errors are sensitive.
+The queue retains at most 512 jobs. Terminal records drop the script but keep
+results and an instruction digest for duplicate detection. Treat SQLite files,
+including deleted pages and journals, as sensitive until retired. Clients
+granted the same directory share those records and queue controls.
+
 ## Inspect a paused VS Code debugger
 
 With the Control Center active, start a Node debugging session in VS Code and

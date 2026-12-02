@@ -23,7 +23,11 @@ const configSchema = z
     workspace: path.optional(),
     control: path.optional(),
     terminal: z
-      .object({ socket: path, image: z.string().regex(/^sha256:[0-9a-f]{64}$/) })
+      .object({
+        socket: path,
+        queue: path.optional(),
+        image: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+      })
       .strict()
       .optional(),
     native: z
@@ -87,6 +91,9 @@ const methods = {
   },
   terminal: {
     run: 'shell_run',
+    submit: 'shell_submit',
+    status: 'shell_status',
+    control: 'shell_control',
     open: 'pty_open',
     observe: 'pty_read',
     input: 'pty_input',
@@ -107,7 +114,12 @@ const launches = {
   ],
   browser: ['mcp.js'],
   workspace: ['workspace-mcp.js', config.workspace],
-  terminal: ['shell-mcp.js', config.terminal?.socket, config.terminal?.image],
+  terminal: [
+    'shell-mcp.js',
+    config.terminal?.socket,
+    config.terminal?.image,
+    ...(config.terminal?.queue ? [config.terminal.queue] : []),
+  ],
   native: [
     'native-mcp.js',
     String(config.native?.pid),

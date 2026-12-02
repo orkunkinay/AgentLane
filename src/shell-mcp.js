@@ -3,7 +3,8 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { ContainerPty } from './container-pty.js';
 import { openEngine, openShell } from './isolated-shell.js';
-const [socket, image, ...extra] = process.argv.slice(2);
+import { ShellQueue } from './shell-queue.js';
+const [socket, image, queueDirectory, ...extra] = process.argv.slice(2);
 if (!socket || !image || extra.length)
   throw Error('Supply a local engine socket path and pinned image ID.');
 import { AttentionFirewall } from './attention-firewall.js';
@@ -51,6 +52,37 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   },
 );
+const queue = queueDirectory ? new ShellQueue(queueDirectory, socket, image) : null;
+if (queue) {
+  const jobTool = (name, schema, fn) =>
+    server.registerTool(
+      name,
+      {
+        description: {
+          shell_submit:
+            'Submit an idempotently identified offline command for the independent worker.',
+          shell_status: 'Inspect one job and its retained bounded command output.',
+          shell_control: 'Pause a queued job, resume, cancel or change queue priority.',
+        }[name],
+        inputSchema: schema,
+      },
+      (args) => {
+        firewall.require(name);
+        return { content: [{ type: 'text', text: JSON.stringify(fn(args)) }] };
+      },
+    );
+  const id = z.string().uuid();
+  const priority = z.number().int().min(-5).max(5).optional();
+  jobTool('shell_submit', { id, script: z.string().min(1).max(8192), priority }, (a) =>
+    queue.submit(a.id, a.script, a.priority),
+  );
+  jobTool('shell_status', { id }, (a) => queue.status(a.id));
+  jobTool(
+    'shell_control',
+    { id, op: z.enum(['cancel', 'pause', 'resume', 'priority']), priority },
+    (a) => queue.control(a.id, a.op, a.priority),
+  );
+}
 const pty = new ContainerPty(await openEngine(socket, image), socket, image);
 let pending;
 function terminalTool(name, description, inputSchema, run) {
@@ -92,6 +124,7 @@ async function stop() {
   } catch (error) {
     console.error(error.message);
   }
+  queue?.close();
   await server.close();
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);

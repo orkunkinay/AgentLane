@@ -77,6 +77,7 @@ export async function openShell(socket, image) {
     try {
       await control([
         'create',
+        '--rm',
         '--pull=never',
         '--name',
         name,

@@ -47,7 +47,16 @@ const policies = {
     job_control: 1,
     job_step: 1,
   },
-  terminal: { shell_run: 6, pty_open: 6, pty_read: 1, pty_input: 1, pty_close: 0 },
+  terminal: {
+    shell_submit: 1,
+    shell_status: 0,
+    shell_control: 1,
+    shell_run: 6,
+    pty_open: 6,
+    pty_read: 1,
+    pty_input: 1,
+    pty_close: 0,
+  },
 };
 export class AttentionFirewall {
   constructor(
