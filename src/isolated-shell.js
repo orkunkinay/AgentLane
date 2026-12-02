@@ -11,7 +11,7 @@ const controlOptions = {
   killSignal: 'SIGKILL',
   env: { PATH: '/usr/bin:/bin' },
 };
-export async function openShell(socket, image) {
+export async function openEngine(socket, image) {
   if (
     !socket.startsWith('/') ||
     !lstatSync(socket).isSocket() ||
@@ -29,6 +29,29 @@ export async function openShell(socket, image) {
   ]);
   if (!['null', '{}'].includes(stdout.trim()))
     throw Error('Images declaring volumes are unsupported.');
+  return { prefix, control };
+}
+export const isolationOptions = [
+  '--network=none',
+  '--read-only',
+  '--user=65534:65534',
+  '--cap-drop=ALL',
+  '--security-opt=no-new-privileges',
+  '--pids-limit=24',
+  '--memory=96m',
+  '--memory-swap=96m',
+  '--cpus=0.25',
+  '--ulimit',
+  'nofile=64:64',
+  '--log-driver=none',
+  '--tmpfs',
+  '/tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777',
+  '--workdir=/tmp',
+  '--interactive',
+  '--entrypoint=/usr/bin/timeout',
+];
+export async function openShell(socket, image) {
+  const { control, prefix } = await openEngine(socket, image);
   let active = false;
   return async function execute(script, signal) {
     if (active) throw Error('Shell worker busy.');
@@ -45,23 +68,7 @@ export async function openShell(socket, image) {
         name,
         '--label',
         'org.agentlane.ephemeral=true',
-        '--network=none',
-        '--read-only',
-        '--user=65534:65534',
-        '--cap-drop=ALL',
-        '--security-opt=no-new-privileges',
-        '--pids-limit=24',
-        '--memory=96m',
-        '--memory-swap=96m',
-        '--cpus=0.25',
-        '--ulimit',
-        'nofile=64:64',
-        '--log-driver=none',
-        '--tmpfs',
-        '/tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777',
-        '--workdir=/tmp',
-        '--interactive',
-        '--entrypoint=/usr/bin/timeout',
+        ...isolationOptions,
         image,
         '-k',
         '1',

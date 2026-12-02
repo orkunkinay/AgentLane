@@ -45,12 +45,19 @@ const methods = {
     observe: 'workspace_read',
     preview: 'workspace_preview',
     compare: 'workspace_diff',
+    language: 'workspace_language',
     edit: 'workspace_edit',
     submit: 'job_submit',
     status: 'job_inspect',
     control: 'job_control',
   },
-  terminal: { run: 'shell_run' },
+  terminal: {
+    run: 'shell_run',
+    open: 'pty_open',
+    observe: 'pty_read',
+    input: 'pty_input',
+    close: 'pty_close',
+  },
   native: { observe: 'native_window_state' },
 };
 const launches = {
