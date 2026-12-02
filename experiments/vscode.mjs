@@ -30,7 +30,11 @@ try {
       '--extensionTestsPath=' + resolve('experiments/vscode-host.cjs'),
     ],
     {
-      env: { ...process.env, AGENTLANE_EDITOR_FIXTURE: root },
+      env: {
+        ...process.env,
+        AGENTLANE_EDITOR_FIXTURE: root,
+        AGENTLANE_FIXTURE_NODE: process.execPath,
+      },
       timeout: 90000,
       maxBuffer: 1024 * 1024,
     },

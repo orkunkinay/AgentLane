@@ -64,6 +64,10 @@
       {
         "command": "agentlane.agent",
         "title": "AgentLane: Control Connection"
+      },
+      {
+        "command": "agentlane.stageDebug",
+        "title": "AgentLane: Stage Selected Paused Node Stack"
       }
     ],
     "menus": {

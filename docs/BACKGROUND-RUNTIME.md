@@ -242,6 +242,18 @@ An identical export reconciles with the existing branch. A divergent export
 fails. Inspect the returned ref using `git diff HEAD...REF` before integrating
 it under your ordinary branch review process.
 
+## Inspect a paused VS Code debugger
+
+With the Control Center active, start a Node debugging session in VS Code and
+pause it. Run **AgentLane: Stage Selected Paused Node Stack** and choose a
+destination parent. The extension stages a private `debug-stack.json` for an
+explicitly configured workspace adapter. Each frame contains a bounded function
+name, source basename, line and column. AgentLane checks that the same thread
+is still paused when the debug adapter returns. Resuming or stepping invalidates
+the pending observation. The command belongs to the human. It does not start
+debugging, evaluate expressions or transfer live control to the agent. For
+interactive agent debugging, use the independent container PTY.
+
 ## Isolated graphical workspace
 
 Build the optional Linux display image using

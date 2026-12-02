@@ -5,6 +5,8 @@ const { join } = require('node:path');
 
 exports.activate = async function (context) {
   const load = (name) => import(pathToFileURL(join(context.extensionPath, 'runtime', name)).href);
+  const debugObservation = new (require('./debug.cjs').DebugObservation)();
+  context.subscriptions.push(debugObservation);
   const { ControlRegistry } = await load('control-registry.js');
   let registry;
   const { Workspace } = await load('workspace.js');
@@ -172,6 +174,27 @@ exports.activate = async function (context) {
     sourceGrant = undefined;
     refresh();
   }
+  register('stageDebug', async () => {
+    const session = vscode.debug.activeDebugSession;
+    if (!session) throw Error('Select a paused Node debug session.');
+    const parent = await vscode.window.showOpenDialog({
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+      openLabel: 'Stage selected debug stack here',
+    });
+    if (!parent?.length) return;
+    if (vscode.debug.activeDebugSession !== session) throw Error('Selected debug session changed.');
+    const stack = await debugObservation.snapshot(session);
+    if (vscode.debug.activeDebugSession !== session) throw Error('Selected debug session changed.');
+    const destination = join(parent[0].fsPath, 'agentlane-' + require('node:crypto').randomUUID());
+    select(
+      new Workspace(destination, [
+        { name: 'debug-stack.json', body: JSON.stringify(stack, null, 2) },
+      ]),
+    );
+    await vscode.window.showInformationMessage('Staged debug stack in ' + destination);
+  });
   register('stageBuffer', async () => {
     const document = vscode.window.activeTextEditor?.document;
     if (!document || document.uri.scheme !== 'file')

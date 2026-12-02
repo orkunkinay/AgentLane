@@ -40,10 +40,68 @@ exports.run = async () => {
     assert.equal(document.getText(), 'original unsaved');
     assert.throws(() => reviewBuffer(grant, workspace), /changed/);
     assert.equal(await fs.readFile(source, 'utf8'), 'original');
+    const observation = new (require(
+      path.join(extension.extensionPath, 'debug.cjs'),
+    ).DebugObservation)();
+    const program = path.join(root, 'synthetic-debug.cjs');
+    await fs.writeFile(program, 'const fixture = 42;\nconsole.log(fixture);\n');
+    let session;
+    const sessions = [];
+    const subscription = vscode.debug.onDidStartDebugSession((started) => {
+      sessions.push(started);
+      if (started.name === 'AgentLane synthetic debugger') session = started;
+    });
+    try {
+      assert.ok(
+        await vscode.debug.startDebugging(
+          undefined,
+          {
+            name: 'AgentLane synthetic debugger',
+            type: 'pwa-node',
+            request: 'launch',
+            program,
+            cwd: root,
+            stopOnEntry: true,
+            runtimeExecutable: process.env.AGENTLANE_FIXTURE_NODE,
+            console: 'internalConsole',
+            internalConsoleOptions: 'neverOpen',
+          },
+          { suppressDebugToolbar: true, suppressDebugStatusbar: true, suppressDebugView: true },
+        ),
+      );
+      let stack;
+      const deadline = performance.now() + 15000;
+      while (performance.now() < deadline && !stack) {
+        try {
+          const paused = sessions.find((s) => observation.pauses.has(s));
+          if (paused) {
+            session = paused;
+            stack = await observation.snapshot(session);
+          }
+        } catch (e) {
+          if (!e.message.startsWith('Pause a local')) throw e;
+        }
+        if (!stack) await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      assert.ok(
+        stack?.frames.some((frame) => frame.source === 'synthetic-debug.cjs' && frame.line === 1),
+        'Missing paused fixture frame ' +
+          JSON.stringify({ types: sessions.map((s) => s.type), stack }),
+      );
+      const beforeEditor = vscode.window.activeTextEditor;
+      const second = await observation.snapshot(session);
+      assert.deepEqual(second, stack);
+      assert.equal(vscode.window.activeTextEditor, beforeEditor);
+    } finally {
+      if (session) await vscode.debug.stopDebugging(session);
+      subscription.dispose();
+      observation.dispose();
+    }
     await fs.writeFile(
       path.join(root, 'verified.json'),
       JSON.stringify({
         version: vscode.version,
+        debugStack: true,
         unsaved: true,
         undo: true,
         focusChanges: changes.length,
