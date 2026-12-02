@@ -608,3 +608,22 @@ compiler's prefix and suffix for shorthand and aliases, together with document
 versions. The query refuses a partial plan that exceeds the result budget or
 references a file outside the grant. Applying reviewed changes uses the normal
 versioned edit path.
+
+### Reviewing a change in another Mac application
+
+For a third-party application with a UTF-8 document format, initialize a
+workspace from the saved file and grant that workspace to the agent. When
+ready, the operator can publish one exact staged revision to a new local path.
+
+```sh
+node scripts/workspace.mjs init "$STAGE" "$SOURCE"
+node scripts/workspace.mjs status "$STAGE"
+node scripts/workspace.mjs export-new "$STAGE" model.mzn 2 "$REVIEW_COPY"
+```
+
+An existing destination, including a symbolic link, is refused. Publication
+requires a filesystem supporting hard links. The application’s original file
+and unsaved editor buffer stay under human control. The operator chooses
+when to inspect the published copy. With MiniZincIDE installed,
+`node experiments/native-document.mjs` verifies the full path with its native
+solver, a synthetic original, an MCP edit and independent model results.
