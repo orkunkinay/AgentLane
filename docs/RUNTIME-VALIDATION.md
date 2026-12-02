@@ -247,3 +247,13 @@ All 104 Node tests, the formatter check and the three-page site check passed
 locally at final validation. The Node suite includes terminal service grant
 serialization. The physical trial still needs a simultaneous completed
 background submission and a human keyboard witness.
+
+### Terminal service follow-up
+
+With Docker Desktop available, a temporary real terminal LaunchAgent completed
+a queued command after client disconnection. The fixture checked the exact
+output, idempotent submission, pause/resume and running cancellation.
+`launchctl kill SIGKILL` interrupted a second command. Launchd restarted
+the worker and the queue reported `outcome_unknown`; submitting the same ID
+again preserved that verdict. The fixture booted out its service and removed its
+private queue. Repeat with `AGENTLANE_TEST_LAUNCHD=1 node experiments/shell-queue.mjs "$ENGINE_SOCKET" "$IMAGE_ID"`.

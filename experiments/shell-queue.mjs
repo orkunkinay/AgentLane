@@ -16,8 +16,21 @@ const root = await mkdtemp(join(tmpdir(), 'agentlane-shell-queue-')),
   directory = join(root, 'queue'),
   config = join(root, 'config.json');
 const args = (mode) => ['scripts/shell-worker.mjs', mode, directory, socket, image];
-let client, child, queue, service;
-function worker() {
+let client, child, queue, service, registered;
+const launchd = process.env.AGENTLANE_TEST_LAUNCHD === '1' && process.platform === 'darwin';
+const domain = 'gui/' + process.getuid();
+async function worker() {
+  if (launchd) {
+    if (!registered) {
+      await promisify(execFile)('/bin/launchctl', [
+        'bootstrap',
+        domain,
+        join(root, 'worker.plist'),
+      ]);
+      registered = domain + '/' + service.Label;
+    }
+    return;
+  }
   const [executable, ...arguments_] = service.ProgramArguments;
   child = spawn(executable, arguments_, {
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -25,6 +38,15 @@ function worker() {
   });
 }
 async function stop(signal) {
+  if (registered) {
+    if (signal === 'SIGKILL') {
+      await promisify(execFile)('/bin/launchctl', ['kill', 'SIGKILL', registered]);
+    } else {
+      await promisify(execFile)('/bin/launchctl', ['bootout', registered]);
+      registered = undefined;
+    }
+    return;
+  }
   if (child && child.exitCode === null && child.signalCode === null) {
     const done = once(child, 'exit');
     child.kill(signal);
@@ -51,7 +73,7 @@ async function call(intent, args) {
   return JSON.parse(r.content[0].text);
 }
 async function until(id, state) {
-  const end = performance.now() + 20000;
+  const end = performance.now() + (launchd ? 45000 : 20000);
   while (performance.now() < end) {
     const record = queue.status(id);
     if (record.state === state) return record;
@@ -75,7 +97,7 @@ try {
   await call('submit', { id, script });
   await call('control', { id, op: 'pause' });
   assert.equal((await call('status', { id })).state, 'suspended');
-  worker();
+  await worker();
   await call('control', { id, op: 'resume' });
   await client.close();
   const finished = await until(id, 'completed');
@@ -86,7 +108,7 @@ try {
   await call('submit', { id: uncertain, script: 'sleep 2' });
   await until(uncertain, 'running');
   await stop('SIGKILL');
-  worker();
+  await worker();
   await until(uncertain, 'outcome_unknown');
   assert.equal(
     (await call('submit', { id: uncertain, script: 'sleep 2' })).state,
