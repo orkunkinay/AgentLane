@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { importGit, exportGit } from '../src/git-stage.js';
+import { importGit, exportGit, reviewWorktree } from '../src/git-stage.js';
 import { Workspace } from '../src/workspace.js';
 test('Git export publishes a private review branch and preserves dirty worktree and index', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'lane-git-'));
@@ -15,7 +15,8 @@ test('Git export publishes a private review branch and preserves dirty worktree 
   git('config', 'user.name', 'Fixture');
   git('config', 'user.email', 'fixture@example.invalid');
   writeFileSync(join(root, 'note'), 'base');
-  git('add', 'note');
+  writeFileSync(join(root, 'excluded'), 'private to original');
+  git('add', 'excluded', 'note');
   git('commit', '-qm', 'base');
   const head = git('rev-parse', 'HEAD');
   writeFileSync(join(root, 'note'), 'human index');
@@ -33,6 +34,14 @@ test('Git export publishes a private review branch and preserves dirty worktree 
   assert.equal(git('rev-parse', 'HEAD'), head);
   assert.equal(git('show', ':note'), 'human index');
   assert.equal(readFileSync(join(root, 'note'), 'utf8'), 'human unsaved-to-index');
+  const review = reviewWorktree(dir, root);
+  assert.equal(existsSync(join(review.directory, 'excluded')), false);
+  assert.equal(readFileSync(join(review.directory, 'note'), 'utf8'), 'agent');
+  assert.equal(git('-C', review.directory, 'rev-parse', 'HEAD').trim(), exported.commit);
+  assert.equal(git('-C', review.directory, 'status', '--porcelain'), '');
+  writeFileSync(join(review.directory, 'note'), 'independent work');
+  assert.equal(readFileSync(join(root, 'note'), 'utf8'), 'human unsaved-to-index');
+  assert.equal(git('show', ':note'), 'human index');
   const changed = new Workspace(dir);
   changed.edit('note', 2, 'second');
   changed.close();

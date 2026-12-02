@@ -242,6 +242,16 @@ An identical export reconciles with the existing branch. A divergent export
 fails. Inspect the returned ref using `git diff HEAD...REF` before integrating
 it under your ordinary branch review process.
 
+For a physical checkout for review, use
+`node scripts/git-workspace.mjs review-worktree DIRECTORY PRIVATE_PARENT`.
+It creates a new detached Git worktree at the exported commit. Only the
+selected regular files are materialized. The human checkout and its index
+stay independent. This is an operator-side review surface. Its Git metadata
+references the original repository, so a worktree alone does not sandbox
+untrusted code. Run staged tests in the isolated container. A failed preparation
+reports its directory for inspection. After review, use ordinary Git worktree
+removal without force so Git can warn about uncommitted changes.
+
 ## Durable terminal commands
 
 A dedicated worker can execute submitted commands after the MCP client exits.

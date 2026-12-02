@@ -1,6 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, realpathSync, writeFileSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  realpathSync,
+  writeFileSync,
+  readFileSync,
+  lstatSync,
+} from 'node:fs';
+import { basename, dirname, join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Workspace } from './workspace.js';
 
@@ -153,5 +161,45 @@ export function exportGit(directory) {
     }
   } finally {
     ws.close();
+  }
+}
+
+// Populate only selected regular blobs, without running checkout filters on repository data.
+export function reviewWorktree(directory, parent) {
+  const { repo, files } = JSON.parse(readFileSync(join(directory, 'git-source.json'), 'utf8'));
+  if (!isAbsolute(parent)) throw Error('Select an absolute parent for the new worktree.');
+  const destinationParent = realpathSync(parent);
+  const parentStat = lstatSync(destinationParent);
+  if (!parentStat.isDirectory() || parentStat.uid !== process.getuid() || parentStat.mode & 0o077)
+    throw Error('Select a private operator-owned directory.');
+  for (const { path } of files) {
+    if (!path.split('/').every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._ -]{0,99}$/.test(part)))
+      throw Error('Choose simple relative filenames for the review worktree.');
+  }
+  const { commit } = exportGit(directory);
+  const destination = mkdtempSync(join(destinationParent, 'agentlane-review-'));
+  let registered = false;
+  try {
+    git(repo, ['worktree', 'add', '--detach', '--no-checkout', '--', destination, commit]);
+    registered = true;
+    git(destination, ['read-tree', commit]);
+    const all = git(destination, ['ls-files', '-z']);
+    git(destination, ['update-index', '--skip-worktree', '-z', '--stdin'], all);
+    for (const { path, mode } of files) {
+      const full = join(destination, path);
+      mkdirSync(dirname(full), { recursive: true, mode: 0o700 });
+      const blob = git(repo, ['cat-file', 'blob', commit + ':' + path]);
+      writeFileSync(full, blob, { flag: 'wx', mode: mode === '100755' ? 0o700 : 0o600 });
+      git(destination, ['update-index', '--no-skip-worktree', '--', path]);
+    }
+    return { directory: destination, commit, files: files.length };
+  } catch (error) {
+    // Preserve the failed tree for human inspection, including any concurrent human writes.
+    throw Error(
+      'Review worktree preparation failed. Inspect ' +
+        destination +
+        (registered ? ' and its Git registration.' : '.'),
+      { cause: error },
+    );
   }
 }
