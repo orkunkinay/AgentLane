@@ -81,6 +81,7 @@ function tool(name, description, schema, op) {
                   height: r.height,
                   navigationRevision: r.navigationRevision,
                   captureAttempts: r.captureAttempts,
+                  captureRoute: r.captureRoute,
                 }),
               },
             ],
@@ -107,8 +108,11 @@ tool(
 );
 tool(
   'lane_screenshot',
-  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token.',
-  { format: z.enum(['pixels', 'structure']).optional() },
+  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token. By default pixel capture preserves tab selection. Set allowLaneSelection only to permit guarded staging in the unfocused agent window if direct capture repeatedly fails.',
+  {
+    format: z.enum(['pixels', 'structure']).optional(),
+    allowLaneSelection: z.boolean().optional(),
+  },
   'screenshot',
 );
 tool(

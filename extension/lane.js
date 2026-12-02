@@ -671,15 +671,9 @@ export class Lane {
       return { roles, truncated, navigationRevision: revision };
     }
     if (op === 'screenshot') {
-      // Capture needs a visible tab surface; selection changes only in the lane.
-      const stagedTab = await this.api.tabs.get(s.tabId);
-      if (!stagedTab.active)
-        await this.tabEdit(
-          () => this.api.tabs.update(s.tabId, { active: true }),
-          session,
-          false,
-          s,
-        );
+      // Current Chrome can capture the owned surface without changing tab selection.
+      // Keep capture serialization for bounded compositor pressure.
+      let selectedForCapture = false;
       s.frame = null;
       for (let attempt = 0; attempt < 8; attempt++) {
         const revision = s.navigationRevision;
@@ -696,6 +690,27 @@ export class Lane {
             !/Not attached to an active page|Unable to capture screenshot/.test(e.message)
           )
             throw e;
+          if (attempt === 1 && args.allowLaneSelection === true) {
+            await this.assertLane();
+            await this.owned(session);
+            const [active] = await this.api.tabs.query({ windowId: this.windowId, active: true });
+            const managed =
+              active &&
+              (active.url === this.api.runtime.getURL('anchor.html') ||
+                [...this.sessions.values()].some(
+                  (owner) => owner.tabId === active.id && owner.control === 'AGENT_CONTROL',
+                ));
+            if (!managed) throw Error('Cannot stage a capture while an unmanaged tab is selected.');
+            if (active.id !== s.tabId) {
+              await this.tabEdit(
+                () => this.api.tabs.update(s.tabId, { active: true }),
+                session,
+                false,
+                s,
+              );
+              selectedForCapture = true;
+            }
+          }
           // Observation only: provisional navigation targets may temporarily lack a surface.
           await new Promise((resolve) => setTimeout(resolve, 150));
           await this.assertLane();
@@ -720,6 +735,7 @@ export class Lane {
           height: 760,
           navigationRevision: revision,
           captureAttempts: attempt + 1,
+          captureRoute: selectedForCapture ? 'selected-in-lane' : 'target-surface',
         };
       }
       throw Error(

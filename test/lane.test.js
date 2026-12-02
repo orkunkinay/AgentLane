@@ -838,3 +838,27 @@ test('recreation during close detachment cannot remove the old tab after human r
   await assert.rejects(close, /recreated/);
   assert(f.tabs.has(1));
 });
+
+test('target capture preserves inactive tabs and staged fallback requires a managed selection', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const shot = await f.run('a', 'screenshot');
+  assert.equal(shot.captureRoute, 'target-surface');
+  assert.ok(!f.calls.some(([name, , params]) => name === 'update' && params.active));
+  const original = f.lane.api.debugger.sendCommand;
+  let captures = 0;
+  f.lane.api.debugger.sendCommand = (t, m, p) => {
+    if (m === 'Page.captureScreenshot' && ++captures <= 2)
+      throw Error('Unable to capture screenshot');
+    return original(t, m, p);
+  };
+  f.lane.api.runtime = { getURL: () => 'chrome-extension://test/anchor.html' };
+  f.lane.api.tabs.query = async () => [{ id: 77, url: 'https://human.invalid/' }];
+  await assert.rejects(f.run('a', 'screenshot', { allowLaneSelection: true }), /unmanaged/);
+  captures = 0;
+  f.lane.api.tabs.query = async () => [{ id: 77, url: 'chrome-extension://test/anchor.html' }];
+  assert.equal(
+    (await f.run('a', 'screenshot', { allowLaneSelection: true })).captureRoute,
+    'selected-in-lane',
+  );
+});
