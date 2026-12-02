@@ -47,6 +47,10 @@ export class Workspace {
     if (!stat.isDirectory() || stat.uid !== process.getuid() || stat.mode & 0o077)
       throw Error('Workspace must be a private directory owned by this user.');
     const path = join(resolve(directory), 'workspace.sqlite');
+    if (sources.length) closeSync(openSync(path, 'wx', 0o600));
+    const databaseFile = lstatSync(path);
+    if (!databaseFile.isFile() || databaseFile.uid !== process.getuid() || databaseFile.nlink !== 1)
+      throw Error('Expected a workspace database owned by this user.');
     this.db = new DatabaseSync(path, { readOnly: false });
     try {
       this.db.exec('PRAGMA busy_timeout=2000; BEGIN IMMEDIATE');

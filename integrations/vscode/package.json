@@ -1,0 +1,88 @@
+{
+  "name": "agentlane-control",
+  "displayName": "AgentLane Control Center",
+  "publisher": "agentlane-local",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.110.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./extension.cjs",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "agentlane.work",
+          "name": "AgentLane Control Center"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "agentlane.select",
+        "title": "AgentLane: Select Staged Workspace"
+      },
+      {
+        "command": "agentlane.refresh",
+        "title": "AgentLane: Refresh Control Center",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "agentlane.ownership",
+        "title": "AgentLane: Take Over or Return Workspace"
+      },
+      {
+        "command": "agentlane.control",
+        "title": "AgentLane: Manage Selected Job"
+      },
+      {
+        "command": "agentlane.preview",
+        "title": "AgentLane: Inspect Staged Document"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "agentlane.select",
+          "when": "view == agentlane.work"
+        },
+        {
+          "command": "agentlane.refresh",
+          "when": "view == agentlane.work",
+          "group": "navigation"
+        },
+        {
+          "command": "agentlane.ownership",
+          "when": "view == agentlane.work"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "agentlane.control",
+          "when": "view == agentlane.work && viewItem == job",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "agentlane.control",
+          "when": "false"
+        },
+        {
+          "command": "agentlane.preview",
+          "when": "false"
+        }
+      ]
+    }
+  }
+}
