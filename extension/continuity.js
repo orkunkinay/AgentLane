@@ -24,6 +24,7 @@ export class Continuity {
           access: s.access,
           controlEpoch: s.controlEpoch,
           failed: Boolean(s.failed),
+          releasePending: Boolean(s.releasePending),
         })),
     };
     const next = this.tail.then(async () => {
@@ -74,6 +75,7 @@ export class Continuity {
         !Number.isSafeInteger(owner.controlEpoch) ||
         owner.controlEpoch < 0 ||
         typeof owner.failed !== 'boolean' ||
+        (owner.releasePending !== undefined && typeof owner.releasePending !== 'boolean') ||
         sessions.has(owner.session) ||
         tabs.has(owner.tabId)
       )
@@ -119,6 +121,7 @@ export class Continuity {
         reconciled: true,
         detachReason: 'target_closed',
         navigationRevision: 0,
+        releasePending: s.releasePending === true,
         generation: this.lane.generation,
         recoveryLevel: 'EXACT_TARGET_REQUIRES_HANDBACK',
       });

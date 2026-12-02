@@ -311,6 +311,16 @@ export class Lane {
         this.framePreparations.delete(preparation);
       });
   }
+  async pairedInput(s, method, down, up) {
+    // A crash between down and up can leave renderer state ambiguous. Never inject a
+    // compensating release after takeover, movement, or reconnection.
+    s.releasePending = true;
+    if (s.persistent) await this.checkpoint();
+    await this.command(s, method, down);
+    await this.command(s, method, up);
+    s.releasePending = false;
+    if (s.persistent) await this.checkpoint();
+  }
   async command(s, method, params = {}) {
     const generation = s.generation;
     const owner = this.assertOwner(s);
@@ -404,6 +414,7 @@ export class Lane {
     s.controlEpoch++;
     s.control = s.suspended ? 'DISCONNECTED' : 'AGENT_CONTROL';
     s.frame = null;
+    s.virtualPointer = null;
     s.frameInvalidation = 'Explicit human handback; fresh observation required';
     await this.checkpoint();
     return { control: s.control, observationRequired: true };
@@ -743,6 +754,8 @@ export class Lane {
           height: 760,
           navigationRevision: revision,
           captureAttempts: attempt + 1,
+          virtualPointer: s.virtualPointer ?? null,
+          inputState: s.releasePending ? 'release-unconfirmed' : 'idle',
           captureRoute: selectedForCapture ? 'selected-in-lane' : 'target-surface',
         };
       }
@@ -750,6 +763,12 @@ export class Lane {
         'Page kept navigating during screenshot capture; retry observation after it settles. Input was not dispatched.',
       );
     }
+    if (s.releasePending && (op === 'navigate' || (s.frame && args.frame === s.frame)))
+      throw new CoordinationError(
+        'INPUT_RELEASE_UNCONFIRMED',
+        'Interrupted button or key release. Inspect the result, then close the owned tab and open a fresh target before sending input.',
+        { mayHaveExecuted: false },
+      );
     if (op === 'navigate') {
       s.frame = null;
       const result = await this.command(s, 'Page.navigate', { url: this.url(args.url) });
@@ -785,21 +804,27 @@ export class Lane {
         ...point(),
         buttons: 0,
       });
+      s.virtualPointer = point();
     } else if (op === 'click') {
       const p = point();
       await this.command(s, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...p });
-      await this.command(s, 'Input.dispatchMouseEvent', {
-        type: 'mousePressed',
-        ...p,
-        button: 'left',
-        clickCount: 1,
-      });
-      await this.command(s, 'Input.dispatchMouseEvent', {
-        type: 'mouseReleased',
-        ...p,
-        button: 'left',
-        clickCount: 1,
-      });
+      s.virtualPointer = p;
+      await this.pairedInput(
+        s,
+        'Input.dispatchMouseEvent',
+        {
+          type: 'mousePressed',
+          ...p,
+          button: 'left',
+          clickCount: 1,
+        },
+        {
+          type: 'mouseReleased',
+          ...p,
+          button: 'left',
+          clickCount: 1,
+        },
+      );
     } else if (
       [
         'attachText',
@@ -893,8 +918,12 @@ export class Lane {
       if (!Object.hasOwn(keys, args.key))
         throw Error('Key is not allowed; browser shortcuts are unavailable');
       const p = { key: args.key, windowsVirtualKeyCode: keys[args.key] };
-      await this.command(s, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', ...p });
-      await this.command(s, 'Input.dispatchKeyEvent', { type: 'keyUp', ...p });
+      await this.pairedInput(
+        s,
+        'Input.dispatchKeyEvent',
+        { type: 'rawKeyDown', ...p },
+        { type: 'keyUp', ...p },
+      );
     } else if (op === 'scroll') {
       const p = point();
       if (![args.deltaX, args.deltaY].every((n) => Number.isFinite(n) && Math.abs(n) <= 3000))

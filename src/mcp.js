@@ -84,6 +84,8 @@ function tool(name, description, schema, op) {
                   navigationRevision: r.navigationRevision,
                   captureAttempts: r.captureAttempts,
                   captureRoute: r.captureRoute,
+                  inputState: r.inputState,
+                  virtualPointer: r.virtualPointer,
                 }),
               },
             ],

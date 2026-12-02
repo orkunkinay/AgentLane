@@ -862,3 +862,27 @@ test('target capture preserves inactive tabs and staged fallback requires a mana
     'selected-in-lane',
   );
 });
+test('an unconfirmed key release fences new input on just its target', async () => {
+  const f = fixture();
+  for (const id of ['a', 'b']) await f.run(id, 'open', { url: 'https://example.com' });
+  const send = f.lane.api.debugger.sendCommand;
+  f.lane.api.debugger.sendCommand = (target, method, params) => {
+    if (method === 'Input.dispatchKeyEvent' && params.type === 'keyUp')
+      throw Error('disconnected fixture');
+    return send(target, method, params);
+  };
+  const get = (id) => f.run(id, 'screenshot');
+  await assert.rejects(
+    f.run('a', 'key', { frame: (await get('a')).frame, key: 'Enter' }),
+    /disconnected/,
+  );
+  const shot = await get('a');
+  assert.equal(shot.inputState, 'release-unconfirmed');
+  await assert.rejects(f.run('a', 'navigate', { url: 'https://example.com' }), /Interrupted/);
+  await assert.rejects(f.run('a', 'type', { frame: shot.frame, text: 'next' }), /Interrupted/);
+  await f.run('b', 'hover', { frame: (await get('b')).frame, x: 12, y: 34 });
+  assert.deepEqual((await get('b')).virtualPointer, { x: 12, y: 34 });
+  await f.run('a', 'close');
+  await f.run('a', 'open', { url: 'https://example.com' });
+  assert.equal((await get('a')).inputState, 'idle');
+});
