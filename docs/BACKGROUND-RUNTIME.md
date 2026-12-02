@@ -196,13 +196,13 @@ contains no input token. Take a pixel screenshot before input.
 
 For `lane_type`, an optional `file` object supplies a name, exact recipient origin
 and viewport coordinates of a top-level file input. The renderer creates a plain
-text File from the supplied `text`. A website may upload it immediately. No
+text File from the supplied `text`. For a binary attachment, pass empty `text` and canonical base64 in `file.base64`. The decoded file is limited to 65,536 bytes and uses application/octet-stream. A website may upload it immediately. No
 local file path, file chooser or physical pointer is involved.
 
 For `lane_click`, `gesture: "downloadText"` and the expected `origin` read a
 visible same-origin link with a download attribute. The fixed renderer function
 accepts up to 64 KiB of UTF-8 text/plain and rejects redirects. The MCP client
-receives the contents. The human Downloads folder stays outside this path.
+receives the contents. Use `gesture: "downloadBytes"` to receive a base64 payload for any media type under the same size and origin limits. The human Downloads folder stays outside this path.
 With `gesture: "drag"`, supply the origin and destination `endX`, `endY`.
 This dispatches HTML drag events within one document. Applications that require
 trusted native drag events may refuse it. Browser popups, native file dialogs

@@ -481,8 +481,10 @@ export class Lane {
         'hover',
         'type',
         'attachText',
+        'attachBytes',
         'drag',
         'downloadText',
+        'downloadBytes',
         'followHere',
         'key',
         'scroll',
@@ -774,9 +776,13 @@ export class Lane {
         button: 'left',
         clickCount: 1,
       });
-    } else if (['attachText', 'drag', 'downloadText', 'followHere'].includes(op)) {
+    } else if (
+      ['attachText', 'attachBytes', 'drag', 'downloadText', 'downloadBytes', 'followHere'].includes(
+        op,
+      )
+    ) {
       if (!this.documentConsent) throw Error('Accept the current disclosure in AgentLane setup.');
-      const source = op === 'attachText' ? args.file : args;
+      const source = op.startsWith('attach') ? args.file : args;
       const origin = source?.origin;
       if (typeof origin !== 'string' || new URL(this.url(origin)).origin !== origin)
         throw Error('Specify the exact website origin.');
@@ -785,7 +791,7 @@ export class Lane {
       if (!coordinate(source.x, source.y)) throw Error('Coordinates outside viewport.');
       const values = [source.x, source.y, origin];
       let action;
-      if (op === 'attachText') {
+      if (op.startsWith('attach')) {
         if (
           typeof args.text !== 'string' ||
           args.text.length > 10000 ||
@@ -794,12 +800,21 @@ export class Lane {
         )
           throw Error('Invalid text attachment.');
         action = attachText;
-        values.push(source.name, args.text);
+        const binary = op === 'attachBytes';
+        if (
+          binary &&
+          (args.text !== '' || typeof source.base64 !== 'string' || source.base64.length > 87384)
+        )
+          throw Error('Invalid binary attachment.');
+        values.push(source.name, binary ? source.base64 : args.text, binary);
       } else if (op === 'drag') {
         if (!coordinate(args.endX, args.endY)) throw Error('Drag destination outside viewport.');
         action = dragWithinDocument;
         values.push(args.endX, args.endY);
-      } else action = op === 'followHere' ? linkedPage : downloadText;
+      } else {
+        action = op === 'followHere' ? linkedPage : downloadText;
+        if (op === 'downloadBytes') values.push(true);
+      }
       const revision = s.navigationRevision;
       const { frameTree } = await this.command(s, 'Page.getFrameTree');
       const { executionContextId } = await this.command(s, 'Page.createIsolatedWorld', {
@@ -825,7 +840,7 @@ export class Lane {
         });
         if (nav.errorText) throw Error(nav.errorText);
       }
-      if (op === 'downloadText') downloaded = response.result.value;
+      if (op.startsWith('download')) downloaded = response.result.value;
     } else if (op === 'type') {
       if (typeof args.text !== 'string' || args.text.length > 10000) throw Error('Invalid text');
       await this.command(s, 'Input.insertText', { text: args.text });

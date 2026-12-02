@@ -1,5 +1,5 @@
 // Packaged isolated-world functions. Arguments are data and never executable source.
-export function attachText(x, y, origin, name, body) {
+export function attachText(x, y, origin, name, body, binary) {
   if (location.origin !== origin) return false;
   const input = document.elementFromPoint(x, y);
   if (
@@ -10,7 +10,15 @@ export function attachText(x, y, origin, name, body) {
   )
     return false;
   const transfer = new DataTransfer();
-  transfer.items.add(new File([body], name, { type: 'text/plain' }));
+  let bytes = body;
+  if (binary) {
+    const decoded = atob(body);
+    if (decoded.length > 65536 || btoa(decoded) !== body) return false;
+    bytes = Uint8Array.from(decoded, (ch) => ch.charCodeAt(0));
+  }
+  transfer.items.add(
+    new File([bytes], name, { type: binary ? 'application/octet-stream' : 'text/plain' }),
+  );
   input.files = transfer.files;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -43,7 +51,7 @@ export function dragWithinDocument(x, y, origin, endX, endY) {
     event(source, 'dragend', endX, endY);
   }
 }
-export async function downloadText(x, y, origin) {
+export async function downloadText(x, y, origin, binary) {
   if (location.origin !== origin) return false;
   const link = document.elementFromPoint(x, y)?.closest('a[download]');
   if (!link) return false;
@@ -67,7 +75,9 @@ export async function downloadText(x, y, origin) {
     });
     if (
       !response.ok ||
-      response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'text/plain' ||
+      (!binary &&
+        response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
+          'text/plain') ||
       !response.body
     )
       return false;
@@ -80,14 +90,18 @@ export async function downloadText(x, y, origin) {
       if (chunk.done) break;
       bytes += chunk.value.length;
       if (bytes > 65536) return false;
-      text += decoder.decode(chunk.value, { stream: true });
+      if (binary) {
+        for (const byte of chunk.value) text += String.fromCharCode(byte);
+      } else text += decoder.decode(chunk.value, { stream: true });
     }
     return {
       name: /^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,99}$/.test(link.download)
         ? link.download
-        : 'download.txt',
+        : binary
+          ? 'download.bin'
+          : 'download.txt',
       bytes,
-      text: text + decoder.decode(),
+      ...(binary ? { base64: btoa(text) } : { text: text + decoder.decode() }),
     };
   } finally {
     clearTimeout(timeout);

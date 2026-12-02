@@ -62,10 +62,12 @@ function tool(name, description, schema, op) {
         // Older hosts reject the distinct hover operation before dispatch.
         let operation = op === 'click' && args.gesture === 'hover' ? 'hover' : op;
         if (op === 'screenshot' && args.format === 'structure') operation = 'structure';
-        if (op === 'click' && args.gesture === 'downloadText') operation = 'downloadText';
+        if (op === 'click' && ['downloadText', 'downloadBytes'].includes(args.gesture))
+          operation = args.gesture;
         if (op === 'click' && args.gesture === 'followHere') operation = 'followHere';
         if (op === 'click' && args.gesture === 'drag') operation = 'drag';
-        if (op === 'type' && args.file) operation = 'attachText';
+        if (op === 'type' && args.file)
+          operation = args.file.base64 === undefined ? 'attachText' : 'attachBytes';
         const r = await dispatch(operation, args, extra.signal);
         if (operation === 'screenshot')
           return {
@@ -111,12 +113,14 @@ tool(
 );
 tool(
   'lane_click',
-  'Click a coordinate observed in your latest screenshot. Choose hover to move the renderer pointer without pressing a button. For HTML drag and drop supply drag, origin, endX and endY. For a visible same-origin text download link supply downloadText and origin. Use followHere and origin to open a visible link in the existing owned tab, including links normally targeting another window.',
+  'Click a coordinate observed in your latest screenshot. Choose hover to move the renderer pointer without pressing a button. For HTML drag and drop supply drag, origin, endX and endY. For a visible same-origin text download link supply downloadText and origin. For binary data choose downloadBytes (up to 64 KiB). Use followHere and origin to open a visible link in the existing owned tab, including links normally targeting another window.',
   {
     frame,
     x,
     y,
-    gesture: z.enum(['click', 'hover', 'drag', 'downloadText', 'followHere']).optional(),
+    gesture: z
+      .enum(['click', 'hover', 'drag', 'downloadText', 'downloadBytes', 'followHere'])
+      .optional(),
     origin: z.string().max(2048).optional(),
     endX: x.optional(),
     endY: y.optional(),
@@ -125,12 +129,18 @@ tool(
 );
 tool(
   'lane_type',
-  'Insert text into the focused field. For a user-authorized text file upload, supply file with a visible top-level file input coordinate, filename and exact recipient origin. This can send the supplied text to the website.',
+  'Insert text into the focused field. For a user-authorized text file upload, supply file with a visible top-level file input coordinate, filename and exact recipient origin. For up to 64 KiB of binary data supply canonical file.base64 and empty text. The site can immediately consume the supplied file.',
   {
     frame,
     text: z.string().max(10000),
     file: z
-      .object({ name: z.string().min(1).max(100), origin: z.string().max(2048), x, y })
+      .object({
+        name: z.string().min(1).max(100),
+        origin: z.string().max(2048),
+        x,
+        y,
+        base64: z.string().max(87384).optional(),
+      })
       .optional(),
   },
   'type',

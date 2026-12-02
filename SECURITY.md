@@ -73,7 +73,7 @@ trust boundary. Corruption fails closed; preserve the file for explicit review.
 | Stale screenshot click | Single-use token, navigation invalidation | Dynamic layout and check/dispatch races remain |
 | Renderer/extension failure | Timeouts, detach, poison and explicit reset | Orphaned tabs/windows, stale socket after crash |
 | Cross-origin exposure | Selected websites checks direct opening/navigation by exact origin; explicit Any website permits HTTP(S) | Redirects, links, iframes, resources and popups are not filtered |
-| Download/upload | Source intercepts native file choosers and forbids native downloads on guarded documents. Text uploads require a frame and an exact recipient origin. Text downloads require a visible same-origin download link. | Websites can immediately consume supplied text. The client can retain returned download contents. Other browser UI and older releases have different boundaries. |
+| Download/upload | Source intercepts native file choosers and forbids native downloads on guarded documents. Text and binary uploads require a frame and an exact recipient origin. Downloads require a visible same-origin download link. | Websites can immediately consume supplied bytes. The client can retain returned download contents. Other browser UI and older releases have different boundaries. |
 | Permission/auth flow | Stop and hand to human | Browser UI may already have activated before the stop |
 
 Screenshots and typed text travel through the local MCP client and may be submitted

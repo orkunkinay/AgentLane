@@ -22,7 +22,7 @@ const settingsReady = chrome.storage.local
   .then(async (saved) => {
     settings = restoreStartingPolicy(saved);
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
-    accessConsent = saved.accessConsentVersion === 3;
+    accessConsent = saved.accessConsentVersion === 4;
     lane.documentConsent = accessConsent;
     environmentId = saved.browserEnvironmentId;
     if (typeof environmentId !== 'string' || !/^[0-9a-f-]{36}$/.test(environmentId)) {
@@ -259,7 +259,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       } else if (changed) {
         lane.configure(lane.windowId, origins, policy.mode);
       }
-      await chrome.storage.local.set({ startingPolicy: policy, accessConsentVersion: 3 });
+      await chrome.storage.local.set({ startingPolicy: policy, accessConsentVersion: 4 });
       accessConsent = true;
       lane.documentConsent = true;
       settings = policy;

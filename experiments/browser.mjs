@@ -7,22 +7,24 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 
 // Synthetic session values remain local; never accesses a real profile.
-const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:320px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}canvas{position:absolute;top:250px}#result{position:absolute;top:210px}#long{height:2500px}</style><input aria-label="Text"><button onclick="document.querySelector('#result').textContent='Saved '+document.querySelector('input').value">Save</button><div id="result"></div><button id="menu" style="left:400px;top:60px;width:220px" onclick="document.querySelector('#option').hidden=false">Open actions</button><button id="option" hidden style="left:400px;top:140px;width:220px" onclick="document.querySelector('#result').textContent='Ready';this.hidden=true">Mark ready</button><a style="position:absolute;left:750px;top:70px" href="/next">Continue</a><a href="/next" target="_blank" style="position:absolute;left:750px;top:500px">New window</a><a href="/report" download="report.txt" style="position:absolute;left:480px;top:530px">Download report</a><div draggable="true" style="position:absolute;left:480px;top:580px" ondragstart="event.dataTransfer.setData('text/plain','moved')">Move</div><div id="drop" style="position:absolute;left:680px;top:580px" ondragover="event.preventDefault()" ondrop="this.textContent=event.dataTransfer.getData('text/plain')">Drop here</div><input id="upload" type="file" onchange="fetch('/upload',{method:'POST',body:this.files[0]})" style="left:480px;top:470px"><div id="hover" style="position:absolute;left:420px;top:350px;width:200px;height:80px" onmouseenter="this.textContent='Hovered'" onclick="this.textContent='Clicked'">Idle</div><div contenteditable="true" id="editor" style="position:absolute;left:350px;top:260px;width:400px;height:80px"><b>Draft</b></div><canvas width="300" height="150"></canvas><div id="long"></div><script>window.trusted=[];for(const t of ['click','keydown','input','wheel'])addEventListener(t,e=>trusted.push({type:t,trusted:e.isTrusted}));let c=document.querySelector('canvas').getContext('2d');c.fillStyle='teal';c.fillRect(0,0,300,150);c.fillStyle='white';c.fillText('Real compositor pixels',20,60);</script>`;
+const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:320px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}canvas{position:absolute;top:250px}#result{position:absolute;top:210px}#long{height:2500px}</style><input aria-label="Text"><button onclick="document.querySelector('#result').textContent='Saved '+document.querySelector('input').value">Save</button><div id="result"></div><button id="menu" style="left:400px;top:60px;width:220px" onclick="document.querySelector('#option').hidden=false">Open actions</button><button id="option" hidden style="left:400px;top:140px;width:220px" onclick="document.querySelector('#result').textContent='Ready';this.hidden=true">Mark ready</button><a style="position:absolute;left:750px;top:70px" href="/next">Continue</a><a href="/next" target="_blank" style="position:absolute;left:750px;top:500px">New window</a><a href="/report" download="report.txt" style="position:absolute;left:480px;top:530px">Download report</a><a href="/binary" download="fixture.bin" style="position:absolute;left:750px;top:550px">Bytes</a><div draggable="true" style="position:absolute;left:480px;top:580px" ondragstart="event.dataTransfer.setData('text/plain','moved')">Move</div><div id="drop" style="position:absolute;left:680px;top:580px" ondragover="event.preventDefault()" ondrop="this.textContent=event.dataTransfer.getData('text/plain')">Drop here</div><input id="upload" type="file" onchange="fetch('/upload',{method:'POST',body:this.files[0]})" style="left:480px;top:470px"><div id="hover" style="position:absolute;left:420px;top:350px;width:200px;height:80px" onmouseenter="this.textContent='Hovered'" onclick="this.textContent='Clicked'">Idle</div><div contenteditable="true" id="editor" style="position:absolute;left:350px;top:260px;width:400px;height:80px"><b>Draft</b></div><canvas width="300" height="150"></canvas><div id="long"></div><script>window.trusted=[];for(const t of ['click','keydown','input','wheel'])addEventListener(t,e=>trusted.push({type:t,trusted:e.isTrusted}));let c=document.querySelector('canvas').getContext('2d');c.fillStyle='teal';c.fillRect(0,0,300,150);c.fillStyle='white';c.fillText('Real compositor pixels',20,60);</script>`;
 const receivedUploads = [];
 const server = createServer((req, res) => {
   if (req.url === '/upload' && req.method === 'POST') {
-    let body = '';
-    req.setEncoding('utf8');
+    const body = [];
     req.on('data', (chunk) => {
-      body += chunk;
+      body.push(chunk);
     });
     req.on('end', () => {
-      receivedUploads.push(body);
+      receivedUploads.push(Buffer.concat(body));
       res.end('ok');
     });
     return;
   }
-  if (req.url === '/report') {
+  if (req.url === '/binary') {
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.end(Buffer.from([0, 255, 128, 10]));
+  } else if (req.url === '/report') {
     res.setHeader('Content-Type', 'text/plain');
     res.end('Synthetic report');
   } else if (req.url === '/seed') {
@@ -269,12 +271,25 @@ await (async () => {
       );
       await act('type', { text: 'synthetic attachment', file });
       await uploaded;
-      assert.deepEqual(receivedUploads, ['synthetic attachment']);
+      assert.deepEqual(receivedUploads, [Buffer.from('synthetic attachment')]);
       const content = await agent.locator('#upload').evaluate(async (input) => ({
         name: input.files[0].name,
         body: await input.files[0].text(),
       }));
       assert.deepEqual(content, { name: 'note.txt', body: 'synthetic attachment' });
+      const binary = await act('click', { gesture: 'downloadBytes', origin, x: 775, y: 562 });
+      assert.deepEqual(binary.document, { name: 'fixture.bin', bytes: 4, base64: 'AP+ACg==' });
+      const binaryFile = { ...file, name: 'fixture.bin', base64: binary.document.base64 };
+      await assert.rejects(act('type', { text: '', file: { ...binaryFile, base64: '@@@' } }));
+      const posted = agent.waitForResponse(
+        (r) => r.url() === origin + '/upload' && r.status() === 200,
+      );
+      await act('type', { text: '', file: binaryFile });
+      await posted;
+      assert.deepEqual(receivedUploads, [
+        Buffer.from('synthetic attachment'),
+        Buffer.from([0, 255, 128, 10]),
+      ]);
       assert.equal(await human.locator('#upload').evaluate((input) => input.files.length), 0);
       await act('click', { x: 460, y: 380, gesture: 'hover' });
       assert.equal(await agent.locator('#hover').innerText(), 'Hovered');
