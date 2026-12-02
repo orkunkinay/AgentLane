@@ -6,6 +6,8 @@ import { NativeDecoder, nativeFrame } from './framing.js';
 import { stateDir, socketPath } from './paths.js';
 import { openBrokerStore } from './broker-store.js';
 import { CoordinationError } from '../extension/errors.js';
+import { AttentionFirewall } from './attention-firewall.js';
+const firewall = new AttentionFirewall('browser');
 process.umask(0o077);
 if (process.platform === 'darwin' && Buffer.byteLength(socketPath) > 103)
   throw Error(
@@ -153,20 +155,7 @@ const server = net.createServer((socket) => {
             'Call lane_open to validate the surviving session before continuing.',
           );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
-        if (
-          ![
-            'open',
-            'close',
-            'screenshot',
-            'click',
-            'hover',
-            'type',
-            'key',
-            'scroll',
-            'navigate',
-          ].includes(m.op)
-        )
-          throw Error('Unsupported operation');
+        firewall.require(m.op);
         const id = journalEnabled ? store.start(session, m.id, m.op) : randomUUID();
         if (client.persistent && m.op === 'open') store.setOpened(session, true);
         client.busy = true;

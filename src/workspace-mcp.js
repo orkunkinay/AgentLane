@@ -8,6 +8,8 @@ import { WorkspaceJobs } from './workspace-jobs.js';
 import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
 
+import { AttentionFirewall } from './attention-firewall.js';
+const firewall = new AttentionFirewall('workspace');
 const [directory, ...extra] = process.argv.slice(2);
 if (!directory || extra.length) throw Error('Supply one initialized workspace directory.');
 const workspace = new Workspace(directory);
@@ -15,9 +17,12 @@ const { version } = JSON.parse(await readFile(new URL('../package.json', import.
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
 function register(tool, description, inputSchema, run) {
-  server.registerTool(tool, { description, inputSchema }, (args) => ({
-    content: [{ type: 'text', text: JSON.stringify(run(args)) }],
-  }));
+  server.registerTool(tool, { description, inputSchema }, (args) => {
+    firewall.require(tool);
+    return {
+      content: [{ type: 'text', text: JSON.stringify(run(args)) }],
+    };
+  });
 }
 register('workspace_list', 'List staged documents and their current versions.', {}, () =>
   workspace.list(),
@@ -70,6 +75,7 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
       inputSchema: { name },
     },
     ({ name }) => {
+      firewall.require('workspace_preview');
       const { body, version } = workspace.read(name);
       return {
         content: [
@@ -80,4 +86,9 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
     },
   );
 }
+server.registerTool(
+  'runtime_decisions',
+  { description: 'Read the last 128 local workspace dispatch decisions.', inputSchema: {} },
+  () => ({ content: [{ type: 'text', text: JSON.stringify(firewall.recent) }] }),
+);
 await server.connect(new StdioServerTransport());

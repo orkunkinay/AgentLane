@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { AttentionFirewall } from '../src/attention-firewall.js';
+test('admission denies unknown authority, pressure, bursts and human suspension', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'attention-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let memory = 1e9,
+    time = 0;
+  const gate = new AttentionFirewall('browser', {
+    directory,
+    free: () => memory,
+    clock: () => time,
+  });
+  for (const name of ['__proto__', 'constructor', 'foreground', 'openShell'])
+    assert.throws(() => gate.require(name), /Unsupported/);
+  for (let i = 0; i < 24; i++) gate.require('screenshot');
+  assert.throws(() => gate.require('screenshot'), /rate limited/);
+  time += 1000;
+  gate.require('screenshot');
+  memory = 0;
+  assert.throws(() => gate.require('screenshot'), /memory pressure/);
+  writeFileSync(join(directory, 'attention-paused'), '');
+  assert.throws(() => gate.require('type'), /suspended/);
+  gate.require('close');
+  assert.equal(gate.recent.at(-2).decision, 'suspended');
+});
