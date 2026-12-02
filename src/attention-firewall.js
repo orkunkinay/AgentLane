@@ -1,5 +1,6 @@
+import { CoordinationError } from '../extension/errors.js';
 import { lstatSync } from 'node:fs';
-import { freemem } from 'node:os';
+import { availableMemory, minimumAvailable } from './memory-budget.js';
 import { join } from 'node:path';
 import { stateDir } from './paths.js';
 
@@ -9,9 +10,13 @@ const policies = {
     open: 1,
     close: 0,
     screenshot: 2,
+    structure: 2,
     click: 1,
     hover: 1,
     type: 1,
+    attachText: 1,
+    drag: 1,
+    downloadText: 2,
     key: 1,
     scroll: 1,
     navigate: 1,
@@ -19,6 +24,7 @@ const policies = {
   workspace: {
     workspace_list: 0,
     workspace_read: 0,
+    workspace_language: 4,
     workspace_changes: 0,
     workspace_diff: 2,
     workspace_edit: 1,
@@ -28,12 +34,12 @@ const policies = {
     job_control: 1,
     job_step: 1,
   },
-  terminal: { shell_run: 6 },
+  terminal: { shell_run: 6, pty_open: 6, pty_read: 1, pty_input: 1, pty_close: 0 },
 };
 export class AttentionFirewall {
   constructor(
     adapter,
-    { directory = stateDir, free = freemem, clock = () => performance.now() } = {},
+    { directory = stateDir, free = availableMemory, clock = () => performance.now() } = {},
   ) {
     if (!Object.hasOwn(policies, adapter)) throw Error('Unsupported adapter');
     this.rules = policies[adapter];
@@ -55,7 +61,7 @@ export class AttentionFirewall {
     } catch (error) {
       if (error.code !== 'ENOENT') return 'unavailable';
     }
-    if (cost >= 2 && this.free() < 128 * 1024 * 1024) return 'memory pressure';
+    if (cost >= 2 && this.free() < minimumAvailable) return 'memory pressure';
     const now = this.clock();
     this.budget = Math.min(48, this.budget + Math.max(0, now - this.last) * 0.04);
     this.last = now;
@@ -71,6 +77,11 @@ export class AttentionFirewall {
       decision,
     });
     if (this.recent.length > 128) this.recent.shift();
+    if (decision === 'rate limited' || decision === 'memory pressure')
+      throw new CoordinationError('RESOURCE_BUSY', 'Attention Firewall: ' + decision, {
+        retrySafe: true,
+        recovery: 'Wait for resources before submitting again.',
+      });
     if (decision !== 'allowed')
       throw Error(
         decision === 'unsupported' ? 'Unsupported operation' : 'Attention Firewall: ' + decision,

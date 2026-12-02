@@ -21,6 +21,10 @@ export class WorkspaceJobs {
       id TEXT PRIMARY KEY, digest TEXT NOT NULL, steps TEXT, total INTEGER NOT NULL,
       progress INTEGER DEFAULT 0, priority INTEGER NOT NULL, state TEXT NOT NULL,
       submitted INTEGER NOT NULL, updated INTEGER NOT NULL, error TEXT
+    );
+    CREATE TABLE IF NOT EXISTS worker_sample(
+      id INTEGER PRIMARY KEY CHECK(id=1), seen INTEGER NOT NULL, rss INTEGER NOT NULL,
+      admission TEXT NOT NULL
     )`);
   }
 
@@ -101,6 +105,24 @@ export class WorkspaceJobs {
       }
       return this.get(id);
     });
+  }
+  sample(admission) {
+    this.db
+      .prepare('INSERT OR REPLACE INTO worker_sample VALUES(1,?,?,?)')
+      .run(Date.now(), process.memoryUsage.rss(), admission);
+  }
+  workerStatus() {
+    const sample = this.db.prepare('SELECT seen,rss,admission FROM worker_sample WHERE id=1').get();
+    if (!sample) return { state: 'unobserved' };
+    return { ...sample, state: Date.now() - sample.seen < 10000 ? 'recent' : 'stale' };
+  }
+  hasWork() {
+    return (
+      !this.workspace.isHeld() &&
+      Boolean(
+        this.db.prepare("SELECT 1 FROM job WHERE state IN ('queued','running') LIMIT 1").get(),
+      )
+    );
   }
   tick() {
     return transaction(this.db, () => {

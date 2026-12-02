@@ -27,3 +27,14 @@ test('admission denies unknown authority, pressure, bursts and human suspension'
   gate.require('close');
   assert.equal(gate.recent.at(-2).decision, 'suspended');
 });
+
+test('Darwin memory budget counts reclaimable pages and rejects incomplete samples', async () => {
+  const { purgeableBytes } = await import('../src/memory-budget.js');
+  assert.equal(
+    purgeableBytes(
+      'Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages purgeable: 10000.\n',
+    ),
+    163840000,
+  );
+  assert.equal(purgeableBytes('Pages inactive: 99999.'), 0);
+});

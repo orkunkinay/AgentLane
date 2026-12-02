@@ -15,7 +15,12 @@ if (action === 'init') {
     else if (action !== 'status') throw Error('Unknown workspace command.');
     console.log(
       JSON.stringify(
-        { humanControl: workspace.isHeld(), documents: workspace.list(), jobs: jobs.list() },
+        {
+          humanControl: workspace.isHeld(),
+          worker: jobs.workerStatus(),
+          documents: workspace.list(),
+          jobs: jobs.list(),
+        },
         null,
         2,
       ),

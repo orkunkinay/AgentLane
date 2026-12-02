@@ -1,7 +1,8 @@
 import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { setTimeout as delay } from 'node:timers/promises';
-import { freemem, setPriority, constants } from 'node:os';
+import { setPriority, constants } from 'node:os';
+import { availableMemory, minimumAvailable } from '../src/memory-budget.js';
 import { AttentionFirewall } from '../src/attention-firewall.js';
 const firewall = new AttentionFirewall('workspace');
 const directories = process.argv.slice(2);
@@ -16,12 +17,24 @@ for (const signal of ['SIGINT', 'SIGTERM'])
   });
 try {
   const queues = workspaces.map((workspace) => new WorkspaceJobs(workspace));
+  let cursor = 0,
+    nextSample = 0;
   while (!stopping) {
     let worked = false;
-    if (freemem() > 128 * 1024 * 1024)
-      for (const queue of queues) {
-        if (firewall.inspect('job_step') === 'allowed') worked = queue.tick() || worked;
-      }
+    const pressure = availableMemory() <= minimumAvailable;
+    const sample = performance.now() >= nextSample;
+    if (sample) nextSample = performance.now() + 2500;
+    for (let i = 0; i < queues.length; i++) {
+      const queue = queues[(cursor + i) % queues.length];
+      const decision = pressure
+        ? 'memory pressure'
+        : queue.hasWork()
+          ? firewall.inspect('job_step')
+          : 'idle';
+      if (decision === 'allowed') worked = queue.tick() || worked;
+      if (sample) queue.sample(decision);
+    }
+    cursor = (cursor + 1) % queues.length;
     await delay(worked ? 25 : 500);
   }
 } finally {
