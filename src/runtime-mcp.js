@@ -464,9 +464,13 @@ try {
         inputSchema: {
           names: z.array(z.string().min(1).max(100)).min(1).max(16),
           entry: z.string().max(100),
+          breakpoint: z
+            .object({ name: z.string().max(100), line: z.number().int().positive().max(65536) })
+            .strict()
+            .optional(),
         },
       },
-      async ({ names, entry }, context) =>
+      async ({ names, entry, breakpoint }, context) =>
         admitted('workspace', 'test', async () => {
           const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
           const snapshot = await clients
@@ -478,7 +482,11 @@ try {
             clients.get('terminal').callTool(
               {
                 name: 'shell_test',
-                arguments: { files: rows.map(({ name, body }) => ({ name, body })), entry },
+                arguments: {
+                  files: rows.map(({ name, body }) => ({ name, body })),
+                  entry,
+                  breakpoint,
+                },
               },
               undefined,
               options,

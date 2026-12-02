@@ -578,3 +578,15 @@ node experiments/companion-targets.mjs
 node experiments/shell-queue.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"
 node experiments/shell-stream.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"
 ```
+
+### Debugging a staged test in the isolated Node image
+
+With both a workspace and a terminal grant, `runtime_test` accepts an optional
+`breakpoint` such as `{"name":"parser.cjs","line":12}`. Include the source in
+`names`. The guest launches the entry directly under Node, installs an in-process
+V8 breakpoint, records its resolved source line and function when hit, and
+resumes. Node's test API also runs in a directly launched test file. Debug output
+is limited to 16 hits and subject to the existing container output/time limits.
+The trace appears in guest output, which the test program can also write.
+Use ordinary test exit status and independent assertions to verify behavior.
+No debug port is published and the host editor receives no debug session.

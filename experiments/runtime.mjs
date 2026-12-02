@@ -84,12 +84,20 @@ try {
   );
   const tested = await client.callTool({
     name: 'runtime_test',
-    arguments: { entry: 'example.test.cjs', names: ['example.test.cjs', 'fixture'] },
+    arguments: {
+      entry: 'example.test.cjs',
+      names: ['example.test.cjs', 'fixture'],
+      breakpoint: { name: 'example.test.cjs', line: 1 },
+    },
   });
   assert.ok(!tested.isError, tested.content[0].text);
   const report = JSON.parse(tested.content[0].text);
   assert.equal(report.exit, 0, report.stderr + report.stdout);
   assert.equal(report.versions.fixture, 2);
+  assert.match(
+    report.stdout + report.stderr,
+    /\[AgentLane breakpoint\].*"name":"example.test.cjs","line":1/,
+  );
   await call('browser', 'close');
 } finally {
   await client.close();

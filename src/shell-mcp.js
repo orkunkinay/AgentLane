@@ -95,6 +95,10 @@ server.registerTool(
         .min(1)
         .max(16),
       entry: z.string().max(100),
+      breakpoint: z
+        .object({ name: z.string().max(100), line: z.number().int().positive().max(65536) })
+        .strict()
+        .optional(),
     },
   },
   async (args, context) => {

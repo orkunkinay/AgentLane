@@ -1,6 +1,6 @@
 import { containerId, removeOwned } from './container-ownership.js';
 import { shellCommand } from './shell-options.js';
-import { runNodeTests, testPayload } from './test-bundle.js';
+import { runNodeTests, testPayload, traceTestLine } from './test-bundle.js';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -69,9 +69,14 @@ export async function openShell(socket, image) {
       (typeof script !== 'string' || Buffer.byteLength(script) > 8192 || script.includes('\0'))
     )
       throw Error('Invalid shell input.');
-    const input = bundle ? testPayload(bundle.files, bundle.entry) : script;
+    const input = bundle ? testPayload(bundle.files, bundle.entry, bundle.breakpoint) : script;
     const command = bundle
-      ? ['node', '-e', '(' + runNodeTests.toString() + ')()']
+      ? [
+          'node',
+          '-e',
+          '(' + runNodeTests.toString() + ')()',
+          '(' + traceTestLine.toString() + ')()',
+        ]
       : shellCommand('-s', options);
     if (signal?.aborted) throw Error('Cancelled.');
     active = true;
