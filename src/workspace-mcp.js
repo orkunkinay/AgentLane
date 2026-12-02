@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { compiler, queryLanguage } from './staged-language.js';
 import { workspaceDiff } from './workspace-diff.js';
 import { existsSync } from 'node:fs';
 import { renderDocument, renderer } from './document-preview.js';
@@ -42,6 +43,19 @@ register('workspace_changes', 'Compare the imported and current text.', { name }
 register('workspace_diff', 'Run a bounded unified diff of a staged document.', { name }, (args) =>
   workspaceDiff(workspace.changes(args.name)),
 );
+if (existsSync(compiler)) {
+  register(
+    'workspace_language',
+    'Inspect staged JS/TS diagnostics, symbols, definitions or references. Offsets are zero-based UTF-16 code units.',
+    {
+      name,
+      action: z.enum(['diagnostics', 'symbols', 'definition', 'references']),
+      search: z.string().max(128).optional(),
+      offset: z.number().int().min(0).max(65536).optional(),
+    },
+    (args) => queryLanguage(workspace, args),
+  );
+}
 const jobs = new WorkspaceJobs(workspace);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const priority = z.number().int().min(-5).max(5);
