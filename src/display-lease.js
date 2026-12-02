@@ -1,28 +1,9 @@
-import { DatabaseSync } from 'node:sqlite';
-import { closeSync, lstatSync, openSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { lockContainerLease, verifiedContainer } from './container-lease.js';
 import { randomUUID } from 'node:crypto';
 import { VirtualDisplay } from './virtual-display.js';
 
-function lock(path, create) {
-  const parent = lstatSync(dirname(path));
-  if (!parent.isDirectory() || parent.uid !== process.getuid() || parent.mode & 0o077)
-    throw Error('Use a private operator-owned directory for the display lease.');
-  if (create) closeSync(openSync(path, 'wx', 0o600));
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.uid !== process.getuid() || stat.mode & 0o077 || stat.nlink !== 1)
-    throw Error('Expected a private operator-owned display lease.');
-  const db = new DatabaseSync(path);
-  try {
-    db.exec('BEGIN EXCLUSIVE');
-    return db;
-  } catch (error) {
-    db.close();
-    throw error;
-  }
-}
 export async function issueDisplay(path, engine, image, socket) {
-  const db = lock(path, true);
+  const db = lockContainerLease(path, true);
   const tag = randomUUID();
   const display = new VirtualDisplay(engine, image);
   try {
@@ -39,7 +20,7 @@ export async function issueDisplay(path, engine, image, socket) {
 }
 export async function attachDisplay(path, display, socket) {
   if (display.name) throw Error('This connection already owns a display.');
-  const db = lock(path, false);
+  const db = lockContainerLease(path, false);
   try {
     const record = db.prepare('SELECT * FROM grant_record').get();
     if (
@@ -49,19 +30,9 @@ export async function attachDisplay(path, display, socket) {
       record.socket !== socket
     )
       throw Error('Display lease does not match this configuration.');
-    const { stdout } = await display.engine.control([
-      'inspect',
-      '--type',
-      'container',
-      '--format',
-      '{{.Id}} {{.Image}} {{index .Config.Labels "org.agentlane.lease"}} {{.State.Running}} {{.State.Paused}}',
-      record.id,
-    ]);
-    const [id, image, tag, running, paused] = stdout.trim().split(' ');
-    if (id !== record.id || image !== record.image || tag !== record.tag || running !== 'true')
-      throw Error('Original display unavailable.');
-    display.name = id;
-    display.paused = paused === 'true';
+    const witnessed = await verifiedContainer(display.engine, record, 'org.agentlane.lease');
+    display.name = witnessed.id;
+    display.paused = witnessed.paused;
     display.frame = null;
     return db;
   } catch (error) {

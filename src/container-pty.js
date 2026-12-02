@@ -41,7 +41,7 @@ export class ContainerPty {
     this.socketPath = socketPath;
     this.image = image;
   }
-  async open(options) {
+  async open(options, lease) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
     const s = {
       name: 'agentlane-' + randomUUID(),
@@ -64,6 +64,7 @@ export class ContainerPty {
         'org.agentlane.ephemeral=true',
         '--label',
         'org.agentlane.owner=' + s.owner,
+        ...(lease ? ['--label', 'org.agentlane.pty-lease=' + lease] : []),
         '--tty',
         ...isolationOptions,
         this.image,
@@ -75,25 +76,7 @@ export class ContainerPty {
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
       s.id = id;
-      const { socket, head } = await attach(this.socketPath, id);
-      s.socket = socket;
-      const collect = (chunk) => {
-        s.received += chunk.length;
-        s.revision++;
-        s.output = Buffer.concat([s.output, chunk.subarray(-32768)]).subarray(-32768);
-        if (s.received > 1024 * 1024 && !s.closing) {
-          s.limit = true;
-          this.close().catch(() => {});
-        }
-      };
-      socket.on('data', collect);
-      socket.on('error', () => {
-        s.ended = true;
-      });
-      socket.on('close', () => {
-        s.ended = true;
-      });
-      if (head.length) collect(head);
+      await this.connect(s);
       await this.engine.control(['start', id]);
       s.ready = true;
       return { opened: true, lifetimeSeconds: 300 };
@@ -101,6 +84,56 @@ export class ContainerPty {
       await this.close();
       throw error;
     }
+  }
+  async connect(s) {
+    const { socket, head } = await attach(this.socketPath, s.id);
+    s.socket = socket;
+    const collect = (chunk) => {
+      if (this.session !== s) return;
+      s.received += chunk.length;
+      s.revision++;
+      s.output = Buffer.concat([s.output, chunk.subarray(-32768)]).subarray(-32768);
+      if (s.received > 1024 * 1024 && !s.closing) {
+        s.limit = true;
+        this.close().catch(() => {});
+      }
+    };
+    socket.on('data', collect);
+    socket.on('error', () => {
+      s.ended = true;
+    });
+    socket.on('close', () => {
+      s.ended = true;
+    });
+    if (head.length) collect(head);
+  }
+  async recover(id) {
+    if (this.session) throw Error('A PTY already belongs to this connection.');
+    const s = {
+      id,
+      output: Buffer.alloc(0),
+      received: 0,
+      revision: 0,
+      frame: null,
+      ready: false,
+      recovered: true,
+    };
+    this.session = s;
+    try {
+      await this.connect(s);
+      s.ready = true;
+    } catch (error) {
+      this.detach();
+      throw error;
+    }
+  }
+  detach() {
+    const s = this.session;
+    if (!s) return;
+    s.ready = false;
+    s.frame = null;
+    s.socket?.destroy();
+    this.session = null;
   }
   read() {
     const s = this.session;
@@ -110,6 +143,7 @@ export class ContainerPty {
       frame: s.frame,
       revision: s.revision,
       bytesReceived: s.received,
+      ...(s.recovered ? { priorOutputUnavailable: true } : {}),
       truncated: s.received > s.output.length,
       text: s.output.toString('utf8'),
       ended: Boolean(s.ended),

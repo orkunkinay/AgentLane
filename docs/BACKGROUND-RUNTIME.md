@@ -240,9 +240,25 @@ the engine, kernel and pinned image. For an interactive session, use terminal in
 `close`. The container owns a real PTY. Shell state persists across calls on that
 connection. Each read returns the latest 32 KiB of combined output, a revision
 and a single-use frame. Supply the frame, revision and input data to write.
-The PTY has a five-minute guest timeout and a 1 MiB cumulative output limit.
-Input interrupted during delivery requires observation. PTY reconnection after
-client death and host workspace mounts remain outstanding.
+The PTY has a five-minute guest timeout and a 1 MiB output limit per live
+attachment. Input interrupted during delivery requires verification.
+
+To retain a PTY across client disconnects, create a lease in an existing private
+directory and add the absolute path as `terminal.ptyLease` in the runtime config.
+
+```sh
+node scripts/pty-workspace.mjs create "$LEASE_DIR/pty.sqlite" "$ENGINE_SOCKET" "$IMAGE_ID"
+```
+
+The operator command starts the shell. A runtime with the matching grant uses
+`open` to attach. Only one connection can hold the lease. Shell variables and
+guest files persist for the remaining guest lifetime. A fresh read is required
+before input. Earlier output is unavailable after reattachment and the caller
+must verify an interrupted command without replaying it. Close removes the
+container. To remove it independently once disconnected, run the same CLI with
+`destroy`. The grant identifies that exact container, image and engine.
+`node experiments/pty-recovery.mjs "$ENGINE_SOCKET" "$IMAGE_ID"` exercises the
+real runtime reconnect path. A lost or expired container requires a fresh grant.
 
 ## Transfer files and inspect Chrome pages
 

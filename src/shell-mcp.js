@@ -5,7 +5,8 @@ import { ShellProcess } from './shell-process.js';
 import { ContainerPty } from './container-pty.js';
 import { openEngine, openShell } from './isolated-shell.js';
 import { ShellQueue } from './shell-queue.js';
-const [socket, image, queueDirectory, ...extra] = process.argv.slice(2);
+import { recoverPtyLease } from './pty-lease.js';
+const [socket, image, queueDirectory, ptyLease, ...extra] = process.argv.slice(2);
 if (!socket || !image || extra.length)
   throw Error('Supply a local engine socket path and pinned image ID.');
 import { AttentionFirewall } from './attention-firewall.js';
@@ -102,7 +103,8 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   },
 );
-const queue = queueDirectory ? new ShellQueue(queueDirectory, socket, image) : null;
+const queue =
+  queueDirectory && queueDirectory !== '-' ? new ShellQueue(queueDirectory, socket, image) : null;
 if (queue) {
   const jobTool = (name, schema, fn) =>
     server.registerTool(
@@ -134,7 +136,7 @@ if (queue) {
   );
 }
 const pty = new ContainerPty(await openEngine(socket, image), socket, image);
-let pending;
+let pending, ptyLock;
 function terminalTool(name, description, inputSchema, run) {
   server.registerTool(name, { description, inputSchema }, async (args) => {
     if (shutdown.signal.aborted) throw Error('Shell adapter disconnected.');
@@ -152,7 +154,13 @@ terminalTool(
   'pty_open',
   'Open an isolated Linux pseudoterminal for this connection.',
   shellOptions,
-  (args) => pty.open(args),
+  async (args) => {
+    if (!ptyLease) return pty.open(args);
+    if (ptyLock || Object.keys(args).length)
+      throw Error('Leased PTY already open or cannot be reconfigured.');
+    ptyLock = await recoverPtyLease(ptyLease, pty);
+    return { recovered: true, priorOutputUnavailable: true, observationRequired: true };
+  },
 );
 terminalTool('pty_read', 'Read recent output and receive a single-use input token.', {}, () =>
   pty.read(),
@@ -167,14 +175,22 @@ terminalTool(
   },
   (args) => pty.input(args.frame, args.revision, args.data),
 );
-terminalTool('pty_close', 'Remove this connection’s PTY container.', {}, () => pty.close());
+terminalTool('pty_close', 'Remove this connection’s PTY container.', {}, async () => {
+  const result = await pty.close();
+  ptyLock?.close();
+  ptyLock = undefined;
+  return result;
+});
 async function stop() {
   if (shutdown.signal.aborted) return;
   shutdown.abort();
   await pending?.catch(() => {});
   await processes.current?.done;
   try {
-    await pty.close();
+    if (ptyLease) {
+      pty.detach();
+      ptyLock?.close();
+    } else await pty.close();
   } catch (error) {
     console.error(error.message);
   }

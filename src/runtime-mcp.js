@@ -35,6 +35,7 @@ const configSchema = z
       .object({
         socket: path,
         queue: path.optional(),
+        ptyLease: path.optional(),
         image: z.string().regex(/^sha256:[0-9a-f]{64}$/),
       })
       .strict()
@@ -133,7 +134,11 @@ const launches = {
     'shell-mcp.js',
     config.terminal?.socket,
     config.terminal?.image,
-    ...(config.terminal?.queue ? [config.terminal.queue] : []),
+    ...(config.terminal?.ptyLease
+      ? [config.terminal.queue ?? '-', config.terminal.ptyLease]
+      : config.terminal?.queue
+        ? [config.terminal.queue]
+        : []),
   ],
   native: [
     'native-mcp.js',
