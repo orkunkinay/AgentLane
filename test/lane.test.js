@@ -886,3 +886,28 @@ test('an unconfirmed key release fences new input on just its target', async () 
   await f.run('a', 'open', { url: 'https://example.com' });
   assert.equal((await get('a')).inputState, 'idle');
 });
+test('independent direct captures share one readback while the first image settles', async () => {
+  const f = fixture();
+  for (const id of ['a', 'b']) await f.run(id, 'open', { url: 'https://example.com' });
+  f.lane.captureSettleMs = 120;
+  const send = f.lane.api.debugger.sendCommand;
+  let active = 0,
+    started = 0,
+    firstSettled = false,
+    overlapped = false;
+  f.lane.api.debugger.sendCommand = async (target, method, params) => {
+    if (method !== 'Page.captureScreenshot') return send(target, method, params);
+    assert.equal(active++, 0);
+    if (++started === 2) overlapped = !firstSettled;
+    await new Promise((r) => setImmediate(r));
+    active--;
+    return send(target, method, params);
+  };
+  await Promise.all([
+    f.run('a', 'screenshot').then(() => {
+      firstSettled = true;
+    }),
+    f.run('b', 'screenshot'),
+  ]);
+  assert.ok(overlapped);
+});

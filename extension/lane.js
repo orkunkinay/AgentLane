@@ -31,6 +31,8 @@ export class Lane {
     this.tail = Promise.resolve();
     this.sessionTails = new Map();
     this.stagingTail = Promise.resolve();
+    this.captureTails = [Promise.resolve(), Promise.resolve()];
+    this.captureSlot = 0;
     this.queued = 0;
     this.maxQueued = 128;
   }
@@ -98,6 +100,14 @@ export class Lane {
         const execute = () => this.execute({ ...message, context }, generation);
         // The shared window has one selected-tab slot. Only staging/management
         // holds this mutex; renderer-targeted input on independent tabs may overlap.
+        if (message.op === 'screenshot' && message.args?.allowLaneSelection !== true) {
+          // Allow two acquired images to settle concurrently. Actual readback remains exclusive.
+          const slot = this.captureSlot;
+          this.captureSlot = 1 - slot;
+          const read = this.captureTails[slot].then(execute);
+          this.captureTails[slot] = read.catch(() => {});
+          return read;
+        }
         return ['open', 'close', 'screenshot'].includes(message.op)
           ? this.stage(execute)
           : execute();
@@ -698,11 +708,13 @@ export class Lane {
         const revision = s.navigationRevision;
         let result;
         try {
-          result = await this.command(s, 'Page.captureScreenshot', {
-            format: 'png',
-            fromSurface: true,
-            captureBeyondViewport: false,
-          });
+          const capture = () =>
+            this.command(s, 'Page.captureScreenshot', {
+              format: 'png',
+              fromSurface: true,
+              captureBeyondViewport: false,
+            });
+          result = args.allowLaneSelection === true ? await capture() : await this.stage(capture);
         } catch (e) {
           if (
             attempt === 7 ||
@@ -743,6 +755,7 @@ export class Lane {
         if (this.cancelled.has(session)) throw Error('Session disconnected');
         await this.assertLane();
         await this.owned(session);
+        this.assertOwner(s);
         if (revision !== s.navigationRevision) continue;
         s.frame = crypto.randomUUID();
         s.frameInvalidation = null;

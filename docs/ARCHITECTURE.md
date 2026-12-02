@@ -41,7 +41,9 @@ flowchart LR
    After direct capture errors an explicit `allowLaneSelection` opt-in permits
    guarded staging only inside the unfocused lane with a managed selection.
 5. Bounded per-owner FIFOs order operations. Independent renderer input/navigation
-   can overlap; screenshots and tab creation/closure share a mutex. Already-active
+   can overlap. Direct screenshot readback and tab creation/closure share a mutex.
+   Up to two owners can settle acquired images concurrently. Explicit staging
+   keeps the mutex across its entire capture operation. Already-active
    tabs need no selection edit. Explicit Chrome tab-drag edit refusals wait boundedly.
    Every debugger dispatch rechecks ownership, cancellation, control/focus generations
    and window state. No windows are created during task execution.
@@ -52,7 +54,11 @@ flowchart LR
    Screenshots return actual Page.captureScreenshot PNGs plus a single-use random
    frame token. Input requires that token; navigation events invalidate it. There
    is no atomic screenshot/input lock on dynamic websites; tokens detect reuse and
-   observed navigation, not every possible visual change.
+   observed navigation, not every possible visual change. Screenshot metadata also
+   identifies the last acknowledged agent pointer movement and whether a paired
+   mouse or key release was interrupted. An ambiguous release fences subsequent
+   input and navigation until the owner retires the target. The persistent
+   session witness records the pending release before submitting the down event.
 7. Close removes only a validated owned tab. Default disconnect cancels and cleans
    up; persistent disconnect fences and retains the original capability. Human-
    controlled tabs survive disconnect. An already-delivered action cannot be rolled
