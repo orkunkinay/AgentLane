@@ -60,9 +60,20 @@ export class Workspace {
         );
         const add = this.db.prepare('INSERT INTO document VALUES (?, ?, ?, 1)');
         for (const source of sources) {
-          const body = importText(source);
-          if (body.includes('\0')) throw Error('Binary documents are unsupported.');
-          add.run(basename(source), body, body);
+          const { name, body } =
+            typeof source === 'string'
+              ? { name: basename(source), body: importText(source) }
+              : source;
+          if (
+            typeof name !== 'string' ||
+            !name ||
+            name !== basename(name) ||
+            Buffer.byteLength(name) > 255 ||
+            /[\x00-\x1f]/.test(name)
+          )
+            throw Error('Invalid document name.');
+          validateBody(body);
+          add.run(name, body, body);
         }
       }
       this.db.exec(

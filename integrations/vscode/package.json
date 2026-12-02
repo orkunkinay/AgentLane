@@ -48,6 +48,10 @@
       {
         "command": "agentlane.preview",
         "title": "AgentLane: Inspect Staged Document"
+      },
+      {
+        "command": "agentlane.stageBuffer",
+        "title": "AgentLane: Stage Active Buffer and Diagnostics"
       }
     ],
     "menus": {
@@ -63,6 +67,10 @@
         },
         {
           "command": "agentlane.ownership",
+          "when": "view == agentlane.work"
+        },
+        {
+          "command": "agentlane.stageBuffer",
           "when": "view == agentlane.work"
         }
       ],

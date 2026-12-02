@@ -1,6 +1,6 @@
 const vscode = require('vscode');
 const { pathToFileURL } = require('node:url');
-const { join } = require('node:path');
+const { basename, join } = require('node:path');
 
 exports.activate = async function (context) {
   const load = (name) => import(pathToFileURL(join(context.extensionPath, 'runtime', name)).href);
@@ -77,7 +77,9 @@ exports.activate = async function (context) {
       openLabel: 'Inspect AgentLane workspace',
     });
     if (!paths?.length) return;
-    const next = new Workspace(paths[0].fsPath);
+    select(new Workspace(paths[0].fsPath));
+  });
+  function select(next) {
     let nextJobs;
     try {
       nextJobs = new WorkspaceJobs(next);
@@ -90,6 +92,45 @@ exports.activate = async function (context) {
     jobs = nextJobs;
     generation++;
     refresh();
+  }
+  register('stageBuffer', async () => {
+    const document = vscode.window.activeTextEditor?.document;
+    if (!document || document.uri.scheme !== 'file')
+      throw Error('Open a local text file to stage a copy.');
+    const parent = await vscode.window.showOpenDialog({
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+      openLabel: 'Create private staged copy here',
+    });
+    if (!parent?.length) return;
+    if (document.isClosed || vscode.window.activeTextEditor?.document !== document)
+      throw Error('Active document changed. Select the document again.');
+    const name = basename(document.uri.fsPath);
+    const destination = join(parent[0].fsPath, 'agentlane-' + require('node:crypto').randomUUID());
+    const diagnostics = vscode.languages
+      .getDiagnostics(document.uri)
+      .slice(0, 64)
+      .map((d) => ({
+        message: d.message.slice(0, 256),
+        severity: d.severity,
+        line: d.range.start.line + 1,
+        column: d.range.start.character + 1,
+      }));
+    const metadata = {
+      sourceVersion: document.version,
+      unsaved: document.isDirty,
+      language: document.languageId,
+      diagnostics,
+    };
+    const metaName = name === 'diagnostics.json' ? 'editor-diagnostics.json' : 'diagnostics.json';
+    select(
+      new Workspace(destination, [
+        { name, body: document.getText() },
+        { name: metaName, body: JSON.stringify(metadata, null, 2) },
+      ]),
+    );
+    await vscode.window.showInformationMessage('Staged workspace created in ' + destination);
   });
   register('refresh', refresh);
   register('ownership', async () => {
