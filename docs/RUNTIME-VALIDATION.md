@@ -135,9 +135,9 @@ is no implemented private graphical macOS login session or same-profile clone.
 
 ## Local release checks
 
-All 98 Node tests passed, including SQLite queue concurrency, starvation and
+At the earlier release check, all 98 Node tests passed, including SQLite queue concurrency, starvation and
 immutable container cleanup. Formatting and the static site check passed.
-The built extension archive contained 19 allowlisted files, weighed 154,528 bytes
+That extension archive contained 19 allowlisted files, weighed 154,528 bytes
 and had SHA-256 `a6adcb658c036e661e7249c1362ab097cefefeeb011cbd61c1f2c82d554d6f32`.
 Setup ran against the extracted extension. The browser navigation fixture,
 dropdown, document boundary and browser lifecycle checks passed locally.
@@ -160,3 +160,90 @@ No publication or update to the operator's installed extension took place.
 
 See the [operator guide](BACKGROUND-RUNTIME.md) to configure the adapters and
 repeat the tests in disposable profiles.
+
+## Permission-granted follow-up and workload repeats
+
+The public macOS permission requests were issued from the operator context.
+Both flags subsequently read true from the runtime. The protected native
+fixture verified a green-and-red marker in the selected window even when a
+blue window covered it. A separately granted AX read returned a checkbox
+from the intended window only. Ambiguous geometry caused a refusal. Minimized
+capture remained unavailable. The MCP image permit was consumed once and
+rejected on reuse. In a separate six-second run the observer counted zero
+foreground application, foreground window, Space or clipboard revision changes
+and 39 pointer-position changes. Their cause is unknown. That interval cannot
+establish physical pointer isolation. [Protected operations](benchmark-results/2026-12-02/native-granted.json)
+and [observer counts](benchmark-results/2026-12-02/native-granted-observer.json).
+
+Ten headless clients completed all ten server submissions in each of two trials
+with idle and active renderers. The trials lasted 10.82 and 9.86 seconds.
+The headed heavy-load refusal above remains relevant. [Headless measurements](benchmark-results/2026-12-02/ten-headless.json).
+
+Two independent headless batches each attempted 20 searches, forms, multi-page
+workflows, tab workflows and authenticated-session checks on synthetic loopback
+sites. The first completed 99 of 100. The repeat completed 97 of 100 with three
+explicit resource refusals and zero broker requests for human assistance.
+No physical human or model was part of these trials. To reproduce, use
+`npm run bench -- tasks --operations search,form,multipage,tabs,authenticated --task-samples 20 --warmups 0`.
+The benchmark now retains broker error classifications without copying page
+contents into the report. [Per-task results](benchmark-results/2026-12-02/synthetic-tasks.json).
+
+A separate Chrome 159 experiment created an inactive tab with the owned
+parent's `openerTabId`. Chrome recorded the tab relationship, but the child
+renderer had a null `window.opener` and the parent received zero messages.
+Run `node experiments/opener.mjs` to reproduce. Redirect-based companion
+workflows remain the tested alternative. Browser flows requiring an actual
+opener or an OS authenticator still require site support or human intervention.
+
+Additional source commits include `3a77b60` and `b37beea` for protected
+native operations, `cc561c4` for aggregate power and contention signals,
+`039684f` for reconnectable PTYs, `a16e46d` for retained intervention
+counts, `e1d0d4a` for three-way buffer review and `88cd844` for bounded
+read-only admission waits. The three-way text merge ran with real Git and the
+VS Code Electron Node runtime. The new merge command’s interactive review
+still needs a full graphical acceptance trial.
+
+## Final comparison and worker qualification
+
+On this Mac ten headless clients submitted all ten forms with idle renderers
+and again with active renderers. Commit `40bb6aa` lets two screenshot requests
+wait for a stable page in parallel. Chrome image readback still runs one at a
+time. Each row below represents one trial with ten clients. RSS is the sum of
+Chrome process samples at the end and can count shared pages more than once.
+
+| Ten-client fixture | Duration, before → after | Screenshot p50, before → after | Screenshot p95, before → after | RSS, before → after |
+|---|---:|---:|---:|---:|
+| Idle renderer | 10.82 → 5.32 s | 2.12 → 0.95 s | 2.21 → 1.07 s | 2.04 → 2.41 GiB |
+| Active renderer | 9.86 → 7.54 s | 2.08 → 0.98 s | 2.29 → 2.91 s | 1.93 → 2.18 GiB |
+
+The median and batch durations improved in both cases. The active-renderer
+tail and endpoint RSS increased. Neither headless run measured physical
+foreground responsiveness. [Before](benchmark-results/2026-12-02/ten-headless.json)
+and [after](benchmark-results/2026-12-02/ten-headless-overlap.json).
+
+The raw CDP control completed 100 of 100 scripted tasks. Median latency among
+successful trials was 196 ms for the control and 585 and 629 ms for the two
+protected batches. The control excludes the firewall, screenshot timing and
+MCP ownership path. [Task-level observations](benchmark-results/2026-12-02/synthetic-tasks.json).
+
+A real temporary user-session LaunchAgent read its queue after the submitting
+MCP process disconnected. The fixture verified three steps and exactly one
+server submission. A later digest mismatch stopped for review. The fixture
+unregistered the service at the end. Repeat with
+`AGENTLANE_TEST_LAUNCHD=1 node experiments/browser-jobs.mjs`. The terminal
+plist passed a grant and argument round-trip through macOS plutil. The Docker
+Engine socket was unavailable at this final service check. The earlier live
+terminal queue and PTY recovery tests exercised the worker and container
+directly. Terminal service startup through launchd still needs a live engine.
+
+The final source archive contained 19 allowlisted files (155,068 bytes), SHA-256
+`932ad6409963deb41d15ca6116c0f90626f97581b94a75c63c3f11454d3c65ab`.
+The extracted archive passed setup and restart checks. The navigation,
+browser lifecycle and recovery fixtures passed on the revised capture path.
+See the [operator guide](BACKGROUND-RUNTIME.md) for build commands, permissions,
+workspace grants, terminal isolation and worker installation.
+
+All 104 Node tests, the formatter check and the three-page site check passed
+locally at final validation. The Node suite includes terminal service grant
+serialization. The physical trial still needs a simultaneous completed
+background submission and a human keyboard witness.

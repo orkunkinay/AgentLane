@@ -82,7 +82,7 @@ export async function createRig(origin, options) {
         });
         if (r.isError) {
           const text = r.content?.[0]?.text ?? '';
-          throw Error(
+          const error = Error(
             /timeout|timed out/i.test(text)
               ? 'Tool timeout'
               : /owns|session/i.test(text)
@@ -93,6 +93,11 @@ export async function createRig(origin, options) {
                     ? 'Focus guard refused'
                     : 'AgentLane tool failure',
           );
+          // Preserve only broker-issued classifications; benchmark logs never contain page text.
+          const code = r.structuredContent?.code;
+          if (typeof code === 'string' && /^[A-Z][A-Z_]{1,63}$/.test(code)) error.name = code;
+          error.assistanceRequested = r.structuredContent?.humanActionRequired === true;
+          throw error;
         }
         return op === 'screenshot'
           ? { ...JSON.parse(r.content[1].text), data: r.content[0].data }

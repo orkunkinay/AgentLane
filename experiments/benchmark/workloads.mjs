@@ -222,6 +222,7 @@ export async function executeTrial(rig, operation, mode, record, timeout) {
           ? acknowledgementMs
           : performance.now() - start,
       verifiedCompletionMs: performance.now() - start,
+      explicitAssistanceSignals: 0,
       actions,
       screenshots,
       calls,
@@ -242,6 +243,7 @@ export async function executeTrial(rig, operation, mode, record, timeout) {
       tokens: null,
       reasoningMs: null,
       errorCode: e.name,
+      explicitAssistanceSignals: Number(e.assistanceRequested === true),
     };
   }
 }

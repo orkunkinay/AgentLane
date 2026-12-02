@@ -1,0 +1,2362 @@
+{
+  "first": {
+    "hardware": {
+      "cpu": "Apple M4 Pro",
+      "logicalCpus": 14,
+      "memoryBytes": 25769803776
+    },
+    "os": {
+      "platform": "darwin",
+      "release": "24.5.0",
+      "arch": "arm64"
+    },
+    "node": "v24.18.0",
+    "browserMode": "headless",
+    "warmups": 0,
+    "seed": 20261117,
+    "sourceRevision": "b37beea3039457cad717280a6096c5fc997ab8b6",
+    "sourceDirty": false,
+    "trials": [
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 258.410042,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2091.357208,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 795.1038330000001,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 300.229292,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 613.5435419999994,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 940.7780000000002,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 4025.059292,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 268.6977500000012,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 311.00787499999933,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 625.0294580000009,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 257.29083400000127,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 281.90387499999997,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 4077.9021250000005,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 899.1042080000007,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 535.9624160000021,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 298.46962500000154,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1758.3504170000015,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 413.4950830000016,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 724.6818330000024,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 562.5456249999988,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 366.88708300000144,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2013.1508749999994,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 266.4902499999989,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 800.7403329999979,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 595.7444170000017,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 757.0117089999985,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 311.95916600000055,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 315.16141699999935,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1888.8291669999999,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 529.0775410000024,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 763.1988330000022,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 236.03841600000305,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 267.2744160000002,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1954.0232500000056,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 521.3881249999977,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 277.4679160000014,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1762.637499999997,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 756.5282080000034,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 328.3956249999974,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 513.4390419999982,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 883.3725420000046,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1955.3456669999941,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 299.0595409999951,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 265.14058300000033,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 709.8776670000007,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 713.8924579999948,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 332.1145000000033,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2043.6319579999981,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 284.0644590000011,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 647.6252500000046,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 295.12533400000393,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1907.3966250000012,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 867.6034999999974,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 327.16137499999604,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 590.6229579999999,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 744.5462500000067,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1990.8047089999964,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 259.6175829999993,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 306.1444160000028,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 537.4779159999962,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 319.5922920000012,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 868.4718749999956,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "failed",
+        "durationMs": 8004.614958000006,
+        "explicitAssistanceSignals": null,
+        "errorCode": "Error",
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 564.7517499999958,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 453.82162499999686,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1844.8192500000005,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 334.7331669999985,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 365.39920800000255,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 856.8637500000041,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 654.3134169999976,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1853.3078749999986,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 347.36037500000384,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 271.70350000000326,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 925.5042079999985,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 638.3668330000073,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 281.23349999998754,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 318.1720420000056,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2280.2209999999905,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 943.930124999999,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 639.0229160000017,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 297.61824999999953,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 292.04029200000514,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 847.1875830000063,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1840.2765000000072,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 557.3636250000127,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 286.89441700000316,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 5059.558166999996,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 222.36583399999654,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1965.605917000008,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 585.4860000000044,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 322.22004200000083,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 749.9632079999865,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1880.6211250000051,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 336.6187910000008,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 582.2561249999999,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2173.749959000008,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 385.8624170000112,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 971.7549169999984,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 357.2882499999978,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 731.3137920000008,
+        "explicitAssistanceSignals": null,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      }
+    ]
+  },
+  "repeat": {
+    "hardware": {
+      "cpu": "Apple M4 Pro",
+      "logicalCpus": 14,
+      "memoryBytes": 25769803776
+    },
+    "os": {
+      "platform": "darwin",
+      "release": "24.5.0",
+      "arch": "arm64"
+    },
+    "node": "v24.18.0",
+    "browserMode": "headless",
+    "warmups": 0,
+    "seed": 20261117,
+    "sourceRevision": "a16e46d65a4e2fb7c6d9b94107fdf8e928462acc",
+    "sourceDirty": true,
+    "trials": [
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 276.20508299999983,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2027.9227499999997,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 882.3366249999999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 274.9290410000003,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 548.2980419999994,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 811.2739170000004,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1993.0031660000004,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 324.6284169999999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 315.50937499999964,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 582.9422919999997,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 249.90737500000068,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 266.3952499999996,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "failed",
+        "durationMs": 2113.3998330000013,
+        "explicitAssistanceSignals": 0,
+        "errorCode": "RESOURCE_BUSY",
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 2920.7498749999995,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 600.8366669999996,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 246.69604199999958,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2114.3771670000024,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 279.20733400000245,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 763.5228330000027,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 549.1204580000012,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 300.0665000000008,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1964.526249999999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 1185.6746249999997,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 1668.823708,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 629.3975829999981,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 836.697666,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 281.53695900000093,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 247.43329200000153,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 4214.817707999999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 557.366958999999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 1769.107916999994,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 286.21637499999633,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 391.1153340000019,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 3922.637125000001,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 635.1114159999997,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 306.1869169999991,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 3962.1688749999958,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 746.1344170000011,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 304.3418339999989,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 523.0987079999977,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 686.6452500000014,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2315.513917000004,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 524.9475410000014,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 344.1440419999999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 705.4035839999997,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 952.7909999999974,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 343.82504200000403,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 4570.286874999998,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 306.3612910000011,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "failed",
+        "durationMs": 2112.259041999998,
+        "explicitAssistanceSignals": 0,
+        "errorCode": "RESOURCE_BUSY",
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 2400.260792000001,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1942.9450840000063,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 733.8705000000045,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 262.37704200000735,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 591.9383749999979,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 810.1496659999975,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2038.1005000000005,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 246.52708299999358,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 319.0048749999987,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 636.9689579999977,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 254.28304199999548,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 737.3602910000045,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1903.343875000006,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 284.1312500000058,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 668.270749999996,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 2151.78354199999,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 1196.0009579999896,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 311.6682080000028,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "failed",
+        "durationMs": 2661.8656660000124,
+        "explicitAssistanceSignals": 0,
+        "errorCode": "RESOURCE_BUSY",
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 1440.5344580000092,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1839.5455409999995,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 291.3189170000114,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 218.66929099999834,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 797.7390420000011,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 819.6538330000039,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 295.8257500000036,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 262.2204999999958,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1973.6341249999969,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 934.7649579999998,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 620.6161250000005,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 357.2828750000044,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 335.7395839999954,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 853.1885000000038,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 6931.920542000007,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 533.1942500000005,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 320.9962089999899,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 897.0700829999987,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 245.37608299999556,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 4069.635208000007,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 596.6282090000022,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 299.52241700000013,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 2924.7048330000107,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1854.973708999998,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 215.14466700000048,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 650.1127910000068,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 1986.3578750000015,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 265.70262500000536,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 887.9935419999965,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 271.34204200000386,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 600.1253750000033,
+        "explicitAssistanceSignals": 0,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      }
+    ]
+  },
+  "control": {
+    "hardware": {
+      "cpu": "Apple M4 Pro",
+      "logicalCpus": 14,
+      "memoryBytes": 25769803776
+    },
+    "os": {
+      "platform": "darwin",
+      "release": "24.5.0",
+      "arch": "arm64"
+    },
+    "node": "v24.18.0",
+    "browserMode": "headless",
+    "warmups": 0,
+    "seed": 20261117,
+    "sourceRevision": "1c98da28d58c867730caf2f1b5429a9b2c33b165",
+    "sourceDirty": true,
+    "trials": [
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 65.684166,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 869.848958,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 366.56333300000006,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 67.93079200000011,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 200.65529199999946,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 280.6978330000002,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 572.7430409999997,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 70.57195900000079,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 56.539208000000144,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 203.95829099999992,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 161.27891699999964,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 64.23854200000005,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 679.0903330000001,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 288.13679200000024,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 394.3357080000005,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 56.0112079999999,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 768.2425840000014,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 129.3090000000011,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 280.0052919999998,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 245.10133400000086,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 145.90608299999985,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 505.19454100000075,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 52.98658400000022,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 348.19908399999986,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 162.3267080000005,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 230.17200000000048,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 41.31812499999978,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 68.3637920000001,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 628.679709,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 130.95941700000003,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 284.4407080000001,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 58.5061250000017,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 113.4996659999997,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 576.7697500000013,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 212.5791250000002,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 143.00595900000008,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 610.1744170000002,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 157.98712500000147,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 104.089915999999,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 190.32033299999966,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 276.6624159999992,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 481.43825000000106,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 106.85858399999961,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 92.06366700000035,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 132.6827919999996,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 257.15770899999916,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 193.71945899999992,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 551.3055410000015,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 44.9029589999991,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 296.7659999999996,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 75.71920799999862,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 774.6310420000009,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 308.45083299999897,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 54.676415999998426,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 236.9449999999997,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 183.16895800000202,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 425.1285420000022,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 72.59883400000035,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 58.54158399999869,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 172.1860830000005,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 117.77383399999962,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 250.30895899999814,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 600.3455419999991,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 118.60670799999934,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 223.03720799999792,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 549.6405830000003,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 80.1752090000009,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 83.88283299999966,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 281.4172499999986,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 183.46383299999798,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 617.650999999998,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 71.85329099999944,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 50.34808400000111,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 252.89254199999777,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 378.7660829999986,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 81.27129199999763,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 194.333208,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 710.3272079999988,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 285.5842920000032,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 147.44883299999856,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 57.910124999998516,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 83.0222500000018,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 274.4987080000028,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 544.2115000000013,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 196.97691599999962,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 73.84062500000073,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 355.2034999999996,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 75.9975830000003,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 577.9127079999998,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 168.40237500000148,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 73.93329200000153,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 266.3008750000008,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 621.5725829999974,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 33.83012500000041,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 196.8862500000032,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "form",
+        "status": "ok",
+        "durationMs": 618.0950420000008,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "tabs",
+        "status": "ok",
+        "durationMs": 72.79833399999916,
+        "errorCode": null,
+        "unexpectedTabSwitch": 1
+      },
+      {
+        "operation": "search",
+        "status": "ok",
+        "durationMs": 255.24158399999942,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "authenticated",
+        "status": "ok",
+        "durationMs": 47.00587499999892,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      },
+      {
+        "operation": "multipage",
+        "status": "ok",
+        "durationMs": 222.79608400000143,
+        "errorCode": null,
+        "unexpectedTabSwitch": 0
+      }
+    ]
+  }
+}

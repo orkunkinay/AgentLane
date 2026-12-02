@@ -1,0 +1,60 @@
+{
+  "outcomes": [
+    {
+      "captured": false,
+      "miniaturized": false,
+      "onScreen": false,
+      "phase": "never ordered"
+    },
+    {
+      "accessibilityRolesReturned": true,
+      "captured": true,
+      "correctSurfaceColor": true,
+      "mcpAuthorizationChecksPassed": true,
+      "miniaturized": false,
+      "onScreen": true,
+      "phase": "visible"
+    },
+    {
+      "captured": true,
+      "correctSurfaceColor": true,
+      "miniaturized": false,
+      "onScreen": true,
+      "phase": "covered"
+    },
+    {
+      "distinctBoundsResolved": true,
+      "distinctRoleVerified": true,
+      "equalBoundsRefused": true,
+      "phase": "two-window identity"
+    },
+    {
+      "captured": true,
+      "correctSurfaceColor": true,
+      "miniaturized": false,
+      "onScreen": true,
+      "phase": "requested off-screen"
+    },
+    {
+      "captured": false,
+      "miniaturized": true,
+      "onScreen": false,
+      "phase": "requested minimization"
+    }
+  ],
+  "permissions": {
+    "accessibility": true,
+    "screenRecording": true
+  },
+  "desktop": {
+    "clipboardRevisionChanges": 0,
+    "durationMs": 6055.220007896423,
+    "foregroundAppChanges": 0,
+    "foregroundWindowChanges": 0,
+    "keyboardRecording": false,
+    "physicalHuman": "not attested",
+    "pointerChanges": 39,
+    "sampleIntervalMs": 10,
+    "spaceNotifications": 0
+  }
+}
