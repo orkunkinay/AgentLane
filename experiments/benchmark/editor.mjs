@@ -31,6 +31,7 @@ export async function runEditor(root, test, signal) {
       env: {
         ...process.env,
         AGENTLANE_EDITOR_FIXTURE: root,
+        AGENTLANE_STATE_DIR: join(root, 'runtime-state'),
         AGENTLANE_FIXTURE_NODE: process.execPath,
       },
       signal,

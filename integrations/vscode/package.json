@@ -68,6 +68,16 @@
       {
         "command": "agentlane.stageDebug",
         "title": "AgentLane: Stage Selected Paused Node Stack"
+      },
+      {
+        "command": "agentlane.emergencyPause",
+        "title": "AgentLane: Emergency Pause Background Dispatch",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "agentlane.emergencyResume",
+        "title": "AgentLane: Resume Background Dispatch",
+        "icon": "$(debug-continue)"
       }
     ],
     "menus": {
@@ -91,6 +101,15 @@
         },
         {
           "command": "agentlane.registry",
+          "when": "view == agentlane.work"
+        },
+        {
+          "command": "agentlane.emergencyPause",
+          "when": "view == agentlane.work",
+          "group": "navigation"
+        },
+        {
+          "command": "agentlane.emergencyResume",
           "when": "view == agentlane.work"
         }
       ],

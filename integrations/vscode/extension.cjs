@@ -8,7 +8,23 @@ exports.activate = async function (context) {
   const debugObservation = new (require('./debug.cjs').DebugObservation)();
   context.subscriptions.push(debugObservation);
   const { ControlRegistry } = await load('control-registry.js');
+  const { attentionControl } = await load('attention-control.js');
   let registry;
+  function firewallItem() {
+    let label;
+    try {
+      label = attentionControl('status')
+        ? 'Background dispatch paused'
+        : 'Background dispatch enabled';
+    } catch {
+      label = 'Cannot verify background dispatch status';
+    }
+    const item = new vscode.TreeItem(label);
+    item.iconPath = new vscode.ThemeIcon('shield');
+    item.tooltip =
+      'Attention Firewall for the state directory configured for this VS Code instance.';
+    return item;
+  }
   const { Workspace } = await load('workspace.js');
   const { WorkspaceJobs } = await load('workspace-jobs.js');
   let workspace,
@@ -57,7 +73,7 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('server-environment');
           return item;
         });
-        if (!workspace) return agents;
+        if (!workspace) return [firewallItem(), ...agents];
         const documents = workspace.list().map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
@@ -93,7 +109,7 @@ exports.activate = async function (context) {
           ? Math.round(sample.rss / 1048576) + ' MiB · ' + sample.admission
           : '';
         worker.iconPath = new vscode.ThemeIcon('server-process');
-        return [...agents, worker, ...tasks, ...documents];
+        return [firewallItem(), ...agents, worker, ...tasks, ...documents];
       },
     },
   });
@@ -117,6 +133,21 @@ exports.activate = async function (context) {
         }
       }),
     );
+  register('emergencyPause', () => {
+    attentionControl('pause');
+    refresh();
+  });
+  register('emergencyResume', async () => {
+    const resume = 'Resume background dispatch';
+    if (
+      (await vscode.window.showQuickPick([resume], {
+        placeHolder: 'Allow new work in this AgentLane state directory?',
+      })) === resume
+    ) {
+      attentionControl('resume');
+      refresh();
+    }
+  });
   register('registry', async () => {
     const paths = await vscode.window.showOpenDialog({
       canSelectFiles: false,
@@ -316,7 +347,7 @@ exports.activate = async function (context) {
     }
   }
   const timer = setInterval(() => {
-    if (view.visible && (workspace || registry)) refresh();
+    if (view.visible) refresh();
   }, 3000);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
   context.subscriptions.push(view, changed, {

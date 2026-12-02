@@ -7,6 +7,11 @@ exports.run = async () => {
   const extension = vscode.extensions.getExtension('agentlane-local.agentlane-control');
   await extension.activate();
   await vscode.commands.executeCommand('agentlane.refresh');
+  assert.ok(process.env.AGENTLANE_STATE_DIR.startsWith(process.env.AGENTLANE_EDITOR_FIXTURE + '/'));
+  await vscode.commands.executeCommand('agentlane.emergencyPause');
+  const marker = path.join(process.env.AGENTLANE_STATE_DIR, 'attention-paused');
+  assert.ok((await fs.stat(marker)).isFile());
+  await fs.unlink(marker);
   const { captureBuffer, reviewBuffer, applyReview } = require(
     path.join(extension.extensionPath, 'buffer.cjs'),
   );
