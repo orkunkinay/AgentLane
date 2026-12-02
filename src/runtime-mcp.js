@@ -121,7 +121,8 @@ const launches = {
   ],
 };
 const clients = new Map(),
-  capabilities = [];
+  capabilities = [],
+  adapterStatus = new Map();
 const server = new McpServer(
   { name: 'agentlane-runtime', version: '0.1.0' },
   {
@@ -133,20 +134,31 @@ try {
   for (const adapter of Object.keys(config).filter((key) => key !== 'control')) {
     const [file, ...args] = launches[adapter];
     const client = new Client({ name: 'agentlane-router', version: '0.1.0' });
-    clients.set(adapter, client);
     const env = Object.fromEntries(
       ['HOME', 'PATH', 'AGENTLANE_STATE_DIR', 'AGENTLANE_SESSION_FILE', 'AGENTLANE_RESOURCE_MODE']
         .filter((k) => process.env[k])
         .map((k) => [k, process.env[k]]),
     );
-    await client.connect(
-      new StdioClientTransport({
-        command: process.execPath,
-        args: [fileURLToPath(new URL(file, import.meta.url)), ...args],
-        env,
-      }),
-    );
-    const { tools } = await client.listTools();
+    let tools;
+    try {
+      await client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [fileURLToPath(new URL(file, import.meta.url)), ...args],
+          env,
+        }),
+      );
+      ({ tools } = await client.listTools());
+    } catch {
+      adapterStatus.set(adapter, 'unavailable');
+      await client.close().catch(() => {});
+      continue;
+    }
+    clients.set(adapter, client);
+    adapterStatus.set(adapter, 'connected');
+    client.onclose = () => {
+      adapterStatus.set(adapter, 'disconnected');
+    };
     for (const [intent, name] of Object.entries(methods[adapter])) {
       const tool = tools.find((t) => t.name === name);
       if (tool)
@@ -158,7 +170,7 @@ try {
         });
     }
   }
-  if (!clients.size) throw Error('Enable at least one adapter.');
+  if (!adapterStatus.size) throw Error('Enable at least one adapter.');
   const registry = config.control ? new ControlRegistry(config.control) : null;
   const identity = registry?.start([...clients.keys()]);
   const ending = new AbortController();
@@ -200,7 +212,27 @@ try {
         'List available actions, target types and their argument schemas for this connection.',
       inputSchema: {},
     },
-    () => ({ content: [{ type: 'text', text: JSON.stringify(capabilities) }] }),
+    () => ({
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(
+            capabilities.filter((c) => adapterStatus.get(c.adapter) === 'connected'),
+          ),
+        },
+      ],
+    }),
+  );
+  server.registerTool(
+    'runtime_status',
+    {
+      description:
+        'Report configured adapter availability without exposing resource paths. Reconnect explicitly to retry unavailable adapters.',
+      inputSchema: {},
+    },
+    () => ({
+      content: [{ type: 'text', text: JSON.stringify(Object.fromEntries(adapterStatus)) }],
+    }),
   );
   server.registerTool(
     'runtime_execute',
@@ -215,7 +247,10 @@ try {
     },
     async (args, context) => {
       const { adapter, intent } = args;
-      if (!capabilities.some((c) => c.adapter === adapter && c.intent === intent))
+      if (
+        adapterStatus.get(adapter) !== 'connected' ||
+        !capabilities.some((c) => c.adapter === adapter && c.intent === intent)
+      )
         throw Error('Capability is unavailable for this connection.');
       return admitted(adapter, intent, () =>
         clients

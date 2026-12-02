@@ -16,7 +16,14 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   const control = join(root, 'control');
   const registry = new ControlRegistry(control, true);
 
-  writeFileSync(file, JSON.stringify({ workspace: dir, control }));
+  writeFileSync(
+    file,
+    JSON.stringify({
+      workspace: dir,
+      control,
+      terminal: { socket: join(root, 'missing.sock'), image: 'sha256:' + '0'.repeat(64) },
+    }),
+  );
   const client = new Client({ name: 'test', version: '1' });
   t.after(async () => {
     await client.close();
@@ -32,6 +39,11 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   );
   const call = (adapter, intent, args) =>
     client.callTool({ name: 'runtime_execute', arguments: { adapter, intent, arguments: args } });
+  const status = await client.callTool({ name: 'runtime_status', arguments: {} });
+  assert.deepEqual(JSON.parse(status.content[0].text), {
+    workspace: 'connected',
+    terminal: 'unavailable',
+  });
   const [agent] = registry.list();
   assert.equal(agent.adapters, 'workspace');
   registry.set(agent.id, 'paused');
