@@ -74,3 +74,40 @@ test('worker checkpoints survive termination, duplicate submission and human tak
   jobs.control('cancel', 'cancel');
   assert.equal(jobs.tick(), false);
 });
+
+test('killing a worker between its document update and checkpoint rolls both back', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lane-crash-')),
+    dir = join(root, 'stage');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ws = new Workspace(dir, [{ name: 'note', body: 'before' }]);
+  t.after(() => ws.close());
+  const jobs = new WorkspaceJobs(ws);
+  jobs.submit('update', [{ name: 'note', version: 1, body: 'after' }]);
+  const child = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `
+   import {Workspace} from './src/workspace.js';
+   import {WorkspaceJobs} from './src/workspace-jobs.js';
+   const workspace=new Workspace(process.argv[1]);
+   const jobs=new WorkspaceJobs(workspace);
+   workspace.db.function('terminate_worker',()=>process.kill(process.pid,'SIGKILL'));
+   workspace.db.exec('CREATE TEMP TRIGGER interrupt_step AFTER UPDATE ON document BEGIN SELECT terminate_worker(); END');
+   jobs.tick();
+ `,
+      dir,
+    ],
+    { stdio: 'ignore' },
+  );
+  const [code, signal] = await once(child, 'exit');
+  assert.equal(code, null);
+  assert.equal(signal, 'SIGKILL');
+  assert.deepEqual({ ...ws.read('note') }, { body: 'before', version: 1 });
+  assert.equal(jobs.get('update').progress, 0);
+  jobs.tick();
+  assert.equal(jobs.get('update').state, 'completed');
+  assert.equal(ws.read('note').version, 2);
+  assert.equal(jobs.tick(), false);
+});
