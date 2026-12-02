@@ -527,7 +527,10 @@ with `runtime_browser_targets` and close companions before closing the primary.
 Every companion has its own broker identity, ownership checks and screenshot
 tokens. Handles are valid on one runtime connection. Companions share the
 profile's web sessions but have no JavaScript opener. Redirect-based sign-ins
-can work here. Sites that depend on postMessage through window.opener, OS
+can work here. A two-origin synthetic callback also refreshed the primary tab
+through the site's own same-origin BroadcastChannel. The primary verified the
+session with its server. AgentLane added no message bridge or credentials.
+Sites that depend on postMessage through window.opener, OS
 authentication sheets or a physical passkey need a different flow or handoff.
 The extension still blocks unsolicited page-created popup windows.
 

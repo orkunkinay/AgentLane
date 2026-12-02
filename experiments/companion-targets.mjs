@@ -29,8 +29,11 @@ const app = createServer((req, res) => {
       res.writeHead(403).end();
       return;
     }
-    issued = true;
-    res.writeHead(302, { Location: '/callback?state=' + state + '&code=' + code }).end();
+    res
+      .writeHead(302, {
+        Location: providerOrigin + '/authorize?challenge=' + challenge + '&state=' + state,
+      })
+      .end();
     return;
   }
   if (path.pathname === '/callback') {
@@ -44,7 +47,7 @@ const app = createServer((req, res) => {
     res.end(
       "<button style=\"position:absolute;left:0;top:0;width:200px;height:80px\" onclick=\"fetch('/redeem',{method:'POST',body:'" +
         verifier +
-        '\'})">Complete fixture</button>',
+        "'}).then(r=>{if(r.ok)new BroadcastChannel('fixture-refresh').postMessage('refresh')})\">Complete fixture</button>",
     );
     return;
   }
@@ -65,11 +68,38 @@ const app = createServer((req, res) => {
     });
     return;
   }
+  if (path.pathname === '/status') {
+    res.end(redeemed && req.headers.cookie?.includes('session=fixture') ? 'complete' : 'pending');
+    return;
+  }
+  if (path.pathname === '/agent') {
+    res.setHeader('Content-Type', 'text/html');
+    res.end(
+      '<output>pending</output><script>const channel=new BroadcastChannel("fixture-refresh");channel.onmessage=async()=>{document.querySelector("output").textContent=await (await fetch("/status")).text()};</script>',
+    );
+    return;
+  }
   res.setHeader('Content-Type', 'text/html');
   res.end('<input value="unchanged">');
 });
 await new Promise((r) => app.listen(0, '127.0.0.1', r));
 const origin = 'http://127.0.0.1:' + app.address().port;
+const provider = createServer((req, res) => {
+  const u = new URL(req.url, 'http://fixture');
+  if (
+    issued ||
+    u.pathname !== '/authorize' ||
+    u.searchParams.get('challenge') !== challenge ||
+    u.searchParams.get('state') !== state
+  ) {
+    res.writeHead(403).end();
+    return;
+  }
+  issued = true;
+  res.writeHead(302, { Location: origin + '/callback?state=' + state + '&code=' + code }).end();
+});
+await new Promise((r) => provider.listen(0, '127.0.0.1', r));
+const providerOrigin = 'http://127.0.0.1:' + provider.address().port;
 let rig;
 const clients = [];
 try {
@@ -78,6 +108,11 @@ try {
     timeout: 30000,
     headed: !!process.env.AGENTLANE_HEADED,
   });
+  await rig.call('close');
+  await rig.worker.evaluate(
+    ({ windowId, origins }) => globalThis.benchLane.configure(windowId, origins),
+    { windowId: rig.metadata.windowId, origins: [origin, providerOrigin] },
+  );
   await writeFile(config, JSON.stringify({ browser: { companions: true } }));
   async function client() {
     const c = new Client({ name: 'companion-trial', version: '1' });
@@ -103,6 +138,9 @@ try {
     return r;
   }
   ok(await exec(a, 'open', { url: origin + '/agent' }));
+  const primary = rig.context.pages().find((p) => p.url() === origin + '/agent');
+  assert.ok(primary);
+  await primary.locator('output').waitFor();
   const child = JSON.parse(
     ok(
       await a.callTool({
@@ -119,6 +157,7 @@ try {
   ok(await exec(a, 'point', { x: 60, y: 30, frame }, child));
   ok(await exec(a, 'observe', {}, child));
   assert.ok(redeemed);
+  await primary.waitForFunction(() => document.querySelector('output').textContent === 'complete');
   ok(await exec(a, 'close', {}, child));
   assert.ok((await exec(a, 'observe', {}, child)).isError);
   ok(await exec(a, 'close'));
@@ -129,11 +168,14 @@ try {
       foreignFrameRefused: true,
       syntheticAuthenticatedRedirect: true,
       oneTimeRedemption: true,
+      separateProviderOrigin: true,
+      primaryVerifiedServerState: true,
     }),
   );
 } finally {
   await Promise.allSettled(clients.map((c) => c.close()));
   await rig?.close();
   app.close();
+  provider.close();
   await rm(root, { recursive: true, force: true });
 }
