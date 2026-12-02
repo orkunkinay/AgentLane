@@ -118,6 +118,15 @@ For a running shell request, use MCP cancellation.
 Each adapter has an allowlist and applies the shared policy before dispatch.
 Admission uses a process-local token bucket with a burst of 48 units and a refill
 of 40 units per second in balanced mode. High one-minute CPU load, a discharging battery at 20% or below, or operator setting AGENTLANE_RESOURCE_MODE=conserve reduces the refill to 12. At 5% battery or below, new expensive operations and job steps wait. These decisions use system-wide metrics and a once-per-minute power sample. Expensive actions also check available memory (free plus sampled purgeable pages on macOS).
+On macOS build `swiftc -O native/resource-sample.swift -o artifacts/native/resource-sample`
+after creating `artifacts/native`. Participating processes sample aggregate GPU
+utilization where the driver provides it, network byte deltas, thermal state and
+Low Power Mode at most once per 15 seconds. Serious thermal pressure, at least
+85% reported GPU utilization, or aggregate network traffic above 8 MiB/s selects
+the conserve budget. Critical thermal pressure defers expensive operations.
+Sampling is asynchronous. Network totals can include virtual interfaces and
+serve as a contention hint. CPU, memory and battery admission still operate if
+the optional sampler is unavailable.
 The workspace MCP tool `runtime_decisions` exposes up to 128 recent decisions
 without document contents or arguments. Existing browser focus, generation,
 token, ownership and journal checks continue to apply after admission. This policy

@@ -46,3 +46,24 @@ test('worker and dispatch budgets adapt to CPU and battery conditions', async ()
   assert.equal(scheduleFor({ cores: 8, load: 1, battery: 4 }).allowExpensive, false);
   assert.equal(scheduleFor({ cores: 8, load: 1, battery: null }).workerDelayMs, 25);
 });
+
+test('observed GPU, thermal, network and low-power conditions constrain admission', async () => {
+  const { scheduleFor } = await import('../src/resource-policy.js');
+  const base = { load: 1, cores: 8, battery: null };
+  for (const pressure of [
+    { lowPower: true },
+    { thermal: 2 },
+    { gpuPercent: 90 },
+    { networkBytesPerSecond: 9000000 },
+  ])
+    assert.equal(scheduleFor({ ...base, ...pressure }).mode, 'conserve');
+  const critical = scheduleFor({ ...base, thermal: 3 });
+  assert.equal(critical.allowExpensive, false);
+  const gate = new AttentionFirewall('browser', {
+    policy: () => critical,
+    free: () => 1e9,
+    directory: tmpdir(),
+  });
+  assert.equal(gate.inspect('screenshot'), 'thermal limit');
+  assert.equal(gate.inspect('close'), 'allowed');
+});

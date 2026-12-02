@@ -100,7 +100,8 @@ export class AttentionFirewall {
       if (error.code !== 'ENOENT') return 'unavailable';
     }
     const policy = this.policy();
-    if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive) return 'battery reserve';
+    if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive)
+      return policy.mode === 'thermal limit' ? 'thermal limit' : 'battery reserve';
     if (cost >= 2 && this.free() < minimumAvailable) return 'memory pressure';
     const now = this.clock();
     this.budget = Math.min(
