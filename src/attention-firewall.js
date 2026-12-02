@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { stateDir } from './paths.js';
 
 const policies = {
+  native: { window_state: 2 },
   browser: {
     open: 1,
     close: 0,
