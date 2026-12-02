@@ -136,6 +136,13 @@ if args == ["permissions"] {
     try emit(["accessibility": AXIsProcessTrustedWithOptions([key: true] as CFDictionary)])
 } else if args == ["request-screen-recording"] {
     try emit(["screenRecording":CGRequestScreenCaptureAccess()])
+} else if args == ["list-applications"] {
+    // Local operator discovery only. Omit window titles, frontmost status and document paths.
+    let identifiers = NSWorkspace.shared.runningApplications.compactMap { app -> String? in
+        guard app.activationPolicy == .regular, witness(app.processIdentifier) != nil else {return nil}
+        return app.bundleIdentifier
+    }
+    try emit(Array(Set(identifiers).sorted().prefix(128)))
 } else if args.count == 2, args[0] == "list" {
     let apps = NSRunningApplication.runningApplications(withBundleIdentifier: args[1])
     guard let rows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], 0) as? [[String: Any]] else { exit(2) }

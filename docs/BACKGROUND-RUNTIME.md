@@ -175,7 +175,7 @@ swiftc -O native/window-observer.swift -o artifacts/native/window-observer
 Restart the workspace MCP server to discover the `preview` intent. It draws the
 first page of staged text into a 1000 × 760 bitmap, entirely offscreen. The image
 goes to the requesting MCP client. To inspect a specific application's window
-dimensions, use `artifacts/native/window-observer list BUNDLE_IDENTIFIER` in
+dimensions, run `artifacts/native/window-observer list-applications` locally to find its bundle identifier, then use `artifacts/native/window-observer list BUNDLE_IDENTIFIER` in
 your terminal. Choose a returned window and copy its `pid`, `launch` and `id`
 fields into the runtime config as the `native` object. The default grant exposes `observe`.
 A missing window or different process start witness invalidates the grant.
