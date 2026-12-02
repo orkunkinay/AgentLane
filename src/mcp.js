@@ -42,7 +42,9 @@ function tool(name, description, schema, op) {
             'OPERATION_CANCELLED',
             'Operation cancelled while queued; not dispatched.',
           );
-        const r = await client.call(op, args, { signal: extra.signal });
+        // Older hosts reject the distinct hover operation before dispatch.
+        const operation = op === 'click' && args.gesture === 'hover' ? 'hover' : op;
+        const r = await client.call(operation, args, { signal: extra.signal });
         if (op === 'screenshot')
           return {
             content: [
@@ -87,8 +89,8 @@ tool(
 );
 tool(
   'lane_click',
-  'Click a coordinate observed in your latest screenshot.',
-  { frame, x, y },
+  'Click a coordinate observed in your latest screenshot. Choose hover to move the renderer pointer without pressing a button.',
+  { frame, x, y, gesture: z.enum(['click', 'hover']).optional() },
   'click',
 );
 tool(

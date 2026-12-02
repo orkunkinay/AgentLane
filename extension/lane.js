@@ -470,7 +470,19 @@ export class Lane {
       throw Error('Lane was recreated; action was not dispatched.');
     if (this.cancelled.has(session) && op !== 'close') throw Error('Session disconnected');
     if (typeof session !== 'string' || !session) throw Error('Missing session');
-    if (!['open', 'close', 'screenshot', 'click', 'type', 'key', 'scroll', 'navigate'].includes(op))
+    if (
+      ![
+        'open',
+        'close',
+        'screenshot',
+        'click',
+        'hover',
+        'type',
+        'key',
+        'scroll',
+        'navigate',
+      ].includes(op)
+    )
       throw Error('Unsupported operation');
     if (recover && !this.sessions.has(session)) {
       if (op === 'close') return { closed: false, sessionReset: true };
@@ -697,7 +709,13 @@ export class Lane {
         throw Error('Coordinates outside viewport');
       return { x: args.x, y: args.y };
     };
-    if (op === 'click') {
+    if (op === 'hover') {
+      await this.command(s, 'Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        ...point(),
+        buttons: 0,
+      });
+    } else if (op === 'click') {
       const p = point();
       await this.command(s, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...p });
       await this.command(s, 'Input.dispatchMouseEvent', {

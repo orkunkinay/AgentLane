@@ -154,9 +154,17 @@ const server = net.createServer((socket) => {
           );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
         if (
-          !['open', 'close', 'screenshot', 'click', 'type', 'key', 'scroll', 'navigate'].includes(
-            m.op,
-          )
+          ![
+            'open',
+            'close',
+            'screenshot',
+            'click',
+            'hover',
+            'type',
+            'key',
+            'scroll',
+            'navigate',
+          ].includes(m.op)
         )
           throw Error('Unsupported operation');
         const id = journalEnabled ? store.start(session, m.id, m.op) : randomUUID();
