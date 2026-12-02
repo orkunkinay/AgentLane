@@ -1,6 +1,9 @@
-// Only geometry and lifecycle identity leave this process. Never request TCC grants.
+// Metadata is the default. Explicit one-shot captures use ScreenCaptureKit.
 import AppKit
 import Foundation
+import ScreenCaptureKit
+import UniformTypeIdentifiers
+import ImageIO
 
 func witness(_ pid: Int32) -> String? {
     var info = proc_bsdinfo()
@@ -35,18 +38,86 @@ func emit<T: Encodable>(_ value: T) throws {
     FileHandle.standardOutput.write(data)
 }
 
+func roles(_ selected: Window) throws -> [String] {
+    enum AXFailure: Error {case permission, ambiguous}
+    guard AXIsProcessTrusted() else {throw AXFailure.permission}
+    let app = AXUIElementCreateApplication(selected.pid)
+    AXUIElementSetMessagingTimeout(app,0.15)
+    func uniqueWindow() throws -> AXUIElement {
+        var windows: CFTypeRef?
+        guard witness(selected.pid)==selected.launch,
+              let rows=CGWindowListCopyWindowInfo([.optionAll,.excludeDesktopElements],0) as? [[String:Any]] else {throw AXFailure.ambiguous}
+        let candidates=rows.compactMap{window($0,pid:selected.pid)}
+        guard candidates.count==1,candidates.first?.id==selected.id,
+              AXUIElementCopyAttributeValue(app,kAXWindowsAttribute as CFString,&windows) == .success,
+              let targets=windows as? [AXUIElement], targets.count==1 else {throw AXFailure.ambiguous}
+        return targets[0]
+    }
+    let root = try uniqueWindow()
+    let allowed:Set<String>=["AXWindow","AXGroup","AXButton","AXCheckBox","AXTextField","AXTextArea","AXScrollArea","AXStaticText","AXRadioButton","AXList","AXTable","AXRow","AXToolbar","AXPopUpButton","AXSlider","AXTabGroup","AXImage","AXLink","AXWebArea","AXOutline","AXSplitGroup"]
+    var pending=[root],result=[String](),index=0
+    while index<pending.count && index<48 {
+        let element=pending[index]
+        var role:CFTypeRef?
+        AXUIElementCopyAttributeValue(element,kAXRoleAttribute as CFString,&role)
+        let name=role as? String ?? ""
+        result.append(allowed.contains(name) ? name : "Other")
+        var children:CFArray?
+        let limit=min(8,48-pending.count)
+        if limit>0, AXUIElementCopyAttributeValues(element,kAXChildrenAttribute as CFString,0,limit,&children) == .success,
+           let list=children as? [AXUIElement]{pending.append(contentsOf:list.prefix(limit))}
+        index+=1
+    }
+    guard CFEqual(root,try uniqueWindow()) else {throw AXFailure.ambiguous}
+    return result
+}
+
+@available(macOS 14.0, *)
+func capture(_ selected: Window) async throws {
+    enum CaptureFailure: Error {case unavailable, permission, encoding}
+    guard selected.onScreen, selected.width > 1, selected.height > 1,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier != selected.pid else {throw CaptureFailure.unavailable}
+    guard CGPreflightScreenCaptureAccess() else {throw CaptureFailure.permission}
+    let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+    guard let surface = content.windows.first(where: {$0.windowID == selected.id && $0.owningApplication?.processID == selected.pid}),
+          witness(selected.pid) == selected.launch else {throw CaptureFailure.unavailable}
+    let filter = SCContentFilter(desktopIndependentWindow:surface)
+    let config = SCStreamConfiguration()
+    let scale = min(1, 1100/selected.width, 760/selected.height)
+    config.width = max(1,Int(selected.width*scale))
+    config.height = max(1,Int(selected.height*scale))
+    config.showsCursor = false
+    config.capturesAudio = false
+    if #available(macOS 14.2, *) {config.ignoreShadowsSingleWindow=true}
+    let image = try await SCScreenshotManager.captureImage(contentFilter:filter,configuration:config)
+    guard witness(selected.pid)==selected.launch, NSWorkspace.shared.frontmostApplication?.processIdentifier != selected.pid else {throw CaptureFailure.unavailable}
+    let data=NSMutableData()
+    guard let dest=CGImageDestinationCreateWithData(data,UTType.png.identifier as CFString,1,nil) else {throw CaptureFailure.encoding}
+    CGImageDestinationAddImage(dest,image,nil)
+    guard CGImageDestinationFinalize(dest),data.length<=4194304 else {throw CaptureFailure.encoding}
+    try FileHandle.standardOutput.write(contentsOf:data as Data)
+}
 let args = Array(CommandLine.arguments.dropFirst())
-if args.count == 2, args[0] == "list" {
+if args == ["permissions"] {
+    try emit(["screenRecording":CGPreflightScreenCaptureAccess(),"accessibility":AXIsProcessTrusted()])
+} else if args == ["request-screen-recording"] {
+    try emit(["screenRecording":CGRequestScreenCaptureAccess()])
+} else if args.count == 2, args[0] == "list" {
     let apps = NSRunningApplication.runningApplications(withBundleIdentifier: args[1])
     guard let rows = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], 0) as? [[String: Any]] else { exit(2) }
     let windows: [Window] = apps.flatMap { app in rows.compactMap { window($0, pid: app.processIdentifier) } }
     try emit(Array(windows.prefix(128)))
-} else if args.count == 4, args[0] == "observe",
+} else if args.count == 4, ["observe","capture","roles"].contains(args[0]),
           let pid = Int32(args[1]), let id = UInt32(args[3]),
           witness(pid) == args[2],
           let rows = CGWindowListCopyWindowInfo([.optionAll,.excludeDesktopElements], 0) as? [[String: Any]],
           let row = rows.first(where:{ $0[kCGWindowNumber as String] as? UInt32 == id }), let observed = window(row, pid: pid), observed.id == id, observed.launch == args[2] {
-    try emit(observed)
+    if args[0]=="roles" {
+        do {try emit(try roles(observed))} catch {FileHandle.standardError.write(Data("Roles unavailable. Accessibility permission and a unique application window are required.\n".utf8));exit(4)}
+    } else if args[0]=="capture" {
+        guard #available(macOS 14.0, *) else {exit(3)}
+        do {try await capture(observed)} catch {FileHandle.standardError.write(Data("Window capture unavailable. Check ownership, visibility and Screen Recording permission.\n".utf8));exit(3)}
+    } else {try emit(observed)}
 } else {
     FileHandle.standardError.write(Data("Missing or stale application/window grant.\n".utf8))
     exit(2)
