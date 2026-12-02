@@ -102,6 +102,9 @@ const methods = {
   },
   terminal: {
     run: 'shell_run',
+    start: 'shell_start',
+    output: 'shell_output',
+    cancelProcess: 'shell_cancel',
     submit: 'shell_submit',
     status: 'shell_status',
     control: 'shell_control',

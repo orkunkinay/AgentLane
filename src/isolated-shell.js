@@ -1,3 +1,4 @@
+import { shellCommand } from './shell-options.js';
 import { runNodeTests, testPayload } from './test-bundle.js';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -60,7 +61,7 @@ export const isolationOptions = [
 export async function openShell(socket, image) {
   const { control, prefix } = await openEngine(socket, image);
   let active = false;
-  return async function execute(script, signal, bundle) {
+  return async function execute(script, signal, bundle, options, onChunk) {
     if (active) throw Error('Shell worker busy.');
     if (
       !bundle &&
@@ -70,7 +71,7 @@ export async function openShell(socket, image) {
     const input = bundle ? testPayload(bundle.files, bundle.entry) : script;
     const command = bundle
       ? ['node', '-e', '(' + runNodeTests.toString() + ')()']
-      : ['/bin/sh', '-s'];
+      : shellCommand('-s', options);
     if (signal?.aborted) throw Error('Cancelled.');
     active = true;
     const name = 'agentlane-' + randomUUID();
@@ -107,14 +108,17 @@ export async function openShell(socket, image) {
       signal?.addEventListener('abort', cancel, { once: true });
       const timer = setTimeout(() => abort('Shell timed out.'), 15000);
       try {
-        for (const [stream, chunks] of [
-          [child.stdout, out],
-          [child.stderr, err],
+        for (const [stream, chunks, channel] of [
+          [child.stdout, out, 'stdout'],
+          [child.stderr, err, 'stderr'],
         ])
           stream.on('data', (buf) => {
             bytes += buf.length;
             if (bytes > 65536) abort('Output limit exceeded.');
-            else chunks.push(buf);
+            else {
+              chunks.push(buf);
+              onChunk?.(channel, buf);
+            }
           });
         child.stdin.on('error', () => {});
         child.stdin.end(input);

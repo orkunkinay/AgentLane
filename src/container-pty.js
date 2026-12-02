@@ -1,3 +1,4 @@
+import { shellCommand } from './shell-options.js';
 import { request } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { isolationOptions } from './isolated-shell.js';
@@ -39,7 +40,7 @@ export class ContainerPty {
     this.socketPath = socketPath;
     this.image = image;
   }
-  async open() {
+  async open(options) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
     const s = {
       name: 'agentlane-' + randomUUID(),
@@ -65,8 +66,7 @@ export class ContainerPty {
         '-k',
         '1',
         '300',
-        '/bin/sh',
-        '-i',
+        ...shellCommand('-i', options),
       ]);
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
