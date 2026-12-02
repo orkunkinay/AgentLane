@@ -601,3 +601,10 @@ signed-in state. A returned request alone says nothing about authentication.
 This works when the site creates a profile-wide web session. Tab-bound session
 state can still require the operator to finish the task. Keep passkey creation
 and verification in the provider’s ordinary user-authorized flow.
+
+The staged language query also supports `hover` and `renameLocations`.
+Supply a document name and a UTF-16 offset. Rename locations include the
+compiler's prefix and suffix for shorthand and aliases, together with document
+versions. The query refuses a partial plan that exceeds the result budget or
+references a file outside the grant. Applying reviewed changes uses the normal
+versioned edit path.

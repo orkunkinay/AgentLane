@@ -66,6 +66,26 @@ if (query.action === 'diagnostics') {
     .filter((x) => documents.has(x.fileName))
     .slice(0, 64)
     .map((x) => ({ ...location(x), symbol: x.name.slice(0, 128), kind: x.kind }));
+} else if (query.action === 'hover') {
+  const info = service.getQuickInfoAtPosition(path, offset);
+  result = info
+    ? {
+        start: info.textSpan.start,
+        length: info.textSpan.length,
+        type: ts.displayPartsToString(info.displayParts).slice(0, 1024),
+      }
+    : null;
+} else if (query.action === 'renameLocations') {
+  const info = service.getRenameInfo(path, offset);
+  if (!info.canRename) throw Error('Select a renameable staged symbol.');
+  const locations = service.findRenameLocations(path, offset, false, false, true) ?? [];
+  if (locations.length > 128 || locations.some((item) => !documents.has(item.fileName)))
+    throw Error('The complete rename exceeds the selected workspace or result budget.');
+  result = locations.map((item) => ({
+    ...location(item),
+    prefix: item.prefixText ?? '',
+    suffix: item.suffixText ?? '',
+  }));
 } else if (query.action === 'definition' || query.action === 'references') {
   const entries =
     query.action === 'definition'

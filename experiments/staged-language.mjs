@@ -20,6 +20,16 @@ try {
     query('references', { offset: main.lastIndexOf('times') }).some((x) => x.name === 'main.ts'),
   );
   assert.ok(query('symbols', { search: 'times' }).some((x) => x.symbol === 'times'));
+  const hover = query('hover', { offset: main.lastIndexOf('times') });
+  assert.match(hover.type, /times/);
+  const rename = queryLanguage(ws, {
+    name: 'math.ts',
+    action: 'renameLocations',
+    offset: ws.read('math.ts').body.indexOf('times'),
+  }).result;
+  assert.deepEqual(new Set(rename.map((r) => r.name)), new Set(['main.ts', 'math.ts']));
+  for (const item of rename)
+    assert.equal(ws.read(item.name).body.slice(item.start, item.start + item.length), 'times');
   console.log(
     'Verified cross-document definition, references, symbol search and semantic diagnostic against staged source.',
   );

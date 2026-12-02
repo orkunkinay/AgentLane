@@ -49,10 +49,17 @@ register('workspace_diff', 'Run a bounded unified diff of a staged document.', {
 if (existsSync(compiler)) {
   register(
     'workspace_language',
-    'Inspect staged JS/TS diagnostics, symbols, definitions or references. Offsets are zero-based UTF-16 code units.',
+    'Inspect staged JS/TS diagnostics, symbols, definitions, references, hover types or rename locations. Offsets are zero-based UTF-16 code units.',
     {
       name,
-      action: z.enum(['diagnostics', 'symbols', 'definition', 'references']),
+      action: z.enum([
+        'diagnostics',
+        'symbols',
+        'definition',
+        'references',
+        'hover',
+        'renameLocations',
+      ]),
       search: z.string().max(128).optional(),
       offset: z.number().int().min(0).max(65536).optional(),
     },
