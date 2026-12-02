@@ -32,6 +32,25 @@ server.registerTool(
     };
   },
 );
+server.registerTool(
+  'shell_test',
+  {
+    description:
+      'Run an explicit JavaScript test entry and support files in a fresh offline Node container.',
+    inputSchema: {
+      files: z
+        .array(z.object({ name: z.string().max(100), body: z.string().max(65536) }))
+        .min(1)
+        .max(16),
+      entry: z.string().max(100),
+    },
+  },
+  async (args, context) => {
+    firewall.require('shell_run');
+    const result = await execute(null, AbortSignal.any([context.signal, shutdown.signal]), args);
+    return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+  },
+);
 const pty = new ContainerPty(await openEngine(socket, image), socket, image);
 let pending;
 function terminalTool(name, description, inputSchema, run) {

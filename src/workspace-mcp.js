@@ -56,6 +56,22 @@ if (existsSync(compiler)) {
     (args) => queryLanguage(workspace, args),
   );
 }
+register(
+  'workspace_snapshot',
+  'Read one consistent version of explicitly selected documents.',
+  { names: z.array(name).min(1).max(16) },
+  ({ names }) => {
+    const rows = workspace.db
+      .prepare(
+        'SELECT name,version,body FROM document WHERE name IN (' +
+          names.map(() => '?').join(',') +
+          ')',
+      )
+      .all(...names);
+    if (rows.length !== names.length) throw Error('Missing or duplicate document.');
+    return rows;
+  },
+);
 const jobs = new WorkspaceJobs(workspace);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const priority = z.number().int().min(-5).max(5);
@@ -66,7 +82,14 @@ register(
     id,
     priority: priority.default(0),
     steps: z
-      .array(z.object({ name, version: z.number().int().positive(), body: z.string().max(65536) }))
+      .array(
+        z.object({
+          name,
+          version: z.number().int().positive(),
+          body: z.string().max(65536),
+          review: z.boolean().optional(),
+        }),
+      )
       .min(1)
       .max(16),
   },

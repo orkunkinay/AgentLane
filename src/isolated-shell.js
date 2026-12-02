@@ -1,3 +1,4 @@
+import { runNodeTests, testPayload } from './test-bundle.js';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -29,7 +30,13 @@ export async function openEngine(socket, image) {
   ]);
   if (!['null', '{}'].includes(stdout.trim()))
     throw Error('Images declaring volumes are unsupported.');
-  return { prefix, control };
+  const capture = (args) =>
+    run(cli, [...prefix, ...args], {
+      ...controlOptions,
+      encoding: 'buffer',
+      maxBuffer: 4 * 1024 * 1024,
+    });
+  return { prefix, control, capture };
 }
 export const isolationOptions = [
   '--network=none',
@@ -53,10 +60,17 @@ export const isolationOptions = [
 export async function openShell(socket, image) {
   const { control, prefix } = await openEngine(socket, image);
   let active = false;
-  return async function execute(script, signal) {
+  return async function execute(script, signal, bundle) {
     if (active) throw Error('Shell worker busy.');
-    if (typeof script !== 'string' || Buffer.byteLength(script) > 8192 || script.includes('\0'))
+    if (
+      !bundle &&
+      (typeof script !== 'string' || Buffer.byteLength(script) > 8192 || script.includes('\0'))
+    )
       throw Error('Invalid shell input.');
+    const input = bundle ? testPayload(bundle.files, bundle.entry) : script;
+    const command = bundle
+      ? ['node', '-e', '(' + runNodeTests.toString() + ')()']
+      : ['/bin/sh', '-s'];
     if (signal?.aborted) throw Error('Cancelled.');
     active = true;
     const name = 'agentlane-' + randomUUID();
@@ -73,8 +87,7 @@ export async function openShell(socket, image) {
         '-k',
         '1',
         '10',
-        '/bin/sh',
-        '-s',
+        ...command,
       ]);
       if (signal?.aborted) throw Error('Cancelled.');
       const child = spawn(cli, [...prefix, 'start', '-ai', name], {
@@ -103,7 +116,7 @@ export async function openShell(socket, image) {
             else chunks.push(buf);
           });
         child.stdin.on('error', () => {});
-        child.stdin.end(script);
+        child.stdin.end(input);
         const exit = await new Promise((resolve, reject) => {
           child.once('error', reject);
           child.once('close', resolve);

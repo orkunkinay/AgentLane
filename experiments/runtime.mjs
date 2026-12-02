@@ -26,7 +26,13 @@ try {
   await rig.call('close');
   const dir = join(root, 'stage'),
     file = join(root, 'runtime.json');
-  new Workspace(dir, [{ name: 'fixture', body: 'original' }]).close();
+  new Workspace(dir, [
+    { name: 'fixture', body: 'original' },
+    {
+      name: 'example.test.cjs',
+      body: "require('node:assert/strict').equal(require('node:fs').readFileSync('fixture','utf8'),'edited concurrently')",
+    },
+  ]).close();
   await writeFile(
     file,
     JSON.stringify({ browser: true, workspace: dir, terminal: { socket, image } }),
@@ -76,6 +82,14 @@ try {
       humanFieldPreserved: true,
     }),
   );
+  const tested = await client.callTool({
+    name: 'runtime_test',
+    arguments: { entry: 'example.test.cjs', names: ['example.test.cjs', 'fixture'] },
+  });
+  assert.ok(!tested.isError, tested.content[0].text);
+  const report = JSON.parse(tested.content[0].text);
+  assert.equal(report.exit, 0, report.stderr + report.stdout);
+  assert.equal(report.versions.fixture, 2);
   await call('browser', 'close');
 } finally {
   await client.close();
