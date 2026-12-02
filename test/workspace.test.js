@@ -41,7 +41,11 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   async function connect() {
     const client = new Client({ name: 'fixture', version: '1' });
     await client.connect(
-      new StdioClientTransport({ command: process.execPath, args: ['src/workspace-mcp.js', dir] }),
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['src/workspace-mcp.js', dir],
+        env: { AGENTLANE_STATE_DIR: root },
+      }),
     );
     t.after(() => client.close());
     return client;
@@ -53,6 +57,7 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   const second = await connect();
   assert.ok((await second.callTool(edit)).isError);
   const comparison = await second.callTool({ name: 'workspace_diff', arguments: { name: 'note' } });
+  assert.ok(!comparison.isError, comparison.content[0].text);
   const diff = JSON.parse(comparison.content[0].text);
   assert.equal(diff.version, 2);
   assert.match(diff.diff, /^-one$/m);

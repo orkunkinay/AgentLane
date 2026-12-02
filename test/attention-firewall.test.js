@@ -67,3 +67,24 @@ test('observed GPU, thermal, network and low-power conditions constrain admissio
   assert.equal(gate.inspect('screenshot'), 'thermal limit');
   assert.equal(gate.inspect('close'), 'allowed');
 });
+
+test('read-only admission rechecks emergency suspension and releases a cancelled wait', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'al-read-wait-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const gate = new AttentionFirewall('workspace', {
+    directory: dir,
+    free: () => 0,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+  });
+  const abort = new AbortController();
+  const reads = Array.from({ length: 4 }, () =>
+    gate.admitObservation('workspace_diff', abort.signal),
+  );
+  await assert.rejects(gate.admitObservation('workspace_diff'), /capacity/);
+  abort.abort();
+  assert.ok((await Promise.allSettled(reads)).every((r) => r.status === 'rejected'));
+  const held = gate.admitObservation('workspace_diff');
+  writeFileSync(join(dir, 'attention-paused'), '');
+  await assert.rejects(held, /suspended/);
+  assert.equal(gate.observations, 0);
+});

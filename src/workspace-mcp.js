@@ -19,8 +19,10 @@ const { version } = JSON.parse(await readFile(new URL('../package.json', import.
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
 function register(tool, description, inputSchema, run) {
-  server.registerTool(tool, { description, inputSchema }, (args) => {
-    firewall.require(tool);
+  server.registerTool(tool, { description, inputSchema }, async (args, context) => {
+    if (tool === 'workspace_diff' || tool === 'workspace_language')
+      await firewall.admitObservation(tool, context.signal);
+    else firewall.require(tool);
     return {
       content: [{ type: 'text', text: JSON.stringify(run(args)) }],
     };

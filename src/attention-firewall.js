@@ -2,6 +2,7 @@ import { CoordinationError } from '../extension/errors.js';
 import { lstatSync } from 'node:fs';
 import { availableMemory, minimumAvailable } from './memory-budget.js';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { stateDir } from './paths.js';
 
 import { resourcePolicy } from './resource-policy.js';
@@ -87,6 +88,7 @@ export class AttentionFirewall {
     this.budget = 48;
     this.last = clock();
     this.recent = [];
+    this.observations = 0;
   }
   inspect(operation) {
     if (!Object.hasOwn(this.rules, operation)) return 'unsupported';
@@ -112,6 +114,26 @@ export class AttentionFirewall {
     if (this.budget < cost) return 'rate limited';
     this.budget -= cost;
     return 'allowed';
+  }
+  async admitObservation(operation, signal) {
+    // Refusals here occur before the adapter dispatches any action.
+    if (this.observations >= 4)
+      throw new CoordinationError('RESOURCE_BUSY', 'Observation admission capacity reached.');
+    this.observations++;
+    try {
+      for (let attempt = 0; ; attempt++) {
+        signal?.throwIfAborted();
+        try {
+          this.require(operation);
+          return;
+        } catch (error) {
+          if (attempt >= 3 || error.details?.code !== 'RESOURCE_BUSY') throw error;
+          await delay(250 * 2 ** attempt, undefined, { signal });
+        }
+      }
+    } finally {
+      this.observations--;
+    }
   }
   require(operation) {
     const decision = this.inspect(operation);
