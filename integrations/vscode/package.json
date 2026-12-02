@@ -90,6 +90,11 @@
       {
         "command": "agentlane.handoff",
         "title": "AgentLane: Review Assistance Request"
+      },
+      {
+        "command": "agentlane.dashboard",
+        "title": "AgentLane: Open Control Center Dashboard",
+        "icon": "$(dashboard)"
       }
     ],
     "menus": {
@@ -127,6 +132,11 @@
         {
           "command": "agentlane.selectQueue",
           "when": "view == agentlane.work"
+        },
+        {
+          "command": "agentlane.dashboard",
+          "when": "view == agentlane.work",
+          "group": "navigation"
         }
       ],
       "view/item/context": [

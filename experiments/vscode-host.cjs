@@ -93,7 +93,15 @@ exports.run = async () => {
         'Missing paused fixture frame ' +
           JSON.stringify({ types: sessions.map((s) => s.type), stack }),
       );
+      // VS Code reveals its debug source asynchronously after the operator starts debugging.
+      const sourceDeadline = performance.now() + 5000;
+      while (
+        vscode.window.activeTextEditor?.document.uri.fsPath !== vscode.Uri.file(program).fsPath &&
+        performance.now() < sourceDeadline
+      )
+        await new Promise((r) => setTimeout(r, 30));
       const beforeEditor = vscode.window.activeTextEditor;
+      assert.equal(path.basename(beforeEditor?.document.uri.fsPath ?? ''), 'synthetic-debug.cjs');
       const second = await observation.snapshot(session);
       assert.deepEqual(second, stack);
       assert.equal(vscode.window.activeTextEditor, beforeEditor);

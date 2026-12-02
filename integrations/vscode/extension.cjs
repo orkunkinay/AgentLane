@@ -161,7 +161,97 @@ exports.activate = async function (context) {
       },
     },
   });
+  const dashboard = require('./dashboard.cjs').dashboard(
+    (selected) => {
+      const agents = registry?.list() ?? [],
+        requests = registry?.pendingHandoffs() ?? [],
+        worker = jobs?.workerStatus();
+      const sections = [
+        {
+          name: 'Human assistance',
+          empty: 'No pending requests.',
+          rows: requests.map((request) => ({
+            label: request.adapter + ' · ' + request.reason,
+            detail: request.state,
+            button: 'Review',
+            action: { command: 'handoff', item: { request, registry } },
+          })),
+        },
+        {
+          name: 'Connections',
+          empty: registry ? 'No recent connections.' : 'Select a runtime control directory.',
+          rows: agents.map((a) => ({
+            label: a.adapters + ' · ' + a.id.slice(0, 8),
+            detail: a.control + ' · ' + a.heartbeat + ' · ' + Math.round(a.rss / 1048576) + ' MiB',
+            button: 'Manage',
+            action: { command: 'agent', item: { agentId: a.id, registry } },
+          })),
+        },
+        {
+          name: 'Jobs',
+          empty: 'No jobs in the selected resources.',
+          rows: [
+            ...(jobs?.list() ?? []).slice(0, 32).map((j) => ({
+              label: j.id,
+              detail: j.state + ' · ' + j.progress + '/' + j.total,
+              button: ['queued', 'running', 'waiting_for_approval', 'suspended'].includes(j.state)
+                ? 'Manage'
+                : undefined,
+              action: { command: 'control', item: { jobId: j.id, generation } },
+            })),
+            ...(shellQueue?.list() ?? []).slice(0, 32).map((j) => ({
+              label: shellQueue.kind + ' · ' + j.id.slice(0, 8),
+              detail: j.state,
+              button: 'Inspect',
+              action: { command: 'shellJob', item: { jobId: j.id, queue: shellQueue } },
+            })),
+          ],
+        },
+        {
+          name: 'Staged documents',
+          empty: 'Select a workspace to inspect its documents.',
+          rows: (workspace?.list() ?? []).map((d) => ({
+            label: d.name,
+            detail: 'Version ' + d.version,
+            button: 'Live preview',
+            action: { preview: { name: d.name, generation } },
+          })),
+        },
+        {
+          name: 'Recent operations',
+          empty: 'No retained actions in the most recent connections.',
+          rows: agents.slice(0, 4).flatMap((a) =>
+            registry
+              .history(a.id)
+              .slice(0, 4)
+              .map((e) => ({
+                label: e.adapter + ' · ' + e.intent,
+                detail: e.outcome + (e.elapsed === null ? '' : ' · ' + e.elapsed + ' ms'),
+              })),
+          ),
+        },
+      ];
+      let preview = null;
+      if (selected && selected.generation === generation && workspace) {
+        const doc = workspace.read(selected.name);
+        preview = { label: selected.name + ' · version ' + doc.version, body: doc.body };
+      }
+      return {
+        status:
+          String(firewallItem().label) +
+          (worker ? ' · staged worker ' + worker.state : '') +
+          (workspace
+            ? ' · ' + (workspace.isHeld() ? 'human owns workspace' : 'agent owns staged workspace')
+            : ''),
+        sections,
+        preview,
+      };
+    },
+    (action) => vscode.commands.executeCommand('agentlane.' + action.command, action.item),
+  );
+  context.subscriptions.push(dashboard);
   function refresh() {
+    dashboard.refresh();
     view.message = workspace
       ? workspace.isHeld()
         ? 'Human control · staged edits paused'
@@ -183,6 +273,7 @@ exports.activate = async function (context) {
         }
       }),
     );
+  register('dashboard', () => dashboard.show());
   register('emergencyPause', () => {
     attentionControl('pause');
     refresh();
@@ -473,6 +564,7 @@ exports.activate = async function (context) {
   }
   const timer = setInterval(() => {
     if (view.visible) refresh();
+    else dashboard.refresh();
   }, 3000);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
   context.subscriptions.push(view, changed, {
@@ -482,5 +574,28 @@ exports.activate = async function (context) {
       shellQueue?.close();
     },
   });
+  const defaults = [
+    [
+      'AGENTLANE_CONTROL_DIR',
+      (path) => {
+        registry = new ControlRegistry(path);
+      },
+    ],
+    ['AGENTLANE_WORKSPACE_DIR', (path) => select(new Workspace(path))],
+    [
+      'AGENTLANE_JOB_QUEUE',
+      (path) => {
+        shellQueue = ShellQueue.openForOperator(path);
+      },
+    ],
+  ];
+  for (const [key, open] of defaults)
+    if (process.env[key]) {
+      try {
+        open(process.env[key]);
+      } catch {
+        view.description = 'A configured directory is unavailable';
+      }
+    }
   refresh();
 };
