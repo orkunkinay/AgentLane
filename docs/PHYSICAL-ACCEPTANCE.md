@@ -72,3 +72,29 @@ pending. Historical human reports are not re-used as validation of this implemen
 
 The December 2 runs and the operator's interruption report are recorded with their
 separate observation intervals in [the runtime validation report](RUNTIME-VALIDATION.md).
+
+## Reproduce the cross-application scenarios
+
+Run each experiment from the checkout using the fixture prerequisites in the
+[operator guide](BACKGROUND-RUNTIME.md). Use a disposable workspace throughout.
+The hardware, workload sizes, observed counts and failed trials for this Mac
+are in the [engineering report](RUNTIME-VALIDATION.md).
+
+| Scenario | Fixture or procedure | Evidence still requiring a person or another environment |
+|---|---|---|
+| 1. Type in VS Code during Chrome activity | `experiments/editor-responsiveness.mjs` with the headed observer | Type a known synthetic passage in a scratch buffer and compare after a completed background workload. |
+| 2. Browse in another Chrome target | `experiments/reliability.mjs` and the physical protocol above | Record intentional window or Space changes independently of agent timestamps. |
+| 3. Edit in separate worktrees | `test/git-stage.test.js` with a dirty working tree and staged index | Repeat during real editing and review the branch diff. |
+| 4. Preserve unsaved edits | `experiments/vscode.mjs` drives real unsaved buffers, review, conflict and undo | Repeat with representative language extensions. |
+| 5. Operate multiple applications | `experiments/runtime.mjs` exercises Chrome, staged documents and containers together | Simultaneous physical editing and browser/terminal multi-agent saturation remain open. |
+| 6. Handle popups and sign-in | `experiments/companion-targets.mjs` and `experiments/browser-boundaries.mjs` | Real identity-provider flows and OS sheets require operator participation. |
+| 7–8. Transfer files and edit rich text | Navigation-enabled `npm run test:browser` | Repeat with representative editor implementations and intended file formats. |
+| 9. Commands that might launch GUI programs | `experiments/isolated-shell.mjs` and `experiments/virtual-display.mjs` | Check desktop observers during the intended command in its granted container. |
+| 10. Native interaction during human work | `experiments/appkit-editor.mjs` and `experiments/native-surfaces.swift` | Third-party app observation needs its own TCC grant. Third-party mutation needs an application-specific safe path. |
+| 11–12. Foreground and clipboard changes | `test/lane.test.js`, browser boundary tests and the finite observer | Compare revision counts without reading clipboard contents. Attribute intentional human changes separately. |
+| 13–15. Restarts, crashes and disconnects | `experiments/lifecycle.mjs`, `recovery.mjs`, `browser-jobs.mjs` and `shell-queue.mjs` in the experiments directory | Verify real application-specific external effects before resolving an ambiguous job. |
+| 16–17. Resource conflicts and takeover | Workspace job tests, live VS Code and AppKit editor fixtures | Exercise explicit handback during an actual shared coding task. |
+| 18. Resource pressure | Headed reliability sweep and job benchmarks | Repeat on battery and other machines. Record partial submissions on refusal. |
+| 19–20. Partial cancellation, duplicates and ambiguity | Workspace jobs, shell queue, browser jobs and browser recovery fixtures | Confirm the external service outcome with synthetic requests. |
+| 21. Permission requests and modal dialogs | Browser boundary fixture and native permission probe | Exercise a permission-granted host, then revoke its grant between actions. |
+| 22. Workspace creation, recovery and cleanup | `experiments/display-recovery.mjs`, Git staging tests and container ownership tests | Inspect the owned worktree or container identity before any manual cleanup. |
