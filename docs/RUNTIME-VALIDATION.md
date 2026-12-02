@@ -303,3 +303,31 @@ behavior of arbitrary Accessibility actions or third-party extension commands
 on the human's desktop. A private graphical macOS VM was deferred by the
 operator. The private Linux display and managed native text surface remain
 available independently.
+
+### Chrome sign-in, interactive debugging and an external extension
+
+Chrome for Testing 159.0.8154.6 ran two distinct synthetic sign-in workflows
+in a disposable profile. A cooperating application's companion completed its
+two-origin redirect and one-time redemption. The primary tab confirmed the
+server-backed session through the packaged same-origin status reader. It had
+no renderer opener and exchanged no callback messages. The operator path took
+control, selected the sign-in origin in the setup UI and used a real renderer
+popup in an ordinary tab. A disposable software authenticator registered a key
+and signed a fresh challenge there. The fixture independently checked origin,
+challenge, RP hash, presence and verification flags, and signature. It never
+requested a personal credential. This establishes the browser protocol path.
+Physical Touch ID and individual production identity providers remain
+unqualified. The new archive contained 19 allowlisted files, 155,788 bytes,
+SHA-256 `1604982b6ebc088e2ddc98c0199adc7483be155e550f50c1a03511132f0d5664`.
+The setup, opener, signed assertion and restart checks passed on extraction.
+
+The isolated Node debugger started at the first staged source line, stepped to
+the next line, returned a backtrace and refused stale input before cleanup.
+The Red Hat YAML 2.0.0 server returned an actual document symbol and a proposed
+formatting edit from a separate image. The staged text stayed intact and the
+fixture refused an ungranted file. An initial resource-pressure refusal was
+retained during development. Successful runs used the same admission policy.
+The Node suite passed 106 tests, formatting passed and the three-page site check
+passed locally. Repeat with `node experiments/live-debug.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"`
+and `node experiments/yaml-provider.mjs "$ENGINE_SOCKET" "$YAML_IMAGE_ID"`.
+[Configuration and usage](BACKGROUND-RUNTIME.md).
