@@ -1,0 +1,105 @@
+// Packaged isolated-world functions. Arguments are data and never executable source.
+export function attachText(x, y, origin, name, body) {
+  if (location.origin !== origin) return false;
+  const input = document.elementFromPoint(x, y);
+  if (
+    !(input instanceof HTMLInputElement) ||
+    input.type !== 'file' ||
+    input.disabled ||
+    input.webkitdirectory
+  )
+    return false;
+  const transfer = new DataTransfer();
+  transfer.items.add(new File([body], name, { type: 'text/plain' }));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+export function dragWithinDocument(x, y, origin, endX, endY) {
+  if (location.origin !== origin) return false;
+  const source = document.elementFromPoint(x, y)?.closest('[draggable="true"]');
+  const target = document.elementFromPoint(endX, endY);
+  if (!source || !target || target instanceof HTMLIFrameElement) return false;
+  const transfer = new DataTransfer();
+  function event(element, type, clientX, clientY) {
+    return element.dispatchEvent(
+      new DragEvent(type, {
+        clientX,
+        clientY,
+        dataTransfer: transfer,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }
+  if (!event(source, 'dragstart', x, y)) return false;
+  try {
+    event(target, 'dragenter', endX, endY);
+    if (event(target, 'dragover', endX, endY)) return false;
+    event(target, 'drop', endX, endY);
+    return true;
+  } finally {
+    event(source, 'dragend', endX, endY);
+  }
+}
+export async function downloadText(x, y, origin) {
+  if (location.origin !== origin) return false;
+  const link = document.elementFromPoint(x, y)?.closest('a[download]');
+  if (!link) return false;
+  const url = new URL(link.href);
+  if (
+    url.origin !== origin ||
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password
+  )
+    return false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetch(url.href, {
+      signal: controller.signal,
+      redirect: 'error',
+      mode: 'same-origin',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (
+      !response.ok ||
+      response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'text/plain' ||
+      !response.body
+    )
+      return false;
+    const reader = response.body.getReader(),
+      decoder = new TextDecoder('utf-8', { fatal: true });
+    let bytes = 0,
+      text = '';
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.length;
+      if (bytes > 65536) return false;
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    return {
+      name: /^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,99}$/.test(link.download)
+        ? link.download
+        : 'download.txt',
+      bytes,
+      text: text + decoder.decode(),
+    };
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+  }
+}
+export function linkedPage(x, y, origin) {
+  if (location.origin !== origin) return false;
+  const link = document.elementFromPoint(x, y)?.closest('a[href]');
+  if (!link || link.hasAttribute('download')) return false;
+  const url = new URL(link.href);
+  return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password
+    ? url.href
+    : false;
+}

@@ -26,3 +26,4 @@ Privacy: https://orkunkinay.github.io/AgentLane/privacy/
 Source and support: https://github.com/orkunkinay/AgentLane
 
 SOURCE UPDATE (0.2.0, not submitted): The local broker retains bounded operation metadata for recovery, without storing screenshots, URLs or input text. This source description must be reviewed with the new package before a future store update.
+Source builds also offer an accessibility role summary of the owned page. The updated setup disclosure covers this summary before connection. Names and field values are omitted from the summary. The source supports agent-supplied text attachments and bounded same-origin plain text downloads. The setup disclosure covers text transfers to the configured client and provider.

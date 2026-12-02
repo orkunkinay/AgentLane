@@ -22,7 +22,8 @@ const settingsReady = chrome.storage.local
   .then(async (saved) => {
     settings = restoreStartingPolicy(saved);
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
-    accessConsent = saved.accessConsentVersion === 2;
+    accessConsent = saved.accessConsentVersion === 3;
+    lane.documentConsent = accessConsent;
     environmentId = saved.browserEnvironmentId;
     if (typeof environmentId !== 'string' || !/^[0-9a-f-]{36}$/.test(environmentId)) {
       environmentId = crypto.randomUUID();
@@ -258,8 +259,9 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       } else if (changed) {
         lane.configure(lane.windowId, origins, policy.mode);
       }
-      await chrome.storage.local.set({ startingPolicy: policy, accessConsentVersion: 2 });
+      await chrome.storage.local.set({ startingPolicy: policy, accessConsentVersion: 3 });
       accessConsent = true;
+      lane.documentConsent = true;
       settings = policy;
       // A failed bridge can be retried using the same window, without creating duplicates.
       await connect();

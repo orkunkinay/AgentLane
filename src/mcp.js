@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { setTimeout as delay } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -33,6 +34,22 @@ function serial(fn) {
   return run;
 }
 const text = (r) => ({ content: [{ type: 'text', text: JSON.stringify(r) }] });
+async function dispatch(operation, args, signal) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await client.call(operation, args, { signal });
+    } catch (error) {
+      if (
+        !['screenshot', 'structure'].includes(operation) ||
+        attempt === 3 ||
+        error.details?.code !== 'RESOURCE_BUSY' ||
+        error.details.mayHaveExecuted !== false
+      )
+        throw error;
+      await delay(300 * 2 ** attempt, undefined, { signal });
+    }
+  }
+}
 function tool(name, description, schema, op) {
   server.registerTool(name, { description, inputSchema: schema }, (args, extra) =>
     serial(async () => {
@@ -43,9 +60,14 @@ function tool(name, description, schema, op) {
             'Operation cancelled while queued; not dispatched.',
           );
         // Older hosts reject the distinct hover operation before dispatch.
-        const operation = op === 'click' && args.gesture === 'hover' ? 'hover' : op;
-        const r = await client.call(operation, args, { signal: extra.signal });
-        if (op === 'screenshot')
+        let operation = op === 'click' && args.gesture === 'hover' ? 'hover' : op;
+        if (op === 'screenshot' && args.format === 'structure') operation = 'structure';
+        if (op === 'click' && args.gesture === 'downloadText') operation = 'downloadText';
+        if (op === 'click' && args.gesture === 'followHere') operation = 'followHere';
+        if (op === 'click' && args.gesture === 'drag') operation = 'drag';
+        if (op === 'type' && args.file) operation = 'attachText';
+        const r = await dispatch(operation, args, extra.signal);
+        if (operation === 'screenshot')
           return {
             content: [
               { type: 'image', data: r.data, mimeType: r.mimeType },
@@ -83,20 +105,34 @@ tool(
 );
 tool(
   'lane_screenshot',
-  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. Coordinates are CSS pixels.',
-  {},
+  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token.',
+  { format: z.enum(['pixels', 'structure']).optional() },
   'screenshot',
 );
 tool(
   'lane_click',
-  'Click a coordinate observed in your latest screenshot. Choose hover to move the renderer pointer without pressing a button.',
-  { frame, x, y, gesture: z.enum(['click', 'hover']).optional() },
+  'Click a coordinate observed in your latest screenshot. Choose hover to move the renderer pointer without pressing a button. For HTML drag and drop supply drag, origin, endX and endY. For a visible same-origin text download link supply downloadText and origin. Use followHere and origin to open a visible link in the existing owned tab, including links normally targeting another window.',
+  {
+    frame,
+    x,
+    y,
+    gesture: z.enum(['click', 'hover', 'drag', 'downloadText', 'followHere']).optional(),
+    origin: z.string().max(2048).optional(),
+    endX: x.optional(),
+    endY: y.optional(),
+  },
   'click',
 );
 tool(
   'lane_type',
-  'Insert text into the field focused by your previous click; no clipboard access.',
-  { frame, text: z.string().max(10000) },
+  'Insert text into the focused field. For a user-authorized text file upload, supply file with a visible top-level file input coordinate, filename and exact recipient origin. This can send the supplied text to the website.',
+  {
+    frame,
+    text: z.string().max(10000),
+    file: z
+      .object({ name: z.string().min(1).max(100), origin: z.string().max(2048), x, y })
+      .optional(),
+  },
   'type',
 );
 tool(

@@ -1,5 +1,6 @@
 import { CoordinationError, describeFailure } from './errors.js';
 import { BrowserSafety } from './browser-safety.js';
+import { attachText, dragWithinDocument, downloadText, linkedPage } from './document-actions.js';
 import { installSelectPicker } from './select-picker.js';
 import { parseStartingPolicy } from './starting-websites.js';
 
@@ -475,9 +476,14 @@ export class Lane {
         'open',
         'close',
         'screenshot',
+        'structure',
         'click',
         'hover',
         'type',
+        'attachText',
+        'drag',
+        'downloadText',
+        'followHere',
         'key',
         'scroll',
         'navigate',
@@ -616,7 +622,7 @@ export class Lane {
     )
       throw Error('Ownership changed; action was not dispatched.');
     context.epoch = s.controlEpoch;
-    if (s.access === 'observe' && op !== 'screenshot')
+    if (s.access === 'observe' && !['screenshot', 'structure'].includes(op))
       throw new CoordinationError(
         'CAPABILITY_DENIED',
         'This session permits observation only; browser input and navigation are denied.',
@@ -625,6 +631,43 @@ export class Lane {
     this.assertOwner(s);
     await Promise.all([...(s.preparations || [])]);
     if (this.failed) throw Error(this.failed);
+    if (op === 'structure') {
+      if (!this.documentConsent)
+        throw Error('Accept the current page structure disclosure in AgentLane setup.');
+      s.frame = null;
+      const revision = s.navigationRevision;
+      const roles = [];
+      let truncated = false;
+      await this.command(s, 'Accessibility.enable');
+      try {
+        const { node } = await this.command(s, 'Accessibility.getRootAXNode');
+        const pending = [{ node, depth: 0, parent: null }];
+        let reads = 0;
+        for (let cursor = 0; cursor < pending.length; cursor++) {
+          const { node, depth, parent } = pending[cursor];
+          // Expose standardized roles and hierarchy only. Never return names, values or CDP IDs.
+          roles.push({ role: String(node.role?.value || 'unknown').slice(0, 64), depth, parent });
+          const children = node.childIds?.length || 0;
+          if (!children) continue;
+          if (depth >= 5 || reads >= 16 || children > 64 || pending.length + children > 128) {
+            truncated = true;
+            continue;
+          }
+          reads++;
+          const { nodes } = await this.command(s, 'Accessibility.getChildAXNodes', {
+            id: node.nodeId,
+          });
+          for (const child of nodes.slice(0, Math.min(64, 128 - pending.length)))
+            pending.push({ node: child, depth: depth + 1, parent: cursor });
+          if (nodes.length > children) truncated = true;
+        }
+      } finally {
+        await this.command(s, 'Accessibility.disable');
+      }
+      if (revision !== s.navigationRevision)
+        throw Error('Page navigated during structure observation.');
+      return { roles, truncated, navigationRevision: revision };
+    }
     if (op === 'screenshot') {
       // Capture needs a visible tab surface; selection changes only in the lane.
       const stagedTab = await this.api.tabs.get(s.tabId);
@@ -709,6 +752,7 @@ export class Lane {
         throw Error('Coordinates outside viewport');
       return { x: args.x, y: args.y };
     };
+    let downloaded;
     if (op === 'hover') {
       await this.command(s, 'Input.dispatchMouseEvent', {
         type: 'mouseMoved',
@@ -730,6 +774,58 @@ export class Lane {
         button: 'left',
         clickCount: 1,
       });
+    } else if (['attachText', 'drag', 'downloadText', 'followHere'].includes(op)) {
+      if (!this.documentConsent) throw Error('Accept the current disclosure in AgentLane setup.');
+      const source = op === 'attachText' ? args.file : args;
+      const origin = source?.origin;
+      if (typeof origin !== 'string' || new URL(this.url(origin)).origin !== origin)
+        throw Error('Specify the exact website origin.');
+      const coordinate = (x, y) =>
+        Number.isFinite(x) && x >= 0 && x < 1100 && Number.isFinite(y) && y >= 0 && y < 760;
+      if (!coordinate(source.x, source.y)) throw Error('Coordinates outside viewport.');
+      const values = [source.x, source.y, origin];
+      let action;
+      if (op === 'attachText') {
+        if (
+          typeof args.text !== 'string' ||
+          args.text.length > 10000 ||
+          typeof source.name !== 'string' ||
+          !/^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,99}$/.test(source.name)
+        )
+          throw Error('Invalid text attachment.');
+        action = attachText;
+        values.push(source.name, args.text);
+      } else if (op === 'drag') {
+        if (!coordinate(args.endX, args.endY)) throw Error('Drag destination outside viewport.');
+        action = dragWithinDocument;
+        values.push(args.endX, args.endY);
+      } else action = op === 'followHere' ? linkedPage : downloadText;
+      const revision = s.navigationRevision;
+      const { frameTree } = await this.command(s, 'Page.getFrameTree');
+      const { executionContextId } = await this.command(s, 'Page.createIsolatedWorld', {
+        frameId: frameTree.frame.id,
+        worldName: 'agentlane-document-actions',
+      });
+      if (revision !== s.navigationRevision)
+        throw Error('Navigation invalidated the observed point.');
+      context.dispatched = true;
+      const response = await this.command(s, 'Runtime.callFunctionOn', {
+        executionContextId,
+        returnByValue: true,
+        awaitPromise: true,
+        functionDeclaration: action.toString(),
+        arguments: values.map((value) => ({ value })),
+      });
+      if (response.exceptionDetails || !response.result?.value)
+        throw Error('Document action did not complete. Inspect the page before continuing.');
+      if (op === 'followHere') {
+        if (revision !== s.navigationRevision) throw Error('Page changed before following link.');
+        const nav = await this.command(s, 'Page.navigate', {
+          url: this.url(response.result.value),
+        });
+        if (nav.errorText) throw Error(nav.errorText);
+      }
+      if (op === 'downloadText') downloaded = response.result.value;
     } else if (op === 'type') {
       if (typeof args.text !== 'string' || args.text.length > 10000) throw Error('Invalid text');
       await this.command(s, 'Input.insertText', { text: args.text });
@@ -769,6 +865,6 @@ export class Lane {
       throw Error(
         'Native select picker was blocked to prevent a window switch. This dropdown cannot be used safely in the lane.',
       );
-    return { performed: op };
+    return downloaded ? { performed: op, document: downloaded } : { performed: op };
   }
 }

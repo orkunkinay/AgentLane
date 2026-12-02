@@ -7,9 +7,25 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 
 // Synthetic session values remain local; never accesses a real profile.
-const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:320px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}canvas{position:absolute;top:250px}#result{position:absolute;top:210px}#long{height:2500px}</style><input aria-label="Text"><button onclick="document.querySelector('#result').textContent='Saved '+document.querySelector('input').value">Save</button><div id="result"></div><button id="menu" style="left:400px;top:60px;width:220px" onclick="document.querySelector('#option').hidden=false">Open actions</button><button id="option" hidden style="left:400px;top:140px;width:220px" onclick="document.querySelector('#result').textContent='Ready';this.hidden=true">Mark ready</button><a style="position:absolute;left:750px;top:70px" href="/next">Continue</a><div id="hover" style="position:absolute;left:420px;top:350px;width:200px;height:80px" onmouseenter="this.textContent='Hovered'" onclick="this.textContent='Clicked'">Idle</div><div contenteditable="true" id="editor" style="position:absolute;left:350px;top:260px;width:400px;height:80px"><b>Draft</b></div><canvas width="300" height="150"></canvas><div id="long"></div><script>window.trusted=[];for(const t of ['click','keydown','input','wheel'])addEventListener(t,e=>trusted.push({type:t,trusted:e.isTrusted}));let c=document.querySelector('canvas').getContext('2d');c.fillStyle='teal';c.fillRect(0,0,300,150);c.fillStyle='white';c.fillText('Real compositor pixels',20,60);</script>`;
+const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:320px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}canvas{position:absolute;top:250px}#result{position:absolute;top:210px}#long{height:2500px}</style><input aria-label="Text"><button onclick="document.querySelector('#result').textContent='Saved '+document.querySelector('input').value">Save</button><div id="result"></div><button id="menu" style="left:400px;top:60px;width:220px" onclick="document.querySelector('#option').hidden=false">Open actions</button><button id="option" hidden style="left:400px;top:140px;width:220px" onclick="document.querySelector('#result').textContent='Ready';this.hidden=true">Mark ready</button><a style="position:absolute;left:750px;top:70px" href="/next">Continue</a><a href="/next" target="_blank" style="position:absolute;left:750px;top:500px">New window</a><a href="/report" download="report.txt" style="position:absolute;left:480px;top:530px">Download report</a><div draggable="true" style="position:absolute;left:480px;top:580px" ondragstart="event.dataTransfer.setData('text/plain','moved')">Move</div><div id="drop" style="position:absolute;left:680px;top:580px" ondragover="event.preventDefault()" ondrop="this.textContent=event.dataTransfer.getData('text/plain')">Drop here</div><input id="upload" type="file" onchange="fetch('/upload',{method:'POST',body:this.files[0]})" style="left:480px;top:470px"><div id="hover" style="position:absolute;left:420px;top:350px;width:200px;height:80px" onmouseenter="this.textContent='Hovered'" onclick="this.textContent='Clicked'">Idle</div><div contenteditable="true" id="editor" style="position:absolute;left:350px;top:260px;width:400px;height:80px"><b>Draft</b></div><canvas width="300" height="150"></canvas><div id="long"></div><script>window.trusted=[];for(const t of ['click','keydown','input','wheel'])addEventListener(t,e=>trusted.push({type:t,trusted:e.isTrusted}));let c=document.querySelector('canvas').getContext('2d');c.fillStyle='teal';c.fillRect(0,0,300,150);c.fillStyle='white';c.fillText('Real compositor pixels',20,60);</script>`;
+const receivedUploads = [];
 const server = createServer((req, res) => {
-  if (req.url === '/seed') {
+  if (req.url === '/upload' && req.method === 'POST') {
+    let body = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      receivedUploads.push(body);
+      res.end('ok');
+    });
+    return;
+  }
+  if (req.url === '/report') {
+    res.setHeader('Content-Type', 'text/plain');
+    res.end('Synthetic report');
+  } else if (req.url === '/seed') {
     res.setHeader('Set-Cookie', 'agentlane_fixture=local-session; HttpOnly; SameSite=Lax; Path=/');
     res.end('Synthetic human session established');
   } else if (req.url === '/auth') {
@@ -104,6 +120,7 @@ await (async () => {
         }),
       );
       await worker.evaluate(() => {
+        globalThis.testLane.documentConsent = true;
         globalThis.testConnect();
         globalThis.testPort().onDisconnect.addListener(() => {
           globalThis.testNativeError = chrome.runtime.lastError?.message;
@@ -135,7 +152,7 @@ await (async () => {
           call: async (op, args) => {
             const r = await protocol.callTool({ name: 'lane_' + op, arguments: args });
             if (r.isError) throw Error(r.content[0].text);
-            if (op === 'screenshot')
+            if (op === 'screenshot' && args?.format !== 'structure')
               return {
                 ...JSON.parse(r.content[1].text),
                 data: r.content[0].data,
@@ -210,18 +227,55 @@ await (async () => {
     await call('navigate', { url: origin + '/' });
     await agent.waitForURL(origin + '/');
     await agent.waitForLoadState();
-    await human.locator('input').fill('human-keeps-this');
+    await human.locator('input:not([type=file])').fill('human-keeps-this');
     async function act(op, args) {
       const shot = await call('screenshot');
       assert(Buffer.from(shot.data, 'base64').subarray(1, 4).equals(Buffer.from('PNG')));
       return call(op, { ...args, frame: shot.frame });
     }
+    if (process.env.AGENTLANE_MCP) {
+      const structure = await call('screenshot', { format: 'structure' });
+      assert.ok(structure.roles.some((node) => node.role === 'button'));
+      assert.ok(structure.roles.length <= 128);
+      assert.ok(
+        structure.roles.every((node) => Object.keys(node).sort().join(',') === 'depth,parent,role'),
+      );
+    }
     await act('click', { x: 100, y: 80 });
     await act('type', { text: 'agent-only' });
     await act('click', { x: 100, y: 165 });
     assert.equal(await agent.locator('#result').innerText(), 'Saved agent-only');
-    assert.equal(await human.locator('input').inputValue(), 'human-keeps-this');
+    assert.equal(await human.locator('input:not([type=file])').inputValue(), 'human-keeps-this');
     if (process.env.AGENTLANE_MCP) {
+      const download = await act('click', { gesture: 'downloadText', origin, x: 500, y: 545 });
+      assert.deepEqual(download.document, {
+        name: 'report.txt',
+        bytes: 16,
+        text: 'Synthetic report',
+      });
+      await act('click', { gesture: 'drag', origin, x: 500, y: 592, endX: 707, endY: 592 });
+      assert.equal(await agent.locator('#drop').innerText(), 'moved');
+      assert.equal(await human.locator('#drop').innerText(), 'Drop here');
+      const file = { name: 'note.txt', origin, x: 520, y: 490 };
+      await assert.rejects(
+        act('type', {
+          text: 'must not transfer',
+          file: { ...file, origin: 'https://unapproved.example' },
+        }),
+        /approved/,
+      );
+      const uploaded = agent.waitForResponse(
+        (r) => r.url() === origin + '/upload' && r.status() === 200,
+      );
+      await act('type', { text: 'synthetic attachment', file });
+      await uploaded;
+      assert.deepEqual(receivedUploads, ['synthetic attachment']);
+      const content = await agent.locator('#upload').evaluate(async (input) => ({
+        name: input.files[0].name,
+        body: await input.files[0].text(),
+      }));
+      assert.deepEqual(content, { name: 'note.txt', body: 'synthetic attachment' });
+      assert.equal(await human.locator('#upload').evaluate((input) => input.files.length), 0);
       await act('click', { x: 460, y: 380, gesture: 'hover' });
       assert.equal(await agent.locator('#hover').innerText(), 'Hovered');
       assert.equal(await human.locator('#hover').innerText(), 'Idle');
@@ -230,12 +284,16 @@ await (async () => {
     await act('type', { text: ' revision' });
     assert.match(await agent.locator('#editor').innerText(), /revision/);
     assert.equal(await human.locator('#editor').innerText(), 'Draft');
-    assert.equal(await human.locator('input').inputValue(), 'human-keeps-this');
+    assert.equal(await human.locator('input:not([type=file])').inputValue(), 'human-keeps-this');
     await act('click', { x: 480, y: 85 });
     await agent.locator('#option').waitFor({ state: 'visible' });
     await act('click', { x: 480, y: 165 });
     assert.equal(await agent.locator('#result').innerText(), 'Ready');
-    await act('click', { x: 800, y: 80 });
+    if (process.env.AGENTLANE_MCP) {
+      const count = context.pages().length;
+      await act('click', { gesture: 'followHere', origin, x: 800, y: 515 });
+      assert.equal(context.pages().length, count);
+    } else await act('click', { x: 800, y: 80 });
     await agent.waitForURL(origin + '/next');
     assert.equal(await agent.locator('h1').innerText(), 'Authenticated next page');
     await call('navigate', { url: origin + '/' });
@@ -338,10 +396,10 @@ await (async () => {
         await agent.waitForLoadState();
       }
       await Promise.all([
-        human.locator('input').fill('human-' + i),
+        human.locator('input:not([type=file])').fill('human-' + i),
         act('key', { key: 'ArrowDown' }),
       ]);
-      assert.equal(await human.locator('input').inputValue(), 'human-' + i);
+      assert.equal(await human.locator('input:not([type=file])').inputValue(), 'human-' + i);
     }
     const shot = await call('screenshot');
     await assert.rejects(call('click', { x: 1, y: 1, frame: crypto.randomUUID() }), /Stale/);
