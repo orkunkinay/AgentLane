@@ -63,6 +63,12 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
     ['edit', 'observe'],
   );
   assert.ok(registry.history(agent.id).every((a) => a.outcome === 'acknowledged'));
+  const routed = await client.callTool({
+    name: 'runtime_observe',
+    arguments: { adapter: 'workspace', name: 'document', need: 'state' },
+  });
+  assert.equal(routed.structuredContent.observation.kind, 'structured');
+  assert.equal(JSON.parse(routed.content[0].text).body, 'new');
   const assistance = () =>
     client.callTool({
       name: 'runtime_request_assistance',

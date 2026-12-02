@@ -7,6 +7,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
+import { observationRoutes, unavailableObservation } from './observation-router.js';
 import { ControlRegistry } from './control-registry.js';
 const path = z.string().startsWith('/');
 const configSchema = z
@@ -289,32 +290,71 @@ try {
         arguments: z.record(z.string(), z.unknown()),
       },
     },
-    async (args, context) => {
-      const { adapter, intent } = args;
+    ({ adapter, intent, arguments: args }, context) =>
+      executeIntent(adapter, intent, args, context),
+  );
+  async function executeIntent(adapter, intent, args, context) {
+    if (
+      adapterStatus.get(adapter) !== 'connected' ||
+      !capabilities.some((c) => c.adapter === adapter && c.intent === intent)
+    )
+      throw Error('Capability is unavailable for this connection.');
+    return admitted(adapter, intent, async () => {
+      if (needsFrame.has(adapter) && args.frame !== undefined)
+        throw Error('Observe this adapter again after handback before sending input.');
+      const result = await clients
+        .get(adapter)
+        .callTool({ name: methods[adapter][intent], arguments: args }, undefined, {
+          signal: AbortSignal.any([context.signal, ending.signal]),
+        });
       if (
-        adapterStatus.get(adapter) !== 'connected' ||
-        !capabilities.some((c) => c.adapter === adapter && c.intent === intent)
+        needsFrame.has(adapter) &&
+        !result.isError &&
+        ((adapter === 'workspace' && intent === 'editorView') ||
+          (['terminal', 'display', 'browser'].includes(adapter) &&
+            intent === 'observe' &&
+            args.format !== 'structure'))
       )
-        throw Error('Capability is unavailable for this connection.');
-      return admitted(adapter, intent, async () => {
-        if (needsFrame.has(adapter) && args.arguments.frame !== undefined)
-          throw Error('Observe this adapter again after handback before sending input.');
-        const result = await clients
-          .get(adapter)
-          .callTool({ name: methods[adapter][intent], arguments: args.arguments }, undefined, {
-            signal: AbortSignal.any([context.signal, ending.signal]),
-          });
-        if (
-          needsFrame.has(adapter) &&
-          !result.isError &&
-          ((adapter === 'workspace' && intent === 'editorView') ||
-            (['terminal', 'display', 'browser'].includes(adapter) &&
-              intent === 'observe' &&
-              args.arguments.format !== 'structure'))
-        )
-          needsFrame.delete(adapter);
-        return result;
-      });
+        needsFrame.delete(adapter);
+      return result;
+    });
+  }
+  const unsupported = new Map();
+  server.registerTool(
+    'runtime_observe',
+    {
+      description:
+        'Choose a structured or visual observation on one authorized target. State and layout prefer structured results. Appearance or interaction requests pixels where appropriate. Explicit pixel fallback never consumes a native window capture grant.',
+      inputSchema: {
+        adapter: z.enum(['browser', 'workspace', 'native', 'terminal', 'display']),
+        need: z.enum(['state', 'layout', 'interaction', 'appearance']).default('state'),
+        name: z.string().min(1).max(255).optional(),
+        allowPixels: z.boolean().default(false),
+      },
+    },
+    async ({ adapter, need, name, allowPixels }, context) => {
+      const routes = observationRoutes(adapter, need, name, allowPixels);
+      let attempts = 0,
+        last;
+      for (const route of routes) {
+        if (!capabilities.some((c) => c.adapter === adapter && c.intent === route.intent)) continue;
+        const key = adapter + '/' + route.intent + '/' + route.kind;
+        if ((unsupported.get(key) ?? 0) > Date.now()) continue;
+        attempts++;
+        const result = await executeIntent(adapter, route.intent, route.args, context);
+        if (!unavailableObservation(result))
+          return {
+            ...result,
+            structuredContent: {
+              ...result.structuredContent,
+              observation: { adapter, intent: route.intent, kind: route.kind, attempts },
+            },
+          };
+        unsupported.set(key, Date.now() + 30000);
+        last = result;
+      }
+      if (last) return last;
+      throw Error('No authorized observation meets these requirements.');
     },
   );
   if (clients.has('workspace') && clients.has('terminal')) {
