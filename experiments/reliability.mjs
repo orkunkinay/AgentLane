@@ -257,7 +257,9 @@ try {
       }
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) {
+      observation ??= await stopObserver();
       results.push({
+        ...(observation ? { desktopObservation: observation } : {}),
         agents: count,
         activity,
         ok: false,

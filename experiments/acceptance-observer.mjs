@@ -26,7 +26,7 @@ export async function observe() {
       else summary = row;
     }
   });
-  const exited = new Promise((resolve) => child.once('exit', resolve));
+  const drained = new Promise((resolve) => child.once('close', resolve));
   let timer;
   try {
     await Promise.race([
@@ -41,9 +41,16 @@ export async function observe() {
   } finally {
     clearTimeout(timer);
   }
-  return async () => {
-    child.kill('SIGTERM');
-    await exited;
-    return summary || { failure: 'observer ended without summary' };
+  let stopped;
+  return () => {
+    if (!stopped) {
+      const running = child.exitCode === null && child.signalCode === null && child.kill('SIGTERM');
+      stopped = drained.then((code) => {
+        if (!running) return { failure: 'observer ended before the workload' };
+        if (code !== 0 || !summary) return { failure: 'observer ended without a complete summary' };
+        return summary;
+      });
+    }
+    return stopped;
   };
 }
