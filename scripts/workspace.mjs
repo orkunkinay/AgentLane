@@ -10,6 +10,11 @@ if (action === 'init') {
   try {
     const jobs = new WorkspaceJobs(workspace);
     if (action === 'takeover' || action === 'handback') workspace.hold(action === 'takeover');
+    else if (action === 'review-on' || action === 'review-off')
+      workspace.setReview(action === 'review-on');
+    else if (action === 'review') console.log(JSON.stringify(jobs.review(args[0]), null, 2));
+    else if (action === 'approve' || action === 'deny')
+      jobs.decide(args[0], args[1], action === 'approve');
     else if (['pause', 'resume', 'cancel', 'priority'].includes(action))
       jobs.control(args[0], action, Number(args[1]));
     else if (action !== 'status') throw Error('Unknown workspace command.');
@@ -17,6 +22,7 @@ if (action === 'init') {
       JSON.stringify(
         {
           humanControl: workspace.isHeld(),
+          requiresReview: workspace.requiresReview(),
           worker: jobs.workerStatus(),
           documents: workspace.list(),
           jobs: jobs.list(),

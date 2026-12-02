@@ -22,6 +22,7 @@ export class WorkspaceJobs {
       progress INTEGER DEFAULT 0, priority INTEGER NOT NULL, state TEXT NOT NULL,
       submitted INTEGER NOT NULL, updated INTEGER NOT NULL, error TEXT
     );
+    CREATE TABLE IF NOT EXISTS reviewed_step(id TEXT PRIMARY KEY, step INTEGER NOT NULL, approved INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS worker_sample(
       id INTEGER PRIMARY KEY CHECK(id=1), seen INTEGER NOT NULL, rss INTEGER NOT NULL,
       admission TEXT NOT NULL
@@ -38,11 +39,11 @@ export class WorkspaceJobs {
       steps.length > 16
     )
       throw Error('Invalid job.');
-    const normalized = steps.map(({ name, version, body }) => {
+    const normalized = steps.map(({ name, version, body, review }) => {
       validateBody(body);
       if (typeof name !== 'string' || !Number.isSafeInteger(version) || version < 1)
         throw Error('Invalid document edit.');
-      return { name, version, body };
+      return review === true ? { name, version, body, review: true } : { name, version, body };
     });
     const payload = JSON.stringify(normalized);
     if (Buffer.byteLength(payload) > 131072) throw Error('Job exceeds payload limit.');
@@ -88,7 +89,8 @@ export class WorkspaceJobs {
   control(id, action, value) {
     return transaction(this.db, () => {
       const row = this.get(id);
-      if (!['queued', 'running', 'suspended'].includes(row.state)) throw Error('Job is terminal.');
+      if (!['queued', 'running', 'suspended', 'waiting_for_approval'].includes(row.state))
+        throw Error('Job is terminal.');
       if (action === 'priority' && Number.isInteger(value) && Math.abs(value) <= 5)
         this.db
           .prepare('UPDATE job SET priority=?,updated=? WHERE id=?')
@@ -103,6 +105,45 @@ export class WorkspaceJobs {
           )
           .run(state, Date.now(), state, id);
       }
+      return this.get(id);
+    });
+  }
+  review(id) {
+    const row = this.db
+      .prepare("SELECT digest,progress,steps FROM job WHERE id=? AND state='waiting_for_approval'")
+      .get(id);
+    if (!row) throw Error('Job has no pending review.');
+    const step = JSON.parse(row.steps)[row.progress];
+    const current = this.workspace.read(step.name);
+    const receipt = createHash('sha256')
+      .update(JSON.stringify([id, row.digest, row.progress, current.version]))
+      .digest('hex');
+    return {
+      id,
+      step: row.progress,
+      name: step.name,
+      current,
+      proposed: step.body,
+      expectedVersion: step.version,
+      receipt,
+    };
+  }
+  decide(id, receipt, approved) {
+    return transaction(this.db, () => {
+      const pending = this.review(id);
+      if (pending.receipt !== receipt)
+        throw Error('Review is stale. Inspect the current proposal.');
+      if (approved && pending.current.version !== pending.expectedVersion)
+        throw Error('The staged document changed. Submit a new edit.');
+      this.db
+        .prepare('INSERT OR REPLACE INTO reviewed_step VALUES(?,?,?)')
+        .run(id, pending.step, approved ? 1 : 0);
+      if (approved)
+        this.db.prepare("UPDATE job SET state='queued',updated=? WHERE id=?").run(Date.now(), id);
+      else
+        this.db
+          .prepare("UPDATE job SET state='cancelled',steps=NULL,updated=? WHERE id=?")
+          .run(Date.now(), id);
       return this.get(id);
     });
   }
@@ -141,8 +182,22 @@ export class WorkspaceJobs {
             "UPDATE job SET state='failed',error='Document version conflict',steps=NULL,updated=? WHERE id=?",
           )
           .run(Date.now(), row.id);
+      } else if (
+        (step.review || this.workspace.requiresReview()) &&
+        !this.db
+          .prepare('SELECT 1 FROM reviewed_step WHERE id=? AND step=? AND approved=1')
+          .get(row.id, row.progress)
+      ) {
+        this.db
+          .prepare("UPDATE job SET state='waiting_for_approval',updated=? WHERE id=?")
+          .run(Date.now(), row.id);
       } else {
-        this.workspace.edit(step.name, step.version, step.body);
+        this.workspace.edit(
+          step.name,
+          step.version,
+          step.body,
+          Boolean(step.review || this.workspace.requiresReview()),
+        );
         const done = row.progress + 1 === row.total;
         this.db
           .prepare('UPDATE job SET state=?,progress=progress+1,steps=?,updated=? WHERE id=?')

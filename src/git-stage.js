@@ -121,8 +121,26 @@ export function exportGit(directory) {
           );
         return { ref, commit: tip };
       }
+      const identity = [];
+      for (const key of ['user.name', 'user.email']) {
+        const value = execFileSync('/usr/bin/git', ['-C', repo, 'config', '--get', key], {
+          encoding: 'utf8',
+          timeout: 3000,
+          maxBuffer: 4096,
+        }).trim();
+        if (!value) throw Error('Configure Git author identity before exporting.');
+        identity.push('-c', key + '=' + value);
+      }
       const commit = id(
-        git(repo, ['commit-tree', tree, '-p', base, '-m', 'Review staged document changes']),
+        git(repo, [
+          ...identity,
+          'commit-tree',
+          tree,
+          '-p',
+          base,
+          '-m',
+          'Review staged document changes',
+        ]),
       );
       try {
         git(repo, ['update-ref', ref, commit, '0'.repeat(base.length)]);

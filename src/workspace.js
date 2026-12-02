@@ -79,6 +79,9 @@ export class Workspace {
       this.db.exec(
         'CREATE TABLE IF NOT EXISTS ownership(id INTEGER PRIMARY KEY CHECK(id=1), held INTEGER NOT NULL); INSERT OR IGNORE INTO ownership VALUES(1,0)',
       );
+      this.db.exec(
+        'CREATE TABLE IF NOT EXISTS permission(id INTEGER PRIMARY KEY CHECK(id=1), review INTEGER NOT NULL); INSERT OR IGNORE INTO permission VALUES(1,0)',
+      );
       this.list();
       this.db.exec('COMMIT');
     } catch (error) {
@@ -103,14 +106,22 @@ export class Workspace {
   hold(held) {
     this.db.prepare('UPDATE ownership SET held=? WHERE id=1').run(held ? 1 : 0);
   }
-  edit(name, version, body) {
+  requiresReview() {
+    return Boolean(this.db.prepare('SELECT review FROM permission WHERE id=1').get().review);
+  }
+  setReview(required) {
+    this.db.prepare('UPDATE permission SET review=? WHERE id=1').run(required ? 1 : 0);
+  }
+  edit(name, version, body, reviewed = false) {
+    if (!reviewed && this.requiresReview())
+      throw Error('Human review required. Submit a staged edit job.');
     this.requireAgentControl();
     validateBody(body);
     const row = this.db
       .prepare(
-        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? AND (SELECT held FROM ownership WHERE id=1)=0 RETURNING version',
+        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? AND (SELECT held FROM ownership WHERE id=1)=0 AND ((SELECT review FROM permission WHERE id=1)=0 OR ?=1) RETURNING version',
       )
-      .get(body, name, version);
+      .get(body, name, version, reviewed ? 1 : 0);
     if (!row) throw Error('Document missing or version changed. Read before retrying.');
     return row;
   }

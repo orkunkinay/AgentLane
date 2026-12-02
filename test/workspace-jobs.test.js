@@ -111,3 +111,31 @@ test('killing a worker between its document update and checkpoint rolls both bac
   assert.equal(ws.read('note').version, 2);
   assert.equal(jobs.tick(), false);
 });
+
+test('human review binds to a single job step and document version', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'review-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ws = new Workspace(join(root, 'stage'), [{ name: 'note', body: 'old' }]);
+  t.after(() => ws.close());
+  const jobs = new WorkspaceJobs(ws);
+  const step = { name: 'note', version: 1, body: 'new', review: true };
+  ws.setReview(true);
+  assert.throws(() => ws.edit('note', 1, 'direct'), /Human review required/);
+  jobs.submit('one', [{ ...step, review: false }]);
+  jobs.submit('two', [step]);
+  jobs.tick();
+  jobs.tick();
+  assert.equal(jobs.get('one').state, 'waiting_for_approval');
+  assert.equal(ws.read('note').version, 1);
+  assert.equal(jobs.tick(), false);
+  const one = jobs.review('one'),
+    two = jobs.review('two');
+  assert.throws(() => jobs.decide('one', two.receipt, true), /stale/);
+  jobs.decide('one', one.receipt, true);
+  jobs.tick();
+  assert.equal(ws.read('note').version, 2);
+  assert.equal(jobs.get('one').state, 'completed');
+  assert.throws(() => jobs.decide('two', two.receipt, true), /stale/);
+  jobs.decide('two', jobs.review('two').receipt, false);
+  assert.equal(jobs.get('two').state, 'cancelled');
+});
