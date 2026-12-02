@@ -167,7 +167,7 @@ try {
         return { ...result, latencyMs };
       };
       await Promise.all(clients.map((c) => call(c, 'open', { url: origin + '/agent' })));
-      await rig.human2.locator('input').fill('human-preserved');
+      if (!physical) await rig.human2.locator('input').fill('human-preserved');
       const humanWork =
         activity === 'renderer-active'
           ? rig.human2
@@ -195,9 +195,10 @@ try {
           await call(c, 'screenshot'); // settle the acknowledged click; never replay it
         }),
       );
-      await rig.human2.evaluate(() => {
-        window.benchmarkStop = true;
-      });
+      if (activity === 'renderer-active')
+        await rig.human2.evaluate(() => {
+          window.benchmarkStop = true;
+        });
       const humanResult = await humanWork;
       if (activity === 'renderer-active') assert(humanResult.cycles > 0);
       const resourcesAfter = snapshot(rig.browserPid, clients);
@@ -207,19 +208,28 @@ try {
         expected,
         'no wrong-target or duplicate side effects',
       );
-      const humanState = await rig.worker.evaluate(async (humanWindow) => {
-        const tabs = await chrome.tabs.query({ windowId: humanWindow, active: true });
-        return tabs.map((t) => t.id);
-      }, rig.metadata.humanWindow);
+      let sentinelCheck;
       if (!physical) {
+        const humanState = await rig.worker.evaluate(async (humanWindow) => {
+          const tabs = await chrome.tabs.query({ windowId: humanWindow, active: true });
+          return tabs.map((t) => t.id);
+        }, rig.metadata.humanWindow);
         assert.deepEqual(humanState, humanSelection);
         assert.equal(await rig.human2.locator('input').inputValue(), humanResult.value);
       } else {
-        const humanText = await rig.human2.locator('input').inputValue();
-        assert(
-          !expected.some((value) => humanText.includes(value)),
-          'Agent sentinel appeared in human fixture',
-        );
+        // Only a verdict leaves the synthetic document. Never read text after a human navigates away.
+        sentinelCheck = await rig.human2
+          .evaluate(
+            ({ url, expected }) => {
+              if (location.href !== url) return 'unavailable';
+              const field = document.querySelector('input');
+              if (!field) return 'unavailable';
+              return expected.some((s) => field.value.includes(s)) ? 'contaminated' : 'clear';
+            },
+            { url: origin + '/human-two', expected },
+          )
+          .catch(() => 'unavailable');
+        assert.notEqual(sentinelCheck, 'contaminated', 'Agent sentinel appeared in human fixture');
       }
       await Promise.all(clients.map((c) => call(c, 'close')));
       assert.equal(await rig.worker.evaluate(() => globalThis.benchLane.sessions.size), 0);
@@ -228,6 +238,7 @@ try {
         agents: count,
         activity,
         simulatedHumanCycles: humanResult.cycles,
+        ...(physical ? { humanFixtureSentinelCheck: sentinelCheck } : {}),
         humanAcceptance: physical
           ? 'operator attestation and causal review required; counts alone do not attribute changes'
           : 'automated stationary desktop',
