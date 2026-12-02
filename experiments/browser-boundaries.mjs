@@ -16,6 +16,9 @@ const html = `<!doctype html><input type=file style="position:absolute;left:20px
 window.result={};function run(){
  alert('synthetic');result.confirm=confirm('synthetic');result.prompt=prompt('synthetic');print();
  result.popup=window.open('${other}/popup')===null;
+ const deny=async(fn)=>{try{await fn();return false}catch(e){return e.name}};
+ result.passkeyGet=deny(()=>navigator.credentials.get({publicKey:{challenge:new Uint8Array(32),timeout:3000}}));
+ result.passkeyCreate=deny(()=>navigator.credentials.create({publicKey:{challenge:new Uint8Array(32),rp:{name:'fixture'},user:{id:new Uint8Array([1]),name:'fixture',displayName:'fixture'},pubKeyCredParams:[{type:'public-key',alg:-7}],timeout:3000}}));
  result.fullscreen=document.documentElement.requestFullscreen().then(()=>false,()=>true);
  result.geo=new Promise(r=>navigator.geolocation.getCurrentPosition(()=>r(false),()=>r(true)));
  result.media=navigator.mediaDevices.getUserMedia({audio:true}).then(()=>false,()=>true);
@@ -87,6 +90,10 @@ try {
     popup: result.popup,
     fullscreen: await result.fullscreen,
     geo: await result.geo,
+    passkeyGet: await result.passkeyGet,
+    passkeyCreate: await result.passkeyCreate,
+    allowGet: document.featurePolicy.allowsFeature('publickey-credentials-get'),
+    allowCreate: document.featurePolicy.allowsFeature('publickey-credentials-create'),
     media: await result.media,
     pointer: await result.pointer,
   }));
@@ -97,6 +104,10 @@ try {
     popup: true,
     fullscreen: true,
     geo: true,
+    passkeyGet: 'NotAllowedError',
+    passkeyCreate: 'NotAllowedError',
+    allowGet: false,
+    allowCreate: false,
     media: true,
     pointer: true,
   });

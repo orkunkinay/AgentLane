@@ -590,3 +590,14 @@ is limited to 16 hits and subject to the existing container output/time limits.
 The trace appears in guest output, which the test program can also write.
 Use ordinary test exit status and independent assertions to verify behavior.
 No debug port is published and the host editor receives no debug session.
+
+For a site requiring its real opener or a passkey, configure a control registry.
+Call `runtime_request_assistance` for adapter `browser`, reason
+`authentication`, and a unique request ID. The operator takes the request,
+opens the known website in their own tab in the same Chrome profile, and
+completes the provider’s ordinary sign-in. They return control explicitly.
+Observe a fresh agent frame, visit the approved application and verify its
+signed-in state. A returned request alone says nothing about authentication.
+This works when the site creates a profile-wide web session. Tab-bound session
+state can still require the operator to finish the task. Keep passkey creation
+and verification in the provider’s ordinary user-authorized flow.

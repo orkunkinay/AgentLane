@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ControlRegistry } from '../src/control-registry.js';
 import { createRig } from './benchmark/rig.mjs';
 const root = await mkdtemp(join(tmpdir(), 'al-targets-')),
   config = join(root, 'config.json');
@@ -18,6 +19,33 @@ let issued = false,
   callback = false;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
+  if (path.pathname === '/manual') {
+    res.setHeader('Content-Type', 'text/html');
+    res.end(`<button>Sign in</button><output>pending</output><script>
+      let child;
+      document.querySelector('button').onclick=()=>{child=open('/manual-popup')};
+      onmessage=async e=>{if(e.source!==child || e.origin!==location.origin || e.data!=='confirmed')return;
+        const r=await fetch('/manual-status'); document.querySelector('output').textContent=await r.text()};
+      </script>`);
+    return;
+  }
+  if (path.pathname === '/manual-popup') {
+    res.setHeader('Content-Type', 'text/html');
+    res.end(
+      `<button onclick="fetch('/manual-complete',{method:'POST'}).then(r=>{if(r.ok)opener.postMessage('confirmed',location.origin)})">Confirm synthetic sign-in</button>`,
+    );
+    return;
+  }
+  if (path.pathname === '/manual-complete' && req.method === 'POST') {
+    res.setHeader('Set-Cookie', 'manual=fixture; HttpOnly; SameSite=Strict; Path=/');
+    res.end('ok');
+    return;
+  }
+  if (path.pathname === '/manual-status') {
+    res.setHeader('Content-Type', 'text/plain');
+    res.end(req.headers.cookie?.includes('manual=fixture') ? 'complete' : 'pending');
+    return;
+  }
   if (path.pathname === '/seed') {
     res.setHeader('Set-Cookie', 'session=fixture; HttpOnly; SameSite=Lax; Path=/');
   }
@@ -100,7 +128,7 @@ const provider = createServer((req, res) => {
 });
 await new Promise((r) => provider.listen(0, '127.0.0.1', r));
 const providerOrigin = 'http://127.0.0.1:' + provider.address().port;
-let rig;
+let rig, registry;
 const clients = [];
 try {
   rig = await createRig(origin, {
@@ -113,7 +141,9 @@ try {
     ({ windowId, origins }) => globalThis.benchLane.configure(windowId, origins),
     { windowId: rig.metadata.windowId, origins: [origin, providerOrigin] },
   );
-  await writeFile(config, JSON.stringify({ browser: { companions: true } }));
+  const control = join(root, 'control');
+  registry = new ControlRegistry(control, true);
+  await writeFile(config, JSON.stringify({ browser: { companions: true }, control }));
   async function client() {
     const c = new Client({ name: 'companion-trial', version: '1' });
     clients.push(c);
@@ -160,6 +190,34 @@ try {
   await primary.waitForFunction(() => document.querySelector('output').textContent === 'complete');
   ok(await exec(a, 'close', {}, child));
   assert.ok((await exec(a, 'observe', {}, child)).isError);
+  // The synthetic human driver owns this page. AgentLane cannot address it.
+  const request = JSON.parse(
+    ok(
+      await a.callTool({
+        name: 'runtime_request_assistance',
+        arguments: {
+          adapter: 'browser',
+          id: 'manual-sign-in',
+          reason: 'authentication',
+        },
+      }),
+    ).content[0].text,
+  );
+  registry.decideHandoff(request.agent, request.request, 'take');
+  assert.ok((await exec(a, 'observe')).isError);
+  await rig.human2.goto(origin + '/manual');
+  const popupWaiting = rig.human2.waitForEvent('popup');
+  await rig.human2.getByRole('button').click();
+  const popup = await popupWaiting;
+  await popup.getByRole('button').click();
+  await rig.human2.waitForFunction(
+    () => document.querySelector('output').textContent === 'complete',
+  );
+  await popup.close();
+  registry.decideHandoff(request.agent, request.request, 'handback');
+  ok(await exec(a, 'observe'));
+  ok(await exec(a, 'navigate', { url: origin + '/manual-status' }));
+  await primary.waitForFunction(() => document.body.textContent.trim() === 'complete');
   ok(await exec(a, 'close'));
   console.log(
     JSON.stringify({
@@ -170,11 +228,13 @@ try {
       oneTimeRedemption: true,
       separateProviderOrigin: true,
       primaryVerifiedServerState: true,
+      openerFlowViaOperatorHandoff: true,
     }),
   );
 } finally {
   await Promise.allSettled(clients.map((c) => c.close()));
   await rig?.close();
+  registry?.close();
   app.close();
   provider.close();
   await rm(root, { recursive: true, force: true });
