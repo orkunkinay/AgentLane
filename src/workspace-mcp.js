@@ -4,10 +4,9 @@ import { z } from 'zod';
 import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
 
-const [directory, ...sources] = process.argv.slice(2);
-if (!directory)
-  throw Error('Supply a private workspace directory and optional initial source files.');
-const workspace = new Workspace(directory, sources);
+const [directory, ...extra] = process.argv.slice(2);
+if (!directory || extra.length) throw Error('Supply one initialized workspace directory.');
+const workspace = new Workspace(directory);
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);

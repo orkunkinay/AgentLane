@@ -392,3 +392,32 @@ The [implementation report](docs/IMPLEMENTATION-REPORT.md) covers the unreleased
 release blockers. [Reliability test results](docs/BENCHMARK-RESULTS.md) include
 1/2/5/10/20-client measurements and fault-injection outcomes. They do not establish
 arbitrary-site isolation or an advantage over other browser tools.
+
+## Staged text workspace (experimental source feature)
+
+To give a coding agent a persistent copy of selected text files, initialize a new
+directory under a trusted parent. Run these commands from the checkout after
+`npm ci`. Replace the paths with your own.
+
+```sh
+node scripts/workspace.mjs init /private/path/task-a /path/to/example.txt
+node src/workspace-mcp.js /private/path/task-a
+```
+
+Use the second command as a separate stdio MCP server in your client configuration,
+with absolute paths to Node and the script. Give each independent agent its own
+directory. Deliberately configuring two servers with the same directory grants both
+access to all its staged documents. The existing Chrome server is configured separately.
+
+The server exposes `workspace_list`, `workspace_read`, `workspace_edit` and
+`workspace_changes`. Read the current version before editing. After a disconnect
+or version conflict, read the staged text again before deciding what to do.
+Changes returns the imported and current text for review. The original file and
+any open editor buffer are outside the write path. Integration into the source
+tree requires human review and a separate edit.
+
+Import accepts up to 32 UTF-8 regular files with distinct basenames, each at most
+64 KiB. The database retains the imported and current contents on disk until you
+remove the workspace. Use files suitable for disclosure to your MCP client and
+its provider. Workspace tools accept document names only and run no commands.
+Processes running as your OS user can access these private directories.

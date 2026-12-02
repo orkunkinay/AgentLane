@@ -28,3 +28,30 @@ test('concurrent workspace connections fence stale edits and recover committed v
   symlinkSync(source, join(root, 'link'));
   assert.throws(() => new Workspace(join(root, 'second'), [join(root, 'link')]));
 });
+
+test('stdio MCP edits are durable across a server restart', async (t) => {
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+  const root = mkdtempSync(join(tmpdir(), 'lane-mcp-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, 'state'),
+    source = join(root, 'note');
+  writeFileSync(source, 'one');
+  new Workspace(dir, [source]).close();
+  async function connect() {
+    const client = new Client({ name: 'fixture', version: '1' });
+    await client.connect(
+      new StdioClientTransport({ command: process.execPath, args: ['src/workspace-mcp.js', dir] }),
+    );
+    t.after(() => client.close());
+    return client;
+  }
+  const first = await connect();
+  const edit = { name: 'workspace_edit', arguments: { name: 'note', version: 1, body: 'two' } };
+  assert.ok(!(await first.callTool(edit)).isError);
+  await first.close();
+  const second = await connect();
+  assert.ok((await second.callTool(edit)).isError);
+  const read = await second.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
+  assert.deepEqual(JSON.parse(read.content[0].text), { body: 'two', version: 2 });
+});
