@@ -86,6 +86,10 @@
       {
         "command": "agentlane.shellJob",
         "title": "AgentLane: Inspect or Control Terminal Job"
+      },
+      {
+        "command": "agentlane.handoff",
+        "title": "AgentLane: Review Assistance Request"
       }
     ],
     "menus": {
@@ -152,6 +156,10 @@
         },
         {
           "command": "agentlane.shellJob",
+          "when": "false"
+        },
+        {
+          "command": "agentlane.handoff",
           "when": "false"
         }
       ]

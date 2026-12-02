@@ -63,6 +63,21 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
     ['edit', 'observe'],
   );
   assert.ok(registry.history(agent.id).every((a) => a.outcome === 'acknowledged'));
+  const assistance = () =>
+    client.callTool({
+      name: 'runtime_request_assistance',
+      arguments: { adapter: 'workspace', id: 'review', reason: 'manual_review' },
+    });
+  assert.equal(JSON.parse((await assistance()).content[0].text).state, 'waiting');
+  assert.ok((await call('workspace', 'observe', { name: 'document' })).isError);
+  assert.equal(registry.pendingHandoffs().length, 1);
+  registry.decideHandoff(agent.id, 'review', 'take');
+  assert.ok(
+    (await call('workspace', 'edit', { name: 'document', version: 2, body: 'blocked' })).isError,
+  );
+  registry.decideHandoff(agent.id, 'review', 'handback');
+  assert.equal(JSON.parse((await assistance()).content[0].text).state, 'returned');
+  assert.deepEqual(registry.pendingHandoffs(), []);
   writeFileSync(join(root, 'attention-paused'), '');
   assert.ok((await call('workspace', 'edit', { name: 'document', body: 'x', version: 2 })).isError);
   assert.equal(

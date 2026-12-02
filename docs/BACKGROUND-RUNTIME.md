@@ -38,6 +38,28 @@ screenshots or a bounded accessibility hierarchy, and native observation uses se
 capability or interrupted action returns an error. Browser page content, document
 contents and subprocess output are untrusted. Review actions with account effects.
 
+Call `runtime_status` to see which configured adapters connected. An unavailable
+adapter is omitted from discovery. Other grants stay usable. Reconnect explicitly
+to test a missing adapter again.
+
+## Request human control
+
+For a registered runtime, call `runtime_request_assistance` with its adapter,
+a stable request ID and `authentication`, `native_dialog` or `manual_review`.
+The request appears in the VS Code Control Center. It holds new operations on
+that adapter of that connection. The operator takes control, performs the
+authorized step manually, then chooses **Return control to agent**. A waiting
+request can also be declined. No application is activated by the request.
+After return, check `runtime_assistance_status`, observe and verify the result.
+Previously captured frames cannot authorize new virtual input after handback.
+
+The operator CLI supports `requests DIRECTORY`, and `take`, `decline` or
+`handback` followed by `DIRECTORY AGENT_ID REQUEST_ID`. These local decisions
+never grant OS input access. A companion can notify the human about a pending
+request using the operator interface. Starting the runtime does not contact a
+messaging service. Already submitted durable jobs have independent ownership
+and cancellation. Direct browser clients retain their extension takeover flow.
+
 ## Queue edits and control jobs
 
 Start the worker with `node scripts/workspace-worker.mjs /path/to/task-a`.
@@ -285,6 +307,20 @@ The queue retains at most 512 jobs. Terminal records drop the script but keep
 results and an instruction digest for duplicate detection. Treat SQLite files,
 including deleted pages and journals, as sensitive until retired. Clients
 granted the same directory share those records and queue controls.
+
+## Native staged text editor
+
+Build the optional AppKit helper with
+`swiftc native/staged-editor.swift -o artifacts/native/staged-editor`.
+With a workspace grant, `editorView` renders a staged file using a native
+NSTextView and returns pixels, viewport position, selection and a single-use
+frame. Pass `top` to scroll. Use `editorInput` with that frame and `click`,
+`extend` or `insert`. Coordinates are points in the 1000 × 760 viewport.
+Each connection has its own caret. Insertion checks the document version and
+ownership generation in the same SQL update. Takeover, handback or a competing
+edit fences old input. Operator-required review also applies to this path.
+This AppKit view has a prohibited activation policy and runs offscreen against
+staged data. It cannot send input to an existing TextEdit or other app window.
 
 ## Inspect a paused VS Code debugger
 

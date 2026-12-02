@@ -237,6 +237,36 @@ try {
       ],
     }),
   );
+  const needsFrame = new Set();
+  if (registry) {
+    server.registerTool(
+      'runtime_request_assistance',
+      {
+        description:
+          'Suspend new dispatch to one adapter and request operator assistance. No window is activated. Resume only after explicit handback and fresh observation.',
+        inputSchema: {
+          adapter: z.enum(['browser', 'workspace', 'terminal', 'display', 'native']),
+          id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+          reason: z.enum(['authentication', 'native_dialog', 'manual_review']),
+        },
+      },
+      ({ adapter, id, reason }) => {
+        const status = registry.requestHandoff(identity, adapter, id, reason);
+        if (status.state === 'waiting' || status.state === 'human_control') needsFrame.add(adapter);
+        return { content: [{ type: 'text', text: JSON.stringify(status) }] };
+      },
+    );
+    server.registerTool(
+      'runtime_assistance_status',
+      {
+        description: 'Read your assistance request state.',
+        inputSchema: { id: z.string().max(64) },
+      },
+      ({ id }) => ({
+        content: [{ type: 'text', text: JSON.stringify(registry.handoffStatus(identity, id)) }],
+      }),
+    );
+  }
   server.registerTool(
     'runtime_status',
     {
@@ -266,13 +296,25 @@ try {
         !capabilities.some((c) => c.adapter === adapter && c.intent === intent)
       )
         throw Error('Capability is unavailable for this connection.');
-      return admitted(adapter, intent, () =>
-        clients
+      return admitted(adapter, intent, async () => {
+        if (needsFrame.has(adapter) && args.arguments.frame !== undefined)
+          throw Error('Observe this adapter again after handback before sending input.');
+        const result = await clients
           .get(adapter)
           .callTool({ name: methods[adapter][intent], arguments: args.arguments }, undefined, {
             signal: AbortSignal.any([context.signal, ending.signal]),
-          }),
-      );
+          });
+        if (
+          needsFrame.has(adapter) &&
+          !result.isError &&
+          ((adapter === 'workspace' && intent === 'editorView') ||
+            (['terminal', 'display', 'browser'].includes(adapter) &&
+              intent === 'observe' &&
+              args.arguments.format !== 'structure'))
+        )
+          needsFrame.delete(adapter);
+        return result;
+      });
     },
   );
   if (clients.has('workspace') && clients.has('terminal')) {
@@ -294,13 +336,15 @@ try {
             .callTool({ name: 'workspace_snapshot', arguments: { names } }, undefined, options);
           if (snapshot.isError) return snapshot;
           const rows = JSON.parse(snapshot.content[0].text);
-          const result = await clients.get('terminal').callTool(
-            {
-              name: 'shell_test',
-              arguments: { files: rows.map(({ name, body }) => ({ name, body })), entry },
-            },
-            undefined,
-            options,
+          const result = await admitted('terminal', 'test', () =>
+            clients.get('terminal').callTool(
+              {
+                name: 'shell_test',
+                arguments: { files: rows.map(({ name, body }) => ({ name, body })), entry },
+              },
+              undefined,
+              options,
+            ),
           );
           if (result.isError) return result;
           return {

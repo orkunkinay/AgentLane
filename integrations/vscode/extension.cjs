@@ -74,6 +74,28 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('server-environment');
           return item;
         });
+        const handoffs = (registry?.pendingHandoffs() ?? []).map((row) => {
+          const item = new vscode.TreeItem(
+            (row.state === 'waiting' ? 'Assistance requested' : 'Human control') +
+              ' · ' +
+              row.adapter,
+          );
+          item.description = {
+            authentication: 'Authentication',
+            native_dialog: 'Native dialog',
+            manual_review: 'Manual review',
+          }[row.reason];
+          item.iconPath = new vscode.ThemeIcon('person');
+          item.tooltip = 'Connection ' + row.agent.slice(0, 8) + ' · request ' + row.request;
+          item.request = row;
+          item.registry = registry;
+          item.command = {
+            command: 'agentlane.handoff',
+            title: 'Review assistance request',
+            arguments: [item],
+          };
+          return item;
+        });
         const commands = (shellQueue?.list() ?? []).map((job) => {
           const item = new vscode.TreeItem('Shell · ' + job.id.slice(0, 8));
           item.description = job.state + ' · priority ' + job.priority;
@@ -89,7 +111,7 @@ exports.activate = async function (context) {
           };
           return item;
         });
-        if (!workspace) return [firewallItem(), ...agents, ...commands];
+        if (!workspace) return [firewallItem(), ...handoffs, ...agents, ...commands];
         const documents = workspace.list().map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
@@ -125,7 +147,15 @@ exports.activate = async function (context) {
           ? Math.round(sample.rss / 1048576) + ' MiB · ' + sample.admission
           : '';
         worker.iconPath = new vscode.ThemeIcon('server-process');
-        return [firewallItem(), ...agents, ...commands, worker, ...tasks, ...documents];
+        return [
+          firewallItem(),
+          ...handoffs,
+          ...agents,
+          ...commands,
+          worker,
+          ...tasks,
+          ...documents,
+        ];
       },
     },
   });
@@ -233,6 +263,25 @@ exports.activate = async function (context) {
     const next = new ControlRegistry(paths[0].fsPath);
     registry?.close();
     registry = next;
+    refresh();
+  });
+  register('handoff', async (item) => {
+    if (!registry || item?.registry !== registry)
+      throw Error('Select a current assistance request.');
+    const { agent, request, state, adapter } = item.request;
+    const choices =
+      state === 'waiting'
+        ? [
+            { label: 'Take control manually', value: 'take' },
+            { label: 'Decline request', value: 'decline' },
+          ]
+        : [{ label: 'Return control to agent', value: 'handback' }];
+    const choice = await vscode.window.showQuickPick(choices, {
+      placeHolder: adapter + ' · ' + request + ' · No window will be activated',
+    });
+    if (!choice) return;
+    if (item.registry !== registry) throw Error('Control directory changed.');
+    registry.decideHandoff(agent, request, choice.value);
     refresh();
   });
   register('agent', async (item) => {

@@ -20,6 +20,11 @@ export class ControlRegistry {
    CREATE TABLE agent(id TEXT PRIMARY KEY,adapters TEXT,seen INTEGER,rss INTEGER,control TEXT);
    CREATE TABLE action(id INTEGER PRIMARY KEY,agent TEXT,adapter TEXT,intent TEXT,started INTEGER,elapsed INTEGER,outcome TEXT);
    COMMIT`);
+    this.db.exec(`CREATE TABLE IF NOT EXISTS handoff(
+      agent TEXT, adapter TEXT, request TEXT, reason TEXT, state TEXT, updated INTEGER,
+      PRIMARY KEY(agent,request));
+      CREATE UNIQUE INDEX IF NOT EXISTS active_handoff ON handoff(agent,adapter)
+      WHERE state IN ('waiting','human_control');`);
   }
   start(adapters) {
     const id = randomUUID(),
@@ -31,6 +36,9 @@ export class ControlRegistry {
         .prepare(
           "UPDATE action SET outcome='unknown' WHERE outcome='running' AND agent IN (SELECT id FROM agent WHERE seen<?)",
         )
+        .run(now - 60000);
+      this.db
+        .prepare('DELETE FROM handoff WHERE agent IN (SELECT id FROM agent WHERE seen<?)')
         .run(now - 60000);
       this.db.prepare('DELETE FROM agent WHERE seen<?').run(now - 60000);
       if (this.db.prepare('SELECT count(*) AS n FROM agent').get().n >= 128)
@@ -56,6 +64,79 @@ export class ControlRegistry {
       .all()
       .map((row) => ({ ...row, heartbeat: Date.now() - row.seen < 10000 ? 'recent' : 'stale' }));
   }
+  requestHandoff(agent, adapter, request, reason) {
+    if (
+      !['authentication', 'native_dialog', 'manual_review'].includes(reason) ||
+      !/^[a-zA-Z0-9_-]{1,64}$/.test(request)
+    )
+      throw Error('Invalid assistance request.');
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const owner = this.db.prepare('SELECT adapters,control FROM agent WHERE id=?').get(agent);
+      if (!owner || owner.control !== 'enabled' || !owner.adapters.split(', ').includes(adapter))
+        throw Error('Unavailable connection or adapter.');
+      const prior = this.db
+        .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
+        .get(agent, request);
+      if (prior && (prior.reason !== reason || prior.adapter !== adapter))
+        throw Error('Request ID already used.');
+      if (!prior) {
+        if (this.db.prepare('SELECT count(*) AS n FROM handoff WHERE agent=?').get(agent).n >= 64)
+          throw Error('Assistance request limit reached.');
+        if (
+          this.db
+            .prepare(
+              "SELECT 1 FROM handoff WHERE agent=? AND adapter=? AND state IN ('waiting','human_control')",
+            )
+            .get(agent, adapter)
+        )
+          throw Error('This adapter already has a pending handoff.');
+        if (
+          this.db
+            .prepare("SELECT 1 FROM action WHERE agent=? AND adapter=? AND outcome='running'")
+            .get(agent, adapter)
+        )
+          throw Error('Wait for outstanding adapter operations before handoff.');
+        this.db
+          .prepare("INSERT INTO handoff VALUES(?,?,?,?,'waiting',?)")
+          .run(agent, adapter, request, reason, Date.now());
+      }
+      const status = this.handoffStatus(agent, request);
+      this.db.exec('COMMIT');
+      return status;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  handoffStatus(agent, request) {
+    const row = this.db
+      .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
+      .get(agent, request);
+    if (!row) throw Error('Unknown assistance request.');
+    return row;
+  }
+  pendingHandoffs() {
+    return this.db
+      .prepare(
+        "SELECT h.* FROM handoff h JOIN agent a ON a.id=h.agent WHERE h.state IN ('waiting','human_control') AND a.control IN ('enabled','paused') ORDER BY h.updated LIMIT 128",
+      )
+      .all();
+  }
+  decideHandoff(agent, request, decision) {
+    const transitions = {
+      take: ['waiting', 'human_control'],
+      decline: ['waiting', 'declined'],
+      handback: ['human_control', 'returned'],
+    };
+    if (!Object.hasOwn(transitions, decision)) throw Error('Invalid handoff decision.');
+    const [from, to] = transitions[decision];
+    const result = this.db
+      .prepare('UPDATE handoff SET state=?,updated=? WHERE agent=? AND request=? AND state=?')
+      .run(to, Date.now(), agent, request, from);
+    if (!result.changes) throw Error('Assistance request state changed.');
+    return this.handoffStatus(agent, request);
+  }
   history(id) {
     return this.db
       .prepare(
@@ -78,6 +159,14 @@ export class ControlRegistry {
     try {
       const row = this.db.prepare('SELECT control FROM agent WHERE id=?').get(agent);
       if (!row || row.control !== 'enabled') throw Error('Runtime dispatch suspended by operator.');
+      if (
+        this.db
+          .prepare(
+            "SELECT 1 FROM handoff WHERE agent=? AND adapter=? AND state IN ('waiting','human_control')",
+          )
+          .get(agent, adapter)
+      )
+        throw Error('Adapter suspended for human assistance.');
       const active = this.db
         .prepare("SELECT count(*) AS n FROM action WHERE agent=? AND outcome='running'")
         .get(agent).n;
