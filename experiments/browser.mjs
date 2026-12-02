@@ -290,6 +290,13 @@ await (async () => {
         Buffer.from('synthetic attachment'),
         Buffer.from([0, 255, 128, 10]),
       ]);
+      const largest = Buffer.alloc(65536, 0xff);
+      const lastPosted = agent.waitForResponse(
+        (r) => r.url() === origin + '/upload' && r.status() === 200,
+      );
+      await act('type', { text: '', file: { ...binaryFile, base64: largest.toString('base64') } });
+      await lastPosted;
+      assert.deepEqual(receivedUploads.at(-1), largest);
       assert.equal(await human.locator('#upload').evaluate((input) => input.files.length), 0);
       await act('click', { x: 460, y: 380, gesture: 'hover' });
       assert.equal(await agent.locator('#hover').innerText(), 'Hovered');

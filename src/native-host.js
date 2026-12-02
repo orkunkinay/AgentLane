@@ -78,7 +78,7 @@ const server = net.createServer((socket) => {
   let buffer = '';
   socket.on('data', (chunk) => {
     buffer += chunk.toString();
-    if (Buffer.byteLength(buffer) > 65536) {
+    if (Buffer.byteLength(buffer) > 128 * 1024) {
       socket.destroy();
       return;
     }
