@@ -56,6 +56,14 @@
       {
         "command": "agentlane.applyBuffer",
         "title": "AgentLane: Apply Reviewed Staged Text to Active Buffer"
+      },
+      {
+        "command": "agentlane.registry",
+        "title": "AgentLane: Select Runtime Control Directory"
+      },
+      {
+        "command": "agentlane.agent",
+        "title": "AgentLane: Control Connection"
       }
     ],
     "menus": {
@@ -76,12 +84,21 @@
         {
           "command": "agentlane.stageBuffer",
           "when": "view == agentlane.work"
+        },
+        {
+          "command": "agentlane.registry",
+          "when": "view == agentlane.work"
         }
       ],
       "view/item/context": [
         {
           "command": "agentlane.control",
           "when": "view == agentlane.work && viewItem == job",
+          "group": "inline"
+        },
+        {
+          "command": "agentlane.agent",
+          "when": "view == agentlane.work && viewItem == runtime",
           "group": "inline"
         }
       ],
@@ -92,6 +109,10 @@
         },
         {
           "command": "agentlane.preview",
+          "when": "false"
+        },
+        {
+          "command": "agentlane.agent",
           "when": "false"
         }
       ]

@@ -1,5 +1,5 @@
 // Route only to packaged adapters enabled in this operator's launch configuration.
-import { readFileSync } from 'node:fs';
+import { constants, openSync, closeSync, fstatSync, readSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -7,11 +7,17 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
+import { ControlRegistry } from './control-registry.js';
 const path = z.string().startsWith('/');
 const configSchema = z
   .object({
     browser: z.literal(true).optional(),
+    display: z
+      .object({ socket: path, image: z.string().regex(/^sha256:[0-9a-f]{64}$/) })
+      .strict()
+      .optional(),
     workspace: path.optional(),
+    control: path.optional(),
     terminal: z
       .object({ socket: path, image: z.string().regex(/^sha256:[0-9a-f]{64}$/) })
       .strict()
@@ -19,6 +25,8 @@ const configSchema = z
     native: z
       .object({
         pid: z.number().int().positive(),
+        captureGrant: path.optional(),
+        roles: z.boolean().optional(),
         launch: z.string().regex(/^\d+-\d+$/),
         id: z.number().int().positive(),
       })
@@ -28,8 +36,30 @@ const configSchema = z
   .strict();
 const [configFile, ...extra] = process.argv.slice(2);
 if (!configFile || extra.length) throw Error('Supply one operator-owned JSON configuration file.');
-const config = configSchema.parse(JSON.parse(readFileSync(configFile, 'utf8')));
+function readConfig(path) {
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.uid !== process.getuid() || stat.mode & 0o022 || stat.size > 8192)
+      throw Error('Expected an operator-owned configuration file of at most 8 KiB.');
+    const data = Buffer.alloc(stat.size + 1);
+    const count = readSync(fd, data, 0, data.length, 0);
+    if (count !== stat.size) throw Error('Configuration changed while being read.');
+    return configSchema.parse(JSON.parse(data.subarray(0, count).toString('utf8')));
+  } finally {
+    closeSync(fd);
+  }
+}
+const config = readConfig(configFile);
 const methods = {
+  display: {
+    open: 'display_open',
+    observe: 'display_observe',
+    input: 'display_input',
+    pause: 'display_pause',
+    resume: 'display_resume',
+    close: 'display_close',
+  },
   browser: {
     open: 'lane_open',
     observe: 'lane_screenshot',
@@ -58,9 +88,14 @@ const methods = {
     input: 'pty_input',
     close: 'pty_close',
   },
-  native: { observe: 'native_window_state' },
+  native: {
+    observe: 'native_window_state',
+    preview: 'native_window_capture',
+    roles: 'native_window_roles',
+  },
 };
 const launches = {
+  display: ['display-mcp.js', config.display?.socket, config.display?.image],
   browser: ['mcp.js'],
   workspace: ['workspace-mcp.js', config.workspace],
   terminal: ['shell-mcp.js', config.terminal?.socket, config.terminal?.image],
@@ -69,6 +104,11 @@ const launches = {
     String(config.native?.pid),
     config.native?.launch,
     String(config.native?.id),
+    ...(config.native?.roles
+      ? [config.native.captureGrant ?? '-', 'roles']
+      : config.native?.captureGrant
+        ? [config.native.captureGrant]
+        : []),
   ],
 };
 const clients = new Map(),
@@ -81,12 +121,12 @@ const server = new McpServer(
   },
 );
 try {
-  for (const adapter of Object.keys(config)) {
+  for (const adapter of Object.keys(config).filter((key) => key !== 'control')) {
     const [file, ...args] = launches[adapter];
     const client = new Client({ name: 'agentlane-router', version: '0.1.0' });
     clients.set(adapter, client);
     const env = Object.fromEntries(
-      ['HOME', 'PATH', 'AGENTLANE_STATE_DIR', 'AGENTLANE_SESSION_FILE']
+      ['HOME', 'PATH', 'AGENTLANE_STATE_DIR', 'AGENTLANE_SESSION_FILE', 'AGENTLANE_RESOURCE_MODE']
         .filter((k) => process.env[k])
         .map((k) => [k, process.env[k]]),
     );
@@ -110,6 +150,40 @@ try {
     }
   }
   if (!clients.size) throw Error('Enable at least one adapter.');
+  const registry = config.control ? new ControlRegistry(config.control) : null;
+  const identity = registry?.start([...clients.keys()]);
+  const ending = new AbortController();
+  let closing = false,
+    registryClosed = false;
+  const heartbeat = registry
+    ? setInterval(() => {
+        try {
+          const control = registry.heartbeat(identity);
+          if (!control || control === 'cancelled') void shutdown();
+        } catch {
+          /* Fail closed on the next admission. */
+        }
+      }, 2500)
+    : null;
+  heartbeat?.unref();
+  let inFlight = 0;
+  async function admitted(adapter, intent, act) {
+    if (inFlight >= 8) throw Error('Runtime in-flight limit reached.');
+    const started = performance.now();
+    const id = registry?.begin(identity, adapter, intent);
+    inFlight++;
+    try {
+      const result = await act();
+      if (!registryClosed)
+        registry?.finish(id, started, result.isError ? 'failed' : 'acknowledged');
+      return result;
+    } catch (error) {
+      if (!registryClosed) registry?.finish(id, started, 'unknown');
+      throw error;
+    } finally {
+      inFlight--;
+    }
+  }
   server.registerTool(
     'runtime_capabilities',
     {
@@ -125,7 +199,7 @@ try {
       description:
         'Perform one available intent on an authorized adapter. Observe uses structured document text, window metadata or owned browser pixels as supported. Inspect capabilities for argument schemas.',
       inputSchema: {
-        adapter: z.enum(['browser', 'workspace', 'terminal', 'native']),
+        adapter: z.enum(['browser', 'workspace', 'terminal', 'native', 'display']),
         intent: z.string().max(32),
         arguments: z.record(z.string(), z.unknown()),
       },
@@ -134,18 +208,71 @@ try {
       const { adapter, intent } = args;
       if (!capabilities.some((c) => c.adapter === adapter && c.intent === intent))
         throw Error('Capability is unavailable for this connection.');
-      return await clients
-        .get(adapter)
-        .callTool({ name: methods[adapter][intent], arguments: args.arguments }, undefined, {
-          signal: context.signal,
-        });
+      return admitted(adapter, intent, () =>
+        clients
+          .get(adapter)
+          .callTool({ name: methods[adapter][intent], arguments: args.arguments }, undefined, {
+            signal: AbortSignal.any([context.signal, ending.signal]),
+          }),
+      );
     },
   );
+  if (clients.has('workspace') && clients.has('terminal')) {
+    server.registerTool(
+      'runtime_test',
+      {
+        description:
+          'Run a staged JavaScript test and selected support files in the authorized offline Node image. Returns the tested versions, exit code and output.',
+        inputSchema: {
+          names: z.array(z.string().min(1).max(100)).min(1).max(16),
+          entry: z.string().max(100),
+        },
+      },
+      async ({ names, entry }, context) =>
+        admitted('workspace', 'test', async () => {
+          const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
+          const snapshot = await clients
+            .get('workspace')
+            .callTool({ name: 'workspace_snapshot', arguments: { names } }, undefined, options);
+          if (snapshot.isError) return snapshot;
+          const rows = JSON.parse(snapshot.content[0].text);
+          const result = await clients.get('terminal').callTool(
+            {
+              name: 'shell_test',
+              arguments: { files: rows.map(({ name, body }) => ({ name, body })), entry },
+            },
+            undefined,
+            options,
+          );
+          if (result.isError) return result;
+          return {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  versions: Object.fromEntries(rows.map((r) => [r.name, r.version])),
+                  ...JSON.parse(result.content[0].text),
+                }),
+              },
+            ],
+          };
+        }),
+    );
+  }
   await server.connect(new StdioServerTransport());
-  const shutdown = async () => {
+  async function shutdown() {
+    if (closing) return;
+    closing = true;
+    ending.abort();
+    clearInterval(heartbeat);
     await Promise.allSettled([...clients.values()].map((c) => c.close()));
     await server.close();
-  };
+    if (registry) {
+      registryClosed = true;
+      registry.end(identity);
+      registry.close();
+    }
+  }
   process.stdin.once('end', shutdown);
   for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, shutdown);
 } catch (error) {

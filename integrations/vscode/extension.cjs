@@ -4,6 +4,8 @@ const { basename, join } = require('node:path');
 
 exports.activate = async function (context) {
   const load = (name) => import(pathToFileURL(join(context.extensionPath, 'runtime', name)).href);
+  const { ControlRegistry } = await load('control-registry.js');
+  let registry;
   const { Workspace } = await load('workspace.js');
   const { WorkspaceJobs } = await load('workspace-jobs.js');
   let workspace,
@@ -23,8 +25,36 @@ exports.activate = async function (context) {
     treeDataProvider: {
       onDidChangeTreeData: changed.event,
       getTreeItem: (item) => item,
-      getChildren() {
-        if (!workspace) return [];
+      getChildren(parent) {
+        if (parent?.agentId && registry === parent.registry) {
+          return registry.history(parent.agentId).map((event) => {
+            const item = new vscode.TreeItem(event.adapter + ' · ' + event.intent);
+            item.description =
+              event.outcome + (event.elapsed === null ? '' : ' · ' + event.elapsed + ' ms');
+            return item;
+          });
+        }
+        if (parent) return [];
+        const agents = (registry?.list() || []).map((agent) => {
+          const item = new vscode.TreeItem(
+            agent.adapters + ' · ' + agent.id.slice(0, 8),
+            vscode.TreeItemCollapsibleState.Collapsed,
+          );
+          item.description =
+            agent.control +
+            ' · ' +
+            agent.heartbeat +
+            ' · ' +
+            Math.round(agent.rss / 1048576) +
+            ' MiB';
+          item.agentId = agent.id;
+          item.id = agent.id;
+          item.registry = registry;
+          item.contextValue = 'runtime';
+          item.iconPath = new vscode.ThemeIcon('server-environment');
+          return item;
+        });
+        if (!workspace) return agents;
         const documents = workspace.list().map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
@@ -60,7 +90,7 @@ exports.activate = async function (context) {
           ? Math.round(sample.rss / 1048576) + ' MiB · ' + sample.admission
           : '';
         worker.iconPath = new vscode.ThemeIcon('server-process');
-        return [worker, ...tasks, ...documents];
+        return [...agents, worker, ...tasks, ...documents];
       },
     },
   });
@@ -69,7 +99,9 @@ exports.activate = async function (context) {
       ? workspace.isHeld()
         ? 'Human control · staged edits paused'
         : 'Agent control · staging enabled'
-      : 'Select an initialized workspace to inspect jobs and documents.';
+      : registry
+        ? 'Runtime connections'
+        : 'Select a workspace or control directory to begin.';
     changed.fire();
   }
   const register = (name, fn) =>
@@ -82,6 +114,38 @@ exports.activate = async function (context) {
         }
       }),
     );
+  register('registry', async () => {
+    const paths = await vscode.window.showOpenDialog({
+      canSelectFiles: false,
+      canSelectFolders: true,
+      canSelectMany: false,
+      openLabel: 'Select control directory',
+    });
+    if (!paths?.length) return;
+    const next = new ControlRegistry(paths[0].fsPath);
+    registry?.close();
+    registry = next;
+    refresh();
+  });
+  register('agent', async (item) => {
+    if (!registry || registry !== item?.registry)
+      throw Error('Select an active runtime connection.');
+    const action = await vscode.window.showQuickPick(
+      ['Pause new operations', 'Resume operations', 'Cancel connection'],
+      { placeHolder: item.agentId },
+    );
+    if (!action) return;
+    if (registry !== item.registry) throw Error('Control directory changed.');
+    registry.set(
+      item.agentId,
+      {
+        'Pause new operations': 'paused',
+        'Resume operations': 'enabled',
+        'Cancel connection': 'cancelled',
+      }[action],
+    );
+    refresh();
+  });
   register('select', async () => {
     const paths = await vscode.window.showOpenDialog({
       canSelectFiles: false,
@@ -203,10 +267,28 @@ exports.activate = async function (context) {
   });
   register('control', async (item) => {
     check(item);
-    const action = await vscode.window.showQuickPick(['pause', 'resume', 'cancel', 'priority'], {
+    const choices =
+      jobs.get(item.jobId).state === 'waiting_for_approval'
+        ? ['review', 'cancel']
+        : ['pause', 'resume', 'cancel', 'priority'];
+    const action = await vscode.window.showQuickPick(choices, {
       placeHolder: item.jobId,
     });
     if (!action) return;
+    check(item);
+    if (action === 'review') {
+      const pending = jobs.review(item.jobId);
+      await showReview(pending.name, pending.current.body, pending.proposed);
+      const choice = await vscode.window.showQuickPick(
+        ['Approve this staged edit', 'Decline this staged edit'],
+        { placeHolder: item.jobId + ' · ' + pending.name },
+      );
+      if (!choice) return;
+      check(item);
+      jobs.decide(item.jobId, pending.receipt, choice.startsWith('Approve'));
+      refresh();
+      return;
+    }
     const priority =
       action === 'priority'
         ? await vscode.window.showQuickPick(Array.from({ length: 11 }, (_, i) => String(i - 5)))
@@ -228,8 +310,11 @@ exports.activate = async function (context) {
   );
   register('preview', async (item) => {
     check(item);
-    if (snapshots.size >= 32) throw Error('Close a review before opening another.');
     const { original, body } = workspace.changes(item.name);
+    await showReview(item.name, original, body);
+  });
+  async function showReview(name, original, body) {
+    if (snapshots.size >= 32) throw Error('Close a review before opening another.');
     const token = require('node:crypto').randomUUID();
     const before = vscode.Uri.from({ scheme, path: '/' + token + '/imported' });
     const after = vscode.Uri.from({ scheme, path: '/' + token + '/staged' });
@@ -240,7 +325,7 @@ exports.activate = async function (context) {
         'vscode.diff',
         before,
         after,
-        item.name + ' · imported ↔ staged',
+        name + ' · change review',
         { preview: true },
       );
     } catch (error) {
@@ -248,11 +333,16 @@ exports.activate = async function (context) {
       snapshots.delete(after.toString());
       throw error;
     }
-  });
+  }
   const timer = setInterval(() => {
-    if (view.visible && workspace) refresh();
+    if (view.visible && (workspace || registry)) refresh();
   }, 3000);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
-  context.subscriptions.push(view, changed, { dispose: () => workspace?.close() });
+  context.subscriptions.push(view, changed, {
+    dispose: () => {
+      workspace?.close();
+      registry?.close();
+    },
+  });
   refresh();
 };

@@ -5,6 +5,6 @@ await mkdir(dest, { recursive: true });
 await cp('integrations/vscode', dest, { recursive: true });
 await mkdir(join(dest, 'runtime'), { recursive: true });
 await writeFile(join(dest, 'runtime/package.json'), JSON.stringify({ type: 'module' }));
-for (const name of ['workspace.js', 'workspace-jobs.js'])
+for (const name of ['workspace.js', 'workspace-jobs.js', 'control-registry.js'])
   await copyFile(join('src', name), join(dest, 'runtime', name));
 console.log(dest);

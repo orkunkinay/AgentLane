@@ -5,16 +5,24 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ControlRegistry } from '../src/control-registry.js';
 import { Workspace } from '../src/workspace.js';
 test('runtime routes authorized semantic edits and denies unavailable targets', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'runtime-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+
   const dir = join(root, 'files'),
     file = join(root, 'config.json');
   new Workspace(dir, [{ name: 'document', body: 'unsaved fixture' }]).close();
-  writeFileSync(file, JSON.stringify({ workspace: dir }));
+  const control = join(root, 'control');
+  const registry = new ControlRegistry(control, true);
+
+  writeFileSync(file, JSON.stringify({ workspace: dir, control }));
   const client = new Client({ name: 'test', version: '1' });
-  t.after(() => client.close());
+  t.after(async () => {
+    await client.close();
+    registry.close();
+    rmSync(root, { recursive: true, force: true });
+  });
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
@@ -24,6 +32,13 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   );
   const call = (adapter, intent, args) =>
     client.callTool({ name: 'runtime_execute', arguments: { adapter, intent, arguments: args } });
+  const [agent] = registry.list();
+  assert.equal(agent.adapters, 'workspace');
+  registry.set(agent.id, 'paused');
+  assert.ok(
+    (await call('workspace', 'edit', { name: 'document', version: 1, body: 'blocked' })).isError,
+  );
+  registry.set(agent.id, 'enabled');
   const observed = await call('workspace', 'observe', { name: 'document' });
   assert.equal(JSON.parse(observed.content[0].text).body, 'unsaved fixture');
   assert.equal(
@@ -31,6 +46,11 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
     undefined,
   );
   assert.ok((await call('terminal', 'run', { script: 'true' })).isError);
+  assert.deepEqual(
+    registry.history(agent.id).map((a) => a.intent),
+    ['edit', 'observe'],
+  );
+  assert.ok(registry.history(agent.id).every((a) => a.outcome === 'acknowledged'));
   writeFileSync(join(root, 'attention-paused'), '');
   assert.ok((await call('workspace', 'edit', { name: 'document', body: 'x', version: 2 })).isError);
   assert.equal(
