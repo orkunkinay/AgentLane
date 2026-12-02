@@ -37,7 +37,9 @@ flowchart LR
    Caller-supplied session/tab IDs are ignored. MCP cannot enumerate/select targets.
 4. `open` creates an inactive blank tab in the lane, attaches the debugger, enables
    Page, file-chooser interception, a fixed DPR=1 viewport and focus emulation. It
-   navigates the inactive tab; screenshot capture stages it later.
+   navigates and captures the inactive tab without selecting it by default.
+   After direct capture errors an explicit `allowLaneSelection` opt-in permits
+   guarded staging only inside the unfocused lane with a managed selection.
 5. Bounded per-owner FIFOs order operations. Independent renderer input/navigation
    can overlap; screenshots and tab creation/closure share a mutex. Already-active
    tabs need no selection edit. Explicit Chrome tab-drag edit refusals wait boundedly.

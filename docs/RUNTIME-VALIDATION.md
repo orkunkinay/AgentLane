@@ -2,17 +2,19 @@
 
 ## Outcome
 
-A common MCP connection can now operate an owned Chrome tab, persistent staged
-documents, an offline container shell, a separate Linux graphical workspace and
-a narrowly granted macOS window-metadata observer. The existing browser bridge
-continues to own browser routing and its eight public tools. The local worker
-executes versioned document jobs after client disconnect. The VS Code extension
-provides human controls over staged work and registered runtime connections.
+The unreleased runtime connects owned Chrome targets, private staged workspaces,
+VS Code, isolated Linux shells and displays, and an offscreen native macOS editor.
+The original eight Chrome MCP tools remain available. Operator configuration
+grants the resources for each runtime connection. The router discovers usable
+adapters and prefers structured observation. The Attention Firewall checks
+managed dispatches. Separate workers execute submitted document, terminal and
+browser jobs after the submitting client exits. VS Code provides the human
+review surface, takeover controls, job controls and emergency pause.
 
-The source is a developer preview. Production qualification remains open for
-arbitrary applications, complex authentication, real-world editing sessions and
-the full physical acceptance matrix. The store release and installed clients
-have independent capabilities. [Setup and operator controls](BACKGROUND-RUNTIME.md).
+The checkout is a developer preview. The live tests below cover specific paths
+on one Mac. Production qualification remains open for the full physical
+acceptance matrix and for applications outside those paths.
+[Setup and operator controls](BACKGROUND-RUNTIME.md).
 
 ## Measured on December 2, 2026
 
@@ -57,9 +59,7 @@ A second test alternated four idle and four active 2.5-second trials. An active
 trial ran 64 single-step edits across two workspaces. Completion took 0.89–2.00 s.
 Worker RSS samples ranged from 50.6 to 53.1 MiB. The mean of per-trial p95
 intervals for a 10 ms Node timer was 11.244 ms idle and 11.259 ms active
-(about +0.14%). This is a synthetic event-loop scheduling probe. Human editor
-latency and the requested under-5% foreground responsiveness target remain
-unmeasured. [Raw samples](benchmark-results/2026-12-02/staged-jobs.json).
+(about +0.14%). This is a synthetic event-loop scheduling probe. The real editor measurements below cover API-delivered edits. Physical input latency remains unmeasured. [Raw samples](benchmark-results/2026-12-02/staged-jobs.json).
 
 A separate offscreen Core Text benchmark rendered 20 synthetic documents with
 22.96 ms median and 24.94 ms p95 end-to-end PNG generation. The mixed runtime
@@ -67,47 +67,96 @@ fixture verified concurrent operations in Chrome, SQLite and an isolated shell
 in one timed sample of 752 ms. It also ran selected staged test files in a fresh
 offline Node container. These figures are descriptive samples on one host.
 
+## Foreground and throughput measurements
+
+Three separate VS Code 1.147 launches ran 600 editor edits in total. In each
+launch 100 edits ran at baseline and 100 ran while a headed Chrome fixture
+performed 40 background input cycles. Median baseline and loaded edit latencies
+were 0.953 and 1.001 ms, 1.044 and 0.949 ms, and 0.973 and 0.911 ms.
+Across the 12 measured phases the observer registered zero foreground app,
+foreground window, physical pointer, clipboard revision or Space changes.
+VS Code delivered the edits through its editor API. Physical keyboard
+delivery and end-to-end key-to-photon latency require separate measurements.
+[Trial data and phase order](benchmark-results/2026-12-02/editor-load.json).
+
+With direct inactive-tab capture, 1, 2 and 5 clients completed in each of two
+conditions. Ten idle-renderer clients completed all ten submissions in 11.97 s.
+Their screenshot p50 and p95 were 2.47 and 2.74 s. The Chrome process tree
+summed to 2.07 GiB RSS at the endpoint. Across those seven successful phases
+the fixture received all 26 expected submissions and the observer recorded zero
+changes in the five categories above. In the ten-client renderer-active trial,
+five submissions reached the server before the firewall refused a screenshot for
+memory pressure. The earlier ten-client trial also encountered a resource
+refusal. Each configuration ran once per revision. [Direct capture trials](benchmark-results/2026-12-02/inactive-stationary.json)
+and [earlier trials](benchmark-results/2026-12-02/stationary-chrome.json).
+
+Four interleaved runs on the same headed screenshot fixture used two warmups and
+eight measured captures per run. AgentLane had p50 values of 214 and 192 ms and
+p95 values of 318 and 313 ms. The raw CDP control had p50 values of 45 and
+59 ms and p95 values of 59 and 68 ms. All 32 measured captures succeeded.
+AgentLane includes MCP transport, ownership checks and a 150 ms navigation
+settling interval. The control measures a direct browser command.
+[Screenshot samples](benchmark-results/2026-12-02/screenshot-comparison.json).
+
 ## Verified implementation boundaries
 
 | Component | Exercised path | Remaining boundary |
 |---|---|---|
-| Chrome | Real extension, native messaging, Unix socket and MCP. Roles, screenshot tokens, renderer hover, rich text, same-document HTML drag, same-origin plain-text download and text attachment. A synthetic server received the upload body once. | Binary disk transfers, unmapped native controls, opener-dependent sign-in, native drag gestures and arbitrary sites need separate implementations or validation. Browser/account state is shared. |
-| Staged workspace | Separate connections rejected stale edits. A killed worker rolled back an incomplete transaction. Exact-step approval receipts, operator-required review, pause, cancellation and takeover have regressions. | Staged jobs support versioned text edits. A submitted browser workflow or shell command cannot continue from this queue. |
-| Git | Imported selected regular blobs. Export created an independent branch and preserved both a dirty human worktree and a different staged index. Repeated identical export reconciled; divergent export failed. | Human integration is explicit. No checkout-wide merge or arbitrary repository build runs on the host. |
-| VS Code and language tools | Staged extension package, real installed Electron Node SQLite, real TypeScript diagnostics, definitions, references and symbol searches against synthetic staged files. | The sidebar, active-buffer capture, review and version-checked editor apply require full graphical extension-host acceptance. Live debugging, arbitrary language servers and third-party extension commands remain open. |
-| Terminal | Real local engine. Non-root UID, read-only root, empty IPv4 routing table, ephemeral scratch, stderr and exit codes, output limits and cancellation. Real PTY retained shell variables, rejected stale input and inspected a paused Node program through its in-container debugger. | The engine and image are trusted. Per-container limits do not cap other user tools. PTY recovery after losing the controlling MCP process is unsupported. |
-| Virtual display | Real Xvfb and xterm. Separate display, cookie, screenshot, X11 input, application outcome, stale-token rejection, process freeze, resume and cleanup. A real second MCP client was denied concurrent ownership, reclaimed the paused container after disconnect, read its retained file, rejected an old frame and verified final deletion. | Linux environment only. Mac apps and authenticated Chrome do not share its process namespace or login state. |
-| Native macOS | Public window geometry for an operator-selected process lifetime and window ID. A never-ordered synthetic AppKit window returned its dimensions. The ScreenCaptureKit and AX paths compiled; the process reported both TCC permissions denied. Single-use capture grant and expiry tests passed. Pointer, frontmost PID and clipboard change count matched at the two endpoints. | Endpoint comparisons are weaker than continuous observation. Window IDs do not identify documents. Protected pixel and AX role success paths still need a permission-granted machine. Generic native AX mutations and macOS Space isolation remain unqualified. |
-| Human control | Stdio tests exercised registry pause, resume and action history. A private state-directory marker blocks new managed dispatches. VS Code exposes job, ownership and connection controls. | The firewall is application admission control. In-flight effects can finish. It does not mediate unrelated same-user processes. Foreground escalation is human-operated. |
+| Chrome | Inactive-tab PNG and targeted input, navigation, bounded accessibility hierarchy, rich text, in-page select, HTML drag, exact-origin binary download and upload up to 64 KiB, separate companion identities and synthetic redirect-based authentication. A real submitted browser job continued after disconnect, verified its destination and frame, wrote once and rejected an ambiguous frame. | Tabs share account authority. Arbitrary native controls, opener-dependent sign-in, passkeys and unsolicited popups require handoff. The browser can change between observation and action. |
+| Workspace and Git | Concurrent version-checked edits, unsaved-buffer review, ownership epochs, fault recovery, detached worktree with selected blobs, independent review branch and preserved dirty human worktree/index. | Integrating with a human branch or editor is an explicit human decision. An arbitrary checked-out build can execute repository code and needs isolation. |
+| VS Code | Real extension host exercised unsaved buffers, version rejection, reviewed apply, undo and independent edits. Real TypeScript queries supplied diagnostics, definitions, references and symbols. An explicitly selected paused Node debugger supplied a bounded read-only stack. | Debugger launch itself may activate its source editor. AgentLane does not expose arbitrary debugger launch, extension commands or evaluation against the human window. |
+| Terminal | Offline non-root container, independent PTY, bounded stdout/stderr streaming by byte offset, cancellation, nonzero exit, configurable scratch and environment. A separate worker finished a queued command after disconnect and stopped an ambiguous job after SIGKILL. | A pinned image and local Docker Engine are trusted. A lost interactive PTY cannot resume from its transcript. Shell jobs with uncertain effects require inspection. |
+| Virtual display | Real Xvfb/xterm, independent input and pixels, freeze/resume, exclusive reconnection, stale-frame refusal and verified removal. Cleanup uses the immutable Docker container ID. | Linux graphical processes only. Mac applications and the human Chrome profile remain in their own sessions. |
+| Native macOS | A never-ordered AppKit text view edited a staged document behind frame, version and ownership checks. The observed run recorded zero app/window/pointer/clipboard/Space changes. The native fixture exercised visible, covered, requested off-screen and minimized windows. | The process lacked Screen Recording and Accessibility authorization. Third-party pixels, AX success and arbitrary third-party mutations remain unqualified. The native editor owns its private text surface. [Permission and visibility outcomes](benchmark-results/2026-12-02/native-surfaces.json). |
+| Control Center | Real VS Code dashboard displayed a staged preview, updated it after an edit, and created the emergency pause marker through a UI click. Connection status, action history, queue priority and scoped human handoff are backed by runtime state. | Emergency pause applies at managed dispatch boundaries. An issued side effect can finish. Same-user processes outside AgentLane retain their ordinary OS privileges. |
 
-During development a navigation probe also missed its expected iframe recapture
-on one run. The same probe passed on subsequent runs with its original assertion.
-That timing failure remains relevant to the browser check/dispatch boundary.
+During development a navigation probe missed its expected iframe recapture once
+and passed subsequent runs with its original assertion. A recovery-suite run
+stopped at a screenshot admission refusal under memory pressure. The firewall
+remained enabled. An independent rerun passed. It recovered the exact tab after
+an MCP restart in 112 ms and a native restart in 746 ms, rejected a competing
+lease and observed one server write for each of five mutation types. Another early debugger test sampled the debugger's own startup
+focus change. The stack-read fixture now waits for the debug source to become
+visible before measuring the observation itself.
 
 ## Outstanding acceptance
 
-Physical simultaneous typing across the full matrix, live VS Code debugging,
-external-app mutation and capture permissions, OS authentication sheets, foreground
-clipboard attribution, battery/GPU and network contention, intervention rates
-per 100 tasks, and equivalent cross-product baselines require further evidence.
-No universal zero-interference, 99% recovery or foreground latency guarantee
-is established by these tests. [Physical test protocol](PHYSICAL-ACCEPTANCE.md).
+A coordinated successful physical typing run on the final build remains open.
+The operator previously reported finishing typing without interruption during a
+trial that stopped before a background submission completed. Production targets
+for physical keystroke delivery, foreground latency and recovery across failure
+classes still require more hardware, workloads and samples. Other open areas
+include TCC-authorized observation of external apps, general background input
+in those apps, OS authentication sheets, browser opener flows, GPU and network
+contention, power adaptation and interventions per 100 real tasks. The public
+macOS APIs exercised here have separate permission and focus boundaries. There
+is no implemented private graphical macOS login session or same-profile clone.
+[Physical test protocol](PHYSICAL-ACCEPTANCE.md).
 
+## Local release checks
 
-## Verification and implementation history
+All 98 Node tests passed, including SQLite queue concurrency, starvation and
+immutable container cleanup. Formatting and the static site check passed.
+The built extension archive contained 19 allowlisted files, weighed 154,528 bytes
+and had SHA-256 `a6adcb658c036e661e7249c1362ab097cefefeeb011cbd61c1f2c82d554d6f32`.
+Setup ran against the extracted extension. The browser navigation fixture,
+dropdown, document boundary and browser lifecycle checks passed locally.
+The site documentation rendered at widths of 390 and 1440 pixels with no
+horizontal overflow. The checkout has independent installation instructions.
+No publication or update to the operator's installed extension took place.
 
-The Node suite passed all 94 tests. Formatting, static site validation, the
-navigation-enabled browser fixture and extracted extension setup passed locally.
-The published build was not updated. The real Docker display reconnect test
-runs separately from the Node suite. The setup guide lists the commands for
-repeating these measurements with disposable fixtures.
+## Implementation history
 
-| Commit | Change |
+| Commits | Change |
 |---|---|
-| `f2924f2`, `c63980a` | Operator-configured application routing and shared dispatch checks |
-| `2f86458`, `a2f40b1`, `0c951f8` | Durable staged jobs, worker recovery and version-specific approvals |
-| `e80de9b`, `7228ed6`, `7dd2de6` | VS Code buffer integration, language queries and independent Git review branches |
-| `584c30f`, `8741528` | Isolated PTYs, tests and debugger exercise |
-| `3d9290a`, `1495ef8` | Control Center runtime controls and resource budgets |
-| `150fb6b`, `8bc8d52` | Isolated graphical execution and exclusive reconnection |
-| `30dba9f`, `0592e53` | Native capture grants and target-scoped Chrome document actions |
+| `f2924f2`, `c63980a`, `bc31a14`, `18434c7` | Operator grants, independent adapter discovery and observation routing |
+| `2f86458`, `a2f40b1`, `0c951f8`, `a2e7ac6`, `588073a` | Durable staged, terminal and browser jobs, fencing and ambiguous-result handling |
+| `bcf9519`, `44b2bcd`, `312c009` | Live buffer review, paused debugger observation and independent Git worktrees |
+| `b65adb4`, `da3e8a4`, `b3c1829`, `9496b85` | Bounded transfers, direct inactive tab capture and authenticated companion targets |
+| `584c30f`, `6b3e128`, `150fb6b`, `8bc8d52` | Supervised shells, output streams, virtual displays and reconnection |
+| `1678f0f`, `b1bf682`, `ad4206b` | Native offscreen editing, permission tests and foreground editor measurements |
+| `c1db878`, `5130f8a` | Immutable container cleanup and starvation prevention in durable queues |
+| `29333bd`, `92dbd0f`, `d5b1229`, `a884d11` | Emergency pause, job controls, adapter-specific handoff and live dashboard |
+
+See the [operator guide](BACKGROUND-RUNTIME.md) to configure the adapters and
+repeat the tests in disposable profiles.

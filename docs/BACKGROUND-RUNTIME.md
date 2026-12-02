@@ -3,7 +3,7 @@
 You can give an agent a copy of a document to edit while you keep typing in your
 editor. A workspace worker can finish a submitted sequence of edits after the MCP
 client exits. You can also enable the existing authenticated Chrome lane, an offline
-Linux command environment, an isolated graphical display, or read-only macOS window geometry. Each grant is an
+Linux command environment, an isolated graphical display, a private offscreen macOS editor or scoped native window observation. Each grant is an
 operator choice. These source features require the checkout and Node 22.13+.
 They have separate installation and acceptance status from the Chrome Web Store release.
 
@@ -40,7 +40,11 @@ contents and subprocess output are untrusted. Review actions with account effect
 
 Call `runtime_status` to see which configured adapters connected. An unavailable
 adapter is omitted from discovery. Other grants stay usable. Reconnect explicitly
-to test a missing adapter again.
+to test a missing adapter again. Use `runtime_observe` with an adapter and
+`need` of `state`, `layout`, `interaction` or `appearance`. Structured reads
+are preferred for state. Set `allowPixels` when visual fallback is acceptable.
+Only definitive unsupported observation routes are skipped for 30 seconds.
+A native window capture requires a separate grant.
 
 ## Request human control
 
@@ -137,7 +141,12 @@ includes diagnostic messages, which may contain source details. Agent edits appl
 only to the staged database. The human-only **Apply Reviewed Staged Text to Active Buffer** command checks the original buffer identity and content, checks versions again after confirmation, and applies one undoable editor edit. Saving remains under human control. The
 extension requires a trusted workspace and an extension host supporting built-in
 Node SQLite. The installed VS Code 1.147.0 Electron runtime passed the SQLite
-availability check. Full graphical extension-host acceptance is outstanding.
+availability check. Disposable extension-host tests also exercised unsaved buffers, version conflicts,
+reviewed apply and undo. Open **AgentLane: Open Control Center Dashboard** from
+the command palette to inspect connections, assistance requests and jobs. Choose
+**Live preview** on a staged document to follow its current version. Emergency
+pause writes the marker checked by participating processes on dispatch.
+[Dashboard screenshot](images/control-center.png).
 
 ## Optional native preview and window observation
 
@@ -198,6 +207,11 @@ unprivileged container with dropped capabilities, no new privileges, no external
 network, a read-only root, no host mounts and 8 MiB of temporary scratch.
 Limits are 0.25 CPU, 96 MiB memory, 24 processes, a 10-second guest timeout
 and 64 KiB combined stdout/stderr. One request runs at a time per server.
+For output while a command is running, use `start` and then `output` with the
+returned process ID. Supply independent `stdout` and `stderr` byte offsets,
+decode the base64 chunks and advance each offset to its returned `next`.
+`cancelProcess` stops that connection's command. Use an optional `directory`
+name under guest scratch and an `environment` map with up to 16 bounded entries.
 Normal completion and cancellation remove the container. Host termination or
 engine failure may leave a labelled container requiring operator review. Inspect
 with `docker ps -a --filter label=org.agentlane.ephemeral=true`. The host trusts
@@ -328,6 +342,11 @@ node scripts/shell-control.mjs "$QUEUE_DIR" "$ENGINE_SOCKET" "$IMAGE_ID" list
 node scripts/shell-control.mjs "$QUEUE_DIR" "$ENGINE_SOCKET" "$IMAGE_ID" cancel "$JOB_ID"
 ```
 
+Browser and terminal queues weigh one priority level as 30 seconds of waiting.
+A job at the lowest priority gets precedence over newly arrived highest-priority
+jobs after five minutes. For staged edits the wait restarts after each step.
+Actual start time still depends on admission, worker availability and earlier jobs.
+
 A private SQLite record binds the queue to its environment and a kernel-held lock
 admits one worker. Pending work survives a restart. If a worker dies after it
 claims a command, recovery records `outcome_unknown` and does not replay it.
@@ -437,7 +456,7 @@ node experiments/virtual-display.mjs ENGINE_SOCKET DISPLAY_IMAGE_ID
 node experiments/display-recovery.mjs ENGINE_SOCKET DISPLAY_IMAGE_ID
 ```
 
-Use synthetic data. The last two commands use the existing local engine and
+Use synthetic data. The display commands use the existing local engine and
 trusted test image. Physical trials require a participating operator and the
 protocol in [physical acceptance](PHYSICAL-ACCEPTANCE.md). For a coordinated
 start, set `AGENTLANE_WAIT_FOR_OPERATOR=1` with physical acceptance enabled.
@@ -465,3 +484,21 @@ profile's web sessions but have no JavaScript opener. Redirect-based sign-ins
 can work here. Sites that depend on postMessage through window.opener, OS
 authentication sheets or a physical passkey need a different flow or handoff.
 The extension still blocks unsolicited page-created popup windows.
+
+## Additional real-application checks
+
+Use disposable profiles and synthetic documents. The VS Code commands launch
+a real development window on the test desktop. Reserve the desktop before
+running them. Stage the VS Code extension first and build the native helpers
+as described above.
+
+```sh
+node scripts/stage-vscode.mjs
+node experiments/vscode.mjs
+node experiments/dashboard.mjs
+node experiments/appkit-editor.mjs
+node experiments/browser-jobs.mjs
+node experiments/companion-targets.mjs
+node experiments/shell-queue.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"
+node experiments/shell-stream.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"
+```

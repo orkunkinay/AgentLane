@@ -626,3 +626,12 @@ The [December 2 background runtime engineering report](RUNTIME-VALIDATION.md)
 includes the headed concurrency results, incomplete repeat, operator report,
 mixed-adapter execution, real PTY and isolated display tests, and 100 worker
 crash trials. Raw staged-workspace benchmark samples are linked from the report.
+
+## December 2 background runtime measurements
+
+The inactive-tab build completed the stationary 10-client idle-renderer test.
+Ten clients with renderer activity made five submissions before memory admission
+stopped the trial. Three real VS Code launches exercised 600 editor API edits
+under alternating baseline and Chrome load. The report includes phase timings,
+failed trials, raw data and the scope of physical observation.
+[Runtime engineering report](RUNTIME-VALIDATION.md).

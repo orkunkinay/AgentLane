@@ -6,6 +6,12 @@
 
 Keep using your logged-in Chrome while agents work in their own visual lanes.
 
+The unreleased background runtime also lets an agent edit a separate Git worktree,
+run tests in an offline terminal, or finish a queued browser workflow after its
+client disconnects. Review changes, inspect progress and pause managed activity
+from VS Code. [Runtime setup](docs/BACKGROUND-RUNTIME.md) ·
+[Engineering report and measured limits](docs/RUNTIME-VALIDATION.md).
+
 > **0.2.0 source is unreleased.** It adds per-owner scheduling, opt-in MCP/native-host
 > session survival, browser-witnessed worker recovery, guarded document/modal policy,
 > a metadata journal and human takeover. It adds broad HTTP(S) host access and

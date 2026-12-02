@@ -137,3 +137,14 @@ The local Docker Engine and trusted pinned image are privileged dependencies. A 
 The per-process admission policy and emergency pause have a dispatch boundary.
 Effects already in flight can complete. Scope, resource ceilings, retention and
 cleanup are detailed in the [runtime security and setup guide](docs/BACKGROUND-RUNTIME.md).
+
+The browser and terminal workers bind their queues to the operator-selected
+environment. A kernel-held SQLite lock fences concurrent workers. Job
+instructions can contain private text, URLs or shell commands. Files in each
+queue directory, including SQLite journals and previously deleted pages, are
+sensitive. An ambiguous external effect requires operator reconciliation.
+The dashboard reads the private directories the operator selects. A process
+with the same OS account and filesystem privileges is inside this trust
+boundary. Use separate grants when clients should not share staged data or
+queue controls. Chrome companions have independent broker ownership and share
+the web account authority of the selected Chrome profile.

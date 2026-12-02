@@ -1,0 +1,191 @@
+{
+  "sourceRevision": "18434c78f68a2723e092d29968fc84cff52cb837",
+  "rows": [
+    {
+      "agents": 1,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 1228.247084,
+      "screenshotP50Ms": 232.4802914999999,
+      "screenshotP95Ms": 267.86524379999975,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 1265.516996383667,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 1003760,
+        "lifetimeCpuPercent": 16.599999999999998
+      }
+    },
+    {
+      "agents": 1,
+      "activity": "renderer-active",
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 1443.0452089999994,
+      "screenshotP50Ms": 304.6638745,
+      "screenshotP95Ms": 323.1308141999998,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 1490.1949167251587,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 963840,
+        "lifetimeCpuPercent": 11.3
+      }
+    },
+    {
+      "agents": 2,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 2444.1647080000002,
+      "screenshotP50Ms": 488.3384580000002,
+      "screenshotP95Ms": 603.4258209500002,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 2485.651969909668,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1165440,
+        "lifetimeCpuPercent": 6.9
+      }
+    },
+    {
+      "agents": 2,
+      "activity": "renderer-active",
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 2383.252125000001,
+      "screenshotP50Ms": 473.84308299999975,
+      "screenshotP95Ms": 569.1633687500006,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 2423.9799976348877,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1096848,
+        "lifetimeCpuPercent": 11.2
+      }
+    },
+    {
+      "agents": 5,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 5822.456,
+      "screenshotP50Ms": 1056.2769584999996,
+      "screenshotP95Ms": 1220.5423649,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 5870.055079460144,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1427024,
+        "lifetimeCpuPercent": 5.499999999999999
+      }
+    },
+    {
+      "agents": 5,
+      "activity": "renderer-active",
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 6733.787292000001,
+      "screenshotP50Ms": 1184.6471875000007,
+      "screenshotP95Ms": 1337.2585691000002,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 6795.763969421387,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1426640,
+        "lifetimeCpuPercent": 7.8
+      }
+    },
+    {
+      "agents": 10,
+      "activity": "idle",
+      "ok": true,
+      "sideEffects": 10,
+      "durationMs": 11910.97925,
+      "screenshotP50Ms": 2472.6488124999996,
+      "screenshotP95Ms": 2740.58379585,
+      "desktopObservation": {
+        "clipboardRevisionChanges": 0,
+        "durationMs": 11967.556953430176,
+        "foregroundAppChanges": 0,
+        "foregroundWindowChanges": 0,
+        "keyboardRecording": false,
+        "physicalHuman": "not attested",
+        "pointerChanges": 0,
+        "sampleIntervalMs": 10,
+        "spaceNotifications": 0
+      },
+      "resourcesAfter": {
+        "processes": 30,
+        "rssKiB": 2174224,
+        "lifetimeCpuPercent": 4.4
+      }
+    },
+    {
+      "agents": 10,
+      "activity": "renderer-active",
+      "ok": false,
+      "sideEffects": 5,
+      "durationMs": 7457.755125000003,
+      "failure": {
+        "operation": "screenshot",
+        "message": "Attention Firewall: memory pressure"
+      }
+    }
+  ]
+}
