@@ -77,11 +77,18 @@ export class Workspace {
         }
       }
       this.db.exec(
-        'CREATE TABLE IF NOT EXISTS ownership(id INTEGER PRIMARY KEY CHECK(id=1), held INTEGER NOT NULL); INSERT OR IGNORE INTO ownership VALUES(1,0)',
+        'CREATE TABLE IF NOT EXISTS ownership(id INTEGER PRIMARY KEY CHECK(id=1), held INTEGER NOT NULL); INSERT OR IGNORE INTO ownership(id,held) VALUES(1,0)',
       );
       this.db.exec(
         'CREATE TABLE IF NOT EXISTS permission(id INTEGER PRIMARY KEY CHECK(id=1), review INTEGER NOT NULL); INSERT OR IGNORE INTO permission VALUES(1,0)',
       );
+      if (
+        !this.db
+          .prepare('PRAGMA table_info(ownership)')
+          .all()
+          .some((c) => c.name === 'epoch')
+      )
+        this.db.exec('ALTER TABLE ownership ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0');
       this.list();
       this.db.exec('COMMIT');
     } catch (error) {
@@ -103,8 +110,13 @@ export class Workspace {
   requireAgentControl() {
     if (this.isHeld()) throw Error('Human has taken over this workspace.');
   }
+  ownershipEpoch() {
+    return this.db.prepare('SELECT epoch FROM ownership WHERE id=1').get().epoch;
+  }
   hold(held) {
-    this.db.prepare('UPDATE ownership SET held=? WHERE id=1').run(held ? 1 : 0);
+    this.db
+      .prepare('UPDATE ownership SET held=?,epoch=epoch+1 WHERE id=1 AND held!=?')
+      .run(held ? 1 : 0, held ? 1 : 0);
   }
   requiresReview() {
     return Boolean(this.db.prepare('SELECT review FROM permission WHERE id=1').get().review);
@@ -112,16 +124,16 @@ export class Workspace {
   setReview(required) {
     this.db.prepare('UPDATE permission SET review=? WHERE id=1').run(required ? 1 : 0);
   }
-  edit(name, version, body, reviewed = false) {
+  edit(name, version, body, reviewed = false, epoch = null) {
     if (!reviewed && this.requiresReview())
       throw Error('Human review required. Submit a staged edit job.');
     this.requireAgentControl();
     validateBody(body);
     const row = this.db
       .prepare(
-        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? AND (SELECT held FROM ownership WHERE id=1)=0 AND ((SELECT review FROM permission WHERE id=1)=0 OR ?=1) RETURNING version',
+        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? AND (SELECT held FROM ownership WHERE id=1)=0 AND ((SELECT review FROM permission WHERE id=1)=0 OR ?=1) AND (? IS NULL OR (SELECT epoch FROM ownership WHERE id=1)=?) RETURNING version',
       )
-      .get(body, name, version, reviewed ? 1 : 0);
+      .get(body, name, version, reviewed ? 1 : 0, epoch, epoch);
     if (!row) throw Error('Document missing or version changed. Read before retrying.');
     return row;
   }

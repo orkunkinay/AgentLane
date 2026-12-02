@@ -42,6 +42,8 @@ const policies = {
     workspace_diff: 2,
     workspace_edit: 1,
     workspace_preview: 3,
+    workspace_editor_observe: 3,
+    workspace_editor_input: 2,
     job_submit: 1,
     job_inspect: 0,
     job_control: 1,

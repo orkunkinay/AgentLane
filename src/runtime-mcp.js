@@ -82,6 +82,8 @@ const methods = {
     list: 'workspace_list',
     observe: 'workspace_read',
     preview: 'workspace_preview',
+    editorView: 'workspace_editor_observe',
+    editorInput: 'workspace_editor_input',
     compare: 'workspace_diff',
     language: 'workspace_language',
     edit: 'workspace_edit',

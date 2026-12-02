@@ -10,6 +10,7 @@ import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
 
 import { AttentionFirewall } from './attention-firewall.js';
+import { AppKitEditor, editorBinary } from './appkit-editor.js';
 const firewall = new AttentionFirewall('workspace');
 const [directory, ...extra] = process.argv.slice(2);
 if (!directory || extra.length) throw Error('Supply one initialized workspace directory.');
@@ -104,6 +105,39 @@ register(
   { id, action: z.enum(['pause', 'resume', 'cancel', 'priority']), priority: priority.optional() },
   (args) => jobs.control(args.id, args.action, args.priority),
 );
+if (process.platform === 'darwin' && existsSync(editorBinary)) {
+  const editor = new AppKitEditor(workspace);
+  server.registerTool(
+    'workspace_editor_observe',
+    {
+      description:
+        'Capture the connection-local macOS text view of a staged file, optionally scrolled to a vertical point offset.',
+      inputSchema: { name, top: z.number().int().min(0).max(1000000).optional() },
+    },
+    ({ name, top }) => {
+      firewall.require('workspace_editor_observe');
+      const { data, ...meta } = editor.observe(name, top);
+      return {
+        content: [
+          { type: 'image', mimeType: 'image/png', data },
+          { type: 'text', text: JSON.stringify(meta) },
+        ],
+      };
+    },
+  );
+  register(
+    'workspace_editor_input',
+    'Select or extend the local selection with a rendered coordinate, or insert staged text at the observed selection.',
+    {
+      frame: z.string().uuid(),
+      action: z.enum(['click', 'extend', 'insert']),
+      x: z.number().int().min(0).max(999).optional(),
+      y: z.number().int().min(0).max(759).optional(),
+      text: z.string().max(65536).optional(),
+    },
+    (args) => editor.input(args),
+  );
+}
 if (process.platform === 'darwin' && existsSync(renderer)) {
   server.registerTool(
     'workspace_preview',
