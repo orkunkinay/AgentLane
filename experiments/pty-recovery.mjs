@@ -53,7 +53,11 @@ try {
   await send(first, 'export RETAINED=runtime; printf "saved\\n"');
   await delay(120);
   const stale = good(await first('observe'));
-  await clients[0].close();
+  if (process.env.AGENTLANE_PTY_CRASH === '1') {
+    const pid = clients[0].transport.pid;
+    assert.ok(Number.isInteger(pid) && pid > 0);
+    process.kill(pid, 'SIGKILL');
+  } else await clients[0].close();
   const end = performance.now() + 3000;
   let result;
   do {
