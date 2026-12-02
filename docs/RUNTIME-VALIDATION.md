@@ -257,3 +257,49 @@ output, idempotent submission, pause/resume and running cancellation.
 the worker and the queue reported `outcome_unknown`; submitting the same ID
 again preserved that verdict. The fixture booted out its service and removed its
 private queue. Repeat with `AGENTLANE_TEST_LAUNCHD=1 node experiments/shell-queue.mjs "$ENGINE_SOCKET" "$IMAGE_ID"`.
+
+### Cross-workload responsiveness and recovery
+
+A separate headless Chromium process inserted synthetic text and read it back
+during two sets of three complete background workloads. Each set included two
+loaded phases and two idle phases per workload. A 30 ms wait separates samples.
+The browser workload exercised the two-origin companion and opener-based
+handoff. The terminal workload recovered a leased PTY after killing its MCP
+runtime. The mixed workload overlapped browser input, a terminal command and a
+staged edit, then ran a guest debugger breakpoint. All loaded workloads
+completed, and all renderer text readbacks matched.
+
+| Background workload | First idle / loaded p95 | Repeat idle / loaded p95 |
+|---|---:|---:|
+| Browser sign-in fixtures | 4.32 / 25.50 ms | 5.89 / 2.42 ms |
+| Terminal PTY recovery | 3.53 / 1.87 ms | 4.25 / 1.74 ms |
+| Chrome, workspace and terminal | 6.54 / 2.54 ms | 6.96 / 2.02 ms |
+
+Percentiles pool samples within each condition and include fixture startup.
+Phases varied in duration. The machine was shared, and the first set overlapped
+other development work. The browser workload exceeded the 5% target in the
+first set. Its repeat did not reproduce the spike. The measurements mix driver
+scheduling, IPC and renderer latency. Physical key-to-display latency and the
+5% target for real foreground work remain unqualified. Run
+`node experiments/load-matrix.mjs "$ENGINE_SOCKET" "$IMAGE_ID"`.
+[First set](benchmark-results/2026-12-02/renderer-load-matrix.json) and
+[repeat](benchmark-results/2026-12-02/renderer-load-repeat.json).
+
+Three more recovery cohorts each killed 100 separate workers. Every staged
+SQLite job reached the expected content, version and terminal state after
+reconciliation and duplicate submission. Kill-and-reconcile p95 was 30.95 ms
+before the document write, 29.97 ms during checkpoint update and 28.30 ms
+just after commit. The 300 successful trials cover these three transaction
+boundaries on this Mac. Other failure classes have separate evidence, including
+the terminal LaunchAgent preserving an uncertain command for review.
+Run `node experiments/transaction-recovery.mjs`.
+[Individual recovery timings](benchmark-results/2026-12-02/transaction-boundaries.json).
+
+The local suite now passes 105 tests. Source formatting and site checks passed.
+MiniZincIDE 2.8.3's native solver returned 2 from the operator's original and
+3 from a separately published version created through MCP. This qualifies a
+document-based path for this application. AgentLane still cannot certify the
+behavior of arbitrary Accessibility actions or third-party extension commands
+on the human's desktop. A private graphical macOS VM was deferred by the
+operator. The private Linux display and managed native text surface remain
+available independently.
