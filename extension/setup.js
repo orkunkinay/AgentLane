@@ -186,7 +186,11 @@ function renderSessions() {
       button.disabled = session.control === 'HANDOFF_PENDING';
       button.addEventListener('click', async () => {
         button.disabled = true;
-        const result = await chrome.runtime.sendMessage({ op, session: session.id, ...extra });
+        const details =
+          op === 'openSignIn'
+            ? { ...extra, windowId: (await chrome.windows.getCurrent()).id }
+            : extra;
+        const result = await chrome.runtime.sendMessage({ op, session: session.id, ...details });
         if (result.error) {
           error.textContent = result.error;
           error.hidden = false;
@@ -196,6 +200,10 @@ function renderSessions() {
       row.append(button);
     };
     if (session.control === 'HUMAN_CONTROL') {
+      if (session.signInOrigin)
+        add('Sign in at ' + session.signInOrigin + ' in my window', 'openSignIn', {
+          origin: session.signInOrigin,
+        });
       add('Hand back to agent', 'resume');
       add('Release tab to me', 'release');
     } else add('Take control', 'pause');

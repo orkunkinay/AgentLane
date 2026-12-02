@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -10,6 +10,7 @@ import { ControlRegistry } from '../src/control-registry.js';
 import { createRig } from './benchmark/rig.mjs';
 const root = await mkdtemp(join(tmpdir(), 'al-targets-')),
   config = join(root, 'config.json');
+const signInModule = await readFile(new URL('../integrations/browser/sign-in.js', import.meta.url));
 const verifier = randomBytes(32).toString('base64url'),
   state = randomBytes(16).toString('hex'),
   code = randomBytes(16).toString('hex');
@@ -19,6 +20,19 @@ let issued = false,
   callback = false;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
+  if (path.pathname === '/sign-in.js') {
+    res.setHeader('Content-Type', 'text/javascript');
+    res.end(signInModule);
+    return;
+  }
+  if (path.pathname === '/sign-in-status') {
+    res
+      .writeHead(redeemed && req.headers.cookie?.includes('session=fixture') ? 204 : 202, {
+        'Cache-Control': 'no-store',
+      })
+      .end();
+    return;
+  }
   if (path.pathname === '/manual') {
     res.setHeader('Content-Type', 'text/html');
     res.end(`<button>Sign in</button><output>pending</output><script>
@@ -75,7 +89,7 @@ const app = createServer((req, res) => {
     res.end(
       "<button style=\"position:absolute;left:0;top:0;width:200px;height:80px\" onclick=\"fetch('/redeem',{method:'POST',body:'" +
         verifier +
-        "'}).then(r=>{if(r.ok)new BroadcastChannel('fixture-refresh').postMessage('refresh')})\">Complete fixture</button>",
+        "'}).then(r=>{if(r.ok)document.body.textContent='Complete'})\">Complete fixture</button>",
     );
     return;
   }
@@ -103,7 +117,8 @@ const app = createServer((req, res) => {
   if (path.pathname === '/agent') {
     res.setHeader('Content-Type', 'text/html');
     res.end(
-      '<output>pending</output><script>const channel=new BroadcastChannel("fixture-refresh");channel.onmessage=async()=>{document.querySelector("output").textContent=await (await fetch("/status")).text()};</script>',
+      `<output>pending</output><script type="module">import {waitForSignIn} from '/sign-in.js';
+       await waitForSignIn('/sign-in-status');document.querySelector("output").textContent="complete";</script>`,
     );
     return;
   }
@@ -228,6 +243,7 @@ try {
       oneTimeRedemption: true,
       separateProviderOrigin: true,
       primaryVerifiedServerState: true,
+      callbackWithoutOpenerOrMessaging: true,
       openerFlowViaOperatorHandoff: true,
     }),
   );

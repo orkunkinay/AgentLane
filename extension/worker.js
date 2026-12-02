@@ -177,6 +177,60 @@ function connect() {
     });
   return connectionAttempt;
 }
+function signInOrigin(session, tab) {
+  if (
+    session.control !== 'HUMAN_CONTROL' ||
+    !tab ||
+    tab.windowId !== lane.windowId ||
+    settings.mode !== 'selected'
+  )
+    return null;
+  try {
+    const url = new URL(tab.url);
+    if (
+      url.username ||
+      url.password ||
+      !(
+        url.protocol === 'https:' ||
+        (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
+      )
+    )
+      return null;
+    return settings.websites.includes(url.origin) ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+// Only the packaged setup UI can invoke this path, after a human takes control.
+// The destination is recomputed and matches the origin printed on the clicked button.
+async function openSignIn(m) {
+  const session = lane.sessions.get(m.session);
+  if (!session || session.control !== 'HUMAN_CONTROL')
+    throw Error('Take control of this tab first.');
+  const epoch = session.controlEpoch;
+  const [tab, window] = await Promise.all([
+    chrome.tabs.get(session.tabId),
+    chrome.windows.get(m.windowId),
+  ]);
+  if (
+    !window.focused ||
+    window.type !== 'normal' ||
+    window.incognito ||
+    window.id === lane.windowId
+  )
+    throw Error('Open AgentLane from your usual Chrome window.');
+  const origin = signInOrigin(session, tab);
+  if (
+    !origin ||
+    m.origin !== origin ||
+    lane.sessions.get(m.session) !== session ||
+    session.controlEpoch !== epoch ||
+    session.signInEpoch === epoch
+  )
+    throw Error('This sign-in action is no longer available. Refresh AgentLane.');
+  session.signInEpoch = epoch;
+  await chrome.tabs.create({ windowId: window.id, active: true, url: origin + '/' });
+}
 async function setupState() {
   await runtimeReady;
   let window;
@@ -198,25 +252,30 @@ async function setupState() {
     activeSessions: lane.sessions.size,
     needsReload: Boolean(lane.failed),
     sessions: await Promise.all(
-      [...lane.sessions].map(async ([id, s]) => ({
-        id,
-        control: s.control,
-        access: s.access,
-        failed: Boolean(s.failed),
-        title: (await chrome.tabs.get(s.tabId).catch(() => null))?.title || 'Agent tab',
-      })),
+      [...lane.sessions].map(async ([id, s]) => {
+        const tab = await chrome.tabs.get(s.tabId).catch(() => null);
+        return {
+          id,
+          control: s.control,
+          access: s.access,
+          failed: Boolean(s.failed),
+          title: tab?.title || 'Agent tab',
+          signInOrigin: s.signInEpoch === s.controlEpoch ? null : signInOrigin(s, tab),
+        };
+      }),
     ),
   };
 }
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('setup.html')) return;
-  if (['pause', 'resume', 'access', 'release'].includes(m.op)) {
+  if (['pause', 'resume', 'access', 'release', 'openSignIn'].includes(m.op)) {
     (async () => {
       if (m.op === 'access') {
         lane.setAccess(m.session, m.access);
         await chrome.storage.local.set({ accessPolicies: Object.fromEntries(lane.policies) });
         await lane.checkpoint();
-      } else await lane[m.op](m.session);
+      } else if (m.op === 'openSignIn') await openSignIn(m);
+      else await lane[m.op](m.session);
       notifySetup();
       return setupState();
     })().then(respond, (e) => respond({ error: e.message }));

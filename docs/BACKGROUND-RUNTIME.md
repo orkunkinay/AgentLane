@@ -665,3 +665,27 @@ guest loopback. The existing memory, CPU, lifetime, output and filesystem limits
 apply. Disconnect cleans up the transient session. The human's editor and any
 host debugger continue independently. A preexisting or operator-leased PTY is
 never repurposed for debugger startup.
+
+### Authentication with and without site integration
+
+For a site you maintain, serve `integrations/browser/sign-in.js` on the
+application origin. Create the pending sign-in on the server, then call
+`await waitForSignIn('/auth/pending-status')` in the primary page. The selected
+companion can perform the provider redirect and the site's normal callback.
+Use normal state, PKCE and session protections. Have the status handler check
+the intended sign-in transaction and the browser's resulting session together.
+Return HTTP 202 while pending, 204 only on confirmed success, and a failure
+status after expiry or denial. The reader ignores bodies, refuses redirects and
+has a bounded deadline and polling backoff. Pass an AbortSignal when leaving the
+page. This flow works with no renderer opener or inter-window messages. The
+helper is site code and is never injected into third-party sites.
+
+For a third-party site requiring a popup or authenticator, the operator can
+take control in the Chrome setup panel and choose **Sign in at … in my window**.
+This explicit click opens the displayed configured origin in the operator's
+focused ordinary Chrome window. It sends only the origin root. The paused
+agent has no handle to the human tab. Complete the provider's usual sign-in,
+then hand back and verify the signed-in state from a fresh observation. This
+path needs a secure selected website (loopback is also allowed). If runtime
+assistance was requested through the Control Center, return that grant there
+too. Sites that bind sessions solely to a tab can require completion there.

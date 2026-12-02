@@ -187,6 +187,34 @@ try {
   await page.waitForFunction(() => document.querySelector('#origins').disabled);
   await page.getByRole('button', { name: 'Take control', exact: true }).click();
   await page.getByRole('button', { name: 'Hand back to agent', exact: true }).waitFor();
+  const loginButton = page.getByRole('button', {
+    name: 'Sign in at ' + fixtureOrigin + ' in my window',
+    exact: true,
+  });
+  const ordinary = context.waitForEvent('page', { timeout: 5000 });
+  await loginButton.click();
+  const signIn = await ordinary;
+  await signIn.waitForURL(fixtureOrigin + '/');
+  const authWindow = await page.evaluate(async () => (await chrome.windows.getCurrent()).id);
+  const rows = await worker.evaluate(async () => chrome.tabs.query({}));
+  assert.ok(rows.some((t) => t.windowId === authWindow && t.url === fixtureOrigin + '/'));
+  assert.ok(
+    await signIn.evaluate(() => document.featurePolicy.allowsFeature('publickey-credentials-get')),
+  );
+  // A real renderer opener is available on the ordinary site while the lane is held.
+  await signIn.evaluate(() => {
+    const b = document.createElement('button');
+    b.textContent = 'Open synthetic provider';
+    b.onclick = () => open('/provider');
+    document.body.append(b);
+  });
+  const next = signIn.waitForEvent('popup');
+  await signIn.getByText('Open synthetic provider').click();
+  const provider = await next;
+  assert.ok(await provider.evaluate(() => window.opener !== null));
+  await provider.close();
+  await signIn.close();
+  await loginButton.waitFor({ state: 'hidden' });
   await page.locator('#sessions').screenshot({ path: 'artifacts/setup-handoff.png' });
   await assert.rejects(client.call('close'), /Human-controlled/);
   await page.getByRole('button', { name: 'Observe only', exact: true }).click();
