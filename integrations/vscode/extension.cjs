@@ -8,7 +8,8 @@ exports.activate = async function (context) {
   const { WorkspaceJobs } = await load('workspace-jobs.js');
   let workspace,
     jobs,
-    generation = 0;
+    generation = 0,
+    sourceGrant;
   const changed = new vscode.EventEmitter();
   const active = () => {
     if (!workspace) throw Error('Select an initialized AgentLane workspace first.');
@@ -47,7 +48,19 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('tasklist');
           return item;
         });
-        return [...tasks, ...documents];
+        const sample = jobs.workerStatus();
+        const worker = new vscode.TreeItem(
+          sample.state === 'recent'
+            ? 'Worker online'
+            : sample.state === 'stale'
+              ? 'Worker heartbeat overdue'
+              : 'Waiting for worker',
+        );
+        worker.description = sample.rss
+          ? Math.round(sample.rss / 1048576) + ' MiB · ' + sample.admission
+          : '';
+        worker.iconPath = new vscode.ThemeIcon('server-process');
+        return [worker, ...tasks, ...documents];
       },
     },
   });
@@ -91,6 +104,7 @@ exports.activate = async function (context) {
     workspace = next;
     jobs = nextJobs;
     generation++;
+    sourceGrant = undefined;
     refresh();
   }
   register('stageBuffer', async () => {
@@ -130,7 +144,46 @@ exports.activate = async function (context) {
         { name: metaName, body: JSON.stringify(metadata, null, 2) },
       ]),
     );
+    sourceGrant = { document, name };
     await vscode.window.showInformationMessage('Staged workspace created in ' + destination);
+  });
+  register('applyBuffer', async () => {
+    active();
+    const editor = vscode.window.activeTextEditor;
+    if (!sourceGrant || editor?.document !== sourceGrant.document || sourceGrant.document.isClosed)
+      throw Error('Select the original staged editor buffer in this session.');
+    const selected = generation;
+    const name = sourceGrant.name;
+    const captured = workspace.changes(name);
+    if (captured.original !== editor.document.getText())
+      throw Error('Source buffer changed. Review the differences and merge manually.');
+    if (captured.original === captured.body) return;
+    const version = editor.document.version;
+    const apply = 'Apply staged text to active buffer';
+    if (
+      (await vscode.window.showQuickPick([apply], {
+        placeHolder: name + ' · staged version ' + captured.version,
+      })) !== apply
+    )
+      return;
+    check({ generation: selected });
+    if (
+      vscode.window.activeTextEditor !== editor ||
+      editor.document.version !== version ||
+      workspace.read(name).version !== captured.version
+    )
+      throw Error('Source or staged version changed during review.');
+    const ok = await editor.edit(
+      (builder) => {
+        const doc = editor.document;
+        builder.replace(
+          new vscode.Range(doc.positionAt(0), doc.positionAt(captured.original.length)),
+          captured.body,
+        );
+      },
+      { undoStopBefore: true, undoStopAfter: true },
+    );
+    if (!ok) throw Error('Editor rejected the versioned change. Review the active buffer.');
   });
   register('refresh', refresh);
   register('ownership', async () => {
@@ -196,6 +249,10 @@ exports.activate = async function (context) {
       throw error;
     }
   });
+  const timer = setInterval(() => {
+    if (view.visible && workspace) refresh();
+  }, 3000);
+  context.subscriptions.push({ dispose: () => clearInterval(timer) });
   context.subscriptions.push(view, changed, { dispose: () => workspace?.close() });
   refresh();
 };

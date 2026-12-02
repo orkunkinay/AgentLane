@@ -52,6 +52,10 @@
       {
         "command": "agentlane.stageBuffer",
         "title": "AgentLane: Stage Active Buffer and Diagnostics"
+      },
+      {
+        "command": "agentlane.applyBuffer",
+        "title": "AgentLane: Apply Reviewed Staged Text to Active Buffer"
       }
     ],
     "menus": {
