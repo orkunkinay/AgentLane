@@ -605,3 +605,19 @@ No continuous health monitoring was introduced. Broad new host grants and altere
 site semantics need release review. Notifications/security/other native UI, full
 Chrome resource restoration, physical-human certification, long leakage trials and
 new hosted CI success remain outside the completed evidence.
+
+## 2026-12-02 — staged edits and background rich-text input
+
+The disposable Chrome fixture passed with
+`AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser` on
+HeadlessChrome 159. Through MCP, native messaging and chrome.debugger, a click
+and text insertion updated an owned contenteditable element containing bold text.
+The other target retained its original rich text and input value. The same run
+completed 30 concurrent renderer rounds and preserved the selected human tab.
+Both injected navigation probes required two capture attempts. This run used a
+synthetic session. Physical keyboard, pointer, Spaces and foreground responsiveness
+require independent measurement.
+
+The workspace stdio test imports a synthetic file, edits its staged copy,
+restarts the server, rejects a stale update, and reads the committed version.
+The separate two-connection test also checks the source file's contents.

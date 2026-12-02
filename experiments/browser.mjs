@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 
 // Synthetic session values remain local; never accesses a real profile.
-const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:320px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}canvas{position:absolute;top:250px}#result{position:absolute;top:210px}#long{height:2500px}</style><input aria-label="Text"><button onclick="document.querySelector('#result').textContent='Saved '+document.querySelector('input').value">Save</button><div id="result"></div><button id="menu" style="left:400px;top:60px;width:220px" onclick="document.querySelector('#option').hidden=false">Open actions</button><button id="option" hidden style="left:400px;top:140px;width:220px" onclick="document.querySelector('#result').textContent='Ready';this.hidden=true">Mark ready</button><a style="position:absolute;left:750px;top:70px" href="/next">Continue</a><canvas width="300" height="150"></canvas><div id="long"></div><script>window.trusted=[];for(const t of ['click','keydown','input','wheel'])addEventListener(t,e=>trusted.push({type:t,trusted:e.isTrusted}));let c=document.querySelector('canvas').getContext('2d');c.fillStyle='teal';c.fillRect(0,0,300,150);c.fillStyle='white';c.fillText('Real compositor pixels',20,60);</script>`;
+const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:320px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}canvas{position:absolute;top:250px}#result{position:absolute;top:210px}#long{height:2500px}</style><input aria-label="Text"><button onclick="document.querySelector('#result').textContent='Saved '+document.querySelector('input').value">Save</button><div id="result"></div><button id="menu" style="left:400px;top:60px;width:220px" onclick="document.querySelector('#option').hidden=false">Open actions</button><button id="option" hidden style="left:400px;top:140px;width:220px" onclick="document.querySelector('#result').textContent='Ready';this.hidden=true">Mark ready</button><a style="position:absolute;left:750px;top:70px" href="/next">Continue</a><div contenteditable="true" id="editor" style="position:absolute;left:350px;top:260px;width:400px;height:80px"><b>Draft</b></div><canvas width="300" height="150"></canvas><div id="long"></div><script>window.trusted=[];for(const t of ['click','keydown','input','wheel'])addEventListener(t,e=>trusted.push({type:t,trusted:e.isTrusted}));let c=document.querySelector('canvas').getContext('2d');c.fillStyle='teal';c.fillRect(0,0,300,150);c.fillStyle='white';c.fillText('Real compositor pixels',20,60);</script>`;
 const server = createServer((req, res) => {
   if (req.url === '/seed') {
     res.setHeader('Set-Cookie', 'agentlane_fixture=local-session; HttpOnly; SameSite=Lax; Path=/');
@@ -221,6 +221,11 @@ await (async () => {
     await act('click', { x: 100, y: 165 });
     assert.equal(await agent.locator('#result').innerText(), 'Saved agent-only');
     assert.equal(await human.locator('input').inputValue(), 'human-keeps-this');
+    await act('click', { x: 460, y: 280 });
+    await act('type', { text: ' revision' });
+    assert.match(await agent.locator('#editor').innerText(), /revision/);
+    assert.equal(await human.locator('#editor').innerText(), 'Draft');
+    assert.equal(await human.locator('input').inputValue(), 'human-keeps-this');
     await act('click', { x: 480, y: 85 });
     await agent.locator('#option').waitFor({ state: 'visible' });
     await act('click', { x: 480, y: 165 });
@@ -371,6 +376,7 @@ await (async () => {
       syntheticHttpOnlySession: true,
       visualCoordinateWorkflow: true,
       trustedClickAndText: true,
+      contentEditableMutationIsolated: true,
       concurrentRendererRounds: rounds,
       recreatedTabs,
       dynamicMenuAndLinkNavigation: true,
