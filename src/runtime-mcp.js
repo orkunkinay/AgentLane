@@ -13,7 +13,11 @@ const configSchema = z
   .object({
     browser: z.literal(true).optional(),
     display: z
-      .object({ socket: path, image: z.string().regex(/^sha256:[0-9a-f]{64}$/) })
+      .object({
+        socket: path,
+        lease: path.optional(),
+        image: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+      })
       .strict()
       .optional(),
     workspace: path.optional(),
@@ -95,7 +99,12 @@ const methods = {
   },
 };
 const launches = {
-  display: ['display-mcp.js', config.display?.socket, config.display?.image],
+  display: [
+    'display-mcp.js',
+    config.display?.socket,
+    config.display?.image,
+    ...(config.display?.lease ? [config.display.lease] : []),
+  ],
   browser: ['mcp.js'],
   workspace: ['workspace-mcp.js', config.workspace],
   terminal: ['shell-mcp.js', config.terminal?.socket, config.terminal?.image],

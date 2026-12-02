@@ -14,11 +14,11 @@ export class VirtualDisplay {
     this.engine = engine;
     this.image = image;
   }
-  async open() {
+  async open(lease) {
     if (this.name) throw Error('This connection already owns a display.');
     this.name = 'agentlane-display-' + randomUUID();
     try {
-      await this.engine.control([
+      const { stdout } = await this.engine.control([
         'run',
         '--detach',
         '--rm',
@@ -27,6 +27,7 @@ export class VirtualDisplay {
         this.name,
         '--label',
         'org.agentlane.ephemeral=true',
+        ...(lease ? ['--label', 'org.agentlane.lease=' + lease] : []),
         ...isolationOptions,
         this.image,
         '-k',
@@ -34,6 +35,9 @@ export class VirtualDisplay {
         '300',
         '/usr/local/bin/agentlane-display',
       ]);
+      const id = stdout.trim();
+      if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid display identity.');
+      this.name = id;
       const deadline = performance.now() + 5000;
       do {
         try {

@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { VirtualDisplay } from './virtual-display.js';
 import { openEngine } from './isolated-shell.js';
 import { AttentionFirewall } from './attention-firewall.js';
-const [socket, image] = process.argv.slice(2);
+import { attachDisplay } from './display-lease.js';
+let leaseLock;
+const [socket, image, lease] = process.argv.slice(2);
 if (!socket || !image) throw Error('Supply a local engine socket and pinned display image.');
 const display = new VirtualDisplay(await openEngine(socket, image), image),
   firewall = new AttentionFirewall('display');
@@ -31,7 +33,17 @@ function register(name, description, inputSchema, run) {
     }
   });
 }
-register('display_open', 'Start an isolated offline X11 workspace.', {}, () => display.open());
+register('display_open', 'Start an isolated offline X11 workspace.', {}, async () => {
+  if (!lease) return display.open();
+  leaseLock = await attachDisplay(lease, display, socket);
+  return {
+    width: 1000,
+    height: 760,
+    recovered: true,
+    paused: display.paused,
+    observationRequired: true,
+  };
+});
 register(
   'display_observe',
   'Capture the owned virtual display and obtain an input token.',
@@ -57,13 +69,19 @@ register('display_pause', 'Freeze the isolated display and its application proce
 register('display_resume', 'Resume the frozen display and require a fresh screenshot.', {}, () =>
   display.resume(),
 );
-register('display_close', 'Remove this connection’s isolated display.', {}, () => display.close());
+register('display_close', 'Remove this connection’s isolated display.', {}, async () => {
+  const result = await display.close();
+  leaseLock?.close();
+  leaseLock = null;
+  return result;
+});
 async function stop() {
   if (stopped) return;
   stopped = true;
   await pending?.catch(() => {});
   try {
-    await display.close();
+    if (lease) leaseLock?.close();
+    else await display.close();
   } finally {
     await server.close();
   }
