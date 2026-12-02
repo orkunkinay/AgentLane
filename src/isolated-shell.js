@@ -1,4 +1,5 @@
 import { containerId, removeOwned } from './container-ownership.js';
+import { runYamlProvider } from './guest-yaml.js';
 import { shellCommand } from './shell-options.js';
 import { runNodeTests, testPayload, traceTestLine } from './test-bundle.js';
 import { spawn, execFile } from 'node:child_process';
@@ -69,15 +70,27 @@ export async function openShell(socket, image) {
       (typeof script !== 'string' || Buffer.byteLength(script) > 8192 || script.includes('\0'))
     )
       throw Error('Invalid shell input.');
-    const input = bundle ? testPayload(bundle.files, bundle.entry, bundle.breakpoint) : script;
-    const command = bundle
+    const input = bundle?.yaml
+      ? JSON.stringify(bundle.yaml)
+      : bundle
+        ? testPayload(bundle.files, bundle.entry, bundle.breakpoint)
+        : script;
+    const command = bundle?.yaml
       ? [
           'node',
           '-e',
-          '(' + runNodeTests.toString() + ')()',
-          '(' + traceTestLine.toString() + ')()',
+          ' (' +
+            runYamlProvider.toString() +
+            ')().catch(()=>{process.stderr.write("YAML provider unavailable or request failed.");process.exitCode=1;})',
         ]
-      : shellCommand('-s', options);
+      : bundle
+        ? [
+            'node',
+            '-e',
+            '(' + runNodeTests.toString() + ')()',
+            '(' + traceTestLine.toString() + ')()',
+          ]
+        : shellCommand('-s', options);
     if (signal?.aborted) throw Error('Cancelled.');
     active = true;
     const owner = randomUUID(),

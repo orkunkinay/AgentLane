@@ -107,6 +107,31 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   },
 );
+if (process.env.AGENTLANE_YAML_PROVIDER === '1') {
+  server.registerTool(
+    'shell_yaml',
+    {
+      description: 'Query the Red Hat YAML provider packaged in the offline image.',
+      inputSchema: {
+        name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,90}\.ya?ml$/i),
+        body: z.string().max(65536),
+        action: z.enum(['symbols', 'format']),
+      },
+    },
+    async (args, context) => {
+      firewall.require('shell_run');
+      if (Buffer.byteLength(args.body) > 65536)
+        throw Error('Staged YAML exceeds the input budget.');
+      const result = await execute(null, AbortSignal.any([context.signal, shutdown.signal]), {
+        yaml: args,
+      });
+      if (result.exit !== 0) throw Error('The isolated YAML provider did not complete.');
+      const output = JSON.parse(result.stdout);
+      if (!Array.isArray(output)) throw Error('Invalid provider response.');
+      return { content: [{ type: 'text', text: JSON.stringify(output) }] };
+    },
+  );
+}
 const queue =
   queueDirectory && queueDirectory !== '-' ? new ShellQueue(queueDirectory, socket, image) : null;
 if (queue) {

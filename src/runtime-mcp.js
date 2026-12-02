@@ -36,6 +36,7 @@ const configSchema = z
         socket: path,
         queue: path.optional(),
         ptyLease: path.optional(),
+        yamlProvider: z.literal(true).optional(),
         image: z.string().regex(/^sha256:[0-9a-f]{64}$/),
       })
       .strict()
@@ -174,6 +175,7 @@ try {
         .filter((k) => process.env[k])
         .map((k) => [k, process.env[k]]),
     );
+    if (adapter === 'terminal' && config.terminal.yamlProvider) env.AGENTLANE_YAML_PROVIDER = '1';
     let tools;
     try {
       if (adapter === 'browser' && config.browser.companions) {
@@ -456,6 +458,49 @@ try {
     },
   );
   if (clients.has('workspace') && clients.has('terminal')) {
+    if (config.terminal.yamlProvider)
+      server.registerTool(
+        'runtime_yaml',
+        {
+          description:
+            'Request document symbols or proposed formatting edits from the isolated Red Hat YAML extension server for one staged YAML revision.',
+          inputSchema: {
+            name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,90}\.ya?ml$/i),
+            action: z.enum(['symbols', 'format']),
+          },
+        },
+        ({ name, action }, context) =>
+          admitted('workspace', 'yaml', async () => {
+            const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
+            const read = await clients
+              .get('workspace')
+              .callTool({ name: 'workspace_read', arguments: { name } }, undefined, options);
+            if (read.isError) return read;
+            const { version, body } = JSON.parse(read.content[0].text);
+            const response = await admitted('terminal', 'yaml', () =>
+              clients
+                .get('terminal')
+                .callTool(
+                  { name: 'shell_yaml', arguments: { name, body, action } },
+                  undefined,
+                  options,
+                ),
+            );
+            if (response.isError) return response;
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    name,
+                    version,
+                    result: JSON.parse(response.content[0].text),
+                  }),
+                },
+              ],
+            };
+          }),
+      );
     server.registerTool(
       'runtime_test',
       {

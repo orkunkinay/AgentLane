@@ -627,3 +627,23 @@ and unsaved editor buffer stay under human control. The operator chooses
 when to inspect the published copy. With MiniZincIDE installed,
 `node experiments/native-document.mjs` verifies the full path with its native
 solver, a synthetic original, an MCP edit and independent model results.
+
+### Run the Red Hat YAML extension's language server in the background
+
+For Red Hat YAML 2.0.0, package the installed language-server distribution into
+a new local image based on your approved Node image. This command prints its
+immutable ID. It copies JavaScript and the English localization file from the
+selected extension. The image contains no workspace documents.
+
+```sh
+node scripts/yaml-provider-image.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID" "$YAML_EXTENSION_DIRECTORY"
+```
+
+Set the runtime's terminal `image` to that ID, enable
+`"yamlProvider":true` in the terminal grant and configure a staged workspace.
+Call `runtime_yaml` with a staged YAML `name` and `action` of `symbols` or
+`format`. Results carry the observed document version. Formatting returns
+proposed edits for review. Each request runs a fresh, network-isolated provider
+with the terminal resource limits and a single document. Requests from the
+provider to perform client commands are refused. The human's VS Code extension
+host receives no command. Only this provider/version has been exercised.
