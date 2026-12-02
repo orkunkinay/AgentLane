@@ -1,0 +1,62 @@
+{
+  "cpu": "Apple M4 Pro",
+  "cores": 14,
+  "memoryBytes": 25769803776,
+  "kernel": "24.5.0",
+  "node": "v24.18.0",
+  "recovery": {
+    "trials": 100,
+    "passed": 100,
+    "killAndRecoveryP95Ms": 32.45074999999997
+  },
+  "twoWorkspaceTrials": [
+    {
+      "active": false,
+      "samples": 233,
+      "timerP95Ms": 11.231082999999671
+    },
+    {
+      "active": true,
+      "samples": 233,
+      "timerP95Ms": 11.170457999999599,
+      "doneMs": 894.036959,
+      "workerRss": 53952512
+    },
+    {
+      "active": true,
+      "samples": 233,
+      "timerP95Ms": 11.115832999999839,
+      "doneMs": 977.7575419999994,
+      "workerRss": 53100544
+    },
+    {
+      "active": false,
+      "samples": 234,
+      "timerP95Ms": 11.090667000000394
+    },
+    {
+      "active": false,
+      "samples": 232,
+      "timerP95Ms": 11.347624999998516
+    },
+    {
+      "active": true,
+      "samples": 233,
+      "timerP95Ms": 11.459665999998833,
+      "doneMs": 981.0090829999972,
+      "workerRss": 53084160
+    },
+    {
+      "active": true,
+      "samples": 233,
+      "timerP95Ms": 11.288875000002008,
+      "doneMs": 2002.9588750000003,
+      "workerRss": 55705600
+    },
+    {
+      "active": false,
+      "samples": 232,
+      "timerP95Ms": 11.304791999998997
+    }
+  ]
+}

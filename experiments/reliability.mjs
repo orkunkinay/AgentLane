@@ -114,6 +114,20 @@ try {
     rig.metadata.humanWindow,
   );
   await rig.human2.locator('input').fill('human-preserved');
+  if (physical && process.env.AGENTLANE_WAIT_FOR_OPERATOR === '1') {
+    await new Promise((yes, no) => {
+      const timer = setTimeout(() => {
+        process.off('SIGUSR2', start);
+        no(Error('Physical operator did not start the workload.'));
+      }, 300000);
+      function start() {
+        clearTimeout(timer);
+        yes();
+      }
+      process.once('SIGUSR2', start);
+      console.log('Waiting for operator; signal SIGUSR2 to workload PID ' + process.pid);
+    });
+  }
   for (const { count, activity } of counts.flatMap((count) =>
     (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
       count,
