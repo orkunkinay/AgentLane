@@ -1,0 +1,327 @@
+# Background runtime developer preview
+
+You can give an agent a copy of a document to edit while you keep typing in your
+editor. A workspace worker can finish a submitted sequence of edits after the MCP
+client exits. You can also enable the existing authenticated Chrome lane, an offline
+Linux command environment, an isolated graphical display, or read-only macOS window geometry. Each grant is an
+operator choice. These source features require the checkout and Node 22.13+.
+They have separate installation and acceptance status from the Chrome Web Store release.
+
+## Configure a runtime connection
+
+Run `npm ci`. Create a private workspace from selected text files as described in
+the README. Point a stdio MCP entry at Node with these two arguments,
+using absolute paths: `src/runtime-mcp.js` and a JSON config file. For example:
+
+```json
+{"workspace":"/private/path/to/task-a","browser":true}
+```
+
+Keep the configuration under operator control. Give distinct agents distinct
+workspace directories. Sharing a directory gives both clients access to every
+staged document and job there. The Chrome grant requires the normal extension
+disclosure, native bridge and prepared lane. Direct browser MCP clients continue
+to work. In source builds, `lane_click` also accepts `gesture: "hover"` with a
+fresh frame. Older hosts reject that operation.
+
+Call `runtime_capabilities` for the available intents and argument schemas. Call
+`runtime_execute` with an adapter, intent and arguments. For example:
+
+```json
+{"adapter":"workspace","intent":"observe","arguments":{"name":"example.txt"}}
+```
+
+Each enabled adapter runs in a separately started stdio server. The router
+discovers its tools at connection time and exposes an explicit subset.
+Workspace observation uses structured text, Chrome observation accepts owned-tab
+screenshots or a bounded accessibility hierarchy, and native observation uses selected-window metadata. A missing
+capability or interrupted action returns an error. Browser page content, document
+contents and subprocess output are untrusted. Review actions with account effects.
+
+## Queue edits and control jobs
+
+Start the worker with `node scripts/workspace-worker.mjs /path/to/task-a`.
+One worker accepts up to 16 directories and visits each in turn. It runs at low
+OS scheduling priority, delays between rounds and defers work below 128 MiB
+of available memory (free plus sampled purgeable pages on macOS). For a user-session launchd service, generate the plist
+with `node scripts/workspace-service.mjs /path/to/task-a > worker.plist`, then
+inspect it with `plutil -lint worker.plist`. The generator makes no registration.
+To run it independently of the terminal, place it in your LaunchAgents directory
+under the name `org.agentlane.workspace-worker.plist` and use
+`launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/org.agentlane.workspace-worker.plist"`.
+To stop the installed service use `launchctl bootout "gui/$(id -u)/org.agentlane.workspace-worker"`
+and remove that plist to prevent launch at the next login.
+
+Submit a job to the workspace adapter with intent `submit`. For example:
+
+```json
+{"id":"revise-1","steps":[{"name":"example.txt","version":1,"body":"Revised text"}]}
+```
+
+Use `status` with the same ID. One SQLite transaction applies one edit and advances
+the checkpoint. A worker crash rolls back both or preserves both. A version
+conflict fails the job and preserves prior committed steps. Cancellation preserves
+committed steps too. Identical re-submission returns the existing job; changed
+instructions require a new ID. Highest priority runs first within a workspace.
+The current limits are 16 steps, 128 KiB of instructions per job and 512 retained
+job IDs per workspace. Completed jobs discard their instruction payload. Retire
+a full workspace after reviewing its results. The worker executes declared edits.
+Browser clicks and model reasoning have no durable continuation in this worker.
+
+```sh
+node scripts/workspace.mjs status /path/to/task-a
+node scripts/workspace.mjs takeover /path/to/task-a
+node scripts/workspace.mjs handback /path/to/task-a
+node scripts/workspace.mjs pause /path/to/task-a revise-1
+node scripts/workspace.mjs resume /path/to/task-a revise-1
+node scripts/workspace.mjs priority /path/to/task-a revise-1 3
+node scripts/workspace.mjs cancel /path/to/task-a revise-1
+```
+
+## Attention Firewall
+
+`node scripts/attention.mjs pause` suspends new managed mutation and expensive
+observation dispatches for the configured state directory. Use `status` and
+`resume` to inspect and release the stop. Set the same `AGENTLANE_STATE_DIR`
+for the host, adapters, worker and control CLI when overriding the default.
+A pause survives process restarts. Reading staged text and closing owned Chrome
+tabs remain available. Workspace takeover adds a database fence to direct and
+queued edits. An already committed step or dispatched browser input may finish.
+For a running shell request, use MCP cancellation.
+
+Each adapter has an allowlist and applies the shared policy before dispatch.
+Admission uses a process-local token bucket with a burst of 48 units and a refill
+of 40 units per second in balanced mode. High one-minute CPU load, a discharging battery at 20% or below, or operator setting AGENTLANE_RESOURCE_MODE=conserve reduces the refill to 12. At 5% battery or below, new expensive operations and job steps wait. These decisions use system-wide metrics and a once-per-minute power sample. Expensive actions also check available memory (free plus sampled purgeable pages on macOS).
+The workspace MCP tool `runtime_decisions` exposes up to 128 recent decisions
+without document contents or arguments. Existing browser focus, generation,
+token, ownership and journal checks continue to apply after admission. This policy
+governs AgentLane entry points. Other same-user processes, extensions, global
+system activity and actions through unrelated tools are outside that boundary.
+
+## VS Code Control Center
+
+From this checkout, run `node scripts/stage-vscode.mjs`. It creates an unpacked
+extension in `artifacts/vscode`. For a development window use
+`code --extensionDevelopmentPath="$PWD/artifacts/vscode/agentlane-local.agentlane-control-0.1.0"`.
+Open Explorer's AgentLane Control Center and choose **Select Staged Workspace**.
+Use **Refresh Control Center** to read current jobs, conflicts, progress and
+ownership. Select a document to open a read-only comparison. Job actions include
+pause, resume, cancellation and priority. Takeover stops further staged writes.
+
+**Stage Active Buffer and Diagnostics** captures a copy of the chosen local
+document, including unsaved text, plus a bounded diagnostic snapshot. It prompts
+for the destination parent and creates a new private workspace there. The grant
+includes diagnostic messages, which may contain source details. Agent edits apply
+only to the staged database. The human-only **Apply Reviewed Staged Text to Active Buffer** command checks the original buffer identity and content, checks versions again after confirmation, and applies one undoable editor edit. Saving remains under human control. The
+extension requires a trusted workspace and an extension host supporting built-in
+Node SQLite. The installed VS Code 1.147.0 Electron runtime passed the SQLite
+availability check. Full graphical extension-host acceptance is outstanding.
+
+## Optional native preview and window observation
+
+Build the public-API helpers with Xcode Command Line Tools:
+
+```sh
+mkdir -p artifacts/native
+swiftc -O native/render-document.swift -o artifacts/native/render-document
+swiftc -O native/window-observer.swift -o artifacts/native/window-observer
+```
+
+Restart the workspace MCP server to discover the `preview` intent. It draws the
+first page of staged text into a 1000 × 760 bitmap, entirely offscreen. The image
+goes to the requesting MCP client. To inspect a specific application's window
+dimensions, use `artifacts/native/window-observer list BUNDLE_IDENTIFIER` in
+your terminal. Choose a returned window and copy its `pid`, `launch` and `id`
+fields into the runtime config as the `native` object. The default grant exposes `observe`.
+A missing window or different process start witness invalidates the grant.
+Window numbers are WindowServer metadata and do not identify a document.
+No screen recording or Accessibility permission is required for these helpers.
+For experimental protected observations, run
+`artifacts/native/window-observer permissions` to inspect TCC status.
+The capture helper requires macOS 14 or later for ScreenCaptureKit. To request
+Screen Recording explicitly from the operator terminal, use
+`artifacts/native/window-observer request-screen-recording` and follow macOS
+System Settings. Enable Accessibility in Privacy & Security only if you choose
+the role inspector. Recheck the actual helper before trying the action.
+MCP calls never request permissions or automate the settings UI.
+
+To grant one screenshot, select a dedicated visible background window and use
+`node scripts/native-grant.mjs PRIVATE_DIRECTORY/permit PID LAUNCH WINDOW_ID`.
+Add that absolute permit path as `captureGrant` to the native config. The
+`preview` intent consumes the grant once, expires two minutes after issue,
+uses a window-specific filter, and checks the application lifetime and foreground
+before and after capture. It returns a PNG to the MCP client, which may send it
+to its provider. The OS can show a recording indicator. Keep the permit and its
+`.used` receipt together until retiring the grant; use a fresh path for another
+frame. An application can change the document shown by the same window.
+
+The optional `roles: true` grant exposes a bounded accessibility role inspection
+for an application with exactly one eligible WindowServer window and one AX window.
+It reads standardized roles, omits titles and values, and rechecks identity.
+The protected success paths require a permission-granted acceptance machine.
+Generic native AX mutations remain outside the qualified capabilities.
+
+## Optional isolated terminal
+
+Requires a running local Docker Engine, Docker CLI at `/usr/local/bin/docker`
+and a trusted Linux image already present by full image ID. The image needs
+`/usr/bin/timeout` with kill-after support and `/bin/sh`. Inspect your chosen
+image's environment and contents before granting it. Obtain its ID with
+`docker image inspect IMAGE --format '{{.Id}}'`. Add a `terminal` object
+containing the absolute local engine socket path in `socket` and full ID in
+`image`. The engine socket is a privileged human-side dependency.
+
+Use the terminal intent `run` with a `script` string. Each command uses a new
+unprivileged container with dropped capabilities, no new privileges, no external
+network, a read-only root, no host mounts and 8 MiB of temporary scratch.
+Limits are 0.25 CPU, 96 MiB memory, 24 processes, a 10-second guest timeout
+and 64 KiB combined stdout/stderr. One request runs at a time per server.
+Normal completion and cancellation remove the container. Host termination or
+engine failure may leave a labelled container requiring operator review. Inspect
+with `docker ps -a --filter label=org.agentlane.ephemeral=true`. The host trusts
+the engine, kernel and pinned image. For an interactive session, use terminal intents `open`, `observe`, `input` and
+`close`. The container owns a real PTY. Shell state persists across calls on that
+connection. Each read returns the latest 32 KiB of combined output, a revision
+and a single-use frame. Supply the frame, revision and input data to write.
+The PTY has a five-minute guest timeout and a 1 MiB cumulative output limit.
+Input interrupted during delivery requires observation. PTY reconnection after
+client death and host workspace mounts remain outstanding.
+
+## Transfer files and inspect Chrome pages
+
+The unreleased extension requires fresh acceptance of its updated setup disclosure.
+`lane_screenshot` with `format: "structure"` returns role, depth and parent index
+for up to 128 nodes in the owned top-level accessibility hierarchy. The response
+contains no input token. Take a pixel screenshot before input.
+
+For `lane_type`, an optional `file` object supplies a name, exact recipient origin
+and viewport coordinates of a top-level file input. The renderer creates a plain
+text File from the supplied `text`. A website may upload it immediately. No
+local file path, file chooser or physical pointer is involved.
+
+For `lane_click`, `gesture: "downloadText"` and the expected `origin` read a
+visible same-origin link with a download attribute. The fixed renderer function
+accepts up to 64 KiB of UTF-8 text/plain and rejects redirects. The MCP client
+receives the contents. The human Downloads folder stays outside this path.
+With `gesture: "drag"`, supply the origin and destination `endX`, `endY`.
+This dispatches HTML drag events within one document. Applications that require
+trusted native drag events may refuse it. Browser popups, native file dialogs
+and interactive OS authentication sheets retain the existing handoff policy.
+
+## Review, run tests and integrate Git changes
+
+To require operator approval for every staged edit, run
+`node scripts/workspace.mjs review-on DIRECTORY`. Direct edits then fail closed.
+A queued edit stops in `waiting_for_approval`. A submitter can also request review
+for an individual step with `"review":true`. Use the job menu in VS Code or run
+`node scripts/workspace.mjs review DIRECTORY ID`. To approve that proposal use
+`node scripts/workspace.mjs approve DIRECTORY ID RECEIPT`. Use `deny` to cancel.
+Receipts bind the instructions, step and observed document version. Approving a
+staged edit grants no OS input authority. An optional external human coordinator
+can inspect pending work through the operator CLI. AgentLane requires no messaging
+account and sends no approval messages automatically.
+
+When the installed macOS VS Code distribution includes the TypeScript compiler,
+the workspace `language` intent offers diagnostics, symbols, references and
+definitions for staged JS/TS. Queries run in a bounded child process against
+a consistent database snapshot and the compiler's standard libraries. Project
+plugins, arbitrary language servers and working-tree dependencies are outside
+this environment. When both terminal and workspace grants exist, `runtime_test`
+accepts explicit filenames and a JavaScript test entry. It transfers that snapshot
+by stdin into the offline Node image and returns versions, exit status and output.
+
+```sh
+node scripts/git-workspace.mjs import /private/path/task /path/to/repo HEAD src/example.js
+node scripts/git-workspace.mjs export /private/path/task
+```
+
+Import reads regular blobs at the named commit. Export builds a commit using a
+temporary index, the configured Git identity and a private review branch name.
+It does not switch branches, modify the human index or write working files.
+An identical export reconciles with the existing branch. A divergent export
+fails. Inspect the returned ref using `git diff HEAD...REF` before integrating
+it under your ordinary branch review process.
+
+## Isolated graphical workspace
+
+Build the optional Linux display image using
+`docker build -t agentlane-display:local integrations/display` and obtain its
+full ID. Building installs packages from Alpine repositories. Running the image
+uses the existing local engine with external networking disabled. Grant it by
+adding a `display` object with `socket` and `image` fields to the runtime config.
+Use `open`, `observe`, `input`, `pause`, `resume` and `close`. The image starts
+Xvfb with UNIX-only X11 transport, a per-session authority cookie and xterm.
+Input and screenshots address the container display. A resumed display needs
+a new screenshot token. The macOS clipboard, application windows, user files
+and Chrome profile are outside the container. Client loss can terminate the
+workspace. Paused containers can require explicit cleanup after a host crash.
+This implementation provides an isolated Linux application surface; it does
+not virtualize an existing macOS application's login or editor session.
+
+### Reconnect to a designated display
+
+To preserve a live display across MCP disconnects, create a lease in a new
+operator-only directory. Use absolute paths and the same socket and image ID
+as the runtime configuration.
+
+```sh
+mkdir -m 700 "$LEASE_DIR"
+node scripts/display-workspace.mjs create "$LEASE_DIR/display.sqlite" "$ENGINE_SOCKET" "$DISPLAY_IMAGE_ID"
+```
+
+Set the optional `display.lease` configuration field to that file. Calling
+`open` takes an exclusive lock, checks the container ID, image and private
+label, and reports whether the original container is paused. After reconnecting,
+resume if necessary and observe before sending input. Inspect the application
+to reconcile interrupted actions. Disconnect releases the lock. Closing the
+display removes the container. A lease cannot recreate an expired workspace.
+The container command has a five-minute timeout and a frozen container may
+require operator cleanup. To remove a leased container while disconnected, run
+`node scripts/display-workspace.mjs destroy "$LEASE_DIR/display.sqlite" "$ENGINE_SOCKET" "$DISPLAY_IMAGE_ID"`.
+Use a fresh lease file for the next workspace.
+
+## Runtime control directory
+
+Initialize a new private directory using `node scripts/runtime-control.mjs init DIRECTORY`.
+Add its absolute path as `control` to each participating runtime config. In the
+VS Code Control Center choose **Select Runtime Control Directory**. Expand a
+connection to inspect its recent operations, acknowledgement status and latency.
+The view refreshes while visible and shows staged worker heartbeat age and RSS.
+The CLI offers `list DIRECTORY`, `history DIRECTORY ID`, and `pause`, `resume`
+or `cancel` with the same directory and connection ID. Cancellation closes
+the registered connection and its child adapters on the next heartbeat.
+An acknowledged application call can still require separate effect verification.
+No argument text, screenshots, window titles or commands are retained in this
+registry. It bounds action history, limits concurrent dispatches, and fences
+expired connections when admitting a new one. Staged jobs retain separate
+operator controls and continue independently of their submitting connection.
+
+## Verification
+
+```sh
+npm test
+npm run format:check
+AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
+node experiments/job-benchmark.mjs
+node experiments/staged-language.mjs
+node experiments/document-preview.mjs
+swiftc experiments/native-window.swift -o artifacts/native/test-window
+artifacts/native/test-window "$PWD/artifacts/native/window-observer"
+node experiments/isolated-shell.mjs ENGINE_SOCKET IMAGE_ID
+node experiments/runtime.mjs ENGINE_SOCKET NODE_IMAGE_ID
+node experiments/pty.mjs ENGINE_SOCKET NODE_IMAGE_ID
+node experiments/virtual-display.mjs ENGINE_SOCKET DISPLAY_IMAGE_ID
+node experiments/display-recovery.mjs ENGINE_SOCKET DISPLAY_IMAGE_ID
+```
+
+Use synthetic data. The last two commands use the existing local engine and
+trusted test image. Physical trials require a participating operator and the
+protocol in [physical acceptance](PHYSICAL-ACCEPTANCE.md). For a coordinated
+start, set `AGENTLANE_WAIT_FOR_OPERATOR=1` with physical acceptance enabled.
+After the operator is ready, send SIGUSR2 to the printed workload PID.
+The five-minute waiting period times out without beginning the measured run.
+
+For a visible link that normally opens another tab, the Chrome click gesture
+`followHere` resolves the link at the observed point and opens its approved
+destination in the current owned tab. Workflows depending on JavaScript opener
+relationships or a fresh passkey ceremony still require human handoff.

@@ -38,6 +38,7 @@
           <summary>On this page</summary>
           <nav id="toc">
             <a href="#overview">Overview</a>
+            <a href="#runtime">Background runtime preview</a>
             <a href="#requirements">Requirements &amp; support</a>
             <a href="#install">Install</a>
             <a href="#websites">Starting websites</a>
@@ -66,6 +67,14 @@
           <p>It solves a specific conflict: an agent that controls the desktop browser competes with you for focus and input. AgentLane separates the <em>input surface</em> from the <em>authentication store</em>: the agent shares your logins (the Chrome profile) but not your keyboard, pointer or tabs.</p>
           <figure class="docfig"><img src="images/how-agentlane-works.svg" width="1200" height="500" alt="Diagram: your keyboard and mouse control your usual Chrome window; the agent uses screenshots and tab-targeted input in a separate restored window; both share the existing Chrome profile." /><figcaption>Overview diagram. This is a diagram, not a screenshot.</figcaption></figure>
           <p><b>Status:</b> <span class="tag exp">Experimental</span>. A tested path exists on normal Chrome 157 (see <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/EVIDENCE.md" rel="noopener">the evidence log</a>), but native dialogs, popups, individual Space transitions and arbitrary sites are not universally isolated.</p>
+        </section>
+
+        <section id="runtime">
+          <h2>Background runtime preview</h2>
+          <p>Give an agent a copy of selected files. It can edit them and run tests while you keep typing in your editor. Review the changes in VS Code and decide when to bring them back. A separate worker can finish queued edits after the agent disconnects.</p>
+          <figure class="docfig"><a href="images/isolated-terminal.png" aria-label="Open full-size terminal capture"><img style="aspect-ratio:4/1;width:100%;height:auto;object-fit:cover;object-position:top" src="images/isolated-terminal.png" width="1000" height="760" loading="lazy" alt="An xterm in an isolated virtual display after creating a file inside the container." /></a><figcaption>Actual AgentLane capture from an offline Linux workspace. The command ran through its own graphical keyboard and display.</figcaption></figure>
+          <p>These capabilities require the unreleased source. The Linux terminal and virtual display also need a local Docker Engine. The Chrome Web Store installation has its own setup below.</p>
+          <p><a href="BACKGROUND-RUNTIME.md">Configure adapters and human controls</a> · <a href="RUNTIME-VALIDATION.md">Read the measured results and limitations</a></p>
         </section>
 
         <section id="requirements">

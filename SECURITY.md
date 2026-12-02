@@ -17,7 +17,7 @@ review the extension before granting debugger access to a real profile.
   operate only the tab that identity created; they cannot enumerate/read/select
   pre-existing human tabs through AgentLane's toolset.
 - Fixed methods, bounded payloads and viewport coordinates; no agent-facing arbitrary
-  JavaScript, DOM reads, CDP passthrough, file upload, clipboard or OS-shortcut API.
+  JavaScript, arbitrary DOM reads, CDP passthrough, local-file selection, clipboard or OS-shortcut API. Updated source accepts narrowly scoped role summaries and text transfers described in the runtime guide.
 - Moved tabs are detached, uncertain ownership fails closed, timeouts poison the lane,
   and disconnected queued mutations are cancelled. No best-effort focus restoration.
 
@@ -73,7 +73,7 @@ trust boundary. Corruption fails closed; preserve the file for explicit review.
 | Stale screenshot click | Single-use token, navigation invalidation | Dynamic layout and check/dispatch races remain |
 | Renderer/extension failure | Timeouts, detach, poison and explicit reset | Orphaned tabs/windows, stale socket after crash |
 | Cross-origin exposure | Selected websites checks direct opening/navigation by exact origin; explicit Any website permits HTTP(S) | Redirects, links, iframes, resources and popups are not filtered |
-| Download/upload | File chooser interception, no upload tool | Downloads are not suppressed; page code may trigger other browser UI |
+| Download/upload | Source intercepts native file choosers and forbids native downloads on guarded documents. Text uploads require a frame and an exact recipient origin. Text downloads require a visible same-origin download link. | Websites can immediately consume supplied text. The client can retain returned download contents. Other browser UI and older releases have different boundaries. |
 | Permission/auth flow | Stop and hand to human | Browser UI may already have activated before the stop |
 
 Screenshots and typed text travel through the local MCP client and may be submitted
@@ -125,3 +125,15 @@ list, not a guarantee that all future browser prompts are denied. Same-origin sc
 execution/forms and account authority remain enabled. Do not infer network isolation
 or credential redaction from document-origin controls. The finite acceptance observer
 records counts only and is development instrumentation, never continuous monitoring.
+
+## Optional background runtime
+
+The workspace, Docker and native observation adapters grant different access.
+The launching configuration selects each adapter and its resources. Treat the
+private workspace database, unsaved text, diagnostics, rendered previews and
+container output as data available to the configured MCP client. Granting the
+same workspace to multiple clients grants shared read, edit and job control.
+The local Docker Engine and trusted pinned image are privileged dependencies. A separate single-use native capture grant can disclose the selected window to the configured MCP client. Its grant lifetime, TCC requirements and window-versus-document identity boundary are documented in the runtime guide.
+The per-process admission policy and emergency pause have a dispatch boundary.
+Effects already in flight can complete. Scope, resource ceilings, retention and
+cleanup are detailed in the [runtime security and setup guide](docs/BACKGROUND-RUNTIME.md).

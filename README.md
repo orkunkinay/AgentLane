@@ -428,3 +428,8 @@ bounded output and a fixed environment. It removes the temporary directory
 when the call finishes. An abrupt server termination can leave an
 `agentlane-diff-*` directory in the OS temporary directory. Each server runs
 one comparison at a time.
+
+The [background runtime guide](docs/BACKGROUND-RUNTIME.md) covers multi-adapter
+MCP configuration, durable staged jobs, emergency suspension, the VS Code Control
+Center, offline shell execution and macOS window observation. These are opt-in
+source features with their own setup and validation limits.

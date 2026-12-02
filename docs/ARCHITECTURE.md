@@ -168,3 +168,12 @@ trusted extension-origin sender can change access or pause/resume/release an own
 Human takeover fences work before reporting readiness. The popup displays owned
 session titles, never enumerating human tabs. Starting policy changes still require
 no active sessions. See [coordination](COORDINATION.md) for exact guarantees and limits.
+
+## Optional application runtime
+
+The [background runtime](BACKGROUND-RUNTIME.md) starts an explicit set of
+packaged adapters behind a common MCP entry point. It reuses the browser broker
+for Chrome ownership and introduces separate grants for a staged workspace,
+an isolated command environment, a private X11 display and native window metadata.
+Staged durable edits checkpoint in the same SQLite transaction as their effect.
+The optional control registry records connection health and bounded action metadata.

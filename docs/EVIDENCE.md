@@ -621,3 +621,8 @@ require independent measurement.
 The workspace stdio test imports a synthetic file, edits its staged copy,
 restarts the server, rejects a stale update, and reads the committed version.
 The separate two-connection test also checks the source file's contents.
+
+The [December 2 background runtime engineering report](RUNTIME-VALIDATION.md)
+includes the headed concurrency results, incomplete repeat, operator report,
+mixed-adapter execution, real PTY and isolated display tests, and 100 worker
+crash trials. Raw staged-workspace benchmark samples are linked from the report.

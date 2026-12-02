@@ -69,3 +69,6 @@ unexpected activation followed by focus restoration is still a failure.
 
 Current source has automated headed results; new physical-human acceptance remains
 pending. Historical human reports are not re-used as validation of this implementation.
+
+The December 2 runs and the operator's interruption report are recorded with their
+separate observation intervals in [the runtime validation report](RUNTIME-VALIDATION.md).
