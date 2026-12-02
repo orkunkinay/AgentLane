@@ -170,7 +170,7 @@ export class WorkspaceJobs {
       if (this.workspace.isHeld()) return false;
       const row = this.db
         .prepare(
-          "SELECT * FROM job WHERE state IN ('queued','running') ORDER BY priority DESC,updated,rowid LIMIT 1",
+          "SELECT * FROM job WHERE state IN ('queued','running') ORDER BY (updated - priority * 30000),updated,rowid LIMIT 1",
         )
         .get();
       if (!row) return false;

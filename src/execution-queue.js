@@ -157,7 +157,7 @@ export class ExecutionQueue {
   claim() {
     return this.db
       .prepare(
-        `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job WHERE state='queued' ORDER BY priority DESC,created,rowid LIMIT 1) RETURNING id,script,run`,
+        `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job WHERE state='queued' ORDER BY (created - priority * 30000),created,rowid LIMIT 1) RETURNING id,script,run`,
       )
       .get(randomUUID());
   }
