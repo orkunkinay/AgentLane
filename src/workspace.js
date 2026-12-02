@@ -1,0 +1,95 @@
+import { DatabaseSync } from 'node:sqlite';
+import { constants, openSync, closeSync, fstatSync, readSync, mkdirSync, lstatSync } from 'node:fs';
+import { join, basename, resolve } from 'node:path';
+
+const maxBytes = 64 * 1024;
+const maxDocuments = 32;
+
+// Only the human-side launcher supplies filesystem paths. MCP calls use document names.
+function importText(path) {
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = fstatSync(fd, { bigint: true });
+    if (!before.isFile() || before.size > maxBytes) throw Error('Expected a small regular file.');
+    const bytes = Buffer.alloc(Number(before.size) + 1);
+    let count = 0;
+    while (count < bytes.length) {
+      const n = readSync(fd, bytes, count, bytes.length - count, null);
+      if (!n) break;
+      count += n;
+    }
+    const after = fstatSync(fd, { bigint: true });
+    if (BigInt(count) !== before.size || before.ctimeNs !== after.ctimeNs)
+      throw Error('Source changed during import.');
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+      bytes.subarray(0, count),
+    );
+  } finally {
+    closeSync(fd);
+  }
+}
+
+export class Workspace {
+  constructor(directory, sources = []) {
+    if (sources.length > maxDocuments) throw Error('Document limit exceeded.');
+    if (sources.length) mkdirSync(directory, { mode: 0o700 });
+    const stat = lstatSync(directory);
+    if (!stat.isDirectory() || stat.uid !== process.getuid() || stat.mode & 0o077)
+      throw Error('Workspace must be a private directory owned by this user.');
+    const path = join(resolve(directory), 'workspace.sqlite');
+    this.db = new DatabaseSync(path, { readOnly: false });
+    try {
+      this.db.exec('PRAGMA busy_timeout=2000; BEGIN IMMEDIATE');
+      if (sources.length) {
+        this.db.exec(
+          'CREATE TABLE document(name TEXT PRIMARY KEY, original TEXT NOT NULL, body TEXT NOT NULL, version INTEGER NOT NULL)',
+        );
+        const add = this.db.prepare('INSERT INTO document VALUES (?, ?, ?, 1)');
+        for (const source of sources) {
+          const body = importText(source);
+          if (body.includes('\0')) throw Error('Binary documents are unsupported.');
+          add.run(basename(source), body, body);
+        }
+      }
+      this.list();
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
+  }
+  list() {
+    return this.db.prepare('SELECT name, version FROM document ORDER BY name').all();
+  }
+  read(name) {
+    const row = this.db.prepare('SELECT body,version FROM document WHERE name=?').get(name);
+    if (!row) throw Error('Unknown document.');
+    return row;
+  }
+  edit(name, version, body) {
+    if (
+      typeof body !== 'string' ||
+      !body.isWellFormed() ||
+      body.includes('\0') ||
+      Buffer.byteLength(body) > maxBytes
+    )
+      throw Error('Expected up to 65536 bytes of UTF-8 text.');
+    const row = this.db
+      .prepare(
+        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? RETURNING version',
+      )
+      .get(body, name, version);
+    if (!row) throw Error('Document missing or version changed. Read before retrying.');
+    return row;
+  }
+  changes(name) {
+    const row = this.db
+      .prepare('SELECT original,body,version FROM document WHERE name=?')
+      .get(name);
+    if (!row) throw Error('Unknown document.');
+    return row;
+  }
+  close() {
+    this.db.close();
+  }
+}
