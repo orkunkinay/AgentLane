@@ -421,3 +421,10 @@ Import accepts up to 32 UTF-8 regular files with distinct basenames, each at mos
 remove the workspace. Use files suitable for disclosure to your MCP client and
 its provider. Workspace tools accept document names only and run no commands.
 Processes running as your OS user can access these private directories.
+
+On macOS, `workspace_diff` runs the fixed system diff utility on two private
+temporary copies and returns a unified diff. It uses a two-second timeout,
+bounded output and a fixed environment. It removes the temporary directory
+when the call finishes. An abrupt server termination can leave an
+`agentlane-diff-*` directory in the OS temporary directory. Each server runs
+one comparison at a time.

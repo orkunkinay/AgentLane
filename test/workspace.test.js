@@ -52,6 +52,11 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   await first.close();
   const second = await connect();
   assert.ok((await second.callTool(edit)).isError);
+  const comparison = await second.callTool({ name: 'workspace_diff', arguments: { name: 'note' } });
+  const diff = JSON.parse(comparison.content[0].text);
+  assert.equal(diff.version, 2);
+  assert.match(diff.diff, /^-one$/m);
+  assert.match(diff.diff, /^\+two$/m);
   const read = await second.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
   assert.deepEqual(JSON.parse(read.content[0].text), { body: 'two', version: 2 });
 });

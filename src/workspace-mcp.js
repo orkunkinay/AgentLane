@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { workspaceDiff } from './workspace-diff.js';
 import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
 
@@ -29,5 +30,8 @@ register(
 );
 register('workspace_changes', 'Compare the imported and current text.', { name }, (args) =>
   workspace.changes(args.name),
+);
+register('workspace_diff', 'Run a bounded unified diff of a staged document.', { name }, (args) =>
+  workspaceDiff(workspace.changes(args.name)),
 );
 await server.connect(new StdioServerTransport());
