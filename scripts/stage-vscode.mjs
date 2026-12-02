@@ -7,6 +7,7 @@ await mkdir(join(dest, 'runtime'), { recursive: true });
 await writeFile(join(dest, 'runtime/package.json'), JSON.stringify({ type: 'module' }));
 for (const name of [
   'workspace.js',
+  'workspace-merge.js',
   'workspace-jobs.js',
   'control-registry.js',
   'attention-control.js',

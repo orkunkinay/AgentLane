@@ -147,7 +147,12 @@ pause, resume, cancellation and priority. Takeover stops further staged writes.
 document, including unsaved text, plus a bounded diagnostic snapshot. It prompts
 for the destination parent and creates a new private workspace there. The grant
 includes diagnostic messages, which may contain source details. Agent edits apply
-only to the staged database. The human-only **Apply Reviewed Staged Text to Active Buffer** command checks the original buffer identity and content, checks versions again after confirmation, and applies one undoable editor edit. Saving remains under human control. The
+only to the staged database. When human and agent edits diverge, choose **Prepare Three-Way Review of Active Buffer**.
+It merges the staged original, current unsaved text and agent proposal into a new
+private review workspace. Overlapping edits stop for manual resolution. Review
+the diff, then select the original buffer for an explicit apply. The original
+proposal and current editor contents remain available throughout review.
+The human-only **Apply Reviewed Staged Text to Active Buffer** command checks the original buffer identity and content, checks versions again after confirmation, and applies one undoable editor edit. Saving remains under human control. The
 extension requires a trusted workspace and an extension host supporting built-in
 Node SQLite. The installed VS Code 1.147.0 Electron runtime passed the SQLite
 availability check. Disposable extension-host tests also exercised unsaved buffers, version conflicts,

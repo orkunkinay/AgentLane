@@ -54,6 +54,10 @@
         "title": "AgentLane: Stage Active Buffer and Diagnostics"
       },
       {
+        "command": "agentlane.mergeBuffer",
+        "title": "AgentLane: Prepare Three-Way Review of Active Buffer"
+      },
+      {
         "command": "agentlane.applyBuffer",
         "title": "AgentLane: Apply Reviewed Staged Text to Active Buffer"
       },

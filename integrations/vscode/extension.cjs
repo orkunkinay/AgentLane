@@ -470,6 +470,31 @@ exports.activate = async function (context) {
     sourceGrant = { document, name: grant.name, version: grant.version };
     await vscode.window.showInformationMessage('Staged workspace created in ' + destination);
   });
+  register('mergeBuffer', async () => {
+    active();
+    const originalGrant = sourceGrant, selected=generation;
+    if (!originalGrant || vscode.window.activeTextEditor?.document !== originalGrant.document)
+      throw Error('Select the original staged editor buffer in this session.');
+    const parent = await vscode.window.showOpenDialog({
+      canSelectFiles:false,canSelectFolders:true,canSelectMany:false,
+      openLabel:'Create separate merge review here',
+    });
+    if (!parent?.length) return;
+    const {mergeText}=await load('workspace-merge.js');
+    check({generation:selected});
+    const current=captureBuffer(originalGrant.document);
+    const staged=workspace.changes(originalGrant.name);
+    const merged=mergeText(current.sources[0].body,staged.original,staged.body);
+    if (workspace.read(current.name).version!==staged.version) throw Error('Staged text changed during merge preparation.');
+    const destination=join(parent[0].fsPath,'agentlane-'+require('node:crypto').randomUUID());
+    const next=new Workspace(destination,current.sources);
+    try {
+      if(merged!==current.sources[0].body) next.edit(current.name,1,merged);
+    } catch(error) {next.close();throw error;}
+    select(next);
+    sourceGrant={document:current.document,name:current.name,version:current.version};
+    await showReview(current.name,current.sources[0].body,merged);
+  });
   register('applyBuffer', async () => {
     active();
     const selected = generation;
