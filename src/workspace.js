@@ -29,6 +29,16 @@ function importText(path) {
   }
 }
 
+export function validateBody(body) {
+  if (
+    typeof body !== 'string' ||
+    !body.isWellFormed() ||
+    body.includes('\0') ||
+    Buffer.byteLength(body) > maxBytes
+  )
+    throw Error('Expected up to 65536 bytes of UTF-8 text.');
+}
+
 export class Workspace {
   constructor(directory, sources = []) {
     if (sources.length > maxDocuments) throw Error('Document limit exceeded.');
@@ -51,6 +61,9 @@ export class Workspace {
           add.run(basename(source), body, body);
         }
       }
+      this.db.exec(
+        'CREATE TABLE IF NOT EXISTS ownership(id INTEGER PRIMARY KEY CHECK(id=1), held INTEGER NOT NULL); INSERT OR IGNORE INTO ownership VALUES(1,0)',
+      );
       this.list();
       this.db.exec('COMMIT');
     } catch (error) {
@@ -66,17 +79,21 @@ export class Workspace {
     if (!row) throw Error('Unknown document.');
     return row;
   }
+  isHeld() {
+    return Boolean(this.db.prepare('SELECT held FROM ownership WHERE id=1').get().held);
+  }
+  requireAgentControl() {
+    if (this.isHeld()) throw Error('Human has taken over this workspace.');
+  }
+  hold(held) {
+    this.db.prepare('UPDATE ownership SET held=? WHERE id=1').run(held ? 1 : 0);
+  }
   edit(name, version, body) {
-    if (
-      typeof body !== 'string' ||
-      !body.isWellFormed() ||
-      body.includes('\0') ||
-      Buffer.byteLength(body) > maxBytes
-    )
-      throw Error('Expected up to 65536 bytes of UTF-8 text.');
+    this.requireAgentControl();
+    validateBody(body);
     const row = this.db
       .prepare(
-        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? RETURNING version',
+        'UPDATE document SET body=?, version=version+1 WHERE name=? AND version=? AND (SELECT held FROM ownership WHERE id=1)=0 RETURNING version',
       )
       .get(body, name, version);
     if (!row) throw Error('Document missing or version changed. Read before retrying.');

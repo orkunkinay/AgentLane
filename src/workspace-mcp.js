@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { workspaceDiff } from './workspace-diff.js';
+import { WorkspaceJobs } from './workspace-jobs.js';
 import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
 
@@ -33,5 +34,30 @@ register('workspace_changes', 'Compare the imported and current text.', { name }
 );
 register('workspace_diff', 'Run a bounded unified diff of a staged document.', { name }, (args) =>
   workspaceDiff(workspace.changes(args.name)),
+);
+const jobs = new WorkspaceJobs(workspace);
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
+const priority = z.number().int().min(-5).max(5);
+register(
+  'job_submit',
+  'Queue checkpointed staged edits for the independent workspace worker.',
+  {
+    id,
+    priority: priority.default(0),
+    steps: z
+      .array(z.object({ name, version: z.number().int().positive(), body: z.string().max(65536) }))
+      .min(1)
+      .max(16),
+  },
+  (args) => jobs.submit(args.id, args.steps, args.priority),
+);
+register('job_inspect', 'Inspect durable job state and committed step count.', { id }, (args) =>
+  jobs.get(args.id),
+);
+register(
+  'job_control',
+  'Pause, resume, cancel or reprioritize a workspace job.',
+  { id, action: z.enum(['pause', 'resume', 'cancel', 'priority']), priority: priority.optional() },
+  (args) => jobs.control(args.id, args.action, args.priority),
 );
 await server.connect(new StdioServerTransport());
