@@ -8,15 +8,17 @@ try {
   if (Object.hasOwn(states, action)) registry.set(id, states[action]);
   else if (['take', 'handback', 'decline'].includes(action))
     registry.decideHandoff(id, request, action);
-  else if (!['init', 'list', 'history', 'requests'].includes(action))
+  else if (!['init', 'list', 'history', 'requests', 'attention'].includes(action))
     throw Error('Invalid control command.');
   console.log(
     JSON.stringify(
-      action === 'history'
-        ? registry.history(id)
-        : action === 'requests'
-          ? registry.pendingHandoffs()
-          : registry.list(),
+      action === 'attention'
+        ? registry.attentionSummary()
+        : action === 'history'
+          ? registry.history(id)
+          : action === 'requests'
+            ? registry.pendingHandoffs()
+            : registry.list(),
       null,
       2,
     ),

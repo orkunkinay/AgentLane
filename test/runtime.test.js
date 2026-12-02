@@ -59,10 +59,14 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   );
   assert.ok((await call('terminal', 'run', { script: 'true' })).isError);
   assert.deepEqual(
-    registry.history(agent.id).map((a) => a.intent),
-    ['edit', 'observe'],
+    registry.history(agent.id).map((a) => [a.intent, a.outcome]),
+    [
+      ['edit', 'acknowledged'],
+      ['observe', 'acknowledged'],
+      ['edit', 'operator pause'],
+    ],
   );
-  assert.ok(registry.history(agent.id).every((a) => a.outcome === 'acknowledged'));
+  assert.equal(registry.attentionSummary().admissions['operator pause'], 1);
   const routed = await client.callTool({
     name: 'runtime_observe',
     arguments: { adapter: 'workspace', name: 'document', need: 'state' },
@@ -84,6 +88,8 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   registry.decideHandoff(agent.id, 'review', 'handback');
   assert.equal(JSON.parse((await assistance()).content[0].text).state, 'returned');
   assert.deepEqual(registry.pendingHandoffs(), []);
+  assert.equal(registry.attentionSummary().admissions['human handoff'], 2);
+  assert.equal(registry.attentionSummary().requests.returned, 1);
   writeFileSync(join(root, 'attention-paused'), '');
   assert.ok((await call('workspace', 'edit', { name: 'document', body: 'x', version: 2 })).isError);
   assert.equal(

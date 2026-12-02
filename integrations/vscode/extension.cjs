@@ -165,7 +165,8 @@ exports.activate = async function (context) {
     (selected) => {
       const agents = registry?.list() ?? [],
         requests = registry?.pendingHandoffs() ?? [],
-        worker = jobs?.workerStatus();
+        worker = jobs?.workerStatus(),
+        attention = registry?.attentionSummary();
       const sections = [
         {
           name: 'Human assistance',
@@ -216,6 +217,14 @@ exports.activate = async function (context) {
             button: 'Live preview',
             action: { preview: { name: d.name, generation } },
           })),
+        },
+        {
+          name: 'Attention Firewall',
+          empty: registry ? 'No retained dispatch decisions or handoffs.' : 'Select a runtime control directory.',
+          rows: [
+            ...Object.entries(attention?.admissions ?? {}).map(([label, n]) => ({label, detail:n + ' retained operations'})),
+            ...Object.entries(attention?.requests ?? {}).map(([state, n]) => ({label:'Assistance · ' + state, detail:n + ' retained requests'})),
+          ],
         },
         {
           name: 'Recent operations',

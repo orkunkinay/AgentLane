@@ -466,6 +466,10 @@ Add its absolute path as `control` to each participating runtime config. In the
 VS Code Control Center choose **Select Runtime Control Directory**. Expand a
 connection to inspect its recent operations, acknowledgement status and latency.
 The view refreshes while visible and shows staged worker heartbeat age and RSS.
+The Attention Firewall section summarizes retained dispatch outcomes, including
+registered operator holds, human handoffs and classified browser refusals.
+Counts describe managed operations, and the totals expire with the bounded
+history. The operator CLI also exposes them with `attention DIRECTORY`.
 The CLI offers `list DIRECTORY`, `history DIRECTORY ID`, and `pause`, `resume`
 or `cancel` with the same directory and connection ID. Cancellation closes
 the registered connection and its child adapters on the next heartbeat.

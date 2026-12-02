@@ -156,35 +156,52 @@ export class ControlRegistry {
   }
   begin(agent, adapter, intent) {
     this.db.exec('BEGIN IMMEDIATE');
+    let refusal, id;
     try {
       const row = this.db.prepare('SELECT control FROM agent WHERE id=?').get(agent);
-      if (!row || row.control !== 'enabled') throw Error('Runtime dispatch suspended by operator.');
-      if (
+      if (!row) throw Error('Unknown runtime connection.');
+      if (row.control !== 'enabled')
+        refusal = ['operator pause', 'Runtime dispatch suspended by operator.'];
+      else if (
         this.db
           .prepare(
             "SELECT 1 FROM handoff WHERE agent=? AND adapter=? AND state IN ('waiting','human_control')",
           )
           .get(agent, adapter)
       )
-        throw Error('Adapter suspended for human assistance.');
-      const active = this.db
-        .prepare("SELECT count(*) AS n FROM action WHERE agent=? AND outcome='running'")
-        .get(agent).n;
-      if (active >= 8) throw Error('Runtime in-flight limit reached.');
+        refusal = ['human handoff', 'Adapter suspended for human assistance.'];
+      else if (
+        this.db
+          .prepare("SELECT count(*) AS n FROM action WHERE agent=? AND outcome='running'")
+          .get(agent).n >= 8
+      )
+        refusal = ['capacity limit', 'Runtime in-flight limit reached.'];
       this.db.exec(
         "DELETE FROM action WHERE id IN (SELECT id FROM action WHERE outcome!='running' ORDER BY id DESC LIMIT -1 OFFSET 1023)",
       );
-      const result = this.db
-        .prepare(
-          "INSERT INTO action(agent,adapter,intent,started,outcome) VALUES(?,?,?,?,'running')",
-        )
-        .run(agent, adapter, intent, Date.now());
+      id = this.db
+        .prepare('INSERT INTO action(agent,adapter,intent,started,outcome) VALUES(?,?,?,?,?)')
+        .run(agent, adapter, intent, Date.now(), refusal?.[0] ?? 'running').lastInsertRowid;
       this.db.exec('COMMIT');
-      return result.lastInsertRowid;
-    } catch (error) {
+    } catch (e) {
       this.db.exec('ROLLBACK');
-      throw error;
+      throw e;
     }
+    if (refusal) throw Error(refusal[1]);
+    return id;
+  }
+  attentionSummary() {
+    const counts = (sql) =>
+      Object.fromEntries(
+        this.db
+          .prepare(sql)
+          .all()
+          .map((row) => [row.category, row.n]),
+      );
+    return {
+      admissions: counts('SELECT outcome AS category,count(*) AS n FROM action GROUP BY outcome'),
+      requests: counts('SELECT state AS category,count(*) AS n FROM handoff GROUP BY state'),
+    };
   }
   finish(id, started, outcome) {
     this.db

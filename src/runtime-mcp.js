@@ -243,7 +243,17 @@ try {
     try {
       const result = await act();
       if (!registryClosed)
-        registry?.finish(id, started, result.isError ? 'failed' : 'acknowledged');
+        registry?.finish(
+          id,
+          started,
+          !result.isError
+            ? 'acknowledged'
+            : result.structuredContent?.code === 'RESOURCE_BUSY'
+              ? 'resource refusal'
+              : result.structuredContent?.code === 'FOCUS_ISOLATION_UNSUPPORTED'
+                ? 'focus guard'
+                : 'failed',
+        );
       return result;
     } catch (error) {
       if (!registryClosed) registry?.finish(id, started, 'unknown');
