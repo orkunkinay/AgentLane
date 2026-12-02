@@ -1,0 +1,125 @@
+import { spawn, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { randomUUID } from 'node:crypto';
+import { lstatSync } from 'node:fs';
+
+const run = promisify(execFile);
+const cli = '/usr/local/bin/docker';
+const controlOptions = {
+  timeout: 10000,
+  maxBuffer: 131072,
+  killSignal: 'SIGKILL',
+  env: { PATH: '/usr/bin:/bin' },
+};
+export async function openShell(socket, image) {
+  if (
+    !socket.startsWith('/') ||
+    !lstatSync(socket).isSocket() ||
+    !/^sha256:[0-9a-f]{64}$/.test(image)
+  )
+    throw Error('Supply a local Docker Engine socket and exact trusted image ID.');
+  const prefix = ['--host', 'unix://' + socket];
+  const control = (args) => run(cli, [...prefix, ...args], controlOptions);
+  const { stdout } = await control([
+    'image',
+    'inspect',
+    '--format',
+    '{{json .Config.Volumes}}',
+    image,
+  ]);
+  if (!['null', '{}'].includes(stdout.trim()))
+    throw Error('Images declaring volumes are unsupported.');
+  let active = false;
+  return async function execute(script, signal) {
+    if (active) throw Error('Shell worker busy.');
+    if (typeof script !== 'string' || Buffer.byteLength(script) > 8192 || script.includes('\0'))
+      throw Error('Invalid shell input.');
+    if (signal?.aborted) throw Error('Cancelled.');
+    active = true;
+    const name = 'agentlane-' + randomUUID();
+    try {
+      await control([
+        'create',
+        '--pull=never',
+        '--name',
+        name,
+        '--label',
+        'org.agentlane.ephemeral=true',
+        '--network=none',
+        '--read-only',
+        '--user=65534:65534',
+        '--cap-drop=ALL',
+        '--security-opt=no-new-privileges',
+        '--pids-limit=24',
+        '--memory=96m',
+        '--memory-swap=96m',
+        '--cpus=0.25',
+        '--ulimit',
+        'nofile=64:64',
+        '--log-driver=none',
+        '--tmpfs',
+        '/tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777',
+        '--workdir=/tmp',
+        '--interactive',
+        '--entrypoint=/usr/bin/timeout',
+        image,
+        '-k',
+        '1',
+        '10',
+        '/bin/sh',
+        '-s',
+      ]);
+      if (signal?.aborted) throw Error('Cancelled.');
+      const child = spawn(cli, [...prefix, 'start', '-ai', name], {
+        env: controlOptions.env,
+        stdio: 'pipe',
+      });
+      const out = [],
+        err = [];
+      let bytes = 0,
+        failure;
+      const abort = (reason) => {
+        failure ||= reason;
+        child.kill('SIGKILL');
+      };
+      const cancel = () => abort('Cancelled.');
+      signal?.addEventListener('abort', cancel, { once: true });
+      const timer = setTimeout(() => abort('Shell timed out.'), 15000);
+      try {
+        for (const [stream, chunks] of [
+          [child.stdout, out],
+          [child.stderr, err],
+        ])
+          stream.on('data', (buf) => {
+            bytes += buf.length;
+            if (bytes > 65536) abort('Output limit exceeded.');
+            else chunks.push(buf);
+          });
+        child.stdin.on('error', () => {});
+        child.stdin.end(script);
+        const exit = await new Promise((resolve, reject) => {
+          child.once('error', reject);
+          child.once('close', resolve);
+        });
+        if (failure) throw Error(failure);
+        return {
+          exit,
+          stdout: Buffer.concat(out).toString(),
+          stderr: Buffer.concat(err).toString(),
+        };
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
+      }
+    } finally {
+      try {
+        await control(['rm', '--force', '--volumes', name]);
+      } catch (error) {
+        if (!error.stderr?.includes('No such container'))
+          throw Error('Container cleanup could not be confirmed for ' + name);
+      } finally {
+        active = false;
+      }
+    }
+  };
+}
