@@ -2,6 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { workspaceDiff } from './workspace-diff.js';
+import { existsSync } from 'node:fs';
+import { renderDocument, renderer } from './document-preview.js';
 import { WorkspaceJobs } from './workspace-jobs.js';
 import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
@@ -60,4 +62,22 @@ register(
   { id, action: z.enum(['pause', 'resume', 'cancel', 'priority']), priority: priority.optional() },
   (args) => jobs.control(args.id, args.action, args.priority),
 );
+if (process.platform === 'darwin' && existsSync(renderer)) {
+  server.registerTool(
+    'workspace_preview',
+    {
+      description: 'Render the first page of a staged UTF-8 document into an offscreen bitmap.',
+      inputSchema: { name },
+    },
+    ({ name }) => {
+      const { body, version } = workspace.read(name);
+      return {
+        content: [
+          { type: 'image', mimeType: 'image/png', data: renderDocument(body).toString('base64') },
+          { type: 'text', text: JSON.stringify({ version, width: 1000, height: 760 }) },
+        ],
+      };
+    },
+  );
+}
 await server.connect(new StdioServerTransport());
