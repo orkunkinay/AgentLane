@@ -364,6 +364,30 @@ Job Queue** works with browser and terminal queues. Broker failure during a
 mutation or worker loss after a claim yields an uncertain outcome. The worker
 never repeats that command automatically. A digest mismatch yields `needs_review`.
 
+### Running a queue worker at login on macOS
+
+A browser or terminal queue can have its own LaunchAgent. With the queue
+initialized, generate its configuration in a private directory and inspect
+the absolute Node, worker and resource paths before installing it.
+
+```sh
+node scripts/queue-service.mjs "$QUEUE_DIR" > worker.plist
+plutil -lint worker.plist
+label=$(plutil -extract Label raw worker.plist)
+mkdir -p "$HOME/Library/LaunchAgents"
+install -m 600 worker.plist "$HOME/Library/LaunchAgents/$label.plist"
+launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$label.plist"
+launchctl print "gui/$(id -u)/$label"
+```
+
+The label is stable for the physical queue directory. The browser service uses
+the queue's granted bridge directory. The terminal service uses its granted
+engine socket and immutable image. Both require the external application or
+engine to be available. Launchd throttles restarts when a dependency is down.
+Stop the service with `launchctl bootout "gui/$(id -u)/$label"`. Remove its
+installed plist to disable startup on future logins. Regenerate the plist if
+you move the checkout or replace your Node installation.
+
 ## Durable terminal commands
 
 A dedicated worker can execute submitted commands after the MCP client exits.

@@ -1,3 +1,4 @@
+import { workerProgram } from './worker-program.mjs';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -34,7 +35,7 @@ const fixture = createServer((req, res) => {
 await new Promise((r) => fixture.listen(0, '127.0.0.1', r));
 const origin = 'http://127.0.0.1:' + fixture.address().port,
   url = origin + '/agent';
-let worker, client, rig, queue;
+let worker, client, rig, queue, launchService;
 try {
   rig = await createRig(origin, { backend: 'agentlane', timeout: 30000 });
   await rig.worker.evaluate(() => {
@@ -81,7 +82,18 @@ try {
   const id = randomUUID();
   await submit(id, steps);
   await client.close();
-  worker = spawn(process.execPath, args('run'), { env, stdio: ['ignore', 'ignore', 'inherit'] });
+  const service = await workerProgram(root, dir, env, args('run'));
+  const [executable, ...parameters] = service.ProgramArguments;
+  if (process.env.AGENTLANE_TEST_LAUNCHD === '1' && process.platform === 'darwin') {
+    const domain = 'gui/' + process.getuid();
+    await promisify(execFile)('/bin/launchctl', ['bootstrap', domain, join(root, 'worker.plist')]);
+    launchService = domain + '/' + service.Label;
+  } else {
+    worker = spawn(executable, parameters, {
+      env: { ...env, ...service.EnvironmentVariables },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+  }
   async function terminal(id) {
     const end = performance.now() + 35000;
     while (performance.now() < end) {
@@ -111,6 +123,7 @@ try {
     }),
   );
 } finally {
+  if (launchService) await promisify(execFile)('/bin/launchctl', ['bootout', launchService]);
   if (worker && worker.exitCode === null && worker.signalCode === null) {
     const end = once(worker, 'exit');
     worker.kill('SIGTERM');

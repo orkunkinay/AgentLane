@@ -1,3 +1,4 @@
+import { workerProgram } from './worker-program.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -15,11 +16,12 @@ const root = await mkdtemp(join(tmpdir(), 'agentlane-shell-queue-')),
   directory = join(root, 'queue'),
   config = join(root, 'config.json');
 const args = (mode) => ['scripts/shell-worker.mjs', mode, directory, socket, image];
-let client, child, queue;
+let client, child, queue, service;
 function worker() {
-  child = spawn(process.execPath, args('run'), {
+  const [executable, ...arguments_] = service.ProgramArguments;
+  child = spawn(executable, arguments_, {
     stdio: ['ignore', 'ignore', 'inherit'],
-    env: { ...process.env, AGENTLANE_STATE_DIR: root },
+    env: { ...process.env, ...service.EnvironmentVariables },
   });
 }
 async function stop(signal) {
@@ -59,6 +61,12 @@ async function until(id, state) {
 }
 try {
   await promisify(execFile)(process.execPath, args('init'));
+  service = await workerProgram(
+    root,
+    directory,
+    { ...process.env, AGENTLANE_STATE_DIR: root },
+    args('run'),
+  );
   await writeFile(config, JSON.stringify({ terminal: { socket, image, queue: directory } }));
   queue = new ShellQueue(directory, socket, image);
   await connect();
