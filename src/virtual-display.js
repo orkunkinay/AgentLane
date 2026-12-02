@@ -1,3 +1,4 @@
+import { removeOwned } from './container-ownership.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isolationOptions } from './isolated-shell.js';
@@ -16,6 +17,7 @@ export class VirtualDisplay {
   }
   async open(lease) {
     if (this.name) throw Error('This connection already owns a display.');
+    this.owner = randomUUID();
     this.name = 'agentlane-display-' + randomUUID();
     try {
       const { stdout } = await this.engine.control([
@@ -27,6 +29,8 @@ export class VirtualDisplay {
         this.name,
         '--label',
         'org.agentlane.ephemeral=true',
+        '--label',
+        'org.agentlane.owner=' + this.owner,
         ...(lease ? ['--label', 'org.agentlane.lease=' + lease] : []),
         ...isolationOptions,
         this.image,
@@ -135,7 +139,12 @@ export class VirtualDisplay {
     this.frame = null;
     if (!this.name) return { closed: false };
     try {
-      await this.engine.control(['rm', '--force', '--volumes', this.name]);
+      await removeOwned(this.engine.control, {
+        id: /^[a-f0-9]{64}$/.test(this.name) ? this.name : undefined,
+        name: this.name,
+        owner: this.owner,
+        image: this.image,
+      });
     } catch (e) {
       if (!e.stderr?.includes('No such container')) throw e;
     }

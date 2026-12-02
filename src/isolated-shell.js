@@ -1,3 +1,4 @@
+import { containerId, removeOwned } from './container-ownership.js';
 import { shellCommand } from './shell-options.js';
 import { runNodeTests, testPayload } from './test-bundle.js';
 import { spawn, execFile } from 'node:child_process';
@@ -74,9 +75,11 @@ export async function openShell(socket, image) {
       : shellCommand('-s', options);
     if (signal?.aborted) throw Error('Cancelled.');
     active = true;
-    const name = 'agentlane-' + randomUUID();
+    const owner = randomUUID(),
+      name = 'agentlane-' + randomUUID();
+    let id;
     try {
-      await control([
+      const created = await control([
         'create',
         '--rm',
         '--pull=never',
@@ -84,6 +87,8 @@ export async function openShell(socket, image) {
         name,
         '--label',
         'org.agentlane.ephemeral=true',
+        '--label',
+        'org.agentlane.owner=' + owner,
         ...isolationOptions,
         image,
         '-k',
@@ -91,8 +96,9 @@ export async function openShell(socket, image) {
         '10',
         ...command,
       ]);
+      id = containerId(created.stdout);
       if (signal?.aborted) throw Error('Cancelled.');
-      const child = spawn(cli, [...prefix, 'start', '-ai', name], {
+      const child = spawn(cli, [...prefix, 'start', '-ai', id], {
         env: controlOptions.env,
         stdio: 'pipe',
       });
@@ -138,7 +144,7 @@ export async function openShell(socket, image) {
       }
     } finally {
       try {
-        await control(['rm', '--force', '--volumes', name]);
+        await removeOwned(control, { id, name, owner, image });
       } catch (error) {
         if (!error.stderr?.includes('No such container'))
           throw Error('Container cleanup could not be confirmed for ' + name);

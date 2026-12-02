@@ -1,3 +1,4 @@
+import { removeOwned } from './container-ownership.js';
 import { shellCommand } from './shell-options.js';
 import { request } from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -44,6 +45,7 @@ export class ContainerPty {
     if (this.session) throw Error('A PTY already belongs to this connection.');
     const s = {
       name: 'agentlane-' + randomUUID(),
+      owner: randomUUID(),
       output: Buffer.alloc(0),
       received: 0,
       revision: 0,
@@ -60,6 +62,8 @@ export class ContainerPty {
         s.name,
         '--label',
         'org.agentlane.ephemeral=true',
+        '--label',
+        'org.agentlane.owner=' + s.owner,
         '--tty',
         ...isolationOptions,
         this.image,
@@ -70,6 +74,7 @@ export class ContainerPty {
       ]);
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
+      s.id = id;
       const { socket, head } = await attach(this.socketPath, id);
       s.socket = socket;
       const collect = (chunk) => {
@@ -135,8 +140,12 @@ export class ContainerPty {
     if (s.closing) return s.closing;
     s.frame = null;
     s.socket?.destroy();
-    s.closing = this.engine
-      .control(['rm', '--force', '--volumes', s.name])
+    s.closing = removeOwned(this.engine.control, {
+      id: s.id,
+      name: s.name,
+      owner: s.owner,
+      image: this.image,
+    })
       .catch((e) => {
         if (!e.stderr?.includes('No such container'))
           throw Error('Container cleanup uncertain for ' + s.name);
