@@ -39,7 +39,13 @@ export async function openEngine(socket, image) {
       encoding: 'buffer',
       maxBuffer: 4 * 1024 * 1024,
     });
-  return { prefix, control, capture };
+  const supply = async (args, input) => {
+    const result = run(cli, [...prefix, ...args], controlOptions);
+    result.child.stdin.on('error', () => {});
+    result.child.stdin.end(input);
+    await result;
+  };
+  return { prefix, control, capture, supply };
 }
 export const isolationOptions = [
   '--network=none',

@@ -1,3 +1,4 @@
+import { testPayload } from './test-bundle.js';
 import { removeOwned } from './container-ownership.js';
 import { shellCommand } from './shell-options.js';
 import { request } from 'node:http';
@@ -41,8 +42,9 @@ export class ContainerPty {
     this.socketPath = socketPath;
     this.image = image;
   }
-  async open(options, lease) {
+  async open(options, lease, debug) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
+    const staged = debug ? testPayload(debug.files, debug.entry) : null;
     const s = {
       name: 'agentlane-' + randomUUID(),
       owner: randomUUID(),
@@ -71,13 +73,38 @@ export class ContainerPty {
         '-k',
         '1',
         '300',
-        ...shellCommand('-i', options),
+        ...(debug
+          ? [
+              '/bin/sh',
+              '-c',
+              'while [ ! -f .debug-ready ]; do sleep 0.1; done; exec node inspect "./$1"',
+              'agentlane',
+              debug.entry,
+            ]
+          : shellCommand('-i', options)),
       ]);
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
       s.id = id;
       await this.connect(s);
       await this.engine.control(['start', id]);
+      if (staged)
+        await this.engine.supply(
+          [
+            'exec',
+            '-i',
+            id,
+            'node',
+            '-e',
+            `
+        const fs=require('node:fs');
+        for(const file of JSON.parse(fs.readFileSync(0,'utf8')).files)
+          fs.writeFileSync(file.name,file.body,{flag:'wx',mode:0o600});
+        fs.writeFileSync('.debug-ready','',{flag:'wx'});
+      `,
+          ],
+          staged,
+        );
       s.ready = true;
       return { opened: true, lifetimeSeconds: 300 };
     } catch (error) {

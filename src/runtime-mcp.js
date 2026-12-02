@@ -501,56 +501,65 @@ try {
             };
           }),
       );
-    server.registerTool(
-      'runtime_test',
-      {
-        description:
-          'Run a staged JavaScript test and selected support files in the authorized offline Node image. Returns the tested versions, exit code and output.',
-        inputSchema: {
-          names: z.array(z.string().min(1).max(100)).min(1).max(16),
-          entry: z.string().max(100),
-          breakpoint: z
-            .object({ name: z.string().max(100), line: z.number().int().positive().max(65536) })
-            .strict()
-            .optional(),
-        },
-      },
-      async ({ names, entry, breakpoint }, context) =>
-        admitted('workspace', 'test', async () => {
-          const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
-          const snapshot = await clients
-            .get('workspace')
-            .callTool({ name: 'workspace_snapshot', arguments: { names } }, undefined, options);
-          if (snapshot.isError) return snapshot;
-          const rows = JSON.parse(snapshot.content[0].text);
-          const result = await admitted('terminal', 'test', () =>
-            clients.get('terminal').callTool(
-              {
-                name: 'shell_test',
-                arguments: {
-                  files: rows.map(({ name, body }) => ({ name, body })),
-                  entry,
-                  breakpoint,
-                },
-              },
-              undefined,
-              options,
-            ),
-          );
-          if (result.isError) return result;
-          return {
-            content: [
-              {
-                type: 'text',
-                text: JSON.stringify({
-                  versions: Object.fromEntries(rows.map((r) => [r.name, r.version])),
-                  ...JSON.parse(result.content[0].text),
+    for (const live of config.terminal.ptyLease ? [false] : [false, true])
+      server.registerTool(
+        live ? 'runtime_debug_start' : 'runtime_test',
+        {
+          description: live
+            ? 'Start an independent live Node debugger on the staged snapshot. Use terminal observe, input and close for its private inspector prompt.'
+            : 'Run a staged JavaScript test and selected support files in the authorized offline Node image. Returns the tested versions, exit code and output.',
+          inputSchema: {
+            names: z.array(z.string().min(1).max(100)).min(1).max(16),
+            entry: z.string().max(100),
+            ...(live
+              ? {}
+              : {
+                  breakpoint: z
+                    .object({
+                      name: z.string().max(100),
+                      line: z.number().int().positive().max(65536),
+                    })
+                    .strict()
+                    .optional(),
                 }),
-              },
-            ],
-          };
-        }),
-    );
+          },
+        },
+        async ({ names, entry, breakpoint }, context) =>
+          admitted('workspace', live ? 'debug' : 'test', async () => {
+            const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
+            const snapshot = await clients
+              .get('workspace')
+              .callTool({ name: 'workspace_snapshot', arguments: { names } }, undefined, options);
+            if (snapshot.isError) return snapshot;
+            const rows = JSON.parse(snapshot.content[0].text);
+            const result = await admitted('terminal', live ? 'debug' : 'test', () =>
+              clients.get('terminal').callTool(
+                {
+                  name: live ? 'pty_debug' : 'shell_test',
+                  arguments: {
+                    files: rows.map(({ name, body }) => ({ name, body })),
+                    entry,
+                    ...(live ? {} : { breakpoint }),
+                  },
+                },
+                undefined,
+                options,
+              ),
+            );
+            if (result.isError) return result;
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    versions: Object.fromEntries(rows.map((r) => [r.name, r.version])),
+                    ...JSON.parse(result.content[0].text),
+                  }),
+                },
+              ],
+            };
+          }),
+      );
   }
   await server.connect(new StdioServerTransport());
   async function shutdown() {

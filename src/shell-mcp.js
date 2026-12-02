@@ -179,6 +179,19 @@ function terminalTool(name, description, inputSchema, run) {
     }
   });
 }
+if (!ptyLease)
+  terminalTool(
+    'pty_debug',
+    'Start the Node inspector for a staged JavaScript entry inside a new offline PTY.',
+    {
+      files: z
+        .array(z.object({ name: z.string().max(100), body: z.string().max(65536) }))
+        .min(1)
+        .max(16),
+      entry: z.string().max(100),
+    },
+    (bundle) => pty.open({}, undefined, bundle),
+  );
 terminalTool(
   'pty_open',
   'Open an isolated Linux pseudoterminal for this connection.',

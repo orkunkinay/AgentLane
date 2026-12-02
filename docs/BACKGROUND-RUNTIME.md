@@ -647,3 +647,21 @@ proposed edits for review. Each request runs a fresh, network-isolated provider
 with the terminal resource limits and a single document. Requests from the
 provider to perform client commands are refused. The human's VS Code extension
 host receives no command. Only this provider/version has been exercised.
+
+### Operate a live debugger on a staged snapshot
+
+With a staged workspace and a non-leased terminal grant for an offline Node
+image, call `runtime_debug_start` with `entry` and `names` as for `runtime_test`.
+The response identifies the version of every copied document. The runtime
+starts a private Node inspector CLI in a connection-owned PTY. Read the
+`terminal` adapter's `observe` result until it shows the inspector prompt.
+Use its latest frame and revision with `input` to send a command ending in a
+newline. Node commands include `next`, `step`, `out`, `backtrace` and `cont`.
+Observe again before issuing each command. An ambiguous input must be reconciled
+by reading the current debugger state. Close with terminal intent `close`.
+
+The guest receives only the selected snapshot. Its inspector port stays on the
+guest loopback. The existing memory, CPU, lifetime, output and filesystem limits
+apply. Disconnect cleans up the transient session. The human's editor and any
+host debugger continue independently. A preexisting or operator-leased PTY is
+never repurposed for debugger startup.

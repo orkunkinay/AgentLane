@@ -64,6 +64,7 @@ const policies = {
     shell_output: 1,
     shell_cancel: 0,
     pty_open: 6,
+    pty_debug: 6,
     pty_read: 1,
     pty_input: 1,
     pty_close: 0,
