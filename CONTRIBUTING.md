@@ -85,3 +85,5 @@ For actual worker/renderer/Chrome faults, run `node experiments/lifecycle.mjs`.
 These use disposable profiles only. Native select cross-origin fixtures explicitly
 approve both test origins; do not remove the document policy to make them pass.
 See docs/PHYSICAL-ACCEPTANCE.md for finite headed and actual-human acceptance.
+
+For a repository improvement pass, use the [RSI checkpoint and measurement guide](docs/rsi/README.md).

@@ -23,6 +23,11 @@ makes the stationary observation contaminated or failed; it is not automatically
 attributed to the agent. Short changes between samples can be missed. Keyboard
 input destination is verified only by synthetic field/sentinel checks, not an OS key logger.
 
+The reliability harness records workflow success independently from desktop acceptance.
+Without observer data it reports `NOT_MEASURED`. Missing or malformed telemetry yields
+`OBSERVER_FAILED`. Each initialized run writes a unique JSON report under
+`artifacts/reliability/`. Set `AGENTLANE_RELIABILITY_REPORT` to choose a new file explicitly.
+
 ## Physical-human acceptance
 
 ```sh

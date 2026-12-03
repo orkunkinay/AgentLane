@@ -1,0 +1,29 @@
+# AgentLane improvement loop
+
+Start from the [latest checkpoint](2026-12-03.md). The [evidence log](../EVIDENCE.md)
+describes verified browser behavior, the [runtime report](../RUNTIME-VALIDATION.md)
+covers adapters and recovery, and the [benchmark protocol](../benchmarks/METHODOLOGY.md)
+defines repeatable conditions. The [repository skill](../../skills/agentlane-rsi/SKILL.md)
+is available to future sessions working in this checkout.
+
+## Iteration practice
+
+1. Capture the revision, exact command, configuration and negative result before editing. Prefer the smallest fixture that shows the failure, then test through ordinary entry points using disposable resources.
+2. Prioritize loss of human control, wrong-target effects and misleading recovery verdicts ahead of speed. Compare possible fixes by impact, permission and compatibility risk, evidence quality and ongoing maintenance cost.
+3. Write a falsifiable prediction and a rollback path. Exercise the failure boundary, concurrent callers and the adjacent success path. Include an independent receipt when a service can commit an action before AgentLane acknowledges it.
+4. Record successful and failed trials with raw counts, timing boundaries and missing measurements. Compare matched conditions when claiming a change. Keep resource refusals and observer failures visible.
+5. Update the checkpoint with the limitation that matters most, a command that can reproduce it and an observation that would justify accepting or rejecting a change. Update the fixture when the previous method missed a class of failures.
+
+## Human attention measures
+
+Keep each measure visible with its sampling period, workload and available attribution. Use the [physical acceptance protocol](../PHYSICAL-ACCEPTANCE.md) for human trials.
+
+| Measure | Evidence and status |
+| --- | --- |
+| Interruption frequency and focus theft | Compare foreground app/window transitions to an attested log of deliberate transitions. The existing finite observer samples every 10 ms. Keep unexpected activations and ambiguous transitions visible. |
+| Time interaction is blocked | Measure from the observed failed human input or loss of control until normal input resumes. Existing synthetic field checks cover destination and preserved text. Blocked time remains unmeasured. |
+| Unnecessary approvals | The control registry counts handoff requests by state. Record the number independently adjudicated as avoidable along with the total. Avoidability remains unmeasured. |
+| Takeover and handback latency | Time from the operator's request to the first positively verified refusal of agent mutation, and from handback to the first valid new action. Include effects dispatched before the fence. Physical timing remains unmeasured. |
+| Visual distractions | Record visible unexpected window, prompt or workspace transitions independently of keyboard/pointer events. Occlusion, transient surfaces and user reports require their own evidence. |
+| Workflow disruption | Check whether deliberate human input reaches the intended destination and whether the user loses work or must re-enter it. Track causal attribution separately from raw observer counts. |
+| Background completion | Report successes, failures, partial effects and safe refusals for every planned cohort. Verify server effects or staged revisions independently and retain launch, CPU and RSS context. |

@@ -1,8 +1,8 @@
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
-import { observe } from './acceptance-observer.mjs';
+import { desktopAcceptance, observe } from './acceptance-observer.mjs';
 import { createServer } from 'node:http';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -47,6 +47,10 @@ const sdkVersion = JSON.parse(
   await readFile('node_modules/@modelcontextprotocol/sdk/package.json', 'utf8'),
 ).version;
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
+const reportPath = resolve(
+  process.env.AGENTLANE_RELIABILITY_REPORT ||
+    `artifacts/reliability/concurrency-${new Date().toISOString().replaceAll(':', '-')}-${process.pid}.json`,
+);
 const snapshot = (browserPid, clients) => {
   const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,%cpu=,rss='], { encoding: 'utf8' })
     .trim()
@@ -135,11 +139,11 @@ try {
     })),
   )) {
     const clients = [];
-    const stopObserver = await observe();
-    let observation;
+    let observation, stopObserver;
     const before = commits.length;
     const start = performance.now();
     try {
+      stopObserver = await observe();
       for (let i = 0; i < count; i++) {
         const c = new Client({ name: 'reliability-' + i, version: '1.0' });
         const t = new StdioClientTransport({
@@ -234,6 +238,7 @@ try {
       await Promise.all(clients.map((c) => call(c, 'close')));
       assert.equal(await rig.worker.evaluate(() => globalThis.benchLane.sessions.size), 0);
       latencies.sort((a, b) => a - b);
+      observation = await stopObserver();
       results.push({
         agents: count,
         activity,
@@ -241,7 +246,11 @@ try {
         ...(physical ? { humanFixtureSentinelCheck: sentinelCheck } : {}),
         humanAcceptance: physical
           ? 'operator attestation and causal review required; counts alone do not attribute changes'
-          : 'automated stationary desktop',
+          : activity === 'renderer-active'
+            ? 'renderer surrogate'
+            : 'idle human fixture',
+        desktopAcceptance: desktopAcceptance(observation, physical),
+        ...(observation ? { desktopObservation: observation } : {}),
         resourcesBefore,
         resourcesAfter,
         screenshotSamples: latencies,
@@ -251,25 +260,11 @@ try {
         screenshotP50Ms: quantile(latencies, 0.5),
         screenshotP95Ms: quantile(latencies, 0.95),
       });
-      observation = await stopObserver();
-      if (observation) {
-        results.at(-1).desktopObservation = observation;
-        results.at(-1).desktopAcceptance = physical
-          ? 'CAUSAL_REVIEW_REQUIRED'
-          : [
-                'foregroundAppChanges',
-                'foregroundWindowChanges',
-                'pointerChanges',
-                'clipboardRevisionChanges',
-                'spaceNotifications',
-              ].every((key) => observation[key] === 0)
-            ? 'MEASURED_NO_TRANSITIONS'
-            : 'CONTAMINATED_OR_INTERFERENCE_NEEDS_REVIEW';
-      }
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) {
-      observation ??= await stopObserver();
+      observation ??= stopObserver ? await stopObserver() : { failure: error.message };
       results.push({
+        desktopAcceptance: desktopAcceptance(observation, physical),
         ...(observation ? { desktopObservation: observation } : {}),
         agents: count,
         activity,
@@ -281,18 +276,18 @@ try {
       throw error;
     } finally {
       await Promise.allSettled(clients.map((c) => c.close()));
-      if (!observation) await stopObserver();
+      if (!observation) await stopObserver?.();
     }
   }
 } finally {
   try {
     if (rig) {
-      await mkdir('artifacts/reliability', { recursive: true });
+      await mkdir(dirname(reportPath), { recursive: true });
       await writeFile(
-        'artifacts/reliability/concurrency.json',
+        reportPath,
         JSON.stringify(
           {
-            schema: 2,
+            schema: 3,
             sourceRevision,
             sourceDirty,
             sourceHashes,
@@ -317,7 +312,9 @@ try {
           null,
           2,
         ) + '\n',
+        { flag: 'wx' },
       );
+      console.error('Reliability report: ' + reportPath);
     }
   } finally {
     await rig?.close();
