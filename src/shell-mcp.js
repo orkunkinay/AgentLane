@@ -148,7 +148,8 @@ if (queue) {
         inputSchema: schema,
       },
       (args) => {
-        firewall.require(name);
+        if (name === 'shell_control') firewall.requireJobControl(name, args.op);
+        else firewall.require(name);
         return { content: [{ type: 'text', text: JSON.stringify(fn(args)) }] };
       },
     );

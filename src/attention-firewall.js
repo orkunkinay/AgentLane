@@ -31,6 +31,7 @@ const policies = {
     browser_submit: 1,
     browser_status: 0,
     browser_control: 1,
+    job_stop: 0,
     drag: 1,
     downloadText: 2,
     downloadBytes: 2,
@@ -53,12 +54,14 @@ const policies = {
     job_submit: 1,
     job_inspect: 0,
     job_control: 1,
+    job_stop: 0,
     job_step: 1,
   },
   terminal: {
     shell_submit: 1,
     shell_status: 0,
     shell_control: 1,
+    job_stop: 0,
     shell_run: 6,
     shell_start: 6,
     shell_output: 1,
@@ -93,7 +96,7 @@ export class AttentionFirewall {
   }
   inspect(operation) {
     if (!Object.hasOwn(this.rules, operation)) return 'unsupported';
-    // Zero-cost observations and owned-target cleanup remain available during emergency suspension.
+    // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
     const cost = this.rules[operation];
     if (!cost) return 'allowed';
     try {
@@ -135,6 +138,9 @@ export class AttentionFirewall {
     } finally {
       this.observations--;
     }
+  }
+  requireJobControl(operation, action) {
+    this.require(action === 'pause' || action === 'cancel' ? 'job_stop' : operation);
   }
   require(operation) {
     const decision = this.inspect(operation);

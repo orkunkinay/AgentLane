@@ -90,7 +90,23 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   assert.deepEqual(registry.pendingHandoffs(), []);
   assert.equal(registry.attentionSummary().admissions['human handoff'], 2);
   assert.equal(registry.attentionSummary().requests.returned, 1);
+  const submit = (id) =>
+    call('workspace', 'submit', { id, steps: [{ name: 'document', version: 2, body: id }] });
+  const controlJob = (id, action) => call('workspace', 'control', { id, action });
+  assert.ok(!(await submit('cancel-me')).isError);
+  assert.ok(!(await submit('pause-me')).isError);
   writeFileSync(join(root, 'attention-paused'), '');
+  const cancelled = await controlJob('cancel-me', 'cancel');
+  assert.ok(!cancelled.isError, cancelled.content[0].text);
+  assert.equal(JSON.parse(cancelled.content[0].text).state, 'cancelled');
+  const paused = await controlJob('pause-me', 'pause');
+  assert.ok(!paused.isError, paused.content[0].text);
+  assert.equal(JSON.parse(paused.content[0].text).state, 'suspended');
+  assert.match(
+    (await controlJob('pause-me', 'resume')).content[0].text,
+    /Attention Firewall: suspended/,
+  );
+  assert.ok((await submit('blocked')).isError);
   assert.ok((await call('workspace', 'edit', { name: 'document', body: 'x', version: 2 })).isError);
   assert.equal(
     JSON.parse((await call('workspace', 'observe', { name: 'document' })).content[0].text).body,

@@ -22,6 +22,7 @@ function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
     if (tool === 'workspace_diff' || tool === 'workspace_language')
       await firewall.admitObservation(tool, context.signal);
+    else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
     else firewall.require(tool);
     return {
       content: [{ type: 'text', text: JSON.stringify(run(args)) }],

@@ -11,6 +11,7 @@ import { once } from 'node:events';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ShellQueue } from '../src/shell-queue.js';
+import { attentionControl } from '../src/attention-control.js';
 const [socket, image] = process.argv.slice(2);
 const root = await mkdtemp(join(tmpdir(), 'agentlane-shell-queue-')),
   directory = join(root, 'queue'),
@@ -117,10 +118,11 @@ try {
   const cancelled = randomUUID();
   await call('submit', { id: cancelled, script: 'sleep 4' });
   await until(cancelled, 'running');
-  await call('control', { id: cancelled, op: 'cancel' });
+  attentionControl('pause', root);
+  assert.equal((await call('control', { id: cancelled, op: 'cancel' })).state, 'cancelling');
   await until(cancelled, 'cancelled');
   console.log(
-    'Verified disconnected execution, exact duplicate, pause, running cancellation and no replay after worker SIGKILL.',
+    'Verified disconnected execution, exact duplicate, pause, cancellation during emergency suspension and no replay after worker SIGKILL.',
   );
 } finally {
   await stop('SIGTERM');

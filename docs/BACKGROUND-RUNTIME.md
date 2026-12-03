@@ -110,8 +110,9 @@ node scripts/workspace.mjs cancel /path/to/task-a revise-1
 observation dispatches for the configured state directory. Use `status` and
 `resume` to inspect and release the stop. Set the same `AGENTLANE_STATE_DIR`
 for the host, adapters, worker and control CLI when overriding the default.
-A pause survives process restarts. Reading staged text and closing owned Chrome
-tabs remain available. Workspace takeover adds a database fence to direct and
+A pause survives process restarts. Reading staged text, closing owned Chrome
+tabs, pausing queued jobs and requesting job cancellation remain available.
+Workspace takeover adds a database fence to direct and
 queued edits. An already committed step or dispatched browser input may finish.
 For a running shell request, use MCP cancellation.
 

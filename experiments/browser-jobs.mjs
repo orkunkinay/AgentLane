@@ -13,6 +13,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './benchmark/rig.mjs';
 import { ExecutionQueue } from '../src/execution-queue.js';
+import { attentionControl } from '../src/attention-control.js';
 const root = await mkdtemp(join(tmpdir(), 'al-flow-')),
   dir = join(root, 'queue'),
   cfg = join(root, 'cfg.json');
@@ -136,6 +137,7 @@ try {
   } finally {
     clearTimeout(watchdog);
   }
+  attentionControl('pause', rig.bridgeState);
   const cancel = await client.callTool({
     name: 'runtime_browser_control',
     arguments: { id: interrupted, action: 'cancel' },
@@ -143,6 +145,7 @@ try {
   assert.ok(!cancel.isError, cancel.content[0].text);
   assert.equal(JSON.parse(cancel.content[0].text).state, 'cancelling');
   const uncertain = await terminal(interrupted);
+  attentionControl('resume', rig.bridgeState);
   assert.equal(uncertain.state, 'outcome_unknown');
   assert.equal(uncertain.progress, 2);
   assert.equal((await submit(interrupted, interruptedSteps)).state, 'outcome_unknown');
