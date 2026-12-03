@@ -164,6 +164,14 @@ export class ExecutionQueue {
       )
       .get(randomUUID());
   }
+  returnUnstarted(job) {
+    this.db
+      .prepare(
+        `UPDATE job SET state=CASE WHEN state='cancelling' THEN 'cancelled' ELSE 'queued' END,run=NULL
+         WHERE id=? AND run=? AND state IN ('running','cancelling')`,
+      )
+      .run(job.id, job.run);
+  }
   checkpoint(job, progress) {
     const result = this.db
       .prepare(

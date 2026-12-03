@@ -22,6 +22,7 @@ if (mode === 'worker') {
   await supervise(
     queue,
     {
+      suspension: () => firewall.suspension(),
       inspect(operation) {
         admissionChecks++;
         const decision = firewall.inspect(operation);

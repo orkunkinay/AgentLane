@@ -45,5 +45,21 @@ for (const kind of ['browser', 'terminal']) {
     });
     assert.deepEqual(observed, outcomes);
     assert.equal(queue.claim(), undefined);
+
+    const unstarted = randomUUID();
+    queue.submit(unstarted, 'fixture', 3);
+    const firstClaim = queue.claim();
+    queue.returnUnstarted(firstClaim);
+    assert.equal(operator.status(unstarted).state, 'queued');
+    assert.equal(operator.status(unstarted).priority, 3);
+    const secondClaim = queue.claim();
+    assert.equal(secondClaim.script, 'fixture');
+    assert.notEqual(secondClaim.run, firstClaim.run);
+    queue.returnUnstarted(firstClaim);
+    assert.equal(operator.status(unstarted).state, 'running');
+    operator.control(unstarted, 'cancel');
+    queue.returnUnstarted(secondClaim);
+    assert.equal(operator.status(unstarted).state, 'cancelled');
+    assert.equal(queue.claim(), undefined);
   });
 }

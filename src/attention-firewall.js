@@ -94,17 +94,21 @@ export class AttentionFirewall {
     this.recent = [];
     this.observations = 0;
   }
-  inspect(operation) {
-    if (!Object.hasOwn(this.rules, operation)) return 'unsupported';
-    // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
-    const cost = this.rules[operation];
-    if (!cost) return 'allowed';
+  suspension() {
     try {
       lstatSync(this.marker);
       return 'suspended';
     } catch (error) {
       if (error.code !== 'ENOENT') return 'unavailable';
     }
+  }
+  inspect(operation) {
+    if (!Object.hasOwn(this.rules, operation)) return 'unsupported';
+    // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
+    const cost = this.rules[operation];
+    if (!cost) return 'allowed';
+    const suspension = this.suspension();
+    if (suspension) return suspension;
     const policy = this.policy();
     if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive)
       return policy.mode === 'thermal limit' ? 'thermal limit' : 'battery reserve';
