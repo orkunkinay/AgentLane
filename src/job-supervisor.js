@@ -13,6 +13,11 @@ export async function supervise(queue, firewall, operation, execute) {
     setPriority(0, constants.priority.PRIORITY_LOW);
     queue.recover();
     while (!stopping) {
+      // Empty and suspended queues need discovery polling, but consume no dispatch budget.
+      if (!queue.hasWork()) {
+        await delay(350);
+        continue;
+      }
       if (firewall.inspect(operation) !== 'allowed') {
         await delay(500);
         continue;

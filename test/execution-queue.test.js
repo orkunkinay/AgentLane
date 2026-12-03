@@ -18,8 +18,15 @@ for (const kind of ['browser', 'terminal']) {
       rmSync(path, { recursive: true, force: true });
     });
     const beforeClaim = randomUUID();
+    assert.equal(queue.hasWork(), false);
     queue.submit(beforeClaim, 'fixture');
+    assert.equal(queue.hasWork(), true);
+    operator.control(beforeClaim, 'pause');
+    assert.equal(queue.hasWork(), false);
+    operator.control(beforeClaim, 'resume');
+    assert.equal(queue.hasWork(), true);
     assert.equal(operator.control(beforeClaim, 'cancel').state, 'cancelled');
+    assert.equal(queue.hasWork(), false);
     assert.equal(queue.claim(), undefined);
 
     const outcomes = ['completed', 'failed', 'needs_review', 'outcome_unknown', 'cancelled'];

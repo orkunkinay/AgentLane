@@ -154,6 +154,9 @@ export class ExecutionQueue {
       "UPDATE job SET state='outcome_unknown',script=NULL WHERE state IN ('running','cancelling')",
     );
   }
+  hasWork() {
+    return Boolean(this.db.prepare("SELECT 1 FROM job WHERE state='queued' LIMIT 1").get());
+  }
   claim() {
     return this.db
       .prepare(
