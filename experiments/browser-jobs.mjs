@@ -17,7 +17,14 @@ const root = await mkdtemp(join(tmpdir(), 'al-flow-')),
   dir = join(root, 'queue'),
   cfg = join(root, 'cfg.json');
 const commits = [];
+let heldResponse;
+const navigationStarted = Promise.withResolvers();
 const fixture = createServer((req, res) => {
+  if (req.url === '/held-navigation') {
+    heldResponse = res;
+    navigationStarted.resolve();
+    return;
+  }
   if (req.url === '/commit') {
     const body = [];
     req.on('data', (b) => body.push(b));
@@ -29,7 +36,7 @@ const fixture = createServer((req, res) => {
   }
   res.setHeader('Content-Type', 'text/html');
   res.end(
-    "<style>body{margin:0}input,button{position:absolute;left:20px;width:200px;height:40px}input{top:20px}button{top:100px}</style><input><button onclick=\"fetch('/commit',{method:'POST',body:document.querySelector('input').value})\">Submit</button>",
+    "<style>body{margin:0}input,button{position:absolute;left:20px;width:200px;height:40px}input{top:20px}button{top:100px}</style><input><button onclick=\"fetch('/commit',{method:'POST',keepalive:true,body:document.querySelector('input').value})\">Submit</button>",
   );
 });
 await new Promise((r) => fixture.listen(0, '127.0.0.1', r));
@@ -98,7 +105,7 @@ try {
     const end = performance.now() + 35000;
     while (performance.now() < end) {
       const s = queue.status(id);
-      if (!['queued', 'running'].includes(s.state)) return s;
+      if (!['queued', 'running', 'cancelling'].includes(s.state)) return s;
       await delay(50);
     }
     throw Error('Worker timed out: ' + queue.status(id).state);
@@ -114,15 +121,44 @@ try {
   const mismatch = await terminal(rejected);
   assert.equal(mismatch.state, 'needs_review');
   assert.deepEqual(commits, ['approved fixture']);
+  const interrupted = randomUUID();
+  const interruptedSteps = [
+    ...steps.slice(0, 2),
+    { action: 'navigate', url: origin + '/held-navigation' },
+  ];
+  await submit(interrupted, interruptedSteps);
+  const watchdog = setTimeout(
+    () => navigationStarted.reject(Error('Navigation did not start')),
+    30000,
+  );
+  try {
+    await navigationStarted.promise;
+  } finally {
+    clearTimeout(watchdog);
+  }
+  const cancel = await client.callTool({
+    name: 'runtime_browser_control',
+    arguments: { id: interrupted, action: 'cancel' },
+  });
+  assert.ok(!cancel.isError, cancel.content[0].text);
+  assert.equal(JSON.parse(cancel.content[0].text).state, 'cancelling');
+  const uncertain = await terminal(interrupted);
+  assert.equal(uncertain.state, 'outcome_unknown');
+  assert.equal(uncertain.progress, 2);
+  assert.equal((await submit(interrupted, interruptedSteps)).state, 'outcome_unknown');
+  assert.deepEqual(commits, ['approved fixture', 'approved fixture']);
   console.log(
     JSON.stringify({
       disconnectedWorkflow: done.state,
       steps: done.progress,
       mismatch: mismatch.state,
+      interruptedWorkflow: uncertain.state,
+      interruptedProgress: uncertain.progress,
       submissions: commits.length,
     }),
   );
 } finally {
+  heldResponse?.destroy();
   if (launchService) await promisify(execFile)('/bin/launchctl', ['bootout', launchService]);
   if (worker && worker.exitCode === null && worker.signalCode === null) {
     const end = once(worker, 'exit');

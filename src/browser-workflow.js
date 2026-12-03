@@ -54,10 +54,13 @@ export async function executeWorkflow(queue, job, environment, signal) {
     }
     return { state: 'completed', result: { frames } };
   } finally {
+    // Disconnect also releases ephemeral ownership. Cleanup cannot change a verified outcome.
     // A lost connection cannot safely be reused to close a new session.
     try {
       if (opened && client.socket?.readyState === 'open')
         await client.call('close', {}, { signal });
+    } catch {
+      // Fall back to disconnecting this exact connection.
     } finally {
       client.close();
     }

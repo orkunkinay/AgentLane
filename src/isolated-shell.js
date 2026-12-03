@@ -66,6 +66,12 @@ export const isolationOptions = [
   '--interactive',
   '--entrypoint=/usr/bin/timeout',
 ];
+export class ShellCancelledError extends Error {
+  constructor() {
+    super('Cancelled.');
+  }
+}
+
 export async function openShell(socket, image) {
   const { control, prefix } = await openEngine(socket, image);
   let active = false;
@@ -97,7 +103,7 @@ export async function openShell(socket, image) {
             '(' + traceTestLine.toString() + ')()',
           ]
         : shellCommand('-s', options);
-    if (signal?.aborted) throw Error('Cancelled.');
+    if (signal?.aborted) throw new ShellCancelledError();
     active = true;
     const owner = randomUUID(),
       name = 'agentlane-' + randomUUID();
@@ -121,7 +127,7 @@ export async function openShell(socket, image) {
         ...command,
       ]);
       id = containerId(created.stdout);
-      if (signal?.aborted) throw Error('Cancelled.');
+      if (signal?.aborted) throw new ShellCancelledError();
       const child = spawn(cli, [...prefix, 'start', '-ai', id], {
         env: controlOptions.env,
         stdio: 'pipe',
@@ -134,9 +140,9 @@ export async function openShell(socket, image) {
         failure ||= reason;
         child.kill('SIGKILL');
       };
-      const cancel = () => abort('Cancelled.');
+      const cancel = () => abort(new ShellCancelledError());
       signal?.addEventListener('abort', cancel, { once: true });
-      const timer = setTimeout(() => abort('Shell timed out.'), 15000);
+      const timer = setTimeout(() => abort(Error('Shell timed out.')), 15000);
       try {
         for (const [stream, chunks, channel] of [
           [child.stdout, out, 'stdout'],
@@ -144,7 +150,7 @@ export async function openShell(socket, image) {
         ])
           stream.on('data', (buf) => {
             bytes += buf.length;
-            if (bytes > 65536) abort('Output limit exceeded.');
+            if (bytes > 65536) abort(Error('Output limit exceeded.'));
             else {
               chunks.push(buf);
               onChunk?.(channel, buf);
@@ -156,7 +162,7 @@ export async function openShell(socket, image) {
           child.once('error', reject);
           child.once('close', resolve);
         });
-        if (failure) throw Error(failure);
+        if (failure) throw failure;
         return {
           exit,
           stdout: Buffer.concat(out).toString(),

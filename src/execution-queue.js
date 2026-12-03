@@ -172,7 +172,7 @@ export class ExecutionQueue {
   finish(job, result, state) {
     this.db
       .prepare(
-        "UPDATE job SET state=CASE WHEN state='cancelling' THEN 'cancelled' ELSE ? END,script=NULL,result=? WHERE id=? AND run=? AND state IN ('running','cancelling')",
+        "UPDATE job SET state=?,script=NULL,result=? WHERE id=? AND run=? AND state IN ('running','cancelling')",
       )
       .run(state, JSON.stringify(result), job.id, job.run);
   }

@@ -361,8 +361,11 @@ file. It retains digests rather than images. Use synthetic inputs while testing
 and treat queue files as sensitive. `runtime_browser_control` manages priority,
 queued suspension and cancellation. The Control Center's **Select Background
 Job Queue** works with browser and terminal queues. Broker failure during a
-mutation or worker loss after a claim yields an uncertain outcome. The worker
-never repeats that command automatically. A digest mismatch yields `needs_review`.
+mutation or worker loss after a claim yields `outcome_unknown`. Cancellation
+before a claim yields `cancelled`. Once running, a cancellation request stops
+further steps when observed. The final record keeps a known result, or reports
+`outcome_unknown` if the worker lost the result. Check the site before submitting
+any replacement work. A digest mismatch yields `needs_review`.
 
 ### Running a queue worker at login on macOS
 
@@ -419,8 +422,10 @@ Actual start time still depends on admission, worker availability and earlier jo
 A private SQLite record binds the queue to its environment and a kernel-held lock
 admits one worker. Pending work survives a restart. If a worker dies after it
 claims a command, recovery records `outcome_unknown` and does not replay it.
-Cancellation can race command completion. Inspect the recorded state before
-submitting further work. The shell, network and resource boundaries are the
+Cancellation can race command completion. `cancelled` means the job was never
+claimed or the isolated command was stopped and its container was cleaned up.
+An acknowledged exit keeps its completion or failure state. Inspect the recorded
+state before submitting further work. The shell, network and resource boundaries are the
 same as for interactive submissions. Commands, outputs and errors are sensitive.
 The queue retains at most 512 jobs. Terminal records drop the script but keep
 results and an instruction digest for duplicate detection. Treat SQLite files,
