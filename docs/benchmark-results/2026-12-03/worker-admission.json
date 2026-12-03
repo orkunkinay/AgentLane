@@ -176,5 +176,25 @@
         18.94
       ]
     }
-  ]
+  ],
+  "postFence": {
+    "revision": "7a89d41",
+    "idleMs": 4207,
+    "idleChecks": 0,
+    "idleWorkerCpuMicros": 4033,
+    "startLatencyMs": [
+      1410.27,
+      286.7,
+      241.31,
+      200.31,
+      160.66,
+      107.28,
+      59.62,
+      3039.57
+    ],
+    "idleRefusals": {},
+    "totalRefusals": {
+      "memory pressure": 8
+    }
+  }
 }
