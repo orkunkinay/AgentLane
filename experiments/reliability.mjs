@@ -12,6 +12,7 @@ import { quantile } from './benchmark/statistics.mjs';
 import { descendants } from './benchmark/resources.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 const sourceFiles = [
   'src/native-host.js',
   'src/client.js',
@@ -77,6 +78,9 @@ if (physical && !process.env.AGENTLANE_HEADED)
 const counts = (process.env.AGENTLANE_COUNTS || '1,2,5,10,20').split(',').map(Number);
 if (!counts.every((n) => Number.isInteger(n) && n > 0 && n <= 20))
   throw Error('Invalid concurrency counts');
+const staggerMs = Number(process.env.AGENTLANE_CLIENT_STAGGER_MS ?? 0);
+if (!Number.isInteger(staggerMs) || staggerMs < 0 || staggerMs > 1000)
+  throw Error('Client stagger must be a whole number from 0 to 1000 ms.');
 const scenarios = counts.flatMap((agents) =>
   (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
     agents,
@@ -140,6 +144,7 @@ try {
   }
   for (const { agents: count, activity } of scenarios) {
     const clients = [];
+    const scheduled = new AbortController();
     let observation, stopObserver, resourcesBefore, failure;
     const before = commits.length;
     const start = performance.now();
@@ -199,6 +204,7 @@ try {
       // Each agent clicks, types and submits to the server. Verify exact distinct payloads.
       await Promise.all(
         clients.map(async (c, i) => {
+          if (i && staggerMs) await delay(i * staggerMs, undefined, { signal: scheduled.signal });
           let shot = await call(c, 'screenshot');
           await call(c, 'click', { frame: shot.frame, x: 130, y: 80 });
           shot = await call(c, 'screenshot');
@@ -293,6 +299,7 @@ try {
       results.push(failure);
       throw error;
     } finally {
+      scheduled.abort();
       await Promise.allSettled(clients.map((c) => c.close()));
       if (failure) failure.sideEffectsAtClientClose = commits.length - before;
       if (!observation) await stopObserver?.();
@@ -314,6 +321,7 @@ try {
             sdkVersion,
             extensionVersion: version,
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
+            clientStaggerMs: staggerMs,
             trialsPerScenario: 1,
             authenticatedCommits,
             resourceCaveat:
