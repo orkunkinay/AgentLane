@@ -164,12 +164,13 @@ try {
           timeout: 60000,
         });
         if (r.isError) {
-          const { code, retrySafe, mayHaveExecuted } = r.structuredContent ?? {};
+          const { code, retrySafe, mayHaveExecuted, resource } = r.structuredContent ?? {};
           throw Object.assign(Error(r.content?.[0]?.text || 'Tool error'), {
             operation: op,
             code,
             retrySafe,
             mayHaveExecuted,
+            resource,
           });
         }
         const result =
@@ -286,6 +287,7 @@ try {
           code: error.code,
           retrySafe: error.retrySafe,
           mayHaveExecuted: error.mayHaveExecuted,
+          resource: error.resource,
         },
       };
       results.push(failure);

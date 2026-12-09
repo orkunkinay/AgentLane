@@ -47,6 +47,79 @@ test('worker and dispatch budgets adapt to CPU and battery conditions', async ()
   assert.equal(scheduleFor({ cores: 8, load: 1, battery: null }).workerDelayMs, 25);
 });
 
+test('one busy browser connection leaves budget for a peer under both resource modes', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-admission-share-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const trials = [];
+  for (const [mode, unitsPerSecond] of [
+    ['balanced', 40],
+    ['conserve', 12],
+  ]) {
+    let clock = 0;
+    const gate = new AttentionFirewall('browser', {
+      directory,
+      policy: () => ({ mode, unitsPerSecond, allowExpensive: true }),
+      free: () => 1e9,
+      clock: () => clock,
+    });
+    const busy = { owner: {}, competing: true };
+    const peer = { owner: {}, competing: true };
+    const attempts = Array.from({ length: 24 }, () => gate.inspect('structure', busy));
+    const peerBurst = gate.inspect('click', peer);
+    let peerAdmitted = 0;
+    for (let i = 0; i < 8; i++) {
+      clock += Math.ceil(2000 / unitsPerSecond);
+      gate.inspect('structure', busy);
+      if (gate.inspect('click', peer) === 'allowed') peerAdmitted++;
+    }
+    trials.push({
+      mode,
+      busyBurst: attempts.filter((result) => result === 'allowed').length,
+      peerBurst,
+      peerAdmitted,
+    });
+  }
+  assert.deepEqual(trials, [
+    { mode: 'balanced', busyBurst: 12, peerBurst: 'allowed', peerAdmitted: 8 },
+    { mode: 'conserve', busyBurst: 12, peerBurst: 'allowed', peerAdmitted: 8 },
+  ]);
+});
+
+test('browser owner limits preserve the standalone burst and the shared ceiling', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-admission-ceiling-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let clock = 0;
+  const gate = new AttentionFirewall('browser', {
+    directory,
+    policy: () => ({ mode: 'conserve', unitsPerSecond: 12, allowExpensive: true }),
+    clock: () => clock,
+    free: () => 1e9,
+  });
+  const first = { owner: {} };
+  for (let i = 0; i < 24; i++) gate.require('structure', first);
+  const assertLimited = (scope) => (error) => {
+    assert.equal(error.details?.code, 'RESOURCE_BUSY');
+    assert.equal(error.details?.retrySafe, true);
+    assert.equal(error.details?.mayHaveExecuted, false);
+    assert.deepEqual(error.details?.resource, { mode: 'conserve', scope });
+    return true;
+  };
+  assert.throws(() => gate.require('structure', first), assertLimited('shared'));
+  clock += 1000 / 6;
+  const newcomer = { owner: {}, competing: true };
+  assert.throws(
+    () => gate.require('structure', { ...first, competing: true }),
+    assertLimited('owner'),
+  );
+  gate.require('structure', newcomer);
+  assert.throws(
+    () => gate.require('click', { owner: {}, competing: true }),
+    assertLimited('shared'),
+  );
+  gate.require('handoff', first);
+  gate.require('close', newcomer);
+});
+
 test('observed GPU, thermal, network and low-power conditions constrain admission', async () => {
   const { scheduleFor } = await import('../src/resource-policy.js');
   const base = { load: 1, cores: 8, battery: null };

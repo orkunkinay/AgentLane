@@ -192,7 +192,7 @@ const server = net.createServer((socket) => {
             'Call lane_open to validate the surviving session before continuing.',
           );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
-        firewall.require(m.op);
+        firewall.require(m.op, { owner: client, competing: clients.size > 1 });
         const id = journalEnabled ? store.start(session, m.id, m.op) : randomUUID();
         const priorOpened = client.opened;
         if (client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly))) {

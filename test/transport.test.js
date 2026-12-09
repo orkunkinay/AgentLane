@@ -109,6 +109,29 @@ test(
       assert.equal(shot.content[1].type, 'text');
       const sessions = observed.filter((m) => m.op === 'open').map((m) => m.session);
       assert.notEqual(sessions[0], sessions[1]);
+      const noisy = net.createConnection(path);
+      try {
+        await once(noisy, 'connect');
+        let firstRefusal;
+        for (let i = 0; i < 60; i++) {
+          const reply = once(noisy, 'data');
+          noisy.write(JSON.stringify({ id: String(i), session: sessions[1], op: 'open' }) + '\n');
+          const [line] = await reply;
+          const { details } = JSON.parse(line.toString());
+          if (details) {
+            firstRefusal = details;
+            break;
+          }
+        }
+        assert.equal(firstRefusal?.code, 'RESOURCE_BUSY');
+        assert.equal(firstRefusal.resource.scope, 'owner');
+        assert.equal(firstRefusal.retrySafe, true);
+        assert.equal(firstRefusal.mayHaveExecuted, false);
+        const peer = await client.callTool({ name: 'lane_screenshot', arguments: {} });
+        assert.ok(!peer.isError, peer.content[0]?.text);
+      } finally {
+        noisy.destroy();
+      }
       await client.close();
     } finally {
       await transport?.close();

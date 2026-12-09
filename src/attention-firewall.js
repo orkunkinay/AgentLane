@@ -6,6 +6,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { stateDir } from './paths.js';
 
 import { resourcePolicy } from './resource-policy.js';
+const burst = 48;
+const ownerBurst = burst / 2;
 const policies = {
   display: {
     display_open: 6,
@@ -92,8 +94,9 @@ export class AttentionFirewall {
     this.free = free;
     this.clock = clock;
     this.policy = policy;
-    this.budget = 48;
+    this.budget = burst;
     this.last = clock();
+    this.owners = new WeakMap();
     this.recent = [];
     this.observations = 0;
   }
@@ -105,26 +108,46 @@ export class AttentionFirewall {
       if (error.code !== 'ENOENT') return 'unavailable';
     }
   }
-  inspect(operation) {
-    if (!Object.hasOwn(this.rules, operation)) return 'unsupported';
+  inspect(operation, ownerContext) {
+    return this.#assess(operation, ownerContext).decision;
+  }
+  #assess(operation, { owner, competing = false } = {}) {
+    if (!Object.hasOwn(this.rules, operation)) return { decision: 'unsupported' };
     // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
     const cost = this.rules[operation];
-    if (!cost) return 'allowed';
+    if (!cost) return { decision: 'allowed' };
     const suspension = this.suspension();
-    if (suspension) return suspension;
+    if (suspension) return { decision: suspension };
     const policy = this.policy();
     if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive)
-      return policy.mode === 'thermal limit' ? 'thermal limit' : 'battery reserve';
-    if (cost >= 2 && this.free() < minimumAvailable) return 'memory pressure';
+      return { decision: policy.mode === 'thermal limit' ? 'thermal limit' : 'battery reserve' };
+    const resource = { mode: policy.mode, scope: 'shared' };
+    if (cost >= 2 && this.free() < minimumAvailable)
+      return { decision: 'memory pressure', resource };
     const now = this.clock();
+    // Keep the aggregate bucket unchanged. Charge live browser owners even when they are alone
+    // so a connection cannot spend a fresh burst as soon as a peer arrives.
     this.budget = Math.min(
-      48,
+      burst,
       this.budget + (Math.max(0, now - this.last) * policy.unitsPerSecond) / 1000,
     );
     this.last = now;
-    if (this.budget < cost) return 'rate limited';
+    let allowance;
+    if (owner) {
+      allowance = this.owners.get(owner) ?? { units: ownerBurst, at: now };
+      allowance.units = Math.min(
+        ownerBurst,
+        allowance.units + (Math.max(0, now - allowance.at) * policy.unitsPerSecond) / 2000,
+      );
+      allowance.at = now;
+      this.owners.set(owner, allowance);
+    }
+    if (this.budget < cost) return { decision: 'rate limited', resource };
+    if (competing && allowance && allowance.units < cost)
+      return { decision: 'owner rate limited', resource: { ...resource, scope: 'owner' } };
     this.budget -= cost;
-    return 'allowed';
+    if (allowance) allowance.units = Math.max(0, allowance.units - cost);
+    return { decision: 'allowed' };
   }
   async admitObservation(operation, signal) {
     // Refusals here occur before the adapter dispatches any action.
@@ -149,19 +172,22 @@ export class AttentionFirewall {
   requireJobControl(operation, action) {
     this.require(action === 'pause' || action === 'cancel' ? 'job_stop' : operation);
   }
-  require(operation) {
-    const decision = this.inspect(operation);
+  require(operation, ownerContext) {
+    const { decision, resource } = this.#assess(operation, ownerContext);
     this.recent.push({
       time: Date.now(),
       operation: Object.hasOwn(this.rules, operation) ? operation : 'unknown',
       decision,
     });
     if (this.recent.length > 128) this.recent.shift();
-    if (decision === 'rate limited' || decision === 'memory pressure')
-      throw new CoordinationError('RESOURCE_BUSY', 'Attention Firewall: ' + decision, {
+    if (resource) {
+      const error = new CoordinationError('RESOURCE_BUSY', 'Attention Firewall: ' + decision, {
         retrySafe: true,
         recovery: 'Wait for resources before submitting again.',
       });
+      error.details.resource = resource;
+      throw error;
+    }
     if (decision !== 'allowed')
       throw Error(
         decision === 'unsupported' ? 'Unsupported operation' : 'Attention Firewall: ' + decision,
