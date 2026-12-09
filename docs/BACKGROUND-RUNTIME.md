@@ -139,6 +139,10 @@ has a 24-unit allowance that refills at half the shared rate. The shared ceiling
 continues to apply. A single connected browser client can use the full shared
 budget. Resource refusals report the effective mode and whether the shared or
 per-connection allowance was limiting the operation.
+Rate-limit refusals include `resource.retryAfterMs`, an estimate of the earliest
+refill at the current rate. Other clients can consume the available budget, and
+the rate can change. Refresh the observation before browser input if resuming a
+refused action. Treat requests with an uncertain outcome as needing verification.
 On macOS build `swiftc -O native/resource-sample.swift -o artifacts/native/resource-sample`
 after creating `artifacts/native`. Participating processes sample aggregate GPU
 utilization where the driver provides it, network byte deltas, thermal state and

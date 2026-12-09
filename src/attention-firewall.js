@@ -142,9 +142,16 @@ export class AttentionFirewall {
       allowance.at = now;
       this.owners.set(owner, allowance);
     }
-    if (this.budget < cost) return { decision: 'rate limited', resource };
-    if (competing && allowance && allowance.units < cost)
-      return { decision: 'owner rate limited', resource: { ...resource, scope: 'owner' } };
+    const sharedMissing = Math.max(0, cost - this.budget);
+    const ownerMissing = competing && allowance ? Math.max(0, cost - allowance.units) : 0;
+    if (sharedMissing || ownerMissing) {
+      resource.scope = sharedMissing ? 'shared' : 'owner';
+      // Estimate the earliest refill at the current rate. Other arrivals can spend it first.
+      resource.retryAfterMs = Math.ceil(
+        (1000 * Math.max(sharedMissing, ownerMissing * 2)) / policy.unitsPerSecond,
+      );
+      return { decision: sharedMissing ? 'rate limited' : 'owner rate limited', resource };
+    }
     this.budget -= cost;
     if (allowance) allowance.units = Math.max(0, allowance.units - cost);
     return { decision: 'allowed' };

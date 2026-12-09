@@ -101,7 +101,9 @@ test('browser owner limits preserve the standalone burst and the shared ceiling'
     assert.equal(error.details?.code, 'RESOURCE_BUSY');
     assert.equal(error.details?.retrySafe, true);
     assert.equal(error.details?.mayHaveExecuted, false);
-    assert.deepEqual(error.details?.resource, { mode: 'conserve', scope });
+    assert.equal(error.details?.resource?.mode, 'conserve');
+    assert.equal(error.details?.resource?.scope, scope);
+    assert.ok(Number.isInteger(error.details.resource.retryAfterMs));
     return true;
   };
   assert.throws(() => gate.require('structure', first), assertLimited('shared'));
@@ -118,6 +120,46 @@ test('browser owner limits preserve the standalone burst and the shared ceiling'
   );
   gate.require('handoff', first);
   gate.require('close', newcomer);
+});
+
+test('rate refusals identify the earliest refill in the current mode', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-admission-delay-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let clock = 0;
+  let free = 1e9;
+  const gate = new AttentionFirewall('browser', {
+    directory,
+    free: () => free,
+    clock: () => clock,
+    policy: () => ({ mode: 'conserve', unitsPerSecond: 12, allowExpensive: true }),
+  });
+  const owner = { owner: {}, competing: true };
+  for (let i = 0; i < 12; i++) gate.require('structure', owner);
+  const assertDelay = (expected) => (error) => {
+    assert.equal(error.details?.resource?.retryAfterMs, expected);
+    assert.equal(error.details.retrySafe, true);
+    assert.equal(error.details.mayHaveExecuted, false);
+    return true;
+  };
+  assert.throws(() => gate.require('structure', owner), assertDelay(334));
+  clock += 333;
+  assert.throws(() => gate.require('structure', owner), assertDelay(1));
+  clock++;
+  gate.require('structure', owner);
+
+  const shared = new AttentionFirewall('browser', {
+    directory,
+    free: () => free,
+    clock: () => clock,
+    policy: () => ({ mode: 'conserve', unitsPerSecond: 12, allowExpensive: true }),
+  });
+  for (let i = 0; i < 24; i++) shared.require('structure');
+  assert.throws(() => shared.require('structure'), assertDelay(167));
+  clock += 167;
+  shared.require('structure');
+
+  free = 0;
+  assert.throws(() => gate.require('structure', owner), assertDelay(undefined));
 });
 
 test('observed GPU, thermal, network and low-power conditions constrain admission', async () => {
