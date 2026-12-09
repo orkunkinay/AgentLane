@@ -1,0 +1,627 @@
+{
+  "sourceRevision": "5cf28f8",
+  "tool": "experiments/macos-admission-sampling.mjs",
+  "runs": [
+    {
+      "os": "24.5.0",
+      "node": "24.18.0",
+      "powerSources": [
+        "battery"
+      ],
+      "freeMemoryMiBAtEnd": 185,
+      "firstPolicyMs": 17.523,
+      "firstPolicyMode": "balanced",
+      "warmPolicyMs": [
+        0.017,
+        0.021,
+        0.03,
+        0.019,
+        0.02,
+        0.021,
+        0.019,
+        0.033,
+        0.036,
+        0.015,
+        0.017,
+        0.011,
+        0.009,
+        0.011,
+        0.011,
+        0.011,
+        0.012,
+        0.011,
+        0.009,
+        0.012
+      ],
+      "samples": {
+        "pmset": [
+          {
+            "durationMs": 8.296,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.723,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.63,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.386,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.91,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.209,
+            "status": "ok"
+          },
+          {
+            "durationMs": 9.584,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.37,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.796,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.806,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.624,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.37,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.05,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.489,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.057,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.318,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.387,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.861,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.615,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.465,
+            "status": "ok"
+          }
+        ],
+        "vm_stat": [
+          {
+            "durationMs": 23.319,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.656,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.544,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.71,
+            "status": "ok"
+          },
+          {
+            "durationMs": 2.87,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.73,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.605,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.458,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.492,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.699,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.494,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.319,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.222,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.376,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.389,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.334,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.483,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.307,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.313,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.227,
+            "status": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "os": "24.5.0",
+      "node": "24.18.0",
+      "powerSources": [
+        "battery"
+      ],
+      "freeMemoryMiBAtEnd": 214,
+      "firstPolicyMs": 10.123,
+      "firstPolicyMode": "balanced",
+      "warmPolicyMs": [
+        0.015,
+        0.014,
+        0.022,
+        0.013,
+        0.014,
+        0.012,
+        0.015,
+        0.021,
+        0.02,
+        0.011,
+        0.01,
+        0.009,
+        0.019,
+        0.012,
+        0.009,
+        0.016,
+        0.013,
+        0.012,
+        0.013,
+        0.016
+      ],
+      "samples": {
+        "pmset": [
+          {
+            "durationMs": 7.502,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.205,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.482,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.137,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.398,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.933,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.626,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.379,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.351,
+            "status": "ok"
+          },
+          {
+            "durationMs": 5.895,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.68,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.717,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.306,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.021,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.482,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.351,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.054,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.877,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.65,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.52,
+            "status": "ok"
+          }
+        ],
+        "vm_stat": [
+          {
+            "durationMs": 1.525,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.57,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.317,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.492,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.356,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.301,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.262,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.217,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.247,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.172,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.519,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.288,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.789,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.514,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.398,
+            "status": "ok"
+          },
+          {
+            "durationMs": 2.851,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.778,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.503,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.55,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.71,
+            "status": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "os": "24.5.0",
+      "node": "24.18.0",
+      "powerSources": [
+        "battery"
+      ],
+      "freeMemoryMiBAtEnd": 176,
+      "firstPolicyMs": 9.601,
+      "firstPolicyMode": "balanced",
+      "warmPolicyMs": [
+        0.012,
+        0.016,
+        0.033,
+        0.014,
+        0.012,
+        0.012,
+        0.026,
+        0.031,
+        0.033,
+        0.014,
+        0.009,
+        0.01,
+        0.011,
+        0.019,
+        0.014,
+        0.014,
+        0.019,
+        0.019,
+        0.015,
+        0.015
+      ],
+      "samples": {
+        "pmset": [
+          {
+            "durationMs": 6.202,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.641,
+            "status": "ok"
+          },
+          {
+            "durationMs": 9.321,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.544,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.863,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.06,
+            "status": "ok"
+          },
+          {
+            "durationMs": 12.888,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.428,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.132,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.402,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.132,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.195,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.609,
+            "status": "ok"
+          },
+          {
+            "durationMs": 6.786,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.239,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.607,
+            "status": "ok"
+          },
+          {
+            "durationMs": 8.753,
+            "status": "ok"
+          },
+          {
+            "durationMs": 72.928,
+            "status": "ok"
+          },
+          {
+            "durationMs": 22.053,
+            "status": "ok"
+          },
+          {
+            "durationMs": 7.775,
+            "status": "ok"
+          }
+        ],
+        "vm_stat": [
+          {
+            "durationMs": 1.278,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.502,
+            "status": "ok"
+          },
+          {
+            "durationMs": 2.326,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.488,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.276,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.447,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.573,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.425,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.353,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.267,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.267,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.253,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.306,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.353,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.559,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.553,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.724,
+            "status": "ok"
+          },
+          {
+            "durationMs": 9.765,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.642,
+            "status": "ok"
+          },
+          {
+            "durationMs": 1.583,
+            "status": "ok"
+          }
+        ]
+      }
+    }
+  ],
+  "summary": {
+    "firstPolicy": [
+      17.523,
+      10.123,
+      9.601
+    ],
+    "warmPolicy": {
+      "samples": 60,
+      "median": 0.014,
+      "p95": 0.033,
+      "max": 0.036
+    },
+    "commands": {
+      "pmset": {
+        "samples": 60,
+        "median": 7.482,
+        "p95": 9.74919999999999,
+        "max": 72.928
+      },
+      "vm_stat": {
+        "samples": 60,
+        "median": 1.49,
+        "p95": 2.85195,
+        "max": 23.319
+      }
+    }
+  }
+}
