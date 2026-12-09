@@ -68,5 +68,109 @@
       "stopReceiptMs": 61,
       "state": "cancelled"
     }
+  ],
+  "attachStart": [
+    [
+      {
+        "phase": "create",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 21,
+        "independentVerificationMs": 35,
+        "guestStartRequests": 0
+      },
+      {
+        "phase": "create",
+        "removeRefused": true,
+        "state": "outcome_unknown",
+        "stopReceiptMs": 17,
+        "independentVerificationMs": 30,
+        "guestStartRequests": 0
+      },
+      {
+        "phase": "before_start",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 19,
+        "independentVerificationMs": 32,
+        "guestStartRequests": 1
+      },
+      {
+        "phase": "after_start",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 62,
+        "independentVerificationMs": 76,
+        "guestStartRequests": 1
+      }
+    ],
+    [
+      {
+        "phase": "create",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 23,
+        "independentVerificationMs": 41,
+        "guestStartRequests": 0
+      },
+      {
+        "phase": "create",
+        "removeRefused": true,
+        "state": "outcome_unknown",
+        "stopReceiptMs": 14,
+        "independentVerificationMs": 27,
+        "guestStartRequests": 0
+      },
+      {
+        "phase": "before_start",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 21,
+        "independentVerificationMs": 35,
+        "guestStartRequests": 1
+      },
+      {
+        "phase": "after_start",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 58,
+        "independentVerificationMs": 74,
+        "guestStartRequests": 1
+      }
+    ],
+    [
+      {
+        "phase": "create",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 29,
+        "independentVerificationMs": 42,
+        "guestStartRequests": 0
+      },
+      {
+        "phase": "create",
+        "removeRefused": true,
+        "state": "outcome_unknown",
+        "stopReceiptMs": 14,
+        "independentVerificationMs": 27,
+        "guestStartRequests": 0
+      },
+      {
+        "phase": "before_start",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 19,
+        "independentVerificationMs": 31,
+        "guestStartRequests": 1
+      },
+      {
+        "phase": "after_start",
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 55,
+        "independentVerificationMs": 69,
+        "guestStartRequests": 1
+      }
+    ]
   ]
 }
