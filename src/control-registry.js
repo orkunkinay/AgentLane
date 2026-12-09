@@ -132,10 +132,14 @@ export class ControlRegistry {
     if (!Object.hasOwn(transitions, decision)) throw Error('Invalid handoff decision.');
     const [from, to] = transitions[decision];
     const result = this.db
-      .prepare('UPDATE handoff SET state=?,updated=? WHERE agent=? AND request=? AND state=?')
-      .run(to, Date.now(), agent, request, from);
-    if (!result.changes) throw Error('Assistance request state changed.');
-    return this.handoffStatus(agent, request);
+      .prepare(
+        `UPDATE handoff SET state=?,updated=? WHERE agent=? AND request=? AND state=?
+         AND EXISTS (SELECT 1 FROM agent WHERE id=handoff.agent AND control IN ('enabled','paused'))
+         RETURNING *`,
+      )
+      .get(to, Date.now(), agent, request, from);
+    if (!result) throw Error('Assistance request state changed.');
+    return result;
   }
   history(id) {
     return this.db

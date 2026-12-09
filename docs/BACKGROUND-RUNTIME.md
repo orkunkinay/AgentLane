@@ -59,8 +59,10 @@ Previously captured frames cannot authorize new virtual input after handback.
 
 The operator CLI supports `requests DIRECTORY`, and `take`, `decline` or
 `handback` followed by `DIRECTORY AGENT_ID REQUEST_ID`. These local decisions
-never grant OS input access. A companion can notify the human about a pending
-request using the operator interface. Starting the runtime does not contact a
+require a registered connection with control enabled or paused. A picker left
+open after the registry records a disconnect or cancellation cannot apply an old
+decision. These commands never grant OS input access. A companion can notify the
+human about a pending request using the operator interface. Starting the runtime does not contact a
 messaging service. Already submitted durable jobs have independent ownership
 and cancellation. Direct browser clients retain their extension takeover flow.
 
