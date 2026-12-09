@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -6,8 +7,9 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
+import { ExecutionQueue } from '../src/execution-queue.js';
 
-test('Control Center review and ownership pickers respect concurrent workspace changes', async (t) => {
+test('Control Center pickers respect concurrent workspace and queue changes', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-review-ui-'));
   const directory = join(root, 'workspace');
   const scenarios = ['stale', 'changed-in-preview', 'changed-in-picker', 'current'];
@@ -16,6 +18,15 @@ test('Control Center review and ownership pickers respect concurrent workspace c
     scenarios.map((name) => ({ name, body: 'original' })),
   );
   const jobs = new WorkspaceJobs(workspace);
+  const queue = new ExecutionQueue(join(root, 'queue'), 'fixture', 'fixture', true);
+  const replacementQueue = new ExecutionQueue(
+    join(root, 'replacement'),
+    'fixture',
+    'fixture',
+    true,
+  );
+  const jobId = randomUUID();
+  queue.submit(jobId, 'fixture');
   for (const name of scenarios) {
     jobs.submit(name, [{ name, version: 1, body: 'proposal', review: true }]);
     assert.equal(jobs.tick(), true);
@@ -31,7 +42,10 @@ test('Control Center review and ownership pickers respect concurrent workspace c
   const require = createRequire(join(extensionPath, 'extension.cjs'));
   const commands = new Map();
   const disposable = { dispose() {} };
-  let tree, scenario;
+  let tree,
+    scenario,
+    provider,
+    selectedPath = directory;
   const actions = [];
   const vscode = {
     debug: { registerDebugAdapterTrackerFactory: () => disposable },
@@ -47,8 +61,12 @@ test('Control Center review and ownership pickers respect concurrent workspace c
     ThemeIcon: class {},
     Uri: { from: ({ path }) => path },
     workspace: {
-      registerTextDocumentContentProvider: () => disposable,
+      registerTextDocumentContentProvider(_scheme, registered) {
+        provider = registered;
+        return disposable;
+      },
       onDidCloseTextDocument: () => disposable,
+      openTextDocument: async (uri) => provider.provideTextDocumentContent(uri),
     },
     commands: {
       registerCommand(name, run) {
@@ -66,9 +84,18 @@ test('Control Center review and ownership pickers respect concurrent workspace c
         tree = options.treeDataProvider;
         return { ...disposable, visible: false };
       },
-      showOpenDialog: async () => [{ fsPath: directory }],
+      showOpenDialog: async () => [{ fsPath: selectedPath }],
       async showQuickPick(choices) {
         if (choices.includes('review')) return 'review';
+        if (choices.includes('Inspect result')) {
+          if (scenario === 'job-completed')
+            queue.finish(queue.claim(), { stdout: 'completed output' }, 'completed');
+          if (scenario === 'queue-changed') {
+            selectedPath = replacementQueue.directory;
+            await commands.get('agentlane.selectQueue')();
+          }
+          return 'Inspect result';
+        }
         if (choices.includes('Return control to agent')) {
           if (scenario === 'new-takeover') {
             workspace.hold(false);
@@ -87,6 +114,9 @@ test('Control Center review and ownership pickers respect concurrent workspace c
       async showErrorMessage(message) {
         actions.push(['error', message]);
       },
+      async showTextDocument(contents) {
+        actions.push(['result', JSON.parse(contents)]);
+      },
     },
   };
   const modulePath = require.resolve('vscode');
@@ -97,6 +127,8 @@ test('Control Center review and ownership pickers respect concurrent workspace c
     for (const item of context.subscriptions) item.dispose();
     delete require.cache[modulePath];
     workspace.close();
+    replacementQueue.close();
+    queue.close();
     rmSync(root, { recursive: true, force: true });
   });
   await require('./extension.cjs').activate(context);
@@ -138,4 +170,24 @@ test('Control Center review and ownership pickers respect concurrent workspace c
   assert.equal(workspace.isHeld(), false);
   assert.equal(workspace.ownershipEpoch(), before + 3);
   assert.deepEqual(actions, []);
+
+  selectedPath = queue.directory;
+  await commands.get('agentlane.selectQueue')();
+  const shellJob = tree.getChildren().find((row) => row.jobId === jobId);
+  scenario = 'job-completed';
+  await commands.get('agentlane.shellJob')(shellJob);
+  const completedResult = [...actions];
+
+  actions.length = 0;
+  scenario = 'queue-changed';
+  await commands.get('agentlane.shellJob')(shellJob);
+  assert.deepEqual(
+    { completed: completedResult, afterSwitch: actions },
+    {
+      completed: [
+        ['result', { id: jobId, state: 'completed', result: { stdout: 'completed output' } }],
+      ],
+      afterSwitch: [['error', 'Queue selection changed.']],
+    },
+  );
 });

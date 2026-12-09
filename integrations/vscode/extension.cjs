@@ -314,7 +314,7 @@ exports.activate = async function (context) {
   register('shellJob', async (item) => {
     if (!shellQueue || item?.queue !== shellQueue)
       throw Error('Select a job from the current queue.');
-    const { state, result } = shellQueue.status(item.jobId);
+    const { state } = shellQueue.status(item.jobId);
     const choices = [
       'Inspect result',
       ...({
@@ -327,8 +327,10 @@ exports.activate = async function (context) {
       placeHolder: item.jobId + ' · ' + state,
     });
     if (!action) return;
+    if (item.queue !== shellQueue) throw Error('Queue selection changed.');
     if (action === 'Inspect result') {
-      const content = JSON.stringify({ id: item.jobId, state, result }, null, 2);
+      const { state: latestState, result } = shellQueue.status(item.jobId);
+      const content = JSON.stringify({ id: item.jobId, state: latestState, result }, null, 2);
       if (snapshots.size >= 32) throw Error('Close a review before opening another.');
       const uri = vscode.Uri.from({
         scheme,
