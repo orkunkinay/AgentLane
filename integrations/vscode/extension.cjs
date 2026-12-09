@@ -515,7 +515,7 @@ exports.activate = async function (context) {
   register('ownership', async () => {
     active();
     const selected = generation;
-    const held = workspace.isHeld();
+    const { held, epoch } = workspace.ownership();
     const choice = held ? 'Return control to agent' : 'Take over workspace';
     if (
       (await vscode.window.showQuickPick([choice], {
@@ -524,7 +524,7 @@ exports.activate = async function (context) {
     )
       return;
     check({ generation: selected });
-    workspace.hold(!held);
+    workspace.hold(!held, epoch);
     refresh();
   });
   register('control', async (item) => {

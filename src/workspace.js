@@ -105,18 +105,27 @@ export class Workspace {
     return row;
   }
   isHeld() {
-    return Boolean(this.db.prepare('SELECT held FROM ownership WHERE id=1').get().held);
+    return this.ownership().held;
+  }
+  ownership() {
+    const { held, epoch } = this.db.prepare('SELECT held,epoch FROM ownership WHERE id=1').get();
+    return { held: Boolean(held), epoch };
   }
   requireAgentControl() {
     if (this.isHeld()) throw Error('Human has taken over this workspace.');
   }
   ownershipEpoch() {
-    return this.db.prepare('SELECT epoch FROM ownership WHERE id=1').get().epoch;
+    return this.ownership().epoch;
   }
-  hold(held) {
-    this.db
-      .prepare('UPDATE ownership SET held=?,epoch=epoch+1 WHERE id=1 AND held!=?')
-      .run(held ? 1 : 0, held ? 1 : 0);
+  hold(held, expectedEpoch = null) {
+    const desired = held ? 1 : 0;
+    const result = this.db
+      .prepare(
+        'UPDATE ownership SET held=?,epoch=epoch+1 WHERE id=1 AND held!=? AND (? IS NULL OR epoch=?)',
+      )
+      .run(desired, desired, expectedEpoch, expectedEpoch);
+    if (expectedEpoch !== null && !result.changes)
+      throw Error('Workspace ownership changed. Reopen the workspace controls.');
   }
   requiresReview() {
     return Boolean(this.db.prepare('SELECT review FROM permission WHERE id=1').get().review);

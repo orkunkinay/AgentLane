@@ -7,7 +7,7 @@ import test from 'node:test';
 import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 
-test('Control Center offers approval only for a current staged proposal', async (t) => {
+test('Control Center review and ownership pickers respect concurrent workspace changes', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-review-ui-'));
   const directory = join(root, 'workspace');
   const scenarios = ['stale', 'changed-in-preview', 'changed-in-picker', 'current'];
@@ -69,6 +69,13 @@ test('Control Center offers approval only for a current staged proposal', async 
       showOpenDialog: async () => [{ fsPath: directory }],
       async showQuickPick(choices) {
         if (choices.includes('review')) return 'review';
+        if (choices.includes('Return control to agent')) {
+          if (scenario === 'new-takeover') {
+            workspace.hold(false);
+            workspace.hold(true);
+          }
+          return 'Return control to agent';
+        }
         assert.ok(choices.includes('Approve this staged edit'));
         actions.push('approval');
         if (scenario === 'changed-in-picker') workspace.edit(scenario, 1, 'changed');
@@ -115,4 +122,20 @@ test('Control Center offers approval only for a current staged proposal', async 
   assert.equal(jobs.tick(), true);
   assert.deepEqual({ ...workspace.read('current') }, { body: 'proposal', version: 2 });
   for (const name of scenarios.slice(0, -1)) assert.equal(workspace.read(name).body, 'changed');
+
+  workspace.hold(true);
+  const before = workspace.ownershipEpoch();
+  scenario = 'new-takeover';
+  actions.length = 0;
+  await commands.get('agentlane.ownership')();
+  assert.equal(workspace.isHeld(), true);
+  assert.equal(workspace.ownershipEpoch(), before + 2);
+  assert.match(actions[0][1], /Workspace ownership changed/);
+
+  scenario = 'same-takeover';
+  actions.length = 0;
+  await commands.get('agentlane.ownership')();
+  assert.equal(workspace.isHeld(), false);
+  assert.equal(workspace.ownershipEpoch(), before + 3);
+  assert.deepEqual(actions, []);
 });
