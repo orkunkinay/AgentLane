@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Workspace } from '../src/workspace.js';
+import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { attentionControl } from '../src/attention-control.js';
 import { editorBinary } from '../src/appkit-editor.js';
 
@@ -185,7 +186,7 @@ for (const [name, applyControl] of Object.entries(editControls)) {
   );
 }
 
-test('simultaneous edits from two granted MCP clients commit one matching revision', async (t) => {
+test('two granted MCP clients preserve competing edits and review receipts', async (t) => {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
   const root = mkdtempSync(join(tmpdir(), 'workspace-mcp-conflict-'));
@@ -221,4 +222,40 @@ test('simultaneous edits from two granted MCP clients commit one matching revisi
   const lost = results.findIndex((result) => result.isError);
   assert.match(results[lost].content[0].text, /version changed/);
   assert.deepEqual({ ...workspace.read('note') }, { body: proposals[1 - lost], version: 2 });
+
+  const jobs = new WorkspaceJobs(workspace);
+  const submitReview = async (id, version) => {
+    const result = await clients[0].callTool({
+      name: 'job_submit',
+      arguments: { id, steps: [{ name: 'note', version, body: 'proposed edit', review: true }] },
+    });
+    assert.ok(!result.isError, result.content[0].text);
+    assert.equal(jobs.tick(), true);
+    return jobs.review(id);
+  };
+  const compete = async (version, body) => {
+    const result = await clients[1].callTool({
+      name: 'workspace_edit',
+      arguments: { name: 'note', version, body },
+    });
+    assert.ok(!result.isError, result.content[0].text);
+  };
+  const beforeApproval = await submitReview('before-approval', 2);
+  await compete(2, 'written before approval');
+  assert.throws(
+    () => jobs.decide(beforeApproval.id, beforeApproval.receipt, true),
+    /Review is stale/,
+  );
+  const stale = jobs.review(beforeApproval.id);
+  assert.throws(() => jobs.decide(stale.id, stale.receipt, true), /staged document changed/);
+  assert.equal(jobs.get(stale.id).progress, 0);
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'written before approval', version: 3 });
+
+  const afterApproval = await submitReview('after-approval', 3);
+  assert.equal(jobs.decide(afterApproval.id, afterApproval.receipt, true).state, 'queued');
+  await compete(3, 'written after approval');
+  assert.equal(jobs.tick(), true);
+  assert.equal(jobs.get(afterApproval.id).state, 'failed');
+  assert.equal(jobs.get(afterApproval.id).progress, 0);
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'written after approval', version: 4 });
 });
