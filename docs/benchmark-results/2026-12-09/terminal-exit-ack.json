@@ -1,0 +1,117 @@
+{
+  "baselineRevision": "c68fa27",
+  "baseline": {
+    "phase": "lose_exit_ack",
+    "engineExit": 7,
+    "state": "failed"
+  },
+  "preliminary": [
+    {
+      "phase": "create",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 19,
+      "independentVerificationMs": 41,
+      "guestStartRequests": 0
+    },
+    {
+      "phase": "create",
+      "removeRefused": true,
+      "state": "outcome_unknown",
+      "stopReceiptMs": 15,
+      "independentVerificationMs": 28,
+      "guestStartRequests": 0
+    },
+    {
+      "phase": "before_start",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 19,
+      "independentVerificationMs": 32,
+      "guestStartRequests": 1
+    },
+    {
+      "phase": "after_start",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 49,
+      "independentVerificationMs": 67,
+      "guestStartRequests": 1
+    },
+    {
+      "phase": "cancel_after_exit",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 19,
+      "independentVerificationMs": 37,
+      "guestStartRequests": 1,
+      "engineExit": 7
+    },
+    {
+      "phase": "lose_exit_ack",
+      "removeRefused": false,
+      "state": "outcome_unknown",
+      "stopReceiptMs": 61,
+      "independentVerificationMs": 75,
+      "guestStartRequests": 1,
+      "engineExit": 7
+    }
+  ],
+  "repeat": [
+    {
+      "phase": "create",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 20,
+      "independentVerificationMs": 34,
+      "guestStartRequests": 0
+    },
+    {
+      "phase": "create",
+      "removeRefused": true,
+      "state": "outcome_unknown",
+      "stopReceiptMs": 16,
+      "independentVerificationMs": 30,
+      "guestStartRequests": 0
+    },
+    {
+      "phase": "before_start",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 22,
+      "independentVerificationMs": 36,
+      "guestStartRequests": 1
+    },
+    {
+      "phase": "after_start",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 40,
+      "independentVerificationMs": 54,
+      "guestStartRequests": 1
+    },
+    {
+      "phase": "cancel_after_exit",
+      "removeRefused": false,
+      "state": "cancelled",
+      "stopReceiptMs": 17,
+      "independentVerificationMs": 30,
+      "guestStartRequests": 1,
+      "engineExit": 7
+    },
+    {
+      "phase": "lose_exit_ack",
+      "removeRefused": false,
+      "state": "outcome_unknown",
+      "stopReceiptMs": 60,
+      "independentVerificationMs": 77,
+      "guestStartRequests": 1,
+      "engineExit": 7
+    },
+    {
+      "phase": "lose_direct_ack",
+      "engineExit": 7,
+      "receipt": "OPERATION_OUTCOME_UNKNOWN"
+    }
+  ]
+}

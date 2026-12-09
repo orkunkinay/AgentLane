@@ -3,13 +3,18 @@ import { once, EventEmitter } from 'node:events';
 import { mkdtemp, rm, chmod } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { createConnection } from 'node:net';
+import { execFileSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { openEngine, openShell } from '../src/isolated-shell.js';
 import { containerId, removeOwned } from '../src/container-ownership.js';
 import { ShellProcess } from '../src/shell-process.js';
 
 const [socket, image] = process.argv.slice(2);
+const testExitAcknowledgement = process.argv.includes('--exit-ack');
 const { control } = await openEngine(socket, image);
 const root = await mkdtemp(join(tmpdir(), 'al-create-stop-'));
 const proxySocket = join(root, 'engine.sock');
@@ -89,7 +94,7 @@ const proxy = createServer(async (req, res) => {
       }
       const result = await forward(req, body);
       events.emit('start_response', result.status);
-      if (current.phase === 'after_start') await current.release.promise;
+      if (current.phase !== 'before_start') await current.release.promise;
       res.writeHead(result.status, result.headers).end(result.body);
     } else if (attachedStart && req.method === 'POST' && path === `/containers/${owned.id}/wait`) {
       const incoming = await upstreamResponse(req, body);
@@ -147,17 +152,51 @@ proxy.on('upgrade', (req, clientSocket, head) => {
   clientSocket.pipe(upstream).pipe(clientSocket);
 });
 const inspect = (id) => control(['container', 'inspect', '--format', '{{.State.Status}}', id]);
+async function observedExit(id) {
+  const deadline = performance.now() + 3000;
+  do {
+    const { stdout } = await control([
+      'events',
+      '--since',
+      '15s',
+      '--until',
+      '0s',
+      '--filter',
+      'type=container',
+      '--filter',
+      'event=die',
+      '--filter',
+      'container=' + id,
+      '--format',
+      '{{.Actor.Attributes.exitCode}}',
+    ]);
+    if (stdout.trim()) return Number(stdout.trim());
+    await delay(30);
+  } while (performance.now() < deadline);
+  throw Error('The engine did not report an exit for the fixture container');
+}
+
+function interruptOwnedCli(id, parent = process.pid) {
+  const matches = execFileSync('ps', ['-axo', 'pid=,ppid=,args='], { encoding: 'utf8' })
+    .split('\n')
+    .map((row) => row.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/))
+    .filter((row) => row && Number(row[2]) === parent && row[3].endsWith(` start -ai ${id}`));
+  assert.equal(matches.length, 1, 'Expected the fixture’s exact Docker CLI child');
+  process.kill(Number(matches[0][1]), 'SIGKILL');
+}
 try {
   await new Promise((resolve) => proxy.listen(proxySocket, resolve));
   await chmod(proxySocket, 0o600);
   const shell = new ShellProcess(await openShell(proxySocket, image), new AbortController().signal);
   const results = [];
-  for (const [phase, refuseRemoval] of [
+  const cases = [
     ['create', false],
     ['create', true],
     ['before_start', false],
     ['after_start', false],
-  ]) {
+  ];
+  if (testExitAcknowledgement) cases.push(['cancel_after_exit', false], ['lose_exit_ack', false]);
+  for (const [phase, refuseRemoval] of cases) {
     trial = {
       phase,
       release: Promise.withResolvers(),
@@ -169,23 +208,40 @@ try {
     const event =
       phase === 'create' ? 'created' : phase === 'before_start' ? phase : 'start_response';
     const reached = once(events, event, { signal: AbortSignal.timeout(8000) });
-    const { id } = shell.start("sleep 6; printf 'guest finished'");
+    const exiting = ['cancel_after_exit', 'lose_exit_ack'].includes(phase);
+    const { id } = shell.start(exiting ? 'exit 7' : "sleep 6; printf 'guest finished'");
     let boundary = 'reaching phase';
     try {
       const [status] = await reached;
-      if (phase === 'after_start') assert.equal(status, 204);
-      assert.equal(
-        (await inspect(trial.container.id)).stdout.trim(),
-        phase === 'after_start' ? 'running' : 'created',
-      );
+      if (phase === 'after_start' || exiting) assert.equal(status, 204);
+      let engineExit;
+      if (exiting) {
+        engineExit = await observedExit(trial.container.id);
+        assert.equal(engineExit, 7);
+        assert.equal(shell.read(id).state, 'running');
+      } else
+        assert.equal(
+          (await inspect(trial.container.id)).stdout.trim(),
+          phase === 'after_start' ? 'running' : 'created',
+        );
       const requested = performance.now();
-      const stopping = shell.cancel(id);
-      if (phase === 'create') trial.release.resolve();
-      const result = await stopping;
+      let result;
+      if (phase === 'lose_exit_ack') {
+        interruptOwnedCli(trial.container.id);
+        await shell.get(id).done;
+        result = shell.read(id);
+      } else {
+        const stopping = shell.cancel(id);
+        if (phase === 'create') trial.release.resolve();
+        result = await stopping;
+      }
       const stopReceiptMs = performance.now() - requested;
       assert.deepEqual(trial.unexpected, []);
       assert.equal(trial.error, undefined);
-      assert.equal(result.state, refuseRemoval ? 'outcome_unknown' : 'cancelled');
+      const expectedState =
+        refuseRemoval || phase === 'lose_exit_ack' ? 'outcome_unknown' : 'cancelled';
+      assert.equal(result.state, expectedState);
+      assert.equal(result.exit, null);
       assert.equal(shell.read(id).stdout.available, 0);
       if (refuseRemoval) assert.equal((await inspect(trial.container.id)).stdout.trim(), 'created');
       else await assert.rejects(inspect(trial.container.id), /No such (object|container)/i);
@@ -203,6 +259,7 @@ try {
         stopReceiptMs: Math.round(stopReceiptMs),
         independentVerificationMs,
         guestStartRequests: trial.starts,
+        engineExit,
       });
     } catch (error) {
       throw Error(`${phase} failed while ${boundary}. Requests: ${trial.requests.join(', ')}`, {
@@ -211,6 +268,47 @@ try {
     } finally {
       trial.release.resolve();
       await shell.cancel(id);
+      if (trial.container) {
+        await removeOwned(control, trial.container);
+        await assert.rejects(inspect(trial.container.id), /No such (object|container)/i);
+      }
+    }
+  }
+  if (testExitAcknowledgement) {
+    const client = new Client({ name: 'shell-exit-ack-fixture', version: '1' });
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: ['src/shell-mcp.js', proxySocket, image],
+      env: { AGENTLANE_STATE_DIR: root },
+    });
+    trial = {
+      phase: 'lose_direct_ack',
+      release: Promise.withResolvers(),
+      unexpected: [],
+      starts: 0,
+      requests: [],
+    };
+    try {
+      await client.connect(transport);
+      const started = once(events, 'start_response', { signal: AbortSignal.timeout(8000) });
+      const running = client.callTool({ name: 'shell_run', arguments: { script: 'exit 7' } });
+      assert.deepEqual(await started, [204]);
+      const engineExit = await observedExit(trial.container.id);
+      assert.equal(engineExit, 7);
+      assert.ok(transport.pid);
+      interruptOwnedCli(trial.container.id, transport.pid);
+      const result = await running;
+      assert.ok(result.isError);
+      assert.equal(result.structuredContent.code, 'OPERATION_OUTCOME_UNKNOWN');
+      assert.equal(result.structuredContent.mayHaveExecuted, true);
+      assert.equal(result.structuredContent.retrySafe, false);
+      await assert.rejects(inspect(trial.container.id), /No such (object|container)/i);
+      assert.deepEqual(trial.unexpected, []);
+      assert.equal(trial.error, undefined);
+      results.push({ phase: trial.phase, engineExit, receipt: result.structuredContent.code });
+    } finally {
+      trial.release.resolve();
+      await client.close();
       if (trial.container) {
         await removeOwned(control, trial.container);
         await assert.rejects(inspect(trial.container.id), /No such (object|container)/i);

@@ -6,6 +6,7 @@ import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
+import { CoordinationError } from '../extension/errors.js';
 
 const run = promisify(execFile);
 const cli = '/usr/local/bin/docker';
@@ -69,6 +70,15 @@ export const isolationOptions = [
 export class ShellCancelledError extends Error {
   constructor() {
     super('Cancelled.');
+  }
+}
+
+export class ShellOutcomeUnknownError extends CoordinationError {
+  constructor(message) {
+    super('OPERATION_OUTCOME_UNKNOWN', message, {
+      mayHaveExecuted: true,
+      recovery: 'Inspect the isolated command outcome before repeating it.',
+    });
   }
 }
 
@@ -163,6 +173,10 @@ export async function openShell(socket, image) {
           child.once('close', resolve);
         });
         if (failure) throw failure;
+        if (exit === null)
+          throw new ShellOutcomeUnknownError(
+            'The Docker client ended without acknowledging the command exit.',
+          );
         return {
           exit,
           stdout: Buffer.concat(out).toString(),
@@ -177,7 +191,9 @@ export async function openShell(socket, image) {
         await removeOwned(control, { id, name, owner, image });
       } catch (error) {
         if (!error.stderr?.includes('No such container'))
-          throw Error('Container cleanup could not be confirmed for ' + name);
+          throw new ShellOutcomeUnknownError(
+            'Container cleanup could not be confirmed for ' + name,
+          );
       } finally {
         active = false;
       }

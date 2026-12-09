@@ -268,7 +268,10 @@ decode the base64 chunks and advance each offset to its returned `next`.
 reports `cancelled`. An acknowledged exit retains its state and exit code. If
 the stop races a failure and the worker cannot confirm the outcome, both
 `cancelProcess` and `output` report `outcome_unknown`. Review the command outcome
-before repeating it. Use an optional `directory` name under guest scratch and an
+before repeating it. If the Docker client disappears before returning the exit,
+streaming commands report `outcome_unknown` and direct commands return
+`OPERATION_OUTCOME_UNKNOWN`. Container cleanup alone does not establish the exit
+code. Use an optional `directory` name under guest scratch and an
 `environment` map with up to 16 bounded entries.
 Normal completion and cancellation remove the container. Host termination or
 engine failure may leave a labelled container requiring operator review. Inspect

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ShellCancelledError } from '../src/isolated-shell.js';
+import { ShellCancelledError, ShellOutcomeUnknownError } from '../src/isolated-shell.js';
 import { ShellProcess } from '../src/shell-process.js';
 
 test('streaming cancellation keeps an unconfirmed container outcome visible', async () => {
@@ -32,4 +32,15 @@ test('streaming stop retains confirmed cancellation and an acknowledged exit', a
   const cancellation = completed.cancel(id);
   command.resolve({ exit: 0, stdout: '', stderr: '' });
   assert.deepEqual(await cancellation, { state: 'completed', exit: 0 });
+});
+
+test('losing the command exit stays uncertain without an operator stop request', async () => {
+  const execute = async () => {
+    throw new ShellOutcomeUnknownError('Command exit was not acknowledged');
+  };
+  const process = new ShellProcess(execute, new AbortController().signal);
+  const { id } = process.start('fixture');
+  await process.get(id).done;
+  assert.equal(process.read(id).state, 'outcome_unknown');
+  assert.equal(process.read(id).exit, null);
 });

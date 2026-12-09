@@ -3,7 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { ShellProcess } from './shell-process.js';
 import { ContainerPty } from './container-pty.js';
-import { openEngine, openShell } from './isolated-shell.js';
+import { openEngine, openShell, ShellOutcomeUnknownError } from './isolated-shell.js';
 import { ShellQueue } from './shell-queue.js';
 import { recoverPtyLease } from './pty-lease.js';
 const [socket, image, queueDirectory, ptyLease, ...extra] = process.argv.slice(2);
@@ -19,6 +19,20 @@ const shellOptions = {
   environment: z.record(z.string().max(64), z.string().max(512)).optional(),
 };
 const processes = new ShellProcess(execute, shutdown.signal);
+function commandTool(name, definition, run) {
+  server.registerTool(name, definition, async (args, context) => {
+    try {
+      return await run(args, context);
+    } catch (error) {
+      if (!(error instanceof ShellOutcomeUnknownError)) throw error;
+      return {
+        isError: true,
+        content: [{ type: 'text', text: error.message }],
+        structuredContent: error.details,
+      };
+    }
+  });
+}
 server.registerTool(
   'shell_start',
   {
@@ -58,7 +72,7 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(await processes.cancel(id)) }] };
   },
 );
-server.registerTool(
+commandTool(
   'shell_run',
   {
     description:
@@ -84,7 +98,7 @@ server.registerTool(
     };
   },
 );
-server.registerTool(
+commandTool(
   'shell_test',
   {
     description:
@@ -108,7 +122,7 @@ server.registerTool(
   },
 );
 if (process.env.AGENTLANE_YAML_PROVIDER === '1') {
-  server.registerTool(
+  commandTool(
     'shell_yaml',
     {
       description: 'Query the Red Hat YAML provider packaged in the offline image.',
