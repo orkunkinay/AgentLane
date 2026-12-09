@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { ShellCancelledError } from './isolated-shell.js';
+
 export class ShellProcess {
   constructor(execute, shutdown) {
     this.execute = execute;
@@ -31,8 +33,10 @@ export class ShellProcess {
         proc.exit = result.exit;
         proc.state = result.exit === 0 ? 'completed' : 'failed';
       },
-      () => {
-        proc.state = proc.controller.signal.aborted ? 'cancelled' : 'failed';
+      (error) => {
+        if (!proc.controller.signal.aborted) proc.state = 'failed';
+        else if (error instanceof ShellCancelledError) proc.state = 'cancelled';
+        else proc.state = 'outcome_unknown';
       },
     );
     return { id: proc.id };

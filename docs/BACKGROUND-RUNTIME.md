@@ -243,8 +243,12 @@ and 64 KiB combined stdout/stderr. One request runs at a time per server.
 For output while a command is running, use `start` and then `output` with the
 returned process ID. Supply independent `stdout` and `stderr` byte offsets,
 decode the base64 chunks and advance each offset to its returned `next`.
-`cancelProcess` stops that connection's command. Use an optional `directory`
-name under guest scratch and an `environment` map with up to 16 bounded entries.
+`cancelProcess` requests a stop for that connection's command. A confirmed stop
+reports `cancelled`. An acknowledged exit retains its state and exit code. If
+the stop races a failure and the worker cannot confirm the outcome, both
+`cancelProcess` and `output` report `outcome_unknown`. Review the command outcome
+before repeating it. Use an optional `directory` name under guest scratch and an
+`environment` map with up to 16 bounded entries.
 Normal completion and cancellation remove the container. Host termination or
 engine failure may leave a labelled container requiring operator review. Inspect
 with `docker ps -a --filter label=org.agentlane.ephemeral=true`. The host trusts
