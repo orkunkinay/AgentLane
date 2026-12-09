@@ -1,0 +1,40 @@
+{
+  "sourceRevision": "e86cdc7",
+  "tool": "experiments/mixed-pause.mjs",
+  "mode": "disposable headless Chrome",
+  "physicalInput": "not measured",
+  "node": "24.18.0",
+  "os": "24.5.0",
+  "trials": [
+    {
+      "clients": 2,
+      "pausedRefusals": 2,
+      "pausedEffects": 0,
+      "resumedEffects": 2,
+      "twoRefusalsMs": 6,
+      "resumedEffectsMs": 546,
+      "sameSurface": true,
+      "syntheticHumanFieldPreserved": true
+    },
+    {
+      "clients": 2,
+      "pausedRefusals": 2,
+      "pausedEffects": 0,
+      "resumedEffects": 2,
+      "twoRefusalsMs": 8,
+      "resumedEffectsMs": 209,
+      "sameSurface": true,
+      "syntheticHumanFieldPreserved": true
+    },
+    {
+      "clients": 2,
+      "pausedRefusals": 2,
+      "pausedEffects": 0,
+      "resumedEffects": 2,
+      "twoRefusalsMs": 6,
+      "resumedEffectsMs": 209,
+      "sameSurface": true,
+      "syntheticHumanFieldPreserved": true
+    }
+  ]
+}
