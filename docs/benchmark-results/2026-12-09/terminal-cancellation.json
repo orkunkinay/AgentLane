@@ -1,0 +1,72 @@
+{
+  "baseline": "a63733e",
+  "updated": "2144d71",
+  "node": "24.18.0",
+  "createResponseHeld": [
+    [
+      {
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 30,
+        "independentVerificationMs": 46,
+        "guestStartRequests": 0
+      },
+      {
+        "removeRefused": true,
+        "state": "outcome_unknown",
+        "stopReceiptMs": 18,
+        "independentVerificationMs": 32,
+        "guestStartRequests": 0
+      }
+    ],
+    [
+      {
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 21,
+        "independentVerificationMs": 37,
+        "guestStartRequests": 0
+      },
+      {
+        "removeRefused": true,
+        "state": "outcome_unknown",
+        "stopReceiptMs": 23,
+        "independentVerificationMs": 62,
+        "guestStartRequests": 0
+      }
+    ],
+    [
+      {
+        "removeRefused": false,
+        "state": "cancelled",
+        "stopReceiptMs": 20,
+        "independentVerificationMs": 36,
+        "guestStartRequests": 0
+      },
+      {
+        "removeRefused": true,
+        "state": "outcome_unknown",
+        "stopReceiptMs": 16,
+        "independentVerificationMs": 30,
+        "guestStartRequests": 0
+      }
+    ]
+  ],
+  "guestStarted": [
+    {
+      "guestOutputObserved": true,
+      "stopReceiptMs": 63,
+      "state": "cancelled"
+    },
+    {
+      "guestOutputObserved": true,
+      "stopReceiptMs": 55,
+      "state": "cancelled"
+    },
+    {
+      "guestOutputObserved": true,
+      "stopReceiptMs": 61,
+      "state": "cancelled"
+    }
+  ]
+}
