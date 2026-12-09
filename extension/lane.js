@@ -1,4 +1,4 @@
-import { CoordinationError, describeFailure } from './errors.js';
+import { CoordinationError, describeFailure, interventionReasons } from './errors.js';
 import { BrowserSafety } from './browser-safety.js';
 import {
   attachText,
@@ -20,6 +20,7 @@ export class Lane {
     this.failed = null;
     this.captureSettleMs = 150;
     this.windowId = null;
+    this.workspaceId = null;
     this.generation = 0;
     this.focusEpoch = 0;
     this.origins = [];
@@ -42,6 +43,7 @@ export class Lane {
     this.generation++;
     this.framePreparations.clear();
     this.windowId = windowId;
+    this.workspaceId = crypto.randomUUID();
     this.mode = policy.mode;
     this.origins = policy.websites;
   }
@@ -49,6 +51,7 @@ export class Lane {
     if (windowId !== this.windowId) return;
     this.generation++;
     this.windowId = null;
+    this.workspaceId = null;
     this.sessions.clear();
     this.framePreparations.clear();
     this.failed = null;
@@ -108,15 +111,15 @@ export class Lane {
           this.captureTails[slot] = read.catch(() => {});
           return read;
         }
-        return ['open', 'close', 'screenshot'].includes(message.op)
+        return ['open', 'adopt', 'close', 'screenshot'].includes(message.op)
           ? this.stage(execute)
           : execute();
       })
       .catch((error) => {
-        error.details = describeFailure(error, {
+        error.details = {
+          ...describeFailure(error, { mayHaveExecuted: context.dispatched }),
           operationId: context.id,
-          mayHaveExecuted: context.dispatched,
-        });
+        };
         if (context.dispatched) {
           error.details.mayHaveExecuted = true;
           error.details.retrySafe = false;
@@ -383,6 +386,22 @@ export class Lane {
       clearTimeout(timer);
     }
   }
+  async navigateDocument(s, url) {
+    s.safetyBlock = null;
+    const result = await this.command(s, 'Page.navigate', { url });
+    if (!s.safetyBlock && result.errorText === 'net::ERR_BLOCKED_BY_CLIENT')
+      s.safetyBlock = 'DOCUMENT_BLOCKED_BY_BROWSER';
+    return result;
+  }
+  assertNavigationResult(s, result) {
+    if (!result.errorText) return;
+    throw new CoordinationError(
+      s.safetyBlock || 'NAVIGATION_FAILED',
+      s.safetyBlock
+        ? 'The browser blocked this document navigation.'
+        : 'Chrome reported a navigation failure.',
+    );
+  }
   focusChanged(windowId) {
     if (windowId !== this.windowId) return;
     this.focusEpoch++;
@@ -393,20 +412,28 @@ export class Lane {
   }
   suspend(session) {
     const s = this.sessions.get(session);
-    if (!s) return;
+    if (!s) {
+      const pending = this.sessionTails.get(session);
+      if (pending && !this.cancelled.has(session)) {
+        this.cancelled.add(session);
+        pending.finally(() => this.cancelled.delete(session));
+      }
+      return;
+    }
     s.controlEpoch++;
     s.suspended = true;
     s.frame = null;
     if (s.control === 'AGENT_CONTROL') s.control = 'DISCONNECTED';
     this.checkpoint().catch(() => {});
   }
-  async pause(session) {
+  async pause(session, reason) {
     const s = this.sessions.get(session);
     if (!s) throw Error('No owned tab');
     if (!['AGENT_CONTROL', 'DISCONNECTED'].includes(s.control))
       throw Error('Session is already paused');
     s.controlEpoch++;
     s.control = 'HANDOFF_PENDING';
+    if (reason) s.intervention = { id: crypto.randomUUID(), reason, state: 'REQUESTED' };
     s.frame = null;
     const mayHaveExecuted = Boolean(s.operation?.active && s.operation.dispatched);
     await this.sessionTails.get(session);
@@ -418,14 +445,18 @@ export class Lane {
   async resume(session) {
     const s = await this.owned(session, true);
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
+    if (s.staged || s.locating) throw Error('This tab cannot be handed back right now.');
+    const epoch = s.controlEpoch;
     await this.assertLane();
-    if (this.sessions.get(session) !== s) throw Error('Ownership changed during handback');
+    if (this.sessions.get(session) !== s || s.controlEpoch !== epoch || s.locating)
+      throw Error('Ownership changed during handback');
     if (s.failed) throw Error(s.failed);
     s.controlEpoch++;
     s.control = s.suspended ? 'DISCONNECTED' : 'AGENT_CONTROL';
     s.frame = null;
     s.virtualPointer = null;
     s.frameInvalidation = 'Explicit human handback; fresh observation required';
+    if (s.intervention) s.intervention = { ...s.intervention, state: 'RETURNED' };
     await this.checkpoint();
     return { control: s.control, observationRequired: true };
   }
@@ -445,6 +476,7 @@ export class Lane {
   async release(session) {
     const s = this.sessions.get(session);
     if (!s || s.control !== 'HUMAN_CONTROL') throw Error('Take human control before releasing');
+    if (s.locating) throw Error('Wait for Chrome to show the tab before releasing it.');
     s.controlEpoch++;
     this.sessions.delete(session);
     await this.checkpoint();
@@ -460,7 +492,9 @@ export class Lane {
       this.sessions.delete(session);
       this.api.debugger.detach({ tabId }).catch(() => {});
       this.safety.removeRules(tabId).catch(() => {});
+      return true;
     }
+    return false;
   }
   cancel(session) {
     this.cancelled.add(session);
@@ -483,13 +517,108 @@ export class Lane {
       s.frameInvalidation = reason;
     }
   }
+  surface(s, tab) {
+    let origin = null;
+    try {
+      origin = new URL(this.url(tab?.url)).origin;
+    } catch {}
+    return {
+      id: s.surfaceId,
+      control: s.control,
+      connected: !s.suspended,
+      access: s.access,
+      origin,
+      navigationRevision: s.navigationRevision,
+      browserBlock: s.safetyBlock ?? null,
+      failed: Boolean(s.failed),
+      intervention: s.intervention ?? null,
+      observationRequired: true,
+    };
+  }
+  async shareable(s, origin = s.stagedOrigin) {
+    const tab = await this.api.tabs.get(s.tabId).catch(() => null);
+    return (
+      this.sessions.get(s.session) === s &&
+      s.generation === this.generation &&
+      tab?.windowId === this.windowId &&
+      !tab.pendingUrl &&
+      tab.status === 'complete' &&
+      !s.failed &&
+      (!s.detached || s.reconciled) &&
+      !s.releasePending &&
+      this.surface(s, tab).origin === origin
+    );
+  }
+  offer(session, expectedOrigin) {
+    return this.stage(async () => {
+      const s = this.sessions.get(session);
+      if (!s || s.control !== 'HUMAN_CONTROL' || s.locating || !(s.staged || s.suspended))
+        throw Error('Take control of a prepared or disconnected tab before offering it.');
+      const origin = s.staged ? s.stagedOrigin : new URL(this.url(expectedOrigin)).origin;
+      const epoch = s.controlEpoch;
+      await this.assertLane();
+      if (!(await this.shareable(s, origin)) || s.controlEpoch !== epoch || s.locating)
+        throw Error('Wait for the shared tab to load at the displayed website.');
+      if (!s.staged) {
+        if ([...this.sessions.values()].filter((s) => s.staged).length >= 8)
+          throw Error('Finish or release an existing shared tab first.');
+        // Explicit reassignment retires the old adapter's authority without touching Chrome.
+        this.sessions.delete(session);
+        s.session = 'share:' + crypto.randomUUID();
+        s.staged = true;
+        s.stagedOrigin = origin;
+        s.suspended = false;
+        s.persistent = false;
+        s.transient = false;
+        s.intervention = undefined;
+        s.controlEpoch++;
+        this.sessions.set(s.session, s);
+        await this.checkpoint();
+      }
+      if (!s.offered) s.offerId = crypto.randomUUID();
+      s.offered = true;
+    });
+  }
+  async status(session, recover) {
+    const owner = this.sessions.get(session);
+    const window =
+      this.windowId === null ? null : await this.api.windows.get(this.windowId).catch(() => null);
+    const tab = owner && (await this.api.tabs.get(owner.tabId).catch(() => null));
+    const surface =
+      window && tab?.windowId === window.id && this.sessions.get(session) === owner
+        ? this.surface(owner, tab)
+        : null;
+    const candidates = [...this.sessions.values()].filter((s) => s.staged && s.offered);
+    const offers = await Promise.all(
+      candidates.map(async (s) =>
+        (await this.shareable(s)) && s.offered
+          ? { id: s.offerId, surfaceId: s.surfaceId, origin: s.stagedOrigin }
+          : null,
+      ),
+    );
+    return {
+      workspaceId: window ? this.workspaceId : null,
+      workspaceState: !window
+        ? 'UNAVAILABLE'
+        : window.focused
+          ? 'FOCUSED'
+          : window.state === 'minimized'
+            ? 'MINIMIZED'
+            : 'READY',
+      recoveryRequired: recover || Boolean(owner?.suspended),
+      surface,
+      offers: offers.filter(Boolean),
+    };
+  }
   async execute(
     {
       session,
       op,
       args = {},
       persistent = false,
+      transient = false,
       recover = false,
+      staged = false,
       context = { id: crypto.randomUUID(), dispatched: false },
     },
     generation = this.generation,
@@ -501,6 +630,9 @@ export class Lane {
     if (
       ![
         'open',
+        'status',
+        'adopt',
+        'handoff',
         'close',
         'screenshot',
         'structure',
@@ -521,13 +653,37 @@ export class Lane {
       ].includes(op)
     )
       throw Error('Unsupported operation');
+    if (op === 'status') return this.status(session, recover);
     if (recover && !this.sessions.has(session)) {
       if (op === 'close') return { closed: false, sessionReset: true };
       throw new CoordinationError(
         'SESSION_RECOVERY_FAILED',
         'The previous browser capability no longer exists. No tab was adopted or recreated. Call lane_close to acknowledge the loss before opening a fresh tab.',
-        { humanActionRequired: true },
+        {
+          recovery:
+            'Acknowledge the lost tab with lane_close, then use lane_open status to find a shared tab.',
+        },
       );
+    }
+    if (op === 'handoff') {
+      if (!Object.hasOwn(interventionReasons, args.reason))
+        throw Error('Unsupported human intervention reason');
+      const s = await this.owned(session, true);
+      if (s.intervention?.state === 'REQUESTED' && s.control === 'HUMAN_CONTROL')
+        return { ...this.surface(s), handoffRequested: true };
+      if (
+        !['AGENT_CONTROL', 'HUMAN_CONTROL'].includes(s.control) ||
+        s.controlEpoch !== context.expectedEpoch
+      )
+        throw new CoordinationError('HUMAN_CONTROL', 'The tab is already paused or disconnected.');
+      // This command runs on the owner queue after all preceding input has settled.
+      s.controlEpoch++;
+      s.control = 'HUMAN_CONTROL';
+      s.frame = null;
+      s.intervention = { id: context.id, reason: args.reason, state: 'REQUESTED' };
+      context.dispatched = true;
+      await this.checkpoint();
+      return { ...this.surface(s), handoffRequested: true };
     }
     if (op === 'close') {
       await this.assertLane();
@@ -567,12 +723,12 @@ export class Lane {
       throw Error('Lane was recreated; the action was not dispatched. Call lane_open.');
     if (op === 'open') {
       const surviving = this.sessions.get(session);
-      if (surviving?.suspended) {
+      if (surviving && (surviving.suspended || args.resumeOnly)) {
         const epoch = surviving.controlEpoch;
         await this.owned(session, true);
         if (this.sessions.get(session) !== surviving || surviving.controlEpoch !== epoch)
           throw Error('Ownership changed; session was not resumed.');
-        if (surviving.control !== 'DISCONNECTED')
+        if (!['DISCONNECTED', 'AGENT_CONTROL'].includes(surviving.control))
           throw new CoordinationError(
             'HUMAN_CONTROL',
             'Explicit human handback is required before resuming this session.',
@@ -582,15 +738,30 @@ export class Lane {
         surviving.control = 'AGENT_CONTROL';
         surviving.suspended = false;
         surviving.frame = null;
+        context.dispatched = true;
+        await this.checkpoint();
         return {
           opened: false,
           recovered: true,
-          observationRequired: true,
+          ...this.surface(surviving, await this.api.tabs.get(surviving.tabId).catch(() => null)),
           width: 1100,
           height: 760,
         };
       }
       if (this.sessions.has(session)) throw Error('Session already owns a tab');
+      if (args.resumeOnly)
+        throw new CoordinationError(
+          'SESSION_RECOVERY_FAILED',
+          'No surviving tab for this connection. Use status to find an explicitly shared tab.',
+        );
+      if (
+        this.sessions.size >= 64 ||
+        (staged && [...this.sessions.values()].filter((s) => s.staged).length >= 8)
+      )
+        throw new CoordinationError(
+          'QUEUE_FULL',
+          'AgentLane tab capacity reached. Finish or release a tab first.',
+        );
       const url = this.url(args.url);
       const tab = await this.tabEdit(
         () =>
@@ -607,12 +778,15 @@ export class Lane {
         );
       const s = {
         tabId: tab.id,
+        surfaceId: crypto.randomUUID(),
         session,
+        staged,
+        stagedOrigin: staged ? new URL(url).origin : undefined,
         control: 'AGENT_CONTROL',
         access: this.policies.get(session) || 'interact',
         persistent,
+        transient,
         controlEpoch: 0,
-        operation: { ...context, epoch: 0 },
         frame: null,
         detached: false,
         navigationRevision: 0,
@@ -633,8 +807,13 @@ export class Lane {
           s,
         );
         await this.checkpoint();
-        await this.command(s, 'Page.navigate', { url });
-        return { opened: true, width: 1100, height: 760 };
+        await this.navigateDocument(s, url);
+        if (staged) {
+          s.controlEpoch++;
+          s.control = 'HUMAN_CONTROL';
+          await this.checkpoint();
+        }
+        return { opened: true, ...this.surface(s), width: 1100, height: 760 };
       } catch (e) {
         if (this.sessions.get(session) === s) this.sessions.delete(session);
         await this.api.debugger.detach({ tabId: tab.id }).catch(() => {});
@@ -645,6 +824,45 @@ export class Lane {
         await this.checkpoint();
         throw e;
       }
+    }
+    if (op === 'adopt') {
+      if (this.sessions.has(session)) throw Error('Session already owns a tab');
+      const origin = new URL(this.url(args.url)).origin;
+      const s = [...this.sessions.values()].find(
+        (candidate) => candidate.staged && candidate.offered && candidate.offerId === args.offerId,
+      );
+      if (!s || s.locating || s.stagedOrigin !== origin)
+        throw new CoordinationError(
+          'TAB_OFFER_UNAVAILABLE',
+          'The tab offer is no longer available for the requested origin. Check lane_open status.',
+        );
+      if (
+        !(await this.shareable(s)) ||
+        !s.offered ||
+        s.locating ||
+        this.cancelled.has(session) ||
+        context.focusEpoch !== this.focusEpoch
+      )
+        throw new CoordinationError(
+          'TAB_OFFER_UNAVAILABLE',
+          'The tab or workspace changed before adoption. Check lane_open status.',
+        );
+      this.sessions.delete(s.session);
+      s.session = session;
+      s.staged = false;
+      s.offered = false;
+      s.offerId = undefined;
+      s.persistent = persistent;
+      s.transient = transient;
+      s.access = this.policies.get(session) || 'interact';
+      s.controlEpoch++;
+      s.control = 'AGENT_CONTROL';
+      s.frame = null;
+      s.virtualPointer = null;
+      this.sessions.set(session, s);
+      context.dispatched = true;
+      await this.checkpoint();
+      return { adopted: true, ...this.surface(s, { url: origin }), width: 1100, height: 760 };
     }
     const s = await this.owned(session);
     if (
@@ -784,8 +1002,7 @@ export class Lane {
       );
     if (op === 'navigate') {
       s.frame = null;
-      const result = await this.command(s, 'Page.navigate', { url: this.url(args.url) });
-      if (result.errorText) throw Error(result.errorText);
+      this.assertNavigationResult(s, await this.navigateDocument(s, this.url(args.url)));
       return { navigated: true };
     }
     if (!s.frame || args.frame !== s.frame) {
@@ -909,10 +1126,10 @@ export class Lane {
         throw Error('Document action did not complete. Inspect the page before continuing.');
       if (op === 'followHere') {
         if (revision !== s.navigationRevision) throw Error('Page changed before following link.');
-        const nav = await this.command(s, 'Page.navigate', {
-          url: this.url(response.result.value),
-        });
-        if (nav.errorText) throw Error(nav.errorText);
+        this.assertNavigationResult(
+          s,
+          await this.navigateDocument(s, this.url(response.result.value)),
+        );
       }
       if (op.startsWith('download')) downloaded = response.result.value;
     } else if (op === 'type') {

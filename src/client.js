@@ -1,5 +1,5 @@
 import net from 'node:net';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
@@ -21,9 +21,10 @@ function bridgeUnavailable(retrySafe = false) {
 }
 
 export class BrowserClient {
-  constructor({ environment, ephemeral = false } = {}) {
+  constructor({ environment, ephemeral = false, transient = false } = {}) {
     this.expectedEnvironment = environment;
     this.ephemeral = ephemeral;
+    if (transient) this.transientKey = randomBytes(32).toString('hex');
   }
   async connect() {
     if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
@@ -84,12 +85,15 @@ export class BrowserClient {
       if (p?.socket === socket) {
         clearTimeout(p.timer);
         this.pending = null;
+        const readOnly = p.control || p.readOnly;
         const error = new CoordinationError(
-          p.control ? 'BROWSER_CONNECTION_LOST' : 'OPERATION_OUTCOME_UNKNOWN',
+          readOnly ? 'BROWSER_CONNECTION_LOST' : 'OPERATION_OUTCOME_UNKNOWN',
           p.control
             ? 'Browser bridge disconnected during session negotiation. No browser operation was dispatched.'
-            : 'Browser bridge disconnected during the action. Its outcome is unknown; it was not retried. Call lane_open to recover the connection, then inspect a fresh screenshot.',
-          { mayHaveExecuted: !p.control, operationId: p.operationId || p.id },
+            : p.readOnly
+              ? 'Browser bridge disconnected during observation. Check lane_open status after reconnecting.'
+              : 'Browser bridge disconnected during the action. Its outcome is unknown; it was not retried. Call lane_open with action status, then resume the surviving tab and inspect it.',
+          { mayHaveExecuted: !readOnly, operationId: p.operationId || p.id },
         );
         error.details.operationIdSource = p.operationId ? 'journal' : 'client-request';
         p.reject(error);
@@ -113,15 +117,27 @@ export class BrowserClient {
             'Restart the native browser bridge to load updated source. No browser operation was dispatched.',
           );
         this.environment = greeting.journal ? greeting.browserEnvironmentId : undefined;
-        if (this.expectedEnvironment && this.expectedEnvironment !== this.environment)
+        this.collaboration = greeting.collaboration === true;
+        const bound = this.expectedEnvironment ?? this.transientEnvironment;
+        if (bound && !this.environment)
+          throw new CoordinationError(
+            'BROWSER_BRIDGE_STARTING',
+            'Waiting for the browser extension to identify its environment.',
+            { retrySafe: true },
+          );
+        if (bound && bound !== this.environment)
           throw new CoordinationError(
             'SESSION_RECOVERY_FAILED',
             'The authorized browser environment changed. No operation was dispatched.',
           );
-        if (this.ephemeral || !process.env.AGENTLANE_SESSION_FILE) return;
+        if (this.ephemeral) return;
+        const file = process.env.AGENTLANE_SESSION_FILE;
+        const transient =
+          !file && Boolean(this.transientKey && greeting.collaboration && greeting.journal);
+        if (!file && !transient) return;
         let token;
         try {
-          token = await readSessionKey(process.env.AGENTLANE_SESSION_FILE);
+          token = transient ? this.transientKey : await readSessionKey(file);
         } catch {
           throw new CoordinationError(
             'SESSION_CREDENTIAL_INVALID',
@@ -132,8 +148,15 @@ export class BrowserClient {
           const id = randomUUID();
           const timer = setTimeout(() => socket.destroy(), 5000);
           this.pending = { id, resolve, reject, timer, socket, control: true };
-          socket.write(JSON.stringify({ id, op: '__resume', args: { token } }) + '\n');
+          socket.write(
+            JSON.stringify({
+              id,
+              op: '__resume',
+              args: { token, transient, recover: this.mayOwnTab === true },
+            }) + '\n',
+          );
         });
+        if (transient) this.transientEnvironment = this.environment;
       })
       .catch((error) => {
         socket.destroy();
@@ -174,20 +197,44 @@ export class BrowserClient {
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
     this.callInProgress = true;
     try {
-      if (op === 'open') await this.connectForOpen(signal);
+      if (op === 'open' || op === 'status' || op === 'adopt') await this.connectForOpen(signal);
       else await this.connect();
       if (signal?.aborted)
         throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
       const socket = this.socket;
       if (socket.destroyed || socket.readyState !== 'open') throw bridgeUnavailable(true);
+      if ((['status', 'adopt', 'handoff'].includes(op) || args.resumeOnly) && !this.collaboration)
+        throw new CoordinationError(
+          'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+          'Workspace collaboration requires the updated extension and native bridge.',
+        );
       const abort = () => socket.destroy();
       signal?.addEventListener('abort', abort, { once: true });
-      return await new Promise((resolve, reject) => {
-        const timer = setTimeout(() => socket.destroy(), 35000);
-        const id = randomUUID();
-        this.pending = { resolve, reject, timer, socket, id };
-        socket.write(JSON.stringify({ id, op, args, protocol: 2 }) + '\n');
-      }).finally(() => signal?.removeEventListener('abort', abort));
+      const claimsTab = op === 'adopt' || (op === 'open' && !args.resumeOnly);
+      const previous = this.mayOwnTab;
+      if (claimsTab) this.mayOwnTab = true;
+      try {
+        const result = await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => socket.destroy(), 35000);
+          const id = randomUUID();
+          this.pending = {
+            resolve,
+            reject,
+            timer,
+            socket,
+            id,
+            readOnly: ['screenshot', 'structure', 'status'].includes(op),
+          };
+          socket.write(JSON.stringify({ id, op, args, protocol: 2 }) + '\n');
+        });
+        if (op === 'close') this.mayOwnTab = false;
+        return result;
+      } catch (error) {
+        if (claimsTab && error.details?.mayHaveExecuted === false) this.mayOwnTab = previous;
+        throw error;
+      } finally {
+        signal?.removeEventListener('abort', abort);
+      }
     } finally {
       this.callInProgress = false;
     }

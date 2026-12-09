@@ -58,7 +58,7 @@ export async function openBrokerStore(directory) {
       db.exec("ALTER TABLE sessions ADD COLUMN environment TEXT NOT NULL DEFAULT ''");
     db.exec('PRAGMA user_version=3; COMMIT');
     db.exec(
-      "UPDATE operations SET state=CASE WHEN op='screenshot' THEN 'FAILED' ELSE 'OUTCOME_UNKNOWN' END WHERE state IN ('QUEUED','RUNNING')",
+      "UPDATE operations SET state=CASE WHEN op IN ('screenshot','structure','status') THEN 'FAILED' ELSE 'OUTCOME_UNKNOWN' END WHERE state IN ('QUEUED','RUNNING')",
     );
     const generation = randomUUID();
     return {

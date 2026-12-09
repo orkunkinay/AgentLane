@@ -29,7 +29,7 @@ a {
   display: none !important;
 }
 .panel {
-  padding: 20px 24px 16px;
+  padding: 16px 24px 12px;
 }
 .header {
   display: flex;
@@ -86,7 +86,7 @@ a {
   border-color: #f2e2bf;
 }
 .intro {
-  margin: 20px 0 16px;
+  margin: 16px 0 12px;
 }
 h1 {
   font-size: 26px;
@@ -425,4 +425,21 @@ summary:focus-visible {
   padding: 5px 8px;
   font: inherit;
   font-size: 11px;
+}
+.share-tab {
+  margin-top: 8px;
+  font-size: 11px;
+}
+.share-tab summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#share-form {
+  display: grid;
+  gap: 6px;
+}
+#share-form input,
+#share-form button {
+  font: inherit;
+  padding: 5px 8px;
 }

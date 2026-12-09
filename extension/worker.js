@@ -41,9 +41,20 @@ let port;
 let bridge = 'disconnected';
 let connectionAttempt;
 let bridgeEpoch = 0;
+let lastBadge;
 const reconnectDelays = [300, 1000, 2500];
 function notifySetup() {
   chrome.runtime.sendMessage({ op: 'stateChanged' }).catch(() => {});
+  const waiting = [...lane.sessions.values()].filter(
+    (s) => s.intervention?.state === 'REQUESTED' && s.control === 'HUMAN_CONTROL',
+  ).length;
+  const text = waiting ? String(waiting) : '';
+  if (lastBadge !== text) {
+    lastBadge = text;
+    chrome.action.setBadgeText({ text }).catch(() => {
+      if (lastBadge === text) lastBadge = undefined;
+    });
+  }
 }
 async function reconnect(generation, epoch) {
   for (const delay of reconnectDelays) {
@@ -82,7 +93,8 @@ function connect() {
         if (wasConnected) {
           // Fence old owners, including opens that have not created their tab yet.
           for (const session of new Set([...lane.sessions.keys(), ...opening])) {
-            if (lane.sessions.get(session)?.persistent) lane.suspend(session);
+            const owner = lane.sessions.get(session);
+            if (owner?.persistent || owner?.transient) lane.suspend(session);
             else lane.cancel(session);
           }
           if (accessConsent && lane.windowId !== null) void reconnect(lane.generation, bridgeEpoch);
@@ -109,7 +121,12 @@ function connect() {
         try {
           await runtimeReady;
           if (port !== connection) return;
-          connection.postMessage({ event: 'disclosure', version: 2, environmentId });
+          connection.postMessage({
+            event: 'disclosure',
+            version: 2,
+            environmentId,
+            collaboration: 1,
+          });
         } catch (error) {
           fail(error.message);
           connection.disconnect();
@@ -145,7 +162,7 @@ function connect() {
         });
         return;
       }
-      if (m.op === 'open') opening.add(m.session);
+      if (m.op === 'open' || m.op === 'adopt') opening.add(m.session);
       try {
         const result = await lane.run(m);
         connection.postMessage({ id: m.id, result });
@@ -156,7 +173,7 @@ function connect() {
         } catch {}
         notifySetup();
       } finally {
-        if (m.op === 'open') opening.delete(m.session);
+        opening.delete(m.session);
       }
     });
     connection.onDisconnect.addListener(() => {
@@ -231,6 +248,22 @@ async function openSignIn(m) {
   session.signInEpoch = epoch;
   await chrome.tabs.create({ windowId: window.id, active: true, url: origin + '/' });
 }
+async function showTab(session) {
+  const s = await lane.owned(session, true);
+  if (s.control !== 'HUMAN_CONTROL' || s.locating)
+    throw Error('Take control before opening this tab.');
+  s.locating = true;
+  s.offered = false;
+  const windowId = lane.windowId;
+  try {
+    // This is the human's explicit popup action. MCP never selects or focuses a window.
+    await chrome.windows.update(windowId, { focused: true, state: 'normal' });
+    await lane.owned(session, true);
+    await chrome.tabs.update(s.tabId, { active: true });
+  } finally {
+    s.locating = false;
+  }
+}
 async function setupState() {
   await runtimeReady;
   let window;
@@ -256,7 +289,13 @@ async function setupState() {
         const tab = await chrome.tabs.get(s.tabId).catch(() => null);
         return {
           id,
+          surfaceId: s.surfaceId,
           control: s.control,
+          staged: s.staged,
+          stagedOrigin: s.stagedOrigin,
+          reofferOrigin: s.suspended && !s.staged ? lane.surface(s, tab).origin : null,
+          offered: s.offered,
+          intervention: s.intervention,
           access: s.access,
           failed: Boolean(s.failed),
           title: tab?.title || 'Agent tab',
@@ -268,13 +307,28 @@ async function setupState() {
 }
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('setup.html')) return;
-  if (['pause', 'resume', 'access', 'release', 'openSignIn'].includes(m.op)) {
+  if (
+    ['pause', 'resume', 'access', 'release', 'openSignIn', 'showTab', 'stageTab', 'offer'].includes(
+      m.op,
+    )
+  ) {
     (async () => {
-      if (m.op === 'access') {
+      await runtimeReady;
+      if (m.op === 'stageTab') {
+        if (!accessConsent) throw Error('Accept the current browser access disclosure first.');
+        await lane.run({
+          op: 'open',
+          session: 'share:' + crypto.randomUUID(),
+          staged: true,
+          args: { url: m.url },
+        });
+      } else if (m.op === 'access') {
         lane.setAccess(m.session, m.access);
         await chrome.storage.local.set({ accessPolicies: Object.fromEntries(lane.policies) });
         await lane.checkpoint();
       } else if (m.op === 'openSignIn') await openSignIn(m);
+      else if (m.op === 'showTab') await showTab(m.session);
+      else if (m.op === 'offer') await lane.offer(m.session, m.origin);
       else await lane[m.op](m.session);
       notifySetup();
       return setupState();
@@ -322,6 +376,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       accessConsent = true;
       lane.documentConsent = true;
       settings = policy;
+      await lane.checkpoint();
       // A failed bridge can be retried using the same window, without creating duplicates.
       await connect();
       return { prepared: true, ...(await setupState()) };
@@ -367,8 +422,7 @@ chrome.tabs.onDetached.addListener((tabId) => {
   notifySetup();
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
-  for (const [id, s] of lane.sessions) if (s.tabId === tabId) lane.sessions.delete(id);
-  lane.safety.removeRules(tabId).catch(() => {});
+  if (!lane.tabDetached(tabId)) lane.safety.removeRules(tabId).catch(() => {});
   lane.checkpoint().catch(() => {});
   notifySetup();
 });

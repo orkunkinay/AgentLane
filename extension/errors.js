@@ -36,3 +36,16 @@ export function describeFailure(error, options = {}) {
     humanActionRequired: code === 'FOCUS_ISOLATION_UNSUPPORTED',
   }).details;
 }
+
+export const interventionReasons = {
+  prefilled_form: 'Review and submit the prefilled sign-in form.',
+  credentials_required: 'Sign in using Chrome or enter your credentials.',
+  account_selection: 'Choose the account to use.',
+  sso: 'Review and complete the single sign-on flow.',
+  security_challenge: 'Complete the passkey, MFA or security challenge.',
+  captcha: 'Complete the CAPTCHA.',
+  sign_in_failed: 'Review the sign-in failure before making another attempt.',
+  authentication: 'Review the sign-in page.',
+  native_dialog: 'Review the browser authentication or dialog requirement.',
+  manual_review: 'Review the page and complete the requested manual step.',
+};

@@ -140,7 +140,7 @@ export class BrowserSafety {
     };
     const handoff = () => {
       if (['AGENT_CONTROL', 'DISCONNECTED'].includes(s.control))
-        lane.pause(s.session).catch(() => {});
+        lane.pause(s.session, 'native_dialog').catch(() => {});
     };
     try {
       if (method === 'Fetch.authRequired') {

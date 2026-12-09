@@ -1,4 +1,5 @@
 import { parseStartingPolicy } from './starting-websites.js';
+import { interventionReasons } from './errors.js';
 
 const form = document.querySelector('#setup-form');
 const input = document.querySelector('#origins');
@@ -8,6 +9,9 @@ const error = document.querySelector('#form-error');
 const feedback = document.querySelector('#status');
 const consent = document.querySelector('#consent');
 const modes = [...document.querySelectorAll('input[name="website-mode"]')];
+const share = document.querySelector('#share-tab');
+const shareForm = document.querySelector('#share-form');
+const shareUrl = document.querySelector('#share-url');
 const selectedMode = () => modes.find((radio) => radio.checked).value;
 let state;
 let pending = false;
@@ -80,6 +84,7 @@ function render() {
     error.hidden = false;
   }
   document.querySelector('#ready-note').hidden = !connected;
+  share.hidden = !state.windowOpen || state.consentRequired || state.needsReload;
   renderSessions();
   document.querySelector('#ready-copy').textContent = state.minimized
     ? 'Restore the agent window manually, then switch back to your usual window.'
@@ -164,6 +169,24 @@ form.addEventListener('submit', async (event) => {
     render();
   }
 });
+shareForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const submit = shareForm.querySelector('button');
+  submit.disabled = true;
+  error.hidden = true;
+  try {
+    const result = await chrome.runtime.sendMessage({ op: 'stageTab', url: shareUrl.value });
+    if (result.error) throw Error(result.error);
+    shareUrl.value = '';
+    share.open = false;
+    await refresh();
+  } catch (e) {
+    error.textContent = e.message;
+    error.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
 await refresh(true);
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (sender.id === chrome.runtime.id && message.op === 'stateChanged' && !pending) refresh();
@@ -172,13 +195,33 @@ function renderSessions() {
   const sessions = state.sessions || [];
   document.querySelector('#sessions').hidden = sessions.length === 0;
   const list = document.querySelector('#session-list');
+  const controlLabels = {
+    AGENT_CONTROL: 'Agent in control',
+    DISCONNECTED: 'Connection paused',
+    HANDOFF_PENDING: 'Pausing agent',
+    HUMAN_CONTROL: 'Your turn',
+  };
   list.replaceChildren();
   for (const session of sessions) {
     const row = document.createElement('div');
     row.className = 'session-row';
     const title = document.createElement('p');
-    title.textContent = session.title + ' · ' + session.id.slice(0, 8) + ' · ' + session.control;
+    title.textContent =
+      session.title +
+      ' · ' +
+      session.surfaceId.slice(0, 8) +
+      ' · ' +
+      (session.staged
+        ? session.offered
+          ? 'Offered to agent'
+          : 'Ready for you'
+        : controlLabels[session.control]);
     row.append(title);
+    if (session.intervention?.state === 'REQUESTED') {
+      const prompt = document.createElement('p');
+      prompt.textContent = interventionReasons[session.intervention.reason];
+      row.append(prompt);
+    }
     const add = (label, op, extra = {}) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -186,6 +229,7 @@ function renderSessions() {
       button.disabled = session.control === 'HANDOFF_PENDING';
       button.addEventListener('click', async () => {
         button.disabled = true;
+        error.hidden = true;
         const details =
           op === 'openSignIn'
             ? { ...extra, windowId: (await chrome.windows.getCurrent()).id }
@@ -200,16 +244,28 @@ function renderSessions() {
       row.append(button);
     };
     if (session.control === 'HUMAN_CONTROL') {
-      if (session.signInOrigin)
+      add('Open this tab', 'showTab');
+      if (session.staged && !session.offered) add('Offer tab to agent', 'offer');
+      if (session.staged) {
+        const origin = document.createElement('p');
+        origin.textContent = 'Sharing is limited to ' + session.stagedOrigin + ' at handover.';
+        row.insertBefore(origin, row.querySelector('button'));
+      }
+      if (!session.staged && session.signInOrigin)
         add('Sign in at ' + session.signInOrigin + ' in my window', 'openSignIn', {
           origin: session.signInOrigin,
         });
-      add('Hand back to agent', 'resume');
+      if (!session.staged) add('Hand back to agent', 'resume');
+      if (session.reofferOrigin)
+        add('Offer to another agent at ' + session.reofferOrigin, 'offer', {
+          origin: session.reofferOrigin,
+        });
       add('Release tab to me', 'release');
     } else add('Take control', 'pause');
-    add(session.access === 'observe' ? 'Allow interaction' : 'Observe only', 'access', {
-      access: session.access === 'observe' ? 'interact' : 'observe',
-    });
+    if (!session.staged)
+      add(session.access === 'observe' ? 'Allow interaction' : 'Observe only', 'access', {
+        access: session.access === 'observe' ? 'interact' : 'observe',
+      });
     list.append(row);
   }
 }

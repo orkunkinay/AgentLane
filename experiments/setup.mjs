@@ -281,10 +281,11 @@ try {
   const oldTarget = context.pages().find((candidate) => candidate.url() === fixtureOrigin + '/');
   assert(oldTarget);
   await page.goto('about:blank');
-  const oldTargetClosed = oldTarget.waitForEvent('close');
   process.kill(nativePid, 'SIGTERM');
-  await oldTargetClosed;
-  await openFixture();
+  await page.waitForTimeout(450);
+  const recovered = await client.call('open', { action: 'resume' });
+  assert.equal(recovered.recovered, true);
+  assert.equal(oldTarget.isClosed(), false);
   const replacement = Number((await readFile(join(profile, 'native.pid'), 'utf8')).trim());
   assert(replacement > 1 && replacement !== nativePid, 'Extension relaunched without its popup');
   await assert.rejects(client.call('click', { frame: beforeRestart.frame, x: 10, y: 10 }), /Stale/);

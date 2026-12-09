@@ -1,3 +1,5 @@
+import { interventionReasons } from './errors.js';
+
 // Browser-session memory is a witness, not disk tab-ID authority. Restoration always
 // requires human handback; no operation/token or page content is persisted here.
 export class Continuity {
@@ -14,13 +16,17 @@ export class Continuity {
       schema: 1,
       environment: this.environment,
       windowId: lane.windowId,
+      workspaceId: lane.workspaceId,
       mode: lane.mode,
       origins: [...lane.origins],
       owners: [...lane.sessions]
-        .filter(([, s]) => s.persistent)
+        .filter(([, s]) => s.persistent || s.staged)
         .map(([session, s]) => ({
           session,
           tabId: s.tabId,
+          surfaceId: s.surfaceId,
+          stagedOrigin: s.staged ? s.stagedOrigin : undefined,
+          intervention: s.intervention,
           access: s.access,
           controlEpoch: s.controlEpoch,
           failed: Boolean(s.failed),
@@ -88,6 +94,7 @@ export class Continuity {
     const targets = await this.api.debugger.getTargets();
     const rules = await this.api.declarativeNetRequest.getSessionRules();
     this.lane.configure(w.id, snapshot.origins, snapshot.mode);
+    if (typeof snapshot.workspaceId === 'string') this.lane.workspaceId = snapshot.workspaceId;
     let restored = 0;
     for (const s of snapshot.owners) {
       const tab = await this.api.tabs.get(s.tabId).catch(() => null);
@@ -111,11 +118,18 @@ export class Continuity {
       this.lane.sessions.set(s.session, {
         session: s.session,
         tabId: s.tabId,
-        persistent: true,
+        persistent: !s.stagedOrigin,
+        surfaceId: typeof s.surfaceId === 'string' ? s.surfaceId : crypto.randomUUID(),
+        staged: Boolean(s.stagedOrigin),
+        stagedOrigin: s.stagedOrigin,
+        intervention:
+          s.intervention && Object.hasOwn(interventionReasons, s.intervention.reason)
+            ? { id: s.intervention.id, reason: s.intervention.reason, state: 'REQUESTED' }
+            : undefined,
         access: this.lane.policies.get(s.session) || s.access,
         control: 'HUMAN_CONTROL',
         controlEpoch: s.controlEpoch + 1,
-        suspended: true,
+        suspended: !s.stagedOrigin,
         frame: null,
         detached: true,
         reconciled: true,

@@ -65,15 +65,16 @@
           requests are not filtered.
         </p>
         <p id="session-note" class="session-note" hidden>
-          An agent has a tab open. Finish its task to edit these.
+          Finish or release the AgentLane tabs to edit these settings.
         </p>
         <p id="form-error" class="form-error" role="alert" hidden></p>
         <label id="access-consent" class="access-consent">
           <input id="consent" type="checkbox" aria-describedby="form-error" />
           <span
             >I allow AgentLane to send page screenshots, accessibility roles, text and binary file
-            transfers and input through my MCP client to my configured AI provider. Local operation
-            metadata is kept for recovery.</span
+            transfers and input through my MCP client to my configured AI provider. This covers
+            agent-owned tabs, including tabs I explicitly offer. Local operation metadata is kept
+            for recovery.</span
           >
         </label>
         <button id="prepare" class="primary-button" type="submit" disabled>
@@ -102,6 +103,17 @@
         </p>
         <div id="session-list"></div>
       </section>
+      <details id="share-tab" class="share-tab" hidden>
+        <summary>Prepare a tab to share</summary>
+        <p class="field-help">
+          Open the site in AgentLane. Sign in there if needed, then offer the tab to the agent.
+        </p>
+        <form id="share-form">
+          <label for="share-url">Website URL</label>
+          <input id="share-url" type="url" placeholder="https://example.com" required />
+          <button type="submit">Prepare tab</button>
+        </form>
+      </details>
       <footer class="footer">
         <details>
           <summary>

@@ -108,3 +108,50 @@ test('an older native bridge is detected before any browser operation is dispatc
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a bound client waits for browser identity after native startup and refuses a different environment', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  let helloCount = 0;
+  let statusCount = 0;
+  let environment = 'expected';
+  const server = net.createServer((socket) =>
+    socket.on('data', (chunk) => {
+      const request = JSON.parse(chunk.toString());
+      let result;
+      if (request.op === '__hello') {
+        helloCount++;
+        result =
+          helloCount === 1
+            ? { protocol: 2, journal: false }
+            : {
+                protocol: 2,
+                journal: true,
+                collaboration: true,
+                browserEnvironmentId: environment,
+              };
+      } else {
+        assert.equal(request.op, 'status');
+        statusCount++;
+        result = { surface: null };
+      }
+      socket.write(JSON.stringify({ id: request.id, result }) + '\n');
+    }),
+  );
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  const client = new BrowserClient({ environment, ephemeral: true });
+  try {
+    assert.deepEqual(await client.call('status'), { surface: null });
+    assert.equal(helloCount, 2);
+    client.close();
+    environment = 'other';
+    await assert.rejects(
+      client.call('status'),
+      (error) => error.details.code === 'SESSION_RECOVERY_FAILED',
+    );
+    assert.equal(statusCount, 1);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -18,6 +18,9 @@ const policies = {
   native: { native_permissions: 0, window_state: 2, window_capture: 4, window_roles: 2 },
   browser: {
     open: 1,
+    status: 0,
+    adopt: 1,
+    handoff: 0,
     close: 0,
     screenshot: 2,
     structure: 2,

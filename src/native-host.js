@@ -27,6 +27,7 @@ const send = (m) => process.stdout.write(nativeFrame(m));
 const decoder = new NativeDecoder();
 process.stdin.pipe(decoder);
 let journalEnabled = false;
+let collaboration = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (
@@ -35,6 +36,7 @@ decoder.on('data', (m) => {
     /^[0-9a-f-]{36}$/.test(m.environmentId || '')
   ) {
     journalEnabled = true;
+    collaboration = m.collaboration === 1;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -60,13 +62,29 @@ decoder.on('data', (m) => {
     };
   }
   if (p.client.persistent && m.result) {
-    if (p.op === 'close') store.setOpened(p.session, false);
-    if (p.op === 'open' || p.op === 'close') p.client.recover = false;
+    if (p.op === 'close') {
+      store.setOpened(p.session, false);
+      p.client.opened = false;
+    }
+  }
+  if (m.result && ['open', 'close'].includes(p.op)) p.client.recover = false;
+  if (
+    p.client.persistent &&
+    ['open', 'adopt'].includes(p.op) &&
+    !p.priorOpened &&
+    m.details?.mayHaveExecuted === false
+  ) {
+    store.setOpened(p.session, false);
+    p.client.opened = false;
   }
   p.client.busy = false;
   p.client.requestId = null;
   if (m.result && typeof m.result === 'object')
-    m.result.coordination = { journal: journalEnabled, connectionGeneration: store.generation };
+    m.result.coordination = {
+      journal: journalEnabled,
+      connectionGeneration: store.generation,
+      browserEnvironmentId: environmentId,
+    };
   if (!p.socket.destroyed) p.socket.write(JSON.stringify({ ...m, id: p.requestId }) + '\n');
 });
 const server = net.createServer((socket) => {
@@ -105,6 +123,7 @@ const server = net.createServer((socket) => {
                 protocol: 2,
                 connectionGeneration: store.generation,
                 journal: journalEnabled,
+                collaboration,
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
             }) + '\n',
@@ -112,7 +131,8 @@ const server = net.createServer((socket) => {
           continue;
         }
         if (m.op === '__resume') {
-          if (client.persistent || client.used) throw Error('Session identity is already bound');
+          if (client.persistent || client.transient || client.used)
+            throw Error('Session identity is already bound');
           if (!journalEnabled)
             throw new CoordinationError(
               'BROWSER_BRIDGE_STARTING',
@@ -125,7 +145,16 @@ const server = net.createServer((socket) => {
           if (!/^[0-9a-f]{64}$/.test(m.args?.token || ''))
             throw Error('Invalid session capability');
           const credential = createHash('sha256').update(m.args.token).digest('hex');
-          const record = store.resolveSession(credential, environmentId);
+          const transient = m.args.transient === true;
+          if (transient && !collaboration) throw Error('Transient browser recovery is unavailable');
+          const record = transient
+            ? {
+                session:
+                  'temporary:' +
+                  createHash('sha256').update(environmentId).update(credential).digest('hex'),
+                opened: m.args.recover === true,
+              }
+            : store.resolveSession(credential, environmentId);
           if (leases.has(record.session))
             throw new CoordinationError(
               'SESSION_IN_USE',
@@ -133,7 +162,9 @@ const server = net.createServer((socket) => {
             );
           session = record.session;
           leases.set(session, socket);
-          client.persistent = true;
+          client.persistent = !transient;
+          client.transient = transient;
+          client.opened = Boolean(record.opened);
           client.recover = Boolean(record.opened);
           socket.write(
             JSON.stringify({
@@ -150,7 +181,12 @@ const server = net.createServer((socket) => {
           continue;
         }
         client.used = true;
-        if (client.recover && !['open', 'close'].includes(m.op))
+        if (['status', 'adopt', 'handoff'].includes(m.op) && !collaboration)
+          throw new CoordinationError(
+            'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+            'This extension does not support workspace sharing. Reload the updated extension and reconnect.',
+          );
+        if (client.recover && !['open', 'close', 'status'].includes(m.op))
           throw new CoordinationError(
             'SESSION_RECOVERY_REQUIRED',
             'Call lane_open to validate the surviving session before continuing.',
@@ -158,16 +194,23 @@ const server = net.createServer((socket) => {
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
         firewall.require(m.op);
         const id = journalEnabled ? store.start(session, m.id, m.op) : randomUUID();
-        if (client.persistent && m.op === 'open') store.setOpened(session, true);
+        const priorOpened = client.opened;
+        if (client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly))) {
+          store.setOpened(session, true);
+          client.opened = true;
+        }
         client.busy = true;
         client.requestId = m.id;
         const timer = setTimeout(() => {
           pending.delete(id);
-          store.finish(id, m.op === 'screenshot' ? 'FAILED' : 'OUTCOME_UNKNOWN');
+          store.finish(
+            id,
+            ['screenshot', 'structure', 'status'].includes(m.op) ? 'FAILED' : 'OUTCOME_UNKNOWN',
+          );
           socket.destroy();
         }, 30000);
         // Session and routing ID are host-owned; caller cannot impersonate a lane.
-        pending.set(id, { socket, timer, requestId, client, session, op: m.op });
+        pending.set(id, { socket, timer, requestId, client, session, op: m.op, priorOpened });
         if (m.protocol === 2 && journalEnabled)
           socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
         send({
@@ -176,6 +219,7 @@ const server = net.createServer((socket) => {
           op: m.op,
           args: m.args,
           persistent: client.persistent,
+          transient: client.transient,
           recover: client.recover,
         });
       } catch (e) {
@@ -196,10 +240,17 @@ const server = net.createServer((socket) => {
       if (p.socket === socket) {
         clearTimeout(p.timer);
         pending.delete(id);
-        store.finish(id, 'OUTCOME_UNKNOWN');
+        store.finish(
+          id,
+          ['screenshot', 'structure', 'status'].includes(p.op) ? 'FAILED' : 'OUTCOME_UNKNOWN',
+        );
       }
     if (leases.get(session) === socket) leases.delete(session);
-    send({ id: randomUUID(), session, op: client.persistent ? 'suspend' : 'disconnect' });
+    send({
+      id: randomUUID(),
+      session,
+      op: client.persistent || client.transient ? 'suspend' : 'disconnect',
+    });
   });
 });
 // A crashed host leaves its socket file behind. Reclaim it only when nothing answers;

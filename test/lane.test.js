@@ -5,7 +5,7 @@ function fixture() {
   let serial = 0;
   const tabs = new Map();
   const calls = [];
-  const window = { focused: false, state: 'normal' };
+  const window = { id: 7, focused: false, state: 'normal' };
   const api = {
     declarativeNetRequest: { getSessionRules: async () => [], updateSessionRules: async () => {} },
     windows: { get: async () => window },
@@ -30,6 +30,8 @@ function fixture() {
       detach: async () => {},
       sendCommand: async (t, m, p) => {
         calls.push([m, t.tabId, p]);
+        if (m === 'Page.navigate')
+          Object.assign(tabs.get(t.tabId), { url: p.url, status: 'complete' });
         if (m === 'Runtime.evaluate') return { result: { value: true } };
         return m === 'Page.captureScreenshot' ? { data: 'cG5n' } : {};
       },
@@ -41,6 +43,78 @@ function fixture() {
   const run = (session, op, args = {}) => lane.run({ session, op, args });
   return { lane, run, window, tabs, calls };
 }
+test('explicit offers transfer one exact guarded tab to one agent without navigating', async () => {
+  const f = fixture();
+  const opened = await f.lane.run({
+    session: 'human-staged',
+    op: 'open',
+    staged: true,
+    args: { url: 'https://example.com/start' },
+  });
+  assert.equal(opened.control, 'HUMAN_CONTROL');
+  assert.deepEqual((await f.run('a', 'status')).offers, []);
+  await f.lane.offer('human-staged');
+  const status = await f.run('a', 'status');
+  const [offer] = status.offers;
+  assert.equal(offer.surfaceId, opened.id);
+  assert.equal(offer.origin, 'https://example.com');
+  assert.equal(status.surface, null);
+  const args = { offerId: offer.id, url: 'https://example.com/task' };
+  const claims = await Promise.allSettled(['a', 'b'].map((id) => f.run(id, 'adopt', args)));
+  assert.equal(claims[0].value.id, opened.id);
+  assert.equal(claims[1].reason.details.code, 'TAB_OFFER_UNAVAILABLE');
+  assert.equal(f.tabs.get(1).url, 'https://example.com/start');
+  assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+  assert.equal((await f.run('b', 'status')).surface, null);
+  assert.deepEqual((await f.run('b', 'status')).offers, []);
+});
+
+test('offers cannot be claimed after a move or while the tab is on a different origin', async () => {
+  const f = fixture();
+  await f.lane.run({
+    session: 'human-staged',
+    op: 'open',
+    staged: true,
+    args: { url: 'https://example.com/start' },
+  });
+  await f.lane.offer('human-staged');
+  const [offer] = (await f.run('a', 'status')).offers;
+  const args = { offerId: offer.id, url: 'https://example.com/' };
+  f.tabs.get(1).pendingUrl = 'https://unapproved.example/';
+  await assert.rejects(
+    f.run('a', 'adopt', args),
+    (error) => error.details?.code === 'TAB_OFFER_UNAVAILABLE',
+  );
+  delete f.tabs.get(1).pendingUrl;
+  f.tabs.get(1).url = 'https://unapproved.example/';
+  assert.deepEqual((await f.run('a', 'status')).offers, []);
+  f.tabs.get(1).windowId = 99;
+  f.lane.tabDetached(1);
+  f.tabs.get(1).windowId = 7;
+  f.tabs.get(1).url = 'https://example.com/start';
+  await assert.rejects(f.run('a', 'adopt', args), /no longer available/);
+  assert(f.tabs.has(1));
+});
+
+test('handoff is idempotent, survives suspension and requires observation after handback', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const shot = await f.run('a', 'screenshot');
+  const request = await f.run('a', 'handoff', { reason: 'prefilled_form' });
+  assert.equal(request.control, 'HUMAN_CONTROL');
+  assert.equal(
+    (await f.run('a', 'handoff', { reason: 'prefilled_form' })).intervention.id,
+    request.intervention.id,
+  );
+  f.lane.suspend('a');
+  assert.equal((await f.run('a', 'status')).surface.intervention.state, 'REQUESTED');
+  await assert.rejects(f.run('a', 'open', { resumeOnly: true }), /handback/);
+  await f.lane.resume('a');
+  assert.equal((await f.run('a', 'open', { resumeOnly: true })).id, request.id);
+  assert.equal((await f.run('a', 'status')).surface.intervention.state, 'RETURNED');
+  await assert.rejects(f.run('a', 'click', { frame: shot.frame, x: 1, y: 1 }), /Stale/);
+  assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+});
 test('capabilities isolate two sessions and never expose tab selection or raw CDP', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com/' });
