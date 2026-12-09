@@ -540,7 +540,14 @@ exports.activate = async function (context) {
     check(item);
     if (action === 'review') {
       const pending = jobs.review(item.jobId);
+      const warnChanged = () =>
+        vscode.window.showWarningMessage(
+          'The staged document changed. Submit a new proposal for the current version.',
+        );
+      if (pending.current.version !== pending.expectedVersion) return warnChanged();
       await showReview(pending.name, pending.current.body, pending.proposed);
+      check(item);
+      if (jobs.review(item.jobId).receipt !== pending.receipt) return warnChanged();
       const choice = await vscode.window.showQuickPick(
         ['Approve this staged edit', 'Decline this staged edit'],
         { placeHolder: item.jobId + ' · ' + pending.name },

@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { Workspace } from '../src/workspace.js';
+import { WorkspaceJobs } from '../src/workspace-jobs.js';
+
+test('Control Center offers approval only for a current staged proposal', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'agentlane-review-ui-'));
+  const directory = join(root, 'workspace');
+  const scenarios = ['stale', 'changed-in-preview', 'changed-in-picker', 'current'];
+  const workspace = new Workspace(
+    directory,
+    scenarios.map((name) => ({ name, body: 'original' })),
+  );
+  const jobs = new WorkspaceJobs(workspace);
+  for (const name of scenarios) {
+    jobs.submit(name, [{ name, version: 1, body: 'proposal', review: true }]);
+    assert.equal(jobs.tick(), true);
+  }
+  workspace.edit('stale', 1, 'changed');
+
+  const extensionPath = join(root, 'extension');
+  cpSync('integrations/vscode', extensionPath, { recursive: true });
+  symlinkSync(resolve('src'), join(extensionPath, 'runtime'), 'dir');
+  const mockPath = join(extensionPath, 'node_modules/vscode');
+  mkdirSync(mockPath, { recursive: true });
+  writeFileSync(join(mockPath, 'index.js'), '');
+  const require = createRequire(join(extensionPath, 'extension.cjs'));
+  const commands = new Map();
+  const disposable = { dispose() {} };
+  let tree, scenario;
+  const actions = [];
+  const vscode = {
+    debug: { registerDebugAdapterTrackerFactory: () => disposable },
+    EventEmitter: class {
+      fire() {}
+      dispose() {}
+    },
+    TreeItem: class {
+      constructor(label) {
+        this.label = label;
+      }
+    },
+    ThemeIcon: class {},
+    Uri: { from: ({ path }) => path },
+    workspace: {
+      registerTextDocumentContentProvider: () => disposable,
+      onDidCloseTextDocument: () => disposable,
+    },
+    commands: {
+      registerCommand(name, run) {
+        commands.set(name, run);
+        return disposable;
+      },
+      async executeCommand(name) {
+        assert.equal(name, 'vscode.diff');
+        actions.push('preview');
+        if (scenario === 'changed-in-preview') workspace.edit(scenario, 1, 'changed');
+      },
+    },
+    window: {
+      createTreeView(_, options) {
+        tree = options.treeDataProvider;
+        return { ...disposable, visible: false };
+      },
+      showOpenDialog: async () => [{ fsPath: directory }],
+      async showQuickPick(choices) {
+        if (choices.includes('review')) return 'review';
+        assert.ok(choices.includes('Approve this staged edit'));
+        actions.push('approval');
+        if (scenario === 'changed-in-picker') workspace.edit(scenario, 1, 'changed');
+        return 'Approve this staged edit';
+      },
+      async showWarningMessage(message) {
+        actions.push(['warning', message]);
+      },
+      async showErrorMessage(message) {
+        actions.push(['error', message]);
+      },
+    },
+  };
+  const modulePath = require.resolve('vscode');
+  require('vscode');
+  require.cache[modulePath].exports = vscode;
+  const context = { extensionPath, subscriptions: [] };
+  t.after(() => {
+    for (const item of context.subscriptions) item.dispose();
+    delete require.cache[modulePath];
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  await require('./extension.cjs').activate(context);
+  await commands.get('agentlane.select')();
+  const observed = [];
+  for (scenario of scenarios) {
+    actions.length = 0;
+    const item = tree.getChildren().find((row) => row.jobId === scenario);
+    assert.ok(item);
+    await commands.get('agentlane.control')(item);
+    observed.push(actions.map((action) => (Array.isArray(action) ? action[0] : action)));
+    assert.equal(
+      jobs.get(scenario).state,
+      scenario === 'current' ? 'queued' : 'waiting_for_approval',
+    );
+  }
+  assert.deepEqual(observed, [
+    ['warning'],
+    ['preview', 'warning'],
+    ['preview', 'approval', 'error'],
+    ['preview', 'approval'],
+  ]);
+  assert.equal(jobs.tick(), true);
+  assert.deepEqual({ ...workspace.read('current') }, { body: 'proposal', version: 2 });
+  for (const name of scenarios.slice(0, -1)) assert.equal(workspace.read(name).body, 'changed');
+});
