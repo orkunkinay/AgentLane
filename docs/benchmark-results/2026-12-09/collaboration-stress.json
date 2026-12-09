@@ -1,0 +1,265 @@
+{
+  "schema": 3,
+  "sourceRevision": "abd7f818f50d9a175d5f283ac8d9645593f43d37",
+  "sourceDirty": false,
+  "sourceHashes": {
+    "src/native-host.js": "8743ffb54260ed833bb03383389868c9ce197fdc91bb44ad369c5405cf0eb3c0",
+    "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+    "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+    "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+    "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+    "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+    "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+    "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+    "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+    "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+    "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+    "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+    "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+    "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+    "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+  },
+  "nodeVersion": "24.18.0",
+  "sdkVersion": "1.32.2",
+  "extensionVersion": "0.2.0",
+  "trialsPerScenario": 1,
+  "authenticatedCommits": 16,
+  "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+  "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+  "os": "darwin",
+  "release": "24.5.0",
+  "cpu": "Apple M4 Pro",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "mode": "headless",
+  "physicalInput": "not measured",
+  "baselineComparisons": "not measured",
+  "results": [
+    {
+      "agents": 1,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "idle human fixture",
+      "desktopAcceptance": "NOT_MEASURED",
+      "resourcesBefore": {
+        "processes": 11,
+        "rssKiB": 853488,
+        "lifetimeCpuPercent": 85.2
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 962592,
+        "lifetimeCpuPercent": 6.7
+      },
+      "screenshotSamples": [
+        205.50720899999942,
+        237.30904200000077,
+        291.6276670000025,
+        317.5577919999996
+      ],
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 1744.9167499999985,
+      "screenshotP50Ms": 264.4683545000016,
+      "screenshotP95Ms": 313.66827325
+    },
+    {
+      "agents": 1,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 33,
+      "humanAcceptance": "renderer surrogate",
+      "desktopAcceptance": "NOT_MEASURED",
+      "resourcesBefore": {
+        "processes": 11,
+        "rssKiB": 862592,
+        "lifetimeCpuPercent": 15.899999999999999
+      },
+      "resourcesAfter": {
+        "processes": 12,
+        "rssKiB": 950976,
+        "lifetimeCpuPercent": 11.1
+      },
+      "screenshotSamples": [
+        216.90824999999677,
+        259.5287499999977,
+        266.9488749999982,
+        269.8842079999995
+      ],
+      "ok": true,
+      "sideEffects": 1,
+      "durationMs": 1318.1651249999995,
+      "screenshotP50Ms": 263.23881249999795,
+      "screenshotP95Ms": 269.4439080499993
+    },
+    {
+      "agents": 2,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "idle human fixture",
+      "desktopAcceptance": "NOT_MEASURED",
+      "resourcesBefore": {
+        "processes": 12,
+        "rssKiB": 917712,
+        "lifetimeCpuPercent": 73.9
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1106576,
+        "lifetimeCpuPercent": 22.3
+      },
+      "screenshotSamples": [
+        207.0160410000026,
+        236.59170799999993,
+        240.26324999999997,
+        240.78341700000237,
+        241.66212499999892,
+        246.6091669999987,
+        255.55629100000078,
+        257.8665000000001
+      ],
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 1957.659499999998,
+      "screenshotP50Ms": 241.22277100000065,
+      "screenshotP95Ms": 257.05792685000034
+    },
+    {
+      "agents": 2,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 45,
+      "humanAcceptance": "renderer surrogate",
+      "desktopAcceptance": "NOT_MEASURED",
+      "resourcesBefore": {
+        "processes": 12,
+        "rssKiB": 901840,
+        "lifetimeCpuPercent": 75.5
+      },
+      "resourcesAfter": {
+        "processes": 14,
+        "rssKiB": 1013792,
+        "lifetimeCpuPercent": 15.8
+      },
+      "screenshotSamples": [
+        202.17112500000076,
+        206.96187500000087,
+        220.01000000000204,
+        222.24674999999843,
+        293.52245900000344,
+        296.33012499999677,
+        683.1318749999991,
+        687.515083000002
+      ],
+      "ok": true,
+      "sideEffects": 2,
+      "durationMs": 2092.820917000001,
+      "screenshotP50Ms": 257.88460450000093,
+      "screenshotP95Ms": 685.980960200001
+    },
+    {
+      "agents": 5,
+      "activity": "idle",
+      "simulatedHumanCycles": 0,
+      "humanAcceptance": "idle human fixture",
+      "desktopAcceptance": "NOT_MEASURED",
+      "resourcesBefore": {
+        "processes": 15,
+        "rssKiB": 1094720,
+        "lifetimeCpuPercent": 108.5
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1429984,
+        "lifetimeCpuPercent": 14.799999999999999
+      },
+      "screenshotSamples": [
+        209.63675000000148,
+        219.4276659999996,
+        341.7148330000018,
+        373.41287499999817,
+        385.0844580000012,
+        386.3835829999989,
+        387.21350000000166,
+        394.41825000000244,
+        402.6585410000007,
+        406.5064170000005,
+        438.07083299999795,
+        541.8785419999986,
+        558.2090829999979,
+        561.9222500000033,
+        589.9889999999978,
+        591.2847920000022,
+        594.1085419999981,
+        613.7643750000025,
+        623.4527500000004,
+        775.1444589999992
+      ],
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 3222.3899170000004,
+      "screenshotP50Ms": 422.28862499999923,
+      "screenshotP95Ms": 631.0373354500005
+    },
+    {
+      "agents": 5,
+      "activity": "renderer-active",
+      "simulatedHumanCycles": 93,
+      "humanAcceptance": "renderer surrogate",
+      "desktopAcceptance": "NOT_MEASURED",
+      "resourcesBefore": {
+        "processes": 15,
+        "rssKiB": 1059824,
+        "lifetimeCpuPercent": 103.8
+      },
+      "resourcesAfter": {
+        "processes": 20,
+        "rssKiB": 1376256,
+        "lifetimeCpuPercent": 8.7
+      },
+      "screenshotSamples": [
+        225.03991699999824,
+        248.2853329999998,
+        364.033958,
+        408.0747920000031,
+        418.1150830000006,
+        425.2088330000006,
+        442.33241700000144,
+        442.87370799999917,
+        470.89704099999653,
+        474.96000000000276,
+        502.60262499999953,
+        536.9265830000004,
+        540.7379580000015,
+        543.3166249999995,
+        543.5318750000006,
+        557.0069169999988,
+        572.3993749999972,
+        672.8794170000001,
+        1074.7141250000022,
+        1142.966875000002
+      ],
+      "ok": true,
+      "sideEffects": 5,
+      "durationMs": 3888.9850829999996,
+      "screenshotP50Ms": 488.78131250000115,
+      "screenshotP95Ms": 1078.1267625000023
+    },
+    {
+      "desktopAcceptance": "NOT_MEASURED",
+      "agents": 10,
+      "activity": "idle",
+      "ok": false,
+      "sideEffects": 0,
+      "durationMs": 3284.0588750000024,
+      "failure": {
+        "operation": "type",
+        "message": "Attention Firewall: rate limited"
+      }
+    }
+  ],
+  "requestedResourceMode": "balanced"
+}

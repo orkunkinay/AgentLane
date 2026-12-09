@@ -27,6 +27,9 @@ The reliability harness records workflow success independently from desktop acce
 Without observer data it reports `NOT_MEASURED`. Missing or malformed telemetry yields
 `OBSERVER_FAILED`. Each initialized run writes a unique JSON report under
 `artifacts/reliability/`. Set `AGENTLANE_RELIABILITY_REPORT` to choose a new file explicitly.
+If a scenario fails, the report retains the tool's classification and the
+observed effect counts at failure and after client close. It lists later
+scenarios as unattempted. An effect can still arrive after client close.
 
 ## Physical-human acceptance
 

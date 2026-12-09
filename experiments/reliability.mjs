@@ -77,6 +77,12 @@ if (physical && !process.env.AGENTLANE_HEADED)
 const counts = (process.env.AGENTLANE_COUNTS || '1,2,5,10,20').split(',').map(Number);
 if (!counts.every((n) => Number.isInteger(n) && n > 0 && n <= 20))
   throw Error('Invalid concurrency counts');
+const scenarios = counts.flatMap((agents) =>
+  (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
+    agents,
+    activity,
+  })),
+);
 const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:600px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}</style><input><button onclick="fetch('/commit',{method:'POST',body:document.querySelector('input').value}).then(()=>document.querySelector('button').textContent='Saved')">Save</button>`;
 const commits = [];
 let authenticatedCommits = 0;
@@ -132,14 +138,9 @@ try {
       console.log('Waiting for operator; signal SIGUSR2 to workload PID ' + process.pid);
     });
   }
-  for (const { count, activity } of counts.flatMap((count) =>
-    (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
-      count,
-      activity,
-    })),
-  )) {
+  for (const { agents: count, activity } of scenarios) {
     const clients = [];
-    let observation, stopObserver;
+    let observation, stopObserver, resourcesBefore, failure;
     const before = commits.length;
     const start = performance.now();
     try {
@@ -155,15 +156,22 @@ try {
         c.benchmarkPid = t.pid;
         clients.push(c);
       }
-      const resourcesBefore = snapshot(rig.browserPid, clients);
+      resourcesBefore = snapshot(rig.browserPid, clients);
       const latencies = [];
       const call = async (c, op, args = {}) => {
         const begin = performance.now();
         const r = await c.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
           timeout: 60000,
         });
-        if (r.isError)
-          throw Object.assign(Error(r.content?.[0]?.text || 'Tool error'), { operation: op });
+        if (r.isError) {
+          const { code, retrySafe, mayHaveExecuted } = r.structuredContent ?? {};
+          throw Object.assign(Error(r.content?.[0]?.text || 'Tool error'), {
+            operation: op,
+            code,
+            retrySafe,
+            mayHaveExecuted,
+          });
+        }
         const result =
           op === 'screenshot' ? JSON.parse(r.content[1].text) : JSON.parse(r.content[0].text);
         const latencyMs = performance.now() - begin;
@@ -263,7 +271,7 @@ try {
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) {
       observation ??= stopObserver ? await stopObserver() : { failure: error.message };
-      results.push({
+      failure = {
         desktopAcceptance: desktopAcceptance(observation, physical),
         ...(observation ? { desktopObservation: observation } : {}),
         agents: count,
@@ -271,11 +279,20 @@ try {
         ok: false,
         sideEffects: commits.length - before,
         durationMs: performance.now() - start,
-        failure: { operation: error.operation || 'assertion', message: error.message },
-      });
+        ...(resourcesBefore ? { resourcesBefore } : {}),
+        failure: {
+          operation: error.operation || 'assertion',
+          message: error.message,
+          code: error.code,
+          retrySafe: error.retrySafe,
+          mayHaveExecuted: error.mayHaveExecuted,
+        },
+      };
+      results.push(failure);
       throw error;
     } finally {
       await Promise.allSettled(clients.map((c) => c.close()));
+      if (failure) failure.sideEffectsAtClientClose = commits.length - before;
       if (!observation) await stopObserver?.();
     }
   }
@@ -287,13 +304,14 @@ try {
         reportPath,
         JSON.stringify(
           {
-            schema: 3,
+            schema: 4,
             sourceRevision,
             sourceDirty,
             sourceHashes,
             nodeVersion: process.versions.node,
             sdkVersion,
             extensionVersion: version,
+            requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             trialsPerScenario: 1,
             authenticatedCommits,
             resourceCaveat:
@@ -308,6 +326,7 @@ try {
             physicalInput: 'not measured',
             baselineComparisons: 'not measured',
             results,
+            unattempted: scenarios.slice(results.length),
           },
           null,
           2,
