@@ -12,9 +12,9 @@ client disconnects. Review changes, inspect progress and pause managed activity
 from VS Code. [Runtime setup](docs/BACKGROUND-RUNTIME.md) ·
 [Engineering report and measured limits](docs/RUNTIME-VALIDATION.md).
 
-> **0.2.0 source is unreleased.** It adds per-owner scheduling, opt-in MCP/native-host
-> session survival, browser-witnessed worker recovery, guarded document/modal policy,
-> a metadata journal and human takeover. It adds broad HTTP(S) host access and
+> **0.2.0 source is unreleased.** It adds per-owner scheduling, same-tab bridge
+> recovery, opt-in adapter restart recovery, guarded documents, a metadata journal,
+> explicit tab sharing and contextual human handoff. It adds broad HTTP(S) host access and
 > declarativeNetRequest permission; review before loading source. The verified store version
 > is still 0.1.1. [Coordination, setup and exact recovery limits](docs/COORDINATION.md).
 
@@ -267,10 +267,11 @@ pointer, window/Space, authentication, visual workflow, durability and ownership
 | Lane focused or minimized | Switch to your own window or restore the lane manually. The agent must not activate it. |
 | Changing browsing policy | Finish/close agent sessions, open AgentLane, choose **Selected websites** or **Any website**, edit the list if selected, and click **Save starting websites**. The existing window is reused; no reload is needed. |
 | Lane window was closed | Reopen AgentLane, click **Create agent window**, leave it unfocused, then ask for `lane_open` in the same conversation. Previous tabs and screenshot tokens are gone. |
-| Browser bridge disconnected | With 0.2.0 source, the agent can call `lane_open` while the extension retries the bridge. If recovery fails or you use store 0.1.1, click **Connect browser** and have the agent call `lane_open` again. Take a fresh screenshot before input and review the outcome of any interrupted action. |
+| Browser bridge disconnected | With source 0.2.0, the agent checks `lane_open` status, resumes its surviving tab, and takes a fresh screenshot. Click **Connect browser** if automatic recovery fails. Store 0.1.1 uses the earlier open flow. |
 | Agent reports stale frame | Take a fresh screenshot before the next input. |
 | Missing host or renderer timeout | Follow [troubleshooting](docs/TROUBLESHOOTING.md); do not copy cookies or switch to desktop input. |
-| Native authentication, permission sheet or popup | Stop at that unsupported boundary and hand off as appropriate. |
+| Sign-in or another manual step | In updated source, the agent requests a handoff. In AgentLane, click **Open this tab**, finish the step, switch to your usual Chrome window and click **Hand back to agent**. |
+| Share a tab you prepared | In updated source, choose **Prepare a tab to share** in AgentLane, open and prepare the site, then choose **Offer tab to agent**. The agent can discover and adopt that exact tab. |
 
 The lane window and browser bridge are separate. Opening the anchor page by itself
 does not prepare a lane or connect its bridge; use the extension controls and wait
@@ -282,7 +283,9 @@ old code. An already-running process keeps its old implementation. Extension sou
 development and manual reload steps are in [Contributing](CONTRIBUTING.md#extension-development).
 
 AgentLane supplies `lane_open`, `lane_screenshot`, `lane_click`, `lane_type`, `lane_key`,
-`lane_scroll`, `lane_navigate` and `lane_close`. Each connection owns one tab.
+`lane_scroll`, `lane_navigate` and `lane_close`. Each logical owner controls at most one tab. Updated source adds status, explicit adoption,
+contextual handoff and same-tab resume under `lane_open`. See
+[Browser session collaboration](docs/BROWSER-COLLABORATION.md).
 Screenshots are 1100 × 760 pixels at scale 1. Every input consumes its latest
 screenshot's frame token. `Tab` is deliberately unavailable after a headed test
 showed it could focus browser chrome; click the next field instead. The

@@ -13,9 +13,10 @@ review the extension before granting debugger access to a real profile.
 - Each connection receives an unforgeable host-assigned routing identity. Optional
   persistent sessions require an owner-only bearer capability file, bind to the
   Chrome-local environment ID and permit one live socket lease; a caller cannot
-  choose another session ID. See [coordination](docs/COORDINATION.md). Agents can
-  operate only the tab that identity created; they cannot enumerate/read/select
-  pre-existing human tabs through AgentLane's toolset.
+  choose another session ID. See [coordination](docs/COORDINATION.md). Agents can operate only their own created tab or an exact guarded tab offered
+  through the trusted extension popup. Unrelated and moved human tabs are outside
+  the tool interface. One live lease and the extension control epoch fence writers.
+  [Browser collaboration](docs/BROWSER-COLLABORATION.md) documents share authority.
 - Fixed methods, bounded payloads and viewport coordinates; no agent-facing arbitrary
   JavaScript, arbitrary DOM reads, CDP passthrough, local-file selection, clipboard or OS-shortcut API. Updated source accepts narrowly scoped role summaries and text transfers described in the runtime guide.
 - Moved tabs are detached, uncertain ownership fails closed, timeouts poison the lane,

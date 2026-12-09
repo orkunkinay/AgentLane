@@ -45,9 +45,12 @@ only its explicit pre-dispatch refusal is retried, boundedly.
 
 ## Optional logical sessions across MCP/native-host restarts
 
-Without configuration, disconnect attempts to close the session's owned tab. If the
-lane is human-focused, minimized or human-controlled, cleanup is refused and the tab
-is retained for explicit release. A transport disconnect never authorizes focus recovery.
+The updated interactive stdio adapter keeps a private memory-only key by default.
+Bridge or socket loss fences input and preserves the exact tab while the extension
+worker and logical owner survive. The same MCP process can call status and resume.
+Legacy and explicitly ephemeral programmatic clients retain the earlier disconnect
+cleanup behavior. A transport disconnect never authorizes focus recovery. Use a
+persistent file below for automatic capability continuity across MCP process restarts.
 
 Create a separate private capability file for each logical agent:
 
@@ -132,16 +135,16 @@ This read-only diagnostic is not proof of a website effect and never retries wor
 When an agent asks for MFA/CAPTCHA or another human action, open AgentLane's popup.
 The agent must not solve the challenge or focus its window as a workaround.
 
-1. Find the exact agent tab by its displayed title and short session label.
-2. Choose **Take control**. `HANDOFF_PENDING` fences new and queued operations and
+1. Use the handoff request shown with the short surface label. An operator can also choose **Take control** on an active tab.
+2. Wait for human control. `HANDOFF_PENDING` fences new and queued operations and
    waits for the bounded current operation to stop. Wait for **HUMAN_CONTROL**.
    Already-dispatched effects cannot be undone; inspect the page before acting.
-3. Open the tab yourself and complete the human interaction.
+3. Choose **Open this tab**, then complete the human interaction.
 4. Return to your usual window and choose **Hand back to agent**. Focus/minimization
    and ownership checks run again. A new screenshot is required. The agent cannot
    infer handback from changed page content.
-5. Alternatively choose **Release tab to me**. Debugger ownership is detached and
-   removed; the actual tab survives. It cannot later be reclaimed by URL.
+5. A disconnected tab can be explicitly offered to another agent. **Release tab to me**
+   removes debugger ownership and leaves the tab open. A released tab cannot be reclaimed by URL.
 
 **Observe only** denies every input and navigation method for that session in trusted
 extension code. A queued operation is fenced when the policy changes. It allows
@@ -182,3 +185,5 @@ server effect and before its acknowledgement. The lifecycle harness additionally
 graceful Chrome restoration and SIGKILL/relaunch. Physical concurrency, real-account
 compatibility and comparative baselines need separate evidence. See EVIDENCE.md and
 benchmark documentation for measured results and omissions.
+
+See [Browser session collaboration](BROWSER-COLLABORATION.md) for the current tool arguments and authentication workflow.

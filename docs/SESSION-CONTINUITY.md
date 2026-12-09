@@ -5,7 +5,8 @@ lifetimes. No persisted URL, title or disk tab ID grants control.
 
 | Event | Witness | Result |
 | --- | --- | --- |
-| MCP/native-host restart | Live extension capability + private broker session credential | Exact tab, fresh observation; no navigation/replay |
+| Socket/native-host loss with same interactive MCP process | Live extension capability plus adapter memory key or session file | Exact tab and fresh observation, with explicit handback if human-held |
+| New MCP process | Live extension capability plus same private session file, or explicit human reassignment | Exact tab; status and new observation before input |
 | Actual worker termination | Trusted `storage.session` record + live DevTools target ID + same prepared window + retained tab-scoped browser policy + environment/settings match | Exact target requires explicit human handback; never auto-resumes |
 | Renderer crash | Original capability remains, debugger may fail | Explicit failure; no adoption of a replacement/other tab |
 | Extension reload/update/disable | Browser session memory may be cleared | Fail closed; not claimed recovered |
@@ -13,8 +14,11 @@ lifetimes. No persisted URL, title or disk tab ID grants control.
 | Actual Chrome SIGKILL and relaunch | Journal retained; no browser witness | Fail closed; unknown mutations never replayed |
 | Browser/OS update or machine restart | No validated browser witness | No automatic restoration; manually review retained/orphan resources |
 
-Worker snapshots contain only opaque session/target IDs, tab/window IDs, policy mode,
-approved origins, access level, control generation and failure bit. They are kept in
+Worker snapshots contain opaque workspace, surface, session and target IDs, internal
+tab/window IDs, policy and approved origins, control/access metadata, fixed
+intervention metadata and failure state. They cover file-backed owners and
+extension-prepared staging tabs. After worker loss, a staged surface must be
+explicitly offered again. They are kept in
 Chrome's trusted extension-session memory, not local disk storage. No frames, typed
 text, page URLs, body data or pending commands are retained. Existing Chrome-local
 starting website settings and broker capability hashes retain their existing scopes.
@@ -57,4 +61,4 @@ Chrome-restart resource adoption is deliberately not implemented. The strongest
 current safe alternative is to retain the logical session, report
 SESSION_RECOVERY_FAILED, let a human review orphaned tabs, then explicitly acknowledge
 loss with lane_close and create a fresh owned resource. A fresh tab is not recovery.
-A future human reassignment UI requires a separately reviewable capability protocol.
+A human can re-offer a still-managed disconnected tab during the browser session. That path cannot adopt arbitrary restored or orphaned tabs. See [browser collaboration](BROWSER-COLLABORATION.md).

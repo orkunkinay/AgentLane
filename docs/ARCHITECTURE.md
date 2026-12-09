@@ -2,8 +2,9 @@
 
 The ownership unit is an interaction surface, not a macOS keyboard or a copy of a
 user's credentials. A lane is a dedicated normal Chrome window in the existing
-profile. Each adapter gets one host-assigned logical session and one owned tab. In 0.2.0,
-opt-in capability files preserve that session across adapter/native-host restarts
+profile. Each adapter gets one host-assigned logical session and can own one exact tab. In 0.2.0,
+the interactive MCP process preserves the session across transport loss. Opt-in
+capability files preserve it across adapter/native-host restarts
 while the extension retains its original capability. See [coordination](COORDINATION.md).
 
 ```mermaid
@@ -34,7 +35,7 @@ flowchart LR
    connection. Chrome's host manifest allows only the installed extension ID.
 3. Each socket gets a host-assigned random session ID. Persistent sessions prove a
    private capability bound to a browser environment; one live socket lease is allowed.
-   Caller-supplied session/tab IDs are ignored. MCP cannot enumerate/select targets.
+   Caller-supplied session/tab IDs are ignored. Updated source exposes explicit, exact-origin offers for extension-prepared tabs. Other tabs are outside the MCP interface.
 4. `open` creates an inactive blank tab in the lane, attaches the debugger, enables
    Page, file-chooser interception, a fixed DPR=1 viewport and focus emulation. It
    navigates and captures the inactive tab without selecting it by default.
@@ -118,8 +119,10 @@ After a native-port disconnect, the worker retries the bridge up to three times 
 the same prepared window and accepted disclosure. The MCP client checks its actual
 socket, and `lane_open` briefly retries connection setup before dispatching browser
 work. A broken in-flight call
-returns an unknown-outcome error and is never replayed. Default connections receive new identities and require a fresh owned tab. Opt-in
-logical sessions call `lane_open` to reconcile their surviving capability without
+returns an unknown-outcome error and is never replayed. The updated interactive
+adapter keeps a process-local key for bridge reconnects. A file-backed logical
+session can also survive an adapter restart. Use `lane_open` with action
+`resume` to reconcile a surviving capability without
 navigating the supplied URL. Missing worker/Chrome capability state fails explicitly.
 On native-port loss persistent owners are suspended; default owners are cancelled.
 Interrupted journalled mutations are not replayed.
@@ -185,3 +188,5 @@ for Chrome ownership and introduces separate grants for a staged workspace,
 an isolated command environment, a private X11 display and native window metadata.
 Staged durable edits checkpoint in the same SQLite transaction as their effect.
 The optional control registry records connection health and bounded action metadata.
+
+[Browser session collaboration](BROWSER-COLLABORATION.md) describes workspace and surface identity, explicit share offers, contextual human control, and the MCP protocol.

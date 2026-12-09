@@ -32,8 +32,8 @@ source, the extension retries a dropped bridge while the prepared window stays o
 Call `lane_open` in the same conversation to wait briefly and recover ownership. If
 that fails or you use store 0.1.1, open AgentLane and click **Connect browser** or
 **Create agent window**, leave the lane unfocused, then call `lane_open` again.
-Take a fresh screenshot. A default session gets a fresh tab after a host restart.
-An opt-in persistent session can recover its exact surviving tab. See
+Take a fresh screenshot. The updated interactive MCP adapter can recover a surviving tab after a host restart.
+A new MCP process needs its opt-in session file or explicit human reassignment. See
 [session continuity](SESSION-CONTINUITY.md).
 
 If a tool was interrupted during dispatch, its outcome is unknown. The backend does
@@ -117,11 +117,13 @@ loaded, closing/reopening the window does not require a new MCP process or chat.
 agent window in the fixture. Click the next field or control using screenshot coordinates.
 Browser shortcuts (Cmd+L, Cmd+T, etc.) are likewise unavailable; use lane navigation.
 
-**Not authenticated:** confirm extension profile identity and origin, then inspect a
-safe account indicator. Persistent cookies usually apply to new tabs; tab-local
-sessionStorage, expired/device-bound sessions and fresh consent may not. Do not copy
-cookies/passwords or silently fall back to a fresh browser. Stop if a native auth flow
-is needed.
+**Not authenticated:** check the browser status and the site's expected origin.
+A login page alone does not identify a profile or account. If the human already
+has an explicitly offered AgentLane tab, use status and adopt to preserve it.
+Otherwise request a contextual handoff, use the exact tab shown by the popup and
+verify authenticated state after handback. For browser-native flows the existing
+same-profile sign-in button may help cookie-based sites. See
+[browser session collaboration](BROWSER-COLLABORATION.md).
 
 **Popup, file picker, passkey or permission UI:** unsupported isolation boundary in
 v0.1. Stop the workflow and report it. Dialog dismissal through CDP is not a guarantee

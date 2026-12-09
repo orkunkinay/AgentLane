@@ -82,10 +82,31 @@ roots and other native pickers remain unverified.
 
 ## Authentication and authorization
 
-Open the requested site through the lane and use a safe visible account indicator
-when authentication or account identity matters. Do not assume every site inherits
-a session: tab-local storage, expired/device-bound sessions and fresh consent differ.
-Report a login requirement accurately rather than extracting authentication data.
+On updated source, use `lane_open` with `{"action":"status"}` when the user refers to
+an existing AgentLane tab or the connection is interrupted. If the human explicitly
+offered the matching tab, use `{"action":"adopt","offerId":"<offer-id>","url":"<task-url>"}`.
+This preserves the page and its tab-local session. Match task intent and origin, and
+observe the page before deciding whether it needs navigation. If there is no offer,
+open the requested site normally. Never infer profile identity from a login screen.
+
+Verify authentication against an expected origin and a safe visible account or task
+indicator. Existing same-profile cookies may be sufficient; renewed consent,
+tab-local state, expired sessions and device challenges are separate cases. Source
+does not provide a trusted prefilled-credential submit operation. Masking, nonempty
+fields and the page's claims do not establish Chrome Password Manager provenance.
+Do not read credential fields or repeatedly submit sign-in.
+
+Use `lane_open` with `{"action":"handoff","reason":"prefilled_form"}` when the
+human needs to review and submit a prefilled form. Other reasons include
+`credentials_required`, `account_selection`, `sso`, `security_challenge`,
+`captcha`, `sign_in_failed`, `authentication` and `manual_review`. Tell the
+human to open AgentLane, choose **Open this tab**, complete the action, return to
+their usual window and choose **Hand back to agent**. Keep the exact tab open.
+Check status after handback. If `recoveryRequired` is true, call
+`lane_open` with `{"action":"resume"}`. Capture a fresh screenshot, verify the
+site and continue the original task. If the host has returned control to the
+conversation, the human might need to tell the host to continue. A popup
+handback alone cannot restart an agent turn.
 
 The setup offers **Selected websites** (default) and explicit **Any website** modes.
 Selected websites restricts both `lane_open` and `lane_navigate` to matching protocol,
@@ -116,18 +137,17 @@ Screenshots may contain private data and reach the configured model provider.
   before resuming; do not repeat uncertain page input.
 - **Window closed/recreated:** have the human use AgentLane's **Create agent window**.
   After **Connected**, call `lane_open` in this conversation. Old tabs/tokens are
-  revoked; never attempt to adopt an anchor tab or a human tab.
-- **Browser bridge unavailable/disconnected:** call `lane_open` in the same
-  conversation to wait briefly for automatic bridge recovery in 0.2.0. If it still
-  fails or the user runs store 0.1.1, have the human select **Connect browser** in
-  AgentLane and then call `lane_open` again. In 0.2.0, an explicitly configured
-  persistent logical session may return `recovered: true`, `opened: false`; its
-  requested URL was not navigated. Take a fresh screenshot. `SESSION_RECOVERY_FAILED`
-  means the original capability is lost; no tab was adopted or restored. Report it
-  and review the loss before an explicit `lane_close` reset and fresh open. Never
-  replay an interrupted action. Do not delete a live socket or start another profile.
-- **Human intervention in 0.2.0:** ask the human to choose **Take control** for the
-  exact tab in AgentLane's popup and wait for **HUMAN_CONTROL** before interacting.
+  revoked; only adopt an exact tab explicitly offered by the popup.
+- **Browser bridge unavailable/disconnected:** call `lane_open` with action
+  `status` in the same conversation, then use `resume` for a surviving owned
+  tab. If the bridge stays offline, use **Connect browser**. Store 0.1.1 uses the
+  legacy open flow. An explicit session file is required for automatic recovery
+  after restarting the MCP process. A person can instead re-offer a still-managed
+  tab. On `SESSION_RECOVERY_FAILED`, acknowledge the known loss with `lane_close`
+  and check status before allocating a new tab. Take a fresh screenshot and
+  never replay interrupted input.
+- **Human intervention in 0.2.0:** request a contextual handoff and let the user
+  open the exact tab from AgentLane's popup. Verify control and observe afresh after handback.
   Do not try to automate CAPTCHA/MFA or resume because the page changed. The human
   must choose **Hand back to agent** after returning to their usual window; then
   take a fresh screenshot. **Release tab to me** ends agent ownership without closing it.
@@ -173,8 +193,8 @@ MODAL_REQUIRES_HUMAN / MODAL_BLOCKED_BY_POLICY fences work for explicit handback
 Report unsupported flows; do not retry repeatedly, approve dialogs or switch backends.
 Takeover does not lift document CSP. Release and human review/reload may be needed.
 A worker-reconciled session starts in HUMAN_CONTROL even if its exact tab survived.
-Wait for popup handback, call lane_open and obtain a fresh screenshot; never replay
-pre-restart input. Chrome-restart SESSION_RECOVERY_FAILED is not exact recovery.
+Wait for popup handback, call lane_open with action resume and obtain a fresh screenshot; never replay
+pre-restart input. Browser restart clears the witness and can return SESSION_RECOVERY_FAILED.
 
 ### Source-only document actions
 
