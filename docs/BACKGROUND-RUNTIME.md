@@ -66,6 +66,12 @@ human about a pending request using the operator interface. Starting the runtime
 messaging service. Already submitted durable jobs have independent ownership
 and cancellation. Direct browser clients retain their extension takeover flow.
 
+Cancelling a registered connection refuses new tool calls immediately. During
+an active request the runtime checks for cancellation every 250 ms using a
+read-only registry query. Idle runtimes check at the ordinary heartbeat. Closing
+the runtime connection can end the caller's wait while an application request
+that has already been dispatched remains in flight.
+
 ## Queue edits and control jobs
 
 Start the worker with `node scripts/workspace-worker.mjs /path/to/task-a`.

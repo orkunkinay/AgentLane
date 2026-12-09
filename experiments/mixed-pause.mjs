@@ -4,6 +4,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { EventEmitter, once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { Workspace } from '../src/workspace.js';
@@ -13,11 +14,21 @@ import { createRig } from './benchmark/rig.mjs';
 
 const root = await mkdtemp(join(tmpdir(), 'agentlane-adapter-pause-'));
 const events = new EventEmitter();
-const isolateOwner = process.argv.includes('--owner-cancel');
+const holdNavigation = process.argv.includes('--in-flight');
+const isolateOwner = holdNavigation || process.argv.includes('--owner-cancel');
 const control = join(root, 'control');
 const registry = isolateOwner ? new ControlRegistry(control, true) : null;
 const commits = [];
+let held, heldClosedAt;
 const fixture = createServer((req, res) => {
+  if (req.url === '/held-navigation') {
+    held = res;
+    res.once('close', () => {
+      heldClosedAt = performance.now();
+    });
+    events.emit('navigation-started');
+    return;
+  }
   if (req.method === 'POST' && req.url.startsWith('/commit/')) {
     commits.push(req.url.slice('/commit'.length));
     events.emit('commit');
@@ -55,6 +66,7 @@ try {
     );
     return {
       id: registry?.list().find((entry) => entry.adapters === adapter && !prior.has(entry.id))?.id,
+      client,
       call: (intent, args = {}) =>
         client.callTool({
           name: 'runtime_execute',
@@ -106,6 +118,7 @@ try {
 
   let ownerCancellation;
   let interruptedAck;
+  let inFlight;
   if (registry) {
     const peer = await connect('browser', true, 'browser-peer');
     const peerOpened = JSON.parse(
@@ -116,6 +129,23 @@ try {
     assert.notEqual(before.id, peerOpened.id);
     const cancelledFrame = await frame();
     const peerFrame = await frame(peer.call);
+    let navigation, disconnected;
+    if (holdNavigation) {
+      const requested = once(events, 'navigation-started', { signal: AbortSignal.timeout(10000) });
+      disconnected = once(events, 'runtime-disconnected', { signal: AbortSignal.timeout(10000) });
+      primary.client.onclose = () => events.emit('runtime-disconnected', performance.now());
+      navigation = browser('navigate', { url: origin + '/held-navigation' }).then(
+        (result) => ({ accepted: !result.isError }),
+        () => ({ accepted: false }),
+      );
+      await requested;
+      // Cancel just after a confirmed heartbeat so the baseline wait is reproducible.
+      const lastSeen = () => registry.list().find(({ id }) => id === primary.id)?.seen;
+      const present = lastSeen();
+      const heartbeatDeadline = performance.now() + 4000;
+      while (lastSeen() === present && performance.now() < heartbeatDeadline) await delay(10);
+      assert.notEqual(lastSeen(), present, 'Expected an independent runtime heartbeat');
+    }
     const cancelAt = performance.now();
     registry.set(primary.id, 'cancelled');
     const peerCommit = once(events, 'commit', { signal: AbortSignal.timeout(10000) });
@@ -140,6 +170,15 @@ try {
       peerEffects: 2,
       elapsedMs: Math.round(performance.now() - cancelAt),
     };
+    if (navigation) {
+      const [[closedAt], outcome] = await Promise.all([disconnected, navigation]);
+      assert.equal(outcome.accepted, false);
+      inFlight = {
+        runtimeDisconnectMs: Math.round(closedAt - cancelAt),
+        browserRequestClosedAtDisconnect: heldClosedAt !== undefined && heldClosedAt <= closedAt,
+      };
+      held.destroy();
+    }
 
     // Keep the real browser operation and effect, then lose its acknowledgement at the bridge.
     await rig.worker.evaluate(() => {
@@ -185,9 +224,11 @@ try {
       syntheticHumanFieldPreserved: true,
       ownerCancellation,
       interruptedAck,
+      inFlight,
     }),
   );
 } finally {
+  held?.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));
   registry?.close();
   workspace.close();

@@ -225,23 +225,32 @@ try {
   const ending = new AbortController();
   let closing = false,
     registryClosed = false;
+  function checkCancellation(readControl) {
+    try {
+      const control = readControl(identity);
+      if (!control || control === 'cancelled') void shutdown();
+    } catch {
+      /* The next admission still verifies the registry. */
+    }
+  }
   const heartbeat = registry
-    ? setInterval(() => {
-        try {
-          const control = registry.heartbeat(identity);
-          if (!control || control === 'cancelled') void shutdown();
-        } catch {
-          /* Fail closed on the next admission. */
-        }
-      }, 2500)
+    ? setInterval(() => checkCancellation((id) => registry.heartbeat(id)), 2500)
     : null;
   heartbeat?.unref();
   let inFlight = 0;
+  let cancellationPoll;
   async function admitted(adapter, intent, act) {
     if (inFlight >= 8) throw Error('Runtime in-flight limit reached.');
     const started = performance.now();
     const id = registry?.begin(identity, adapter, intent);
     inFlight++;
+    if (registry && inFlight === 1) {
+      cancellationPoll = setInterval(
+        () => checkCancellation((id) => registry.controlState(id)),
+        250,
+      );
+      cancellationPoll.unref();
+    }
     try {
       const result = await act();
       if (registry && !registryClosed) {
@@ -261,6 +270,7 @@ try {
       throw error;
     } finally {
       inFlight--;
+      if (!inFlight) clearInterval(cancellationPoll);
     }
   }
   server.registerTool(
@@ -566,6 +576,7 @@ try {
     closing = true;
     ending.abort();
     clearInterval(heartbeat);
+    clearInterval(cancellationPoll);
     await browserTargets?.close();
     await Promise.allSettled([...clients.values()].map((c) => c.close()));
     browserJobs?.close();

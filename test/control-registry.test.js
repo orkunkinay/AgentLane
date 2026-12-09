@@ -51,4 +51,9 @@ test('a stale operator picker cannot change a handoff after the connection ends'
   assert.equal(operator.decideHandoff(active, 'edit', 'take').state, 'human_control');
   assert.equal(operator.decideHandoff(active, 'edit', 'handback').state, 'returned');
   assert.equal(runtime.heartbeat(active), 'paused');
+  const activeRow = () => runtime.list().find(({ id }) => id === active);
+  const lastHeartbeat = activeRow().seen;
+  runtime.set(active, 'cancelled');
+  assert.equal(operator.controlState(active), 'cancelled');
+  assert.equal(activeRow().seen, lastHeartbeat);
 });

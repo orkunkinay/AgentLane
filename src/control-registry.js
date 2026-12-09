@@ -58,6 +58,9 @@ export class ControlRegistry {
       .prepare('UPDATE agent SET seen=?,rss=? WHERE id=? RETURNING control')
       .get(Date.now(), process.memoryUsage.rss(), id)?.control;
   }
+  controlState(id) {
+    return this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
+  }
   list() {
     return this.db
       .prepare('SELECT * FROM agent ORDER BY seen DESC')

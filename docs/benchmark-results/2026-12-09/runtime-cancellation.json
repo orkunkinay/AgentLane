@@ -1,0 +1,134 @@
+{
+  "baselineRevision": "fa61979",
+  "updatedBehavior": "250 ms read-only cancellation checks while runtime requests are in flight",
+  "tool": "node experiments/mixed-pause.mjs --in-flight",
+  "boundary": "From cancellation registry update start to runtime tool client disconnect. Cancellation follows a confirmed 2.5-second heartbeat.",
+  "platform": "darwin",
+  "node": "24.18.0",
+  "cohorts": {
+    "baseline": [
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 12,
+        "resumedEffectsMs": 181,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 16
+        },
+        "interruptedAck": "unknown",
+        "inFlight": {
+          "runtimeDisconnectMs": 2506,
+          "browserRequestClosedAtDisconnect": false
+        }
+      },
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 7,
+        "resumedEffectsMs": 223,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 17
+        },
+        "interruptedAck": "unknown",
+        "inFlight": {
+          "runtimeDisconnectMs": 2505,
+          "browserRequestClosedAtDisconnect": false
+        }
+      },
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 12,
+        "resumedEffectsMs": 186,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 40
+        },
+        "interruptedAck": "unknown",
+        "inFlight": {
+          "runtimeDisconnectMs": 2515,
+          "browserRequestClosedAtDisconnect": false
+        }
+      }
+    ],
+    "activeReadPoll": [
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 7,
+        "resumedEffectsMs": 238,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 21
+        },
+        "interruptedAck": "unknown",
+        "inFlight": {
+          "runtimeDisconnectMs": 106,
+          "browserRequestClosedAtDisconnect": false
+        }
+      },
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 32,
+        "resumedEffectsMs": 258,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 32
+        },
+        "interruptedAck": "unknown",
+        "inFlight": {
+          "runtimeDisconnectMs": 169,
+          "browserRequestClosedAtDisconnect": false
+        }
+      },
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 7,
+        "resumedEffectsMs": 210,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 24
+        },
+        "interruptedAck": "unknown",
+        "inFlight": {
+          "runtimeDisconnectMs": 44,
+          "browserRequestClosedAtDisconnect": false
+        }
+      }
+    ]
+  }
+}
