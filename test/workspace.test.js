@@ -70,7 +70,7 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   assert.deepEqual(JSON.parse(read.content[0].text), { body: 'two', version: 2 });
 });
 
-async function assertEditPause(t, editor) {
+async function assertBlockedEdit(t, editor, applyControl) {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
   const root = mkdtempSync(join(tmpdir(), 'workspace-mcp-pause-'));
@@ -135,18 +135,19 @@ async function assertEditPause(t, editor) {
   const deadline = performance.now() + 5000;
   while (!existsSync(admitted) && performance.now() < deadline) await delay(10);
   assert.ok(existsSync(admitted));
+  let control;
   workspace.db.exec('BEGIN IMMEDIATE');
   try {
     writeFileSync(gate, '');
-    attentionControl('pause', root);
+    control = applyControl(workspace, root);
   } finally {
     workspace.db.exec('COMMIT');
   }
-  const paused = await pending;
-  assert.ok(paused.isError);
-  assert.match(paused.content[0].text, /Attention Firewall: suspended/);
+  const refused = await pending;
+  assert.ok(refused.isError);
+  assert.match(refused.content[0].text, control.reason);
   assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
-  attentionControl('resume', root);
+  control.release();
   assert.ok(!(await edit()).isError);
   assert.deepEqual(
     { ...workspace.read('note') },
@@ -154,13 +155,70 @@ async function assertEditPause(t, editor) {
   );
 }
 
-test('direct MCP edits recheck emergency pause after acquiring the workspace writer lock', (t) =>
-  assertEditPause(t, false));
-
-test(
-  'AppKit MCP inserts recheck emergency pause after rendering and acquiring the writer lock',
-  {
-    skip: process.platform !== 'darwin' || !existsSync(editorBinary),
+const editControls = {
+  'emergency pause': (_, root) => {
+    attentionControl('pause', root);
+    return {
+      reason: /Attention Firewall: suspended/,
+      release: () => attentionControl('resume', root),
+    };
   },
-  (t) => assertEditPause(t, true),
-);
+  'operator takeover': (workspace) => {
+    workspace.hold(true);
+    return { reason: /Human has taken over/, release: () => workspace.hold(false) };
+  },
+  'required review': (workspace) => {
+    workspace.setReview(true);
+    return { reason: /Human review required/, release: () => workspace.setReview(false) };
+  },
+};
+
+for (const [name, applyControl] of Object.entries(editControls)) {
+  test(`direct MCP edits respect ${name} after waiting for the workspace writer lock`, (t) =>
+    assertBlockedEdit(t, false, applyControl));
+  test(
+    `AppKit MCP inserts respect ${name} after rendering and waiting for the writer lock`,
+    {
+      skip: process.platform !== 'darwin' || !existsSync(editorBinary),
+    },
+    (t) => assertBlockedEdit(t, true, applyControl),
+  );
+}
+
+test('simultaneous edits from two granted MCP clients commit one matching revision', async (t) => {
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+  const root = mkdtempSync(join(tmpdir(), 'workspace-mcp-conflict-'));
+  const directory = join(root, 'workspace');
+  const workspace = new Workspace(directory, [{ name: 'note', body: 'before' }]);
+  const clients = ['first', 'second'].map((name) => new Client({ name, version: '1' }));
+  t.after(async () => {
+    await Promise.allSettled(clients.map((client) => client.close()));
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  await Promise.all(
+    clients.map((client) =>
+      client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: ['src/workspace-mcp.js', directory],
+          env: { AGENTLANE_STATE_DIR: root },
+        }),
+      ),
+    ),
+  );
+  const proposals = ['from one', 'from two'];
+  const results = await Promise.all(
+    clients.map((client, i) =>
+      client.callTool({
+        name: 'workspace_edit',
+        arguments: { name: 'note', version: 1, body: proposals[i] },
+      }),
+    ),
+  );
+  assert.equal(results.filter((result) => result.isError).length, 1);
+  const lost = results.findIndex((result) => result.isError);
+  assert.match(results[lost].content[0].text, /version changed/);
+  assert.deepEqual({ ...workspace.read('note') }, { body: proposals[1 - lost], version: 2 });
+});
