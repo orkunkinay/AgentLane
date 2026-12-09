@@ -7,11 +7,12 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const root = resolve(import.meta.dirname, '../..');
 const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
 export async function createRig(origin, options) {
+  const sourceRoot = options.sourceRoot ?? root;
   const profile = await mkdtemp(join(tmpdir(), 'al-bench-'));
   let context, protocol, cdp, agent, transport, bridgeState, nativePidFile;
   try {
     const extension = join(profile, 'extension');
-    await cp(join(root, 'extension'), extension, { recursive: true });
+    await cp(join(sourceRoot, 'extension'), extension, { recursive: true });
     await appendFile(
       join(extension, 'worker.js'),
       '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
@@ -51,7 +52,7 @@ export async function createRig(origin, options) {
       nativePidFile = join(profile, 'native-host.pid');
       await writeFile(
         launcher,
-        `#!/bin/sh\necho $$ > ${quote(nativePidFile)}\nAGENTLANE_STATE_DIR=${quote(state)} exec ${quote(process.execPath)} ${quote(join(root, 'src/native-host.js'))} "$@"\n`,
+        `#!/bin/sh\necho $$ > ${quote(nativePidFile)}\nAGENTLANE_STATE_DIR=${quote(state)} exec ${quote(process.execPath)} ${quote(join(sourceRoot, 'src/native-host.js'))} "$@"\n`,
         { mode: 0o700 },
       );
       await chmod(launcher, 0o700);
@@ -71,7 +72,7 @@ export async function createRig(origin, options) {
       protocol = new Client({ name: 'agentlane-benchmark', version: '1.0.0' });
       transport = new StdioClientTransport({
         command: process.execPath,
-        args: [join(root, 'src/mcp.js')],
+        args: [join(sourceRoot, 'src/mcp.js')],
         env: { ...process.env, AGENTLANE_STATE_DIR: state },
         stderr: 'pipe',
       });
@@ -211,8 +212,10 @@ export async function createRig(origin, options) {
         await rm(profile, { recursive: true, force: true });
       },
     };
-    await call('open', { url: origin + '/agent' });
-    await rig.ready();
+    if (!options.skipOpen) {
+      await call('open', { url: origin + '/agent' });
+      await rig.ready();
+    }
     return rig;
   } catch (e) {
     await protocol?.close().catch(() => {});

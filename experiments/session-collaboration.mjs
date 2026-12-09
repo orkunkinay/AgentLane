@@ -1,0 +1,429 @@
+// Disposable Chrome, real MCP and native host. The server only uses synthetic account state.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { join, resolve } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createRig } from './benchmark/rig.mjs';
+import { createSessionKey } from '../src/session-key.js';
+
+let logins = 0;
+let reviews = 0;
+let forbiddenRequests = 0;
+const forbidden = createServer((_, res) => {
+  forbiddenRequests++;
+  res.end('Unexpected provider');
+});
+await new Promise((r) => forbidden.listen(0, '127.0.0.1', r));
+const forbiddenOrigin = 'http://127.0.0.1:' + forbidden.address().port;
+const fixture = createServer(async (req, res) => {
+  const auth = req.headers.cookie?.includes('synthetic_profile=active');
+  res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.url === '/seed') {
+    res.setHeader('Set-Cookie', 'synthetic_profile=active; Path=/; HttpOnly; SameSite=Strict');
+    return res.end('<h1>Shared cookie seeded</h1>');
+  }
+  if (req.url === '/agent')
+    return res.end('<h1>' + (auth ? 'Cookie recognized' : 'Sign in') + '</h1>');
+  if (req.url === '/outside') {
+    res.writeHead(302, { Location: forbiddenOrigin });
+    return res.end();
+  }
+  if (req.url === '/review' && req.method === 'POST') {
+    reviews++;
+    return res.end('Saved');
+  }
+  if (req.url === '/challenge') {
+    return res.end(
+      `<h1>Manual MFA and CAPTCHA fixture</h1><button onclick="document.querySelector('output').hidden=false">Complete challenge</button><output hidden>Challenge completed</output>`,
+    );
+  }
+  if (!['/tab-task', '/prefill'].includes(req.url)) return res.end('<h1>Private fixture</h1>');
+  let failed = false;
+  let signedIn = false;
+  if (req.method === 'POST') {
+    logins++;
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    signedIn = new URLSearchParams(body).get('password') === 'fixture-only';
+    failed = !signedIn;
+  }
+  res.end(`<!doctype html><h1 id="state"></h1>
+    <form method="POST">
+      <label>Account <input name="account" autocomplete="username" value="synthetic"></label>
+      <label>Password <input type="password" name="password" autocomplete="current-password" value="fixture-only"></label>
+      <button>Sign in</button>
+    </form>
+    <button id="review" style="position:absolute;left:50px;top:140px;width:160px;height:44px"
+      onclick="fetch('/review',{method:'POST'}).then(()=>this.textContent='Saved')">Review item</button>
+    <script>
+      if (${signedIn}) sessionStorage.setItem('signed-in', 'yes');
+      if (${failed}) sessionStorage.removeItem('signed-in');
+      const signedIn = !${failed} && sessionStorage.getItem('signed-in') === 'yes' &&
+        (location.pathname !== '/prefill' || ${signedIn});
+      document.querySelector('#state').textContent =
+        signedIn ? 'Authenticated in this tab' : ${failed} ? 'Sign-in failed' : 'Sign in';
+      document.querySelector('form').hidden = signedIn;
+      document.querySelector('#review').hidden = !signedIn;
+    </script>`);
+});
+await new Promise((r) => fixture.listen(0, '127.0.0.1', r));
+const origin = 'http://127.0.0.1:' + fixture.address().port;
+const options = { backend: 'agentlane', timeout: 12000, headed: false, skipOpen: true };
+let rig;
+const clients = new Set();
+const results = {};
+const wait = async (predicate) => {
+  const deadline = performance.now() + 10000;
+  while (performance.now() < deadline) {
+    if (await predicate()) return;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw Error('Expected browser state did not arrive');
+};
+const pageAt = async (path, exclude) => {
+  let page;
+  await wait(
+    () => (page = rig.context.pages().find((p) => p !== exclude && p.url() === origin + path)),
+  );
+  await page.waitForLoadState('load');
+  return page;
+};
+const heading = (page) => page.locator('h1').innerText();
+try {
+  if (process.env.AGENTLANE_BASELINE_ROOT) {
+    rig = await createRig(origin, { ...options, sourceRoot: process.env.AGENTLANE_BASELINE_ROOT });
+    const start = performance.now();
+    await rig.call('open', { url: origin + '/tab-task' });
+    let target = await pageAt('/tab-task');
+    assert.equal(await heading(target), 'Sign in');
+    await rig.call('close');
+    await rig.human.goto(origin + '/tab-task');
+    await rig.human.getByRole('button', { name: 'Sign in' }).click();
+    await rig.human.getByRole('heading', { name: 'Authenticated in this tab' }).waitFor();
+    await rig.call('open', { url: origin + '/tab-task' });
+    target = await pageAt('/tab-task', rig.human);
+    assert.equal(await heading(target), 'Sign in');
+    results.baseline = {
+      usefulWork: false,
+      elapsedBeforeConfirmedFailureMs: Math.round(performance.now() - start),
+      agentTabsOpened: 2,
+      humanNavigations: 1,
+      humanSignInAttempts: logins,
+      unnecessaryInterventions: 1,
+      reconnects: 0,
+      reviewEffects: reviews,
+    };
+    await rig.close();
+    rig = null;
+    logins = 0;
+  }
+
+  rig = await createRig(origin, options);
+  results.browser = rig.metadata.browserVersion.product;
+  await rig.human.goto(origin + '/private');
+  const privateTabId = await rig.worker.evaluate(
+    async (url) => (await chrome.tabs.query({})).find((tab) => tab.url === url).id,
+    origin + '/private',
+  );
+  const setup = rig.human2;
+  await setup.goto(new URL('setup.html', rig.worker.url()).href);
+  await setup.locator('#origins').fill(origin);
+  await setup.locator('#consent').check();
+  await setup.locator('#prepare').click();
+  await setup.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
+  let ownerKey = join(rig.bridgeState, 'authentication-client.json');
+  const contenderKey = join(rig.bridgeState, 'contender-client.json');
+  await Promise.all([createSessionKey(ownerKey), createSessionKey(contenderKey)]);
+
+  const connect = async (key) => {
+    const client = new Client({ name: 'session-collaboration-fixture', version: '1' });
+    const env = { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState };
+    delete env.AGENTLANE_SESSION_FILE;
+    if (key) env.AGENTLANE_SESSION_FILE = key;
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [resolve('src/mcp.js')],
+        env,
+      }),
+    );
+    clients.add(client);
+    return client;
+  };
+  const raw = (client, op, args = {}) =>
+    client.callTool({ name: 'lane_' + op, arguments: args }, undefined, { timeout: 12000 });
+  const call = async (client, op, args) => {
+    const response = await raw(client, op, args);
+    assert(!response.isError, response.content[0].text);
+    return JSON.parse(response.content[op === 'screenshot' ? 1 : 0].text);
+  };
+  const status = (client) => call(client, 'open', { action: 'status' });
+  const handoff = (client, reason) => call(client, 'open', { action: 'handoff', reason });
+  const expectCode = async (client, code, op, args) => {
+    const response = await raw(client, op, args);
+    assert.equal(response.structuredContent?.code, code, response.content[0].text);
+    return response.structuredContent;
+  };
+  const sessionState = () =>
+    rig.worker.evaluate(() =>
+      [...globalThis.benchLane.sessions.values()].map(({ tabId, control, suspended }) => ({
+        tabId,
+        control,
+        suspended,
+      })),
+    );
+  const showExactTab = async (tabId) => {
+    await setup.getByRole('button', { name: 'Open this tab', exact: true }).click();
+    await wait(() =>
+      rig.worker.evaluate(
+        async ({ windowId, tabId }) => {
+          const [selected] = await chrome.tabs.query({ windowId, active: true });
+          return selected.id === tabId && (await chrome.windows.get(windowId)).focused;
+        },
+        { windowId: rig.metadata.windowId, tabId },
+      ),
+    );
+  };
+  const returnTab = async () => {
+    await setup.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+    await setup
+      .getByRole('button', { name: 'Hand back to agent', exact: true })
+      .waitFor({ state: 'hidden' });
+  };
+
+  // New tab, existing same-profile authentication.
+  const readonly = await connect();
+  await call(readonly, 'open', { url: origin + '/agent' });
+  assert.equal(await heading(await pageAt('/agent')), 'Cookie recognized');
+  await call(readonly, 'close');
+  results.sharedCookieRecognized = true;
+
+  const freshStart = performance.now();
+  await call(readonly, 'open', { url: origin + '/tab-task' });
+  const fresh = await pageAt('/tab-task');
+  assert.equal(await heading(fresh), 'Sign in');
+  await handoff(readonly, 'prefilled_form');
+  await fresh.getByRole('button', { name: 'Sign in' }).click();
+  await fresh.getByRole('heading', { name: 'Authenticated in this tab' }).waitFor();
+  await returnTab();
+  const firstShot = await call(readonly, 'screenshot');
+  await call(readonly, 'click', { frame: firstShot.frame, x: 100, y: 160 });
+  await fresh.getByRole('button', { name: 'Saved' }).waitFor();
+  results.freshTask = {
+    timeToUsefulWorkMs: Math.round(performance.now() - freshStart),
+    agentTabsOpened: 1,
+    humanHandoffs: 1,
+    unnecessaryInterventions: 0,
+    humanSignInAttempts: logins,
+    reconnects: 0,
+    reviewEffects: reviews,
+  };
+  assert.equal(logins, 1);
+  assert.equal(reviews, 1);
+  await call(readonly, 'close');
+
+  // The human explicitly prepares a guarded tab before this agent connects.
+  await setup.getByText('Prepare a tab to share', { exact: true }).click();
+  await setup.getByLabel('Website URL').fill(origin + '/tab-task');
+  await setup.getByRole('button', { name: 'Prepare tab', exact: true }).click();
+  const target = await pageAt('/tab-task');
+  const [{ tabId }] = await sessionState();
+  assert.deepEqual((await status(readonly)).offers, []);
+  await target.getByRole('button', { name: 'Sign in' }).click();
+  await target.getByRole('heading', { name: 'Authenticated in this tab' }).waitFor();
+  await target.waitForLoadState('load');
+  await setup.getByRole('button', { name: 'Offer tab to agent', exact: true }).click();
+  await Promise.race([
+    setup.getByText(/Offered to agent/).waitFor(),
+    setup
+      .getByRole('alert')
+      .waitFor()
+      .then(async () => {
+        throw Error(await setup.getByRole('alert').innerText());
+      }),
+  ]);
+
+  const start = performance.now();
+  let owner = await connect(ownerKey);
+  let contender = await connect(contenderKey);
+  const before = await status(owner);
+  assert.equal(before.surface, null);
+  assert(!JSON.stringify(before).includes('/private'));
+  assert((await raw(contender, 'screenshot', { tabId: privateTabId })).isError);
+  assert.equal(before.offers.length, 1);
+  assert.deepEqual(Object.keys(before.offers[0]).sort(), ['id', 'origin', 'surfaceId']);
+  const { id: offerId, surfaceId } = before.offers[0];
+  assert.equal(
+    (await raw(contender, 'open', { action: 'adopt', offerId: randomUUID(), url: origin })).isError,
+    true,
+  );
+  assert.equal(
+    (await raw(contender, 'open', { action: 'adopt', offerId, url: forbiddenOrigin })).isError,
+    true,
+  );
+  const claims = await Promise.all(
+    [owner, contender].map((c) =>
+      raw(c, 'open', { action: 'adopt', offerId, url: origin + '/must-not-navigate' }),
+    ),
+  );
+  assert.equal(claims.filter((claim) => !claim.isError).length, 1);
+  if (claims[0].isError) {
+    [owner, contender] = [contender, owner];
+    ownerKey = contenderKey;
+  }
+  assert.equal((await status(owner)).surface.id, surfaceId);
+  assert.equal((await status(contender)).surface, null);
+  assert.equal((await sessionState())[0].tabId, tabId);
+  assert.equal(target.url(), origin + '/tab-task');
+
+  const shot = await call(owner, 'screenshot');
+  await call(owner, 'click', { frame: shot.frame, x: 100, y: 160 });
+  await target.getByRole('button', { name: 'Saved' }).waitFor();
+  assert.equal(reviews, 2);
+  results.adoption = {
+    timeToUsefulWorkMs: Math.round(performance.now() - start),
+    agentTabsOpenedAfterDelegation: 0,
+    postDelegationHumanInterventions: 0,
+    postDelegationAuthenticationAttempts: 0,
+    newReviewEffects: reviews - 1,
+    competingClaimRejected: true,
+  };
+
+  // A page-provided prefilled password is sufficient to prove ambiguity in pixels,
+  // and never triggers submission by the agent.
+  await call(owner, 'navigate', { url: origin + '/prefill' });
+  await target.getByRole('heading', { name: 'Sign in', exact: true }).waitFor();
+  const expiredShot = await call(owner, 'screenshot');
+  const held = await handoff(owner, 'prefilled_form');
+  assert.equal((await handoff(owner, 'prefilled_form')).intervention.id, held.intervention.id);
+  assert.equal(logins, 2);
+  await expectCode(owner, 'HUMAN_CONTROL', 'click', { frame: expiredShot.frame, x: 100, y: 160 });
+  await expectCode(owner, 'HUMAN_CONTROL', 'close');
+  await setup.getByText('Review and submit the prefilled sign-in form.', { exact: true }).waitFor();
+  const nativePid = Number(await readFile(rig.nativePidFile, 'utf8'));
+  assert(Number.isSafeInteger(nativePid) && nativePid > 1);
+  process.kill(nativePid, 'SIGTERM');
+  await wait(() => rig.worker.evaluate(() => globalThis.benchBridge() === 'disconnected'));
+  await owner.close();
+  clients.delete(owner);
+
+  // The human submits once, the site refuses, and the same held tab remains available.
+  await target.getByLabel('Password').fill('fixture-invalid');
+  await target.getByRole('button', { name: 'Sign in' }).click();
+  await target.getByRole('heading', { name: 'Sign-in failed' }).waitFor();
+  assert.equal(logins, 3);
+  await target.getByRole('button', { name: 'Sign in' }).click();
+  await target.getByRole('heading', { name: 'Authenticated in this tab' }).waitFor();
+  await returnTab();
+  owner = await connect(ownerKey);
+  const reconnect = await status(owner);
+  assert.equal(reconnect.workspaceId, before.workspaceId);
+  assert.equal(reconnect.surface.id, surfaceId);
+  assert.equal(reconnect.surface.intervention.state, 'RETURNED');
+  assert.equal(reconnect.recoveryRequired, true);
+  await call(owner, 'open', { action: 'resume' });
+  await expectCode(owner, 'OBSERVATION_REQUIRED', 'click', {
+    frame: expiredShot.frame,
+    x: 100,
+    y: 160,
+  });
+  await call(owner, 'screenshot');
+  assert.equal((await sessionState())[0].tabId, tabId);
+  assert.equal(logins, 4);
+  results.prefill = {
+    attemptsByAgent: 0,
+    handoffRequests: 1,
+    humanAttempts: 2,
+    sameTabAfterReconnect: true,
+  };
+
+  await call(owner, 'navigate', { url: origin + '/challenge' });
+  await target.getByRole('heading', { name: 'Manual MFA and CAPTCHA fixture' }).waitFor();
+  await handoff(owner, 'security_challenge');
+  await target.getByRole('button', { name: 'Complete challenge' }).click();
+  await target.getByText('Challenge completed', { exact: true }).waitFor();
+  await returnTab();
+  await call(owner, 'screenshot');
+  results.challengeHandbackVerified = true;
+
+  // A different MCP process can be given the exact tab even without the old key.
+  await owner.close();
+  clients.delete(owner);
+  await wait(async () => (await sessionState())[0]?.suspended);
+  await setup.getByRole('button', { name: 'Take control', exact: true }).click();
+  await setup
+    .getByRole('button', { name: 'Offer to another agent at ' + origin, exact: true })
+    .click();
+  await setup.getByText(/Offered to agent/).waitFor();
+  const adopter = await connect();
+  const [reoffer] = (await status(adopter)).offers;
+  assert.notEqual(reoffer.id, offerId);
+  assert.equal(reoffer.surfaceId, surfaceId);
+  await call(adopter, 'open', { action: 'adopt', offerId: reoffer.id, url: origin });
+  assert.equal((await sessionState())[0].tabId, tabId);
+  const retired = await connect(ownerKey);
+  await expectCode(retired, 'SESSION_RECOVERY_FAILED', 'open', { action: 'resume' });
+  assert.equal((await call(retired, 'close')).sessionReset, true);
+  owner = adopter;
+  results.explicitReassignmentPreservedTabAndRevokedOldOwner = true;
+
+  const rejected = await raw(owner, 'navigate', { url: origin + '/outside' });
+  const blocked = (await status(owner)).surface?.browserBlock;
+  assert(rejected.isError || blocked, JSON.stringify({ rejected, blocked }));
+  results.unexpectedOriginBrowserOutcome = {
+    code: rejected.structuredContent?.code,
+    reason: rejected.structuredContent?.reasonCode,
+    blocked,
+  };
+  assert.equal(forbiddenRequests, 0);
+  assert(['NAVIGATION_BLOCKED_BY_POLICY', 'DOCUMENT_BLOCKED_BY_BROWSER'].includes(blocked));
+  results.unexpectedOriginRequests = forbiddenRequests;
+
+  await rig.worker.evaluate(
+    ({ tabId, windowId }) => chrome.tabs.move(tabId, { windowId, index: -1 }),
+    { tabId, windowId: rig.metadata.humanWindow },
+  );
+  await wait(async () => (await status(owner)).surface === null);
+  assert(!target.isClosed());
+  assert((await raw(owner, 'screenshot')).isError);
+  assert((await raw(contender, 'open', { action: 'adopt', offerId, url: origin })).isError);
+  assert.deepEqual((await status(contender)).offers, []);
+  assert((await raw(owner, 'screenshot', { tabId })).isError);
+  results.movedTabPreservedAndRevoked = true;
+
+  await call(contender, 'open', { url: origin + '/tab-task' });
+  const closeTarget = await pageAt('/tab-task', target);
+  await closeTarget.close();
+  await wait(async () => (await status(contender)).surface === null);
+  assert((await raw(contender, 'screenshot')).isError);
+  results.closedTabRevoked = true;
+  // Headless Chrome can report both normal windows focused after switching.
+  // Test the trusted focus button last, with no need to simulate losing focus.
+  await call(contender, 'open', { url: origin + '/challenge' });
+  const finalTarget = await pageAt('/challenge');
+  const [{ tabId: finalTabId }] = await sessionState();
+  await handoff(contender, 'captcha');
+  await showExactTab(finalTabId);
+  assert.equal((await status(contender)).workspaceState, 'FOCUSED');
+  await expectCode(contender, 'FOCUS_ISOLATION_UNSUPPORTED', 'screenshot');
+  await finalTarget.close();
+  results.popupLocatedExactTabAndFocusGuardHeld = true;
+  assert.equal(await heading(rig.human), 'Private fixture');
+  results.unrelatedPrivateTabInaccessibleAndUnchanged = true;
+  assert.equal(reviews, 2);
+  results.duplicateReviewEffects = reviews - 2;
+  await mkdir('artifacts/reliability', { recursive: true });
+  await writeFile(
+    'artifacts/reliability/session-collaboration.json',
+    JSON.stringify(results, null, 2) + '\n',
+  );
+  console.log(JSON.stringify(results, null, 2));
+} finally {
+  for (const client of clients) await client.close().catch(() => {});
+  await rig?.close();
+  await Promise.all([fixture, forbidden].map((s) => new Promise((r) => s.close(r))));
+}
