@@ -1,18 +1,6 @@
 import { createHash } from 'node:crypto';
 import { validateBody } from './workspace.js';
 
-function transaction(db, run) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = run();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
-}
-
 export class WorkspaceJobs {
   constructor(workspace) {
     this.workspace = workspace;
@@ -50,7 +38,7 @@ export class WorkspaceJobs {
     const digest = createHash('sha256')
       .update(JSON.stringify([priority, payload]))
       .digest('hex');
-    return transaction(this.db, () => {
+    return this.workspace.transaction(() => {
       const existing = this.db.prepare('SELECT digest FROM job WHERE id=?').get(id);
       if (existing) {
         if (existing.digest !== digest)
@@ -87,7 +75,7 @@ export class WorkspaceJobs {
       .all();
   }
   control(id, action, value) {
-    return transaction(this.db, () => {
+    return this.workspace.transaction(() => {
       const row = this.get(id);
       if (!['queued', 'running', 'suspended', 'waiting_for_approval'].includes(row.state))
         throw Error('Job is terminal.');
@@ -129,7 +117,7 @@ export class WorkspaceJobs {
     };
   }
   decide(id, receipt, approved) {
-    return transaction(this.db, () => {
+    return this.workspace.transaction(() => {
       const pending = this.review(id);
       if (pending.receipt !== receipt)
         throw Error('Review is stale. Inspect the current proposal.');
@@ -166,7 +154,7 @@ export class WorkspaceJobs {
     );
   }
   tick(mayDispatch) {
-    return transaction(this.db, () => {
+    return this.workspace.transaction(() => {
       if (this.workspace.isHeld() || (mayDispatch && !mayDispatch())) return false;
       const row = this.db
         .prepare(

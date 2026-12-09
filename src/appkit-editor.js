@@ -5,8 +5,12 @@ export const editorBinary = fileURLToPath(
   new URL('../artifacts/native/staged-editor', import.meta.url),
 );
 export class AppKitEditor {
-  constructor(workspace) {
+  constructor(
+    workspace,
+    edit = (name, version, body, epoch) => workspace.edit(name, version, body, false, epoch),
+  ) {
     this.workspace = workspace;
+    this.edit = edit;
   }
   render(request) {
     return JSON.parse(
@@ -69,7 +73,7 @@ export class AppKitEditor {
     }
     if (action !== 'insert' || typeof text !== 'string') throw Error('Invalid editor action.');
     const result = this.render({ ...request, action: 'insert', insert: text });
-    const { version } = this.workspace.edit(this.name, doc.version, result.body, false, this.epoch);
+    const { version } = this.edit(this.name, doc.version, result.body, this.epoch);
     this.version = version;
     this.anchor = result.offset;
     this.selection = { offset: result.offset, length: 0 };

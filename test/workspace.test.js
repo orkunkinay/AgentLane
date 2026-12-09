@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Workspace } from '../src/workspace.js';
+import { attentionControl } from '../src/attention-control.js';
+import { editorBinary } from '../src/appkit-editor.js';
 
 test('concurrent workspace connections fence stale edits and recover committed versions', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'lane-workspace-'));
@@ -65,3 +69,98 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   const read = await second.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
   assert.deepEqual(JSON.parse(read.content[0].text), { body: 'two', version: 2 });
 });
+
+async function assertEditPause(t, editor) {
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+  const root = mkdtempSync(join(tmpdir(), 'workspace-mcp-pause-'));
+  const directory = join(root, 'workspace');
+  const admitted = join(root, 'admitted');
+  const gate = join(root, 'writer-held');
+  const preload = join(root, 'preload.mjs');
+  const workspace = new Workspace(directory, [{ name: 'note', body: 'before' }]);
+  const client = new Client({ name: 'fixture', version: '1' });
+  t.after(async () => {
+    await client.close();
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  writeFileSync(
+    preload,
+    `
+      import { existsSync, writeFileSync } from 'node:fs';
+      import { Workspace } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace.js')).href)};
+      const prototype = Workspace.prototype;
+      // Pause before the write begins in either implementation.
+      const entry = typeof prototype.transaction === 'function' ? 'transaction' : 'edit';
+      const write = prototype[entry];
+      prototype[entry] = function (...args) {
+        prototype[entry] = write;
+        writeFileSync(${JSON.stringify(admitted)}, '');
+        const sleep = new Int32Array(new SharedArrayBuffer(4));
+        const deadline = performance.now() + 4000;
+        while (!existsSync(${JSON.stringify(gate)})) {
+          if (performance.now() >= deadline) throw Error('Writer did not acquire the lock');
+          Atomics.wait(sleep, 0, 0, 5);
+        }
+        return write.apply(this, args);
+      };
+    `,
+  );
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['--import', preload, 'src/workspace-mcp.js', directory],
+      env: { AGENTLANE_STATE_DIR: root },
+    }),
+  );
+  async function edit() {
+    if (!editor)
+      return client.callTool({
+        name: 'workspace_edit',
+        arguments: { name: 'note', version: 1, body: 'after' },
+      });
+    const observed = await client.callTool({
+      name: 'workspace_editor_observe',
+      arguments: { name: 'note' },
+    });
+    assert.ok(!observed.isError, observed.content[0].text);
+    const { frame } = JSON.parse(observed.content[1].text);
+    return client.callTool({
+      name: 'workspace_editor_input',
+      arguments: { frame, action: 'insert', text: 'after' },
+    });
+  }
+  const pending = edit();
+  const deadline = performance.now() + 5000;
+  while (!existsSync(admitted) && performance.now() < deadline) await delay(10);
+  assert.ok(existsSync(admitted));
+  workspace.db.exec('BEGIN IMMEDIATE');
+  try {
+    writeFileSync(gate, '');
+    attentionControl('pause', root);
+  } finally {
+    workspace.db.exec('COMMIT');
+  }
+  const paused = await pending;
+  assert.ok(paused.isError);
+  assert.match(paused.content[0].text, /Attention Firewall: suspended/);
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
+  attentionControl('resume', root);
+  assert.ok(!(await edit()).isError);
+  assert.deepEqual(
+    { ...workspace.read('note') },
+    { body: editor ? 'afterbefore' : 'after', version: 2 },
+  );
+}
+
+test('direct MCP edits recheck emergency pause after acquiring the workspace writer lock', (t) =>
+  assertEditPause(t, false));
+
+test(
+  'AppKit MCP inserts recheck emergency pause after rendering and acquiring the writer lock',
+  {
+    skip: process.platform !== 'darwin' || !existsSync(editorBinary),
+  },
+  (t) => assertEditPause(t, true),
+);

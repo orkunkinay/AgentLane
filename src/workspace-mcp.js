@@ -18,6 +18,13 @@ const workspace = new Workspace(directory);
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
+function editWhileActive(name, version, body, epoch = null) {
+  return workspace.transaction(() => {
+    const suspension = firewall.suspension();
+    if (suspension) throw Error('Attention Firewall: ' + suspension);
+    return workspace.edit(name, version, body, false, epoch);
+  });
+}
 function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
     if (tool === 'workspace_diff' || tool === 'workspace_language')
@@ -39,7 +46,7 @@ register(
   'workspace_edit',
   'Replace staged text if the supplied version still matches.',
   { name, version: z.number().int().positive(), body: z.string().max(65536) },
-  (args) => workspace.edit(args.name, args.version, args.body),
+  (args) => editWhileActive(args.name, args.version, args.body),
 );
 register('workspace_changes', 'Compare the imported and current text.', { name }, (args) =>
   workspace.changes(args.name),
@@ -116,7 +123,7 @@ register(
   (args) => jobs.control(args.id, args.action, args.priority),
 );
 if (process.platform === 'darwin' && existsSync(editorBinary)) {
-  const editor = new AppKitEditor(workspace);
+  const editor = new AppKitEditor(workspace, editWhileActive);
   server.registerTool(
     'workspace_editor_observe',
     {

@@ -124,6 +124,17 @@ export class Workspace {
   setReview(required) {
     this.db.prepare('UPDATE permission SET review=? WHERE id=1').run(required ? 1 : 0);
   }
+  transaction(run) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = run();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
   edit(name, version, body, reviewed = false, epoch = null) {
     if (!reviewed && this.requiresReview())
       throw Error('Human review required. Submit a staged edit job.');
