@@ -7,22 +7,26 @@ import { EventEmitter, once } from 'node:events';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { Workspace } from '../src/workspace.js';
+import { ControlRegistry } from '../src/control-registry.js';
 import { attentionControl } from '../src/attention-control.js';
 import { createRig } from './benchmark/rig.mjs';
 
 const root = await mkdtemp(join(tmpdir(), 'agentlane-adapter-pause-'));
 const events = new EventEmitter();
-let commits = 0;
+const isolateOwner = process.argv.includes('--owner-cancel');
+const control = join(root, 'control');
+const registry = isolateOwner ? new ControlRegistry(control, true) : null;
+const commits = [];
 const fixture = createServer((req, res) => {
-  if (req.method === 'POST' && req.url === '/commit') {
-    commits++;
+  if (req.method === 'POST' && req.url.startsWith('/commit/')) {
+    commits.push(req.url.slice('/commit'.length));
     events.emit('commit');
     res.end('saved');
     return;
   }
   res.setHeader('Content-Type', 'text/html');
   res.end(`<!doctype html><style>button{position:absolute;left:20px;top:80px;width:150px;height:40px}</style>
-    <input aria-label="synthetic"><button onclick="fetch('/commit',{method:'POST',keepalive:true})">Save</button>`);
+    <input aria-label="synthetic"><button onclick="fetch('/commit'+location.pathname,{method:'POST',keepalive:true})">Save</button>`);
 });
 await new Promise((resolve) => fixture.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${fixture.address().port}`;
@@ -34,10 +38,13 @@ try {
   rig = await createRig(origin, { backend: 'agentlane', timeout: 30000 });
   await rig.call('close');
   await rig.human2.locator('input').fill('human fixture');
-  async function connect(adapter, config) {
-    const file = join(root, adapter + '.json');
-    await writeFile(file, JSON.stringify({ [adapter]: config }), { mode: 0o600 });
-    const client = new Client({ name: adapter + '-fixture', version: '1' });
+  async function connect(adapter, config, label = adapter) {
+    const file = join(root, label + '.json');
+    const prior = new Set(registry?.list().map(({ id }) => id));
+    await writeFile(file, JSON.stringify({ [adapter]: config, ...(registry ? { control } : {}) }), {
+      mode: 0o600,
+    });
+    const client = new Client({ name: label + '-fixture', version: '1' });
     clients.push(client);
     await client.connect(
       new StdioClientTransport({
@@ -46,23 +53,28 @@ try {
         env: { AGENTLANE_STATE_DIR: rig.bridgeState },
       }),
     );
-    return (intent, args = {}) =>
-      client.callTool({
-        name: 'runtime_execute',
-        arguments: { adapter, intent, arguments: args },
-      });
+    return {
+      id: registry?.list().find((entry) => entry.adapters === adapter && !prior.has(entry.id))?.id,
+      call: (intent, args = {}) =>
+        client.callTool({
+          name: 'runtime_execute',
+          arguments: { adapter, intent, arguments: args },
+        }),
+    };
   }
-  const [browser, staged] = await Promise.all([
+  const [primary, { call: staged }] = await Promise.all([
     connect('browser', true),
     connect('workspace', directory),
   ]);
+  const { call: browser } = primary;
   const checked = async (answer) => {
     const value = await answer;
     assert.ok(!value.isError, value.content[0]?.text);
     return value;
   };
   const opened = await checked(browser('open', { url: origin + '/agent' }));
-  const frame = async () => JSON.parse((await checked(browser('observe'))).content[1].text).frame;
+  const frame = async (call = browser) =>
+    JSON.parse((await checked(call('observe'))).content[1].text).frame;
   const point = (frame) => browser('point', { frame, x: 90, y: 99 });
   const edit = () => staged('edit', { name: 'task', version: 1, body: 'after' });
   const priorFrame = await frame();
@@ -75,7 +87,7 @@ try {
     assert.match(response.content[0].text, /suspended/i);
   }
   const twoRefusalsMs = performance.now() - pauseAt;
-  assert.equal(commits, 0);
+  assert.deepEqual(commits, []);
   assert.deepEqual({ ...workspace.read('task') }, { body: 'before', version: 1 });
   await checked(staged('observe', { name: 'task' }));
 
@@ -85,16 +97,85 @@ try {
   await Promise.all([checked(frame().then(point)), checked(edit()), observedCommit]);
   const resumedEffectsMs = performance.now() - resumeAt;
   assert.deepEqual({ ...workspace.read('task') }, { body: 'after', version: 2 });
-  assert.equal(commits, 1);
+  assert.deepEqual(commits, ['/agent']);
   assert.equal(await rig.human2.locator('input').inputValue(), 'human fixture');
   const before = JSON.parse(opened.content[0].text);
   const after = JSON.parse((await checked(browser('open', { action: 'status' }))).content[0].text);
   assert.ok(after.surface?.id);
   assert.equal(after.surface.id, before.id);
-  await checked(browser('close'));
+
+  let ownerCancellation;
+  let interruptedAck;
+  if (registry) {
+    const peer = await connect('browser', true, 'browser-peer');
+    const peerOpened = JSON.parse(
+      (await checked(peer.call('open', { url: origin + '/peer' }))).content[0].text,
+    );
+    assert.ok(primary.id && peer.id);
+    assert.notEqual(primary.id, peer.id);
+    assert.notEqual(before.id, peerOpened.id);
+    const cancelledFrame = await frame();
+    const peerFrame = await frame(peer.call);
+    const cancelAt = performance.now();
+    registry.set(primary.id, 'cancelled');
+    const peerCommit = once(events, 'commit', { signal: AbortSignal.timeout(10000) });
+    const [stopped] = await Promise.all([
+      point(cancelledFrame),
+      checked(peer.call('point', { frame: peerFrame, x: 90, y: 99 })),
+      checked(staged('edit', { name: 'task', version: 2, body: 'peer continued' })),
+      peerCommit,
+    ]);
+    assert.ok(stopped.isError);
+    assert.match(stopped.content[0].text, /dispatch suspended by operator/i);
+    assert.deepEqual(commits, ['/agent', '/peer']);
+    assert.deepEqual({ ...workspace.read('task') }, { body: 'peer continued', version: 3 });
+    const peerStatus = JSON.parse(
+      (await checked(peer.call('open', { action: 'status' }))).content[0].text,
+    );
+    assert.equal(peerStatus.surface?.id, peerOpened.id);
+    assert.equal(registry.list().find(({ id }) => id === peer.id).control, 'enabled');
+    assert.equal(await rig.human2.locator('input').inputValue(), 'human fixture');
+    ownerCancellation = {
+      refused: 1,
+      peerEffects: 2,
+      elapsedMs: Math.round(performance.now() - cancelAt),
+    };
+
+    // Keep the real browser operation and effect, then lose its acknowledgement at the bridge.
+    await rig.worker.evaluate(() => {
+      const lane = globalThis.benchLane;
+      const original = lane.run;
+      lane.run = async function (message) {
+        const result = await original.call(this, message);
+        if (message.op !== 'click') return result;
+        lane.run = original;
+        const messageText = 'Fixture acknowledgement lost after dispatch.';
+        throw Object.assign(Error(messageText), {
+          details: {
+            code: 'OPERATION_OUTCOME_UNKNOWN',
+            message: messageText,
+            mayHaveExecuted: true,
+            retrySafe: false,
+          },
+        });
+      };
+    });
+    const independentCommit = once(events, 'commit', { signal: AbortSignal.timeout(10000) });
+    const [uncertain] = await Promise.all([
+      frame(peer.call).then((frame) => peer.call('point', { frame, x: 90, y: 99 })),
+      independentCommit,
+    ]);
+    assert.ok(uncertain.isError);
+    assert.equal(uncertain.structuredContent.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert.equal(uncertain.structuredContent.retrySafe, false);
+    assert.deepEqual(commits, ['/agent', '/peer', '/peer']);
+    interruptedAck = registry.history(peer.id).find((row) => row.intent === 'point')?.outcome;
+    assert.equal(interruptedAck, 'unknown', 'Operator history must preserve an ambiguous effect');
+    await checked(peer.call('close'));
+  } else await checked(browser('close'));
   console.log(
     JSON.stringify({
-      clients: 2,
+      clients: clients.length,
       pausedRefusals: refused.length,
       pausedEffects: 0,
       resumedEffects: 2,
@@ -102,10 +183,13 @@ try {
       resumedEffectsMs: Math.round(resumedEffectsMs),
       sameSurface: true,
       syntheticHumanFieldPreserved: true,
+      ownerCancellation,
+      interruptedAck,
     }),
   );
 } finally {
   await Promise.allSettled(clients.map((client) => client.close()));
+  registry?.close();
   workspace.close();
   await rig?.close();
   await new Promise((resolve) => fixture.close(resolve));

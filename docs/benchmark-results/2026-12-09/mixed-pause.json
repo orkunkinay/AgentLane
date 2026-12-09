@@ -36,5 +36,59 @@
       "sameSurface": true,
       "syntheticHumanFieldPreserved": true
     }
-  ]
+  ],
+  "ownerCancellationWithInterruptedAck": {
+    "baseRevision": "0af1a60",
+    "localChange": "Preserve uncertain adapter outcomes in runtime history",
+    "trials": [
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 15,
+        "resumedEffectsMs": 211,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 23
+        },
+        "interruptedAck": "unknown"
+      },
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 7,
+        "resumedEffectsMs": 244,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 41
+        },
+        "interruptedAck": "unknown"
+      },
+      {
+        "clients": 3,
+        "pausedRefusals": 2,
+        "pausedEffects": 0,
+        "resumedEffects": 2,
+        "twoRefusalsMs": 11,
+        "resumedEffectsMs": 256,
+        "sameSurface": true,
+        "syntheticHumanFieldPreserved": true,
+        "ownerCancellation": {
+          "refused": 1,
+          "peerEffects": 2,
+          "elapsedMs": 57
+        },
+        "interruptedAck": "unknown"
+      }
+    ]
+  }
 }

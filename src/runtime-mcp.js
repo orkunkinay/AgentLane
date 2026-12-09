@@ -244,18 +244,17 @@ try {
     inFlight++;
     try {
       const result = await act();
-      if (!registryClosed)
-        registry?.finish(
-          id,
-          started,
-          !result.isError
-            ? 'acknowledged'
-            : result.structuredContent?.code === 'RESOURCE_BUSY'
-              ? 'resource refusal'
-              : result.structuredContent?.code === 'FOCUS_ISOLATION_UNSUPPORTED'
-                ? 'focus guard'
-                : 'failed',
-        );
+      if (registry && !registryClosed) {
+        const { code, mayHaveExecuted } = result.structuredContent ?? {};
+        let outcome = 'acknowledged';
+        if (result.isError) {
+          if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) outcome = 'unknown';
+          else if (code === 'RESOURCE_BUSY') outcome = 'resource refusal';
+          else if (code === 'FOCUS_ISOLATION_UNSUPPORTED') outcome = 'focus guard';
+          else outcome = 'failed';
+        }
+        registry.finish(id, started, outcome);
+      }
       return result;
     } catch (error) {
       if (!registryClosed) registry?.finish(id, started, 'unknown');
