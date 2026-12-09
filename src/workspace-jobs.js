@@ -165,9 +165,9 @@ export class WorkspaceJobs {
       )
     );
   }
-  tick() {
+  tick(mayDispatch) {
     return transaction(this.db, () => {
-      if (this.workspace.isHeld()) return false;
+      if (this.workspace.isHeld() || (mayDispatch && !mayDispatch())) return false;
       const row = this.db
         .prepare(
           "SELECT * FROM job WHERE state IN ('queued','running') ORDER BY (updated - priority * 30000),updated,rowid LIMIT 1",

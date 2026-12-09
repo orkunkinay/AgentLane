@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
+import { attentionControl } from '../src/attention-control.js';
 
 test('worker checkpoints survive termination, duplicate submission and human takeover', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-queue-')),
@@ -110,6 +112,77 @@ test('killing a worker between its document update and checkpoint rolls both bac
   assert.equal(jobs.get('update').state, 'completed');
   assert.equal(ws.read('note').version, 2);
   assert.equal(jobs.tick(), false);
+});
+
+test('an emergency pause during a workspace claim preserves the staged revision', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'workspace-pause-'));
+  const dir = join(root, 'workspace');
+  const workspace = new Workspace(dir, [{ name: 'note', body: 'before' }]);
+  const jobs = new WorkspaceJobs(workspace);
+  jobs.submit('edit', [{ name: 'note', version: 1, body: 'after' }]);
+  const gate = join(root, 'writer-held');
+  const preload = join(root, 'preload.mjs');
+  writeFileSync(
+    preload,
+    `
+      import { existsSync } from 'node:fs';
+      import { WorkspaceJobs } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace-jobs.js')).href)};
+      const gate = ${JSON.stringify(gate)};
+      const tick = WorkspaceJobs.prototype.tick;
+      let first = true;
+      WorkspaceJobs.prototype.tick = function (...args) {
+        if (first) {
+          first = false;
+          process.send('admitted');
+          const sleep = new Int32Array(new SharedArrayBuffer(4));
+          const deadline = performance.now() + 4000;
+          while (!existsSync(gate)) {
+            if (performance.now() >= deadline) throw Error('Writer did not acquire the lock');
+            Atomics.wait(sleep, 0, 0, 5);
+          }
+          process.send('claiming');
+        }
+        const changed = tick.apply(this, args);
+        process.send({ changed });
+        return changed;
+      };
+    `,
+  );
+  const worker = spawn(
+    process.execPath,
+    ['--import', preload, 'scripts/workspace-worker.mjs', dir],
+    {
+      env: { ...process.env, AGENTLANE_STATE_DIR: root },
+      stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+    },
+  );
+  const exit = once(worker, 'exit');
+  t.after(async () => {
+    worker.kill('SIGTERM');
+    await exit;
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const next = async () =>
+    (await once(worker, 'message', { signal: AbortSignal.timeout(7000) }))[0];
+  assert.equal(await next(), 'admitted');
+  workspace.db.exec('BEGIN IMMEDIATE');
+  try {
+    const claiming = next();
+    writeFileSync(gate, '');
+    assert.equal(await claiming, 'claiming');
+    attentionControl('pause', root);
+  } finally {
+    workspace.db.exec('COMMIT');
+  }
+  assert.deepEqual(await next(), { changed: false });
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
+  assert.equal(jobs.get('edit').progress, 0);
+  const resumed = next();
+  attentionControl('resume', root);
+  assert.deepEqual(await resumed, { changed: true });
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'after', version: 2 });
+  assert.equal(jobs.get('edit').state, 'completed');
 });
 
 test('human review binds to a single job step and document version', (t) => {

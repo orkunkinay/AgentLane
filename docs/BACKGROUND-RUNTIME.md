@@ -117,6 +117,8 @@ queued edits. An already committed step or dispatched browser input may finish.
 Browser and terminal workers recheck the pause marker after claiming a job.
 If a pause arrived during the claim, a never-started job stays queued or records
 cancellation if a stop was requested.
+The staged workspace worker rechecks after acquiring the database writer lock
+and leaves the revision and job checkpoint intact if paused.
 For a running shell request, use MCP cancellation.
 
 Each adapter has an allowlist and applies the shared policy before dispatch.

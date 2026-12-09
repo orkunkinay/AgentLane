@@ -27,12 +27,19 @@ try {
     if (sample) nextSample = performance.now() + 2500;
     for (let i = 0; i < queues.length; i++) {
       const queue = queues[(cursor + i) % queues.length];
-      const decision = pressure
+      let decision = pressure
         ? 'memory pressure'
         : queue.hasWork()
           ? firewall.inspect('job_step')
           : 'idle';
-      if (decision === 'allowed') worked = queue.tick() || worked;
+      if (decision === 'allowed') {
+        // Recheck after SQLite grants the writer lock, without charging admission twice.
+        worked =
+          queue.tick(() => {
+            decision = firewall.suspension() || 'allowed';
+            return decision === 'allowed';
+          }) || worked;
+      }
       if (sample) queue.sample(decision);
     }
     cursor = (cursor + 1) % queues.length;
