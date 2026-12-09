@@ -9,12 +9,17 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './benchmark/rig.mjs';
 import { quantile } from './benchmark/statistics.mjs';
+import { admissionPacer } from './benchmark/admission.mjs';
 import { descendants } from './benchmark/resources.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 const sourceFiles = [
   'src/native-host.js',
+  'src/attention-firewall.js',
+  'src/resource-policy.js',
+  'experiments/benchmark/admission.mjs',
+  'experiments/reliability.mjs',
   'src/client.js',
   'src/mcp.js',
   'src/broker-store.js',
@@ -81,6 +86,9 @@ if (!counts.every((n) => Number.isInteger(n) && n > 0 && n <= 20))
 const staggerMs = Number(process.env.AGENTLANE_CLIENT_STAGGER_MS ?? 0);
 if (!Number.isInteger(staggerMs) || staggerMs < 0 || staggerMs > 1000)
   throw Error('Client stagger must be a whole number from 0 to 1000 ms.');
+const adaptive = process.env.AGENTLANE_ADAPTIVE_PACING === '1';
+if (adaptive && (physical || staggerMs))
+  throw Error('Adaptive pacing is a separate synthetic treatment.');
 const scenarios = counts.flatMap((agents) =>
   (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
     agents,
@@ -145,6 +153,12 @@ try {
   for (const { agents: count, activity } of scenarios) {
     const clients = [];
     const scheduled = new AbortController();
+    const pacer =
+      adaptive &&
+      admissionPacer({
+        conserve: process.env.AGENTLANE_RESOURCE_MODE === 'conserve',
+        signal: scheduled.signal,
+      });
     let observation, stopObserver, resourcesBefore, failure;
     const before = commits.length;
     const start = performance.now();
@@ -184,7 +198,12 @@ try {
         if (op === 'screenshot') latencies.push(latencyMs);
         return { ...result, latencyMs };
       };
-      await Promise.all(clients.map((c) => call(c, 'open', { url: origin + '/agent' })));
+      await Promise.all(
+        clients.map(async (c) => {
+          if (pacer) await pacer.reserve(1);
+          return call(c, 'open', { url: origin + '/agent' });
+        }),
+      );
       if (!physical) await rig.human2.locator('input').fill('human-preserved');
       const humanWork =
         activity === 'renderer-active'
@@ -202,16 +221,17 @@ try {
               .catch(() => ({ cycles: 0, value: null }))
           : Promise.resolve({ cycles: 0, value: 'human-preserved' });
       // Each agent clicks, types and submits to the server. Verify exact distinct payloads.
+      const shot = (c, willUseInput = true) =>
+        pacer
+          ? pacer.observe(() => call(c, 'screenshot'), willUseInput ? 3 : 2)
+          : call(c, 'screenshot');
       await Promise.all(
         clients.map(async (c, i) => {
           if (i && staggerMs) await delay(i * staggerMs, undefined, { signal: scheduled.signal });
-          let shot = await call(c, 'screenshot');
-          await call(c, 'click', { frame: shot.frame, x: 130, y: 80 });
-          shot = await call(c, 'screenshot');
-          await call(c, 'type', { frame: shot.frame, text: `c${count}-agent${i}` });
-          shot = await call(c, 'screenshot');
-          await call(c, 'click', { frame: shot.frame, x: 120, y: 160 });
-          await call(c, 'screenshot'); // settle the acknowledged click; never replay it
+          await call(c, 'click', { frame: (await shot(c)).frame, x: 130, y: 80 });
+          await call(c, 'type', { frame: (await shot(c)).frame, text: `c${count}-agent${i}` });
+          await call(c, 'click', { frame: (await shot(c)).frame, x: 120, y: 160 });
+          await shot(c, false); // settle the acknowledged click; never replay it
         }),
       );
       if (activity === 'renderer-active')
@@ -274,6 +294,7 @@ try {
         durationMs: performance.now() - start,
         screenshotP50Ms: quantile(latencies, 0.5),
         screenshotP95Ms: quantile(latencies, 0.95),
+        ...(pacer ? { admission: pacer.stats() } : {}),
       });
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) {
@@ -301,7 +322,10 @@ try {
     } finally {
       scheduled.abort();
       await Promise.allSettled(clients.map((c) => c.close()));
-      if (failure) failure.sideEffectsAtClientClose = commits.length - before;
+      if (failure) {
+        failure.sideEffectsAtClientClose = commits.length - before;
+        if (pacer) failure.admission = pacer.stats();
+      }
       if (!observation) await stopObserver?.();
     }
   }
@@ -322,6 +346,7 @@ try {
             extensionVersion: version,
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             clientStaggerMs: staggerMs,
+            adaptivePacing: adaptive,
             trialsPerScenario: 1,
             authenticatedCommits,
             resourceCaveat:
