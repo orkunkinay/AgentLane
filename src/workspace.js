@@ -67,7 +67,12 @@ export class Workspace {
       throw Error('Expected a workspace database owned by this user.');
     this.db = new DatabaseSync(path, { readOnly: false });
     try {
-      this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}; BEGIN IMMEDIATE`);
+      this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}`);
+      if (!sources.length && this.#hasCurrentSchema()) {
+        this.list();
+        return;
+      }
+      this.db.exec('BEGIN IMMEDIATE');
       if (sources.length) {
         this.db.exec(
           'CREATE TABLE document(name TEXT PRIMARY KEY, original TEXT NOT NULL, body TEXT NOT NULL, version INTEGER NOT NULL)',
@@ -96,12 +101,7 @@ export class Workspace {
       this.db.exec(
         'CREATE TABLE IF NOT EXISTS permission(id INTEGER PRIMARY KEY CHECK(id=1), review INTEGER NOT NULL); INSERT OR IGNORE INTO permission VALUES(1,0)',
       );
-      if (
-        !this.db
-          .prepare('PRAGMA table_info(ownership)')
-          .all()
-          .some((c) => c.name === 'epoch')
-      )
+      if (!this.#ownershipHasEpoch())
         this.db.exec('ALTER TABLE ownership ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0');
       this.list();
       this.db.exec('COMMIT');
@@ -109,6 +109,27 @@ export class Workspace {
       this.db.close();
       throw error;
     }
+  }
+  #ownershipHasEpoch() {
+    return this.db
+      .prepare('PRAGMA table_info(ownership)')
+      .all()
+      .some(({ name }) => name === 'epoch');
+  }
+  #hasCurrentSchema() {
+    if (!this.#ownershipHasEpoch()) return false;
+    if (
+      !this.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='permission'").get()
+    )
+      return false;
+    // Missing singleton rows still need the transactional repair path.
+    return Boolean(
+      this.db
+        .prepare(
+          'SELECT held, epoch, review FROM ownership JOIN permission ON permission.id=1 WHERE ownership.id=1',
+        )
+        .get(),
+    );
   }
   list() {
     return this.db.prepare('SELECT name, version FROM document ORDER BY name').all();

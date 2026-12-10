@@ -85,6 +85,11 @@ registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.
 
+A workspace with its current control records and job tables can reopen and
+serve reads while another connection holds a reserved writer lock. Startup that
+needs to create or migrate tables still needs the writer lock. An exclusive lock
+can also prevent startup reads.
+
 ## Queue edits and control jobs
 
 Start the worker with `node scripts/workspace-worker.mjs /path/to/task-a`.

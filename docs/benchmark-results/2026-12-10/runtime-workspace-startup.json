@@ -1,0 +1,55 @@
+{
+  "baselineRevision": "d336140",
+  "fixture": "experiments/runtime-workspace-startup.mjs",
+  "candidateFlag": "--require-readiness",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "runtimeReadyMs": 4790.501375,
+        "browserPageReadyMs": 5202.751832999998,
+        "workspaceStatusUnderLock": "unavailable",
+        "observedVersionUnderLock": null,
+        "sameConnectionAfterUnlock": false,
+        "finalVersion": 2,
+        "syntheticHumanDraftPreserved": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "runtimeReadyMs": 451.44204200000013,
+        "browserPageReadyMs": 503.0522500000002,
+        "workspaceStatusUnderLock": "connected",
+        "observedVersionUnderLock": 1,
+        "sameConnectionAfterUnlock": true,
+        "finalVersion": 2,
+        "syntheticHumanDraftPreserved": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "runtimeReadyMs": 383.19600000000014,
+        "browserPageReadyMs": 623.7970420000001,
+        "workspaceStatusUnderLock": "connected",
+        "observedVersionUnderLock": 1,
+        "sameConnectionAfterUnlock": true,
+        "finalVersion": 2,
+        "syntheticHumanDraftPreserved": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "runtimeReadyMs": 4804.04825,
+        "browserPageReadyMs": 5545.52125,
+        "workspaceStatusUnderLock": "unavailable",
+        "observedVersionUnderLock": null,
+        "sameConnectionAfterUnlock": false,
+        "finalVersion": 2,
+        "syntheticHumanDraftPreserved": true
+      }
+    }
+  ]
+}

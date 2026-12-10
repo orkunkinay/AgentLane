@@ -78,6 +78,39 @@ test('workspace writer admission can be cancelled and a busy commit is not repla
   assert.equal(calls, 2);
 });
 
+test('reopening a workspace reads through a reserved lock and repairs missing control records', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lane-reopen-'));
+  const directory = join(root, 'stage');
+  const holder = new Workspace(directory, [{ name: 'note', body: 'initial' }]);
+  t.after(() => {
+    holder.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  holder.hold(true);
+  holder.setReview(true);
+  holder.db.exec('BEGIN IMMEDIATE');
+  try {
+    const observer = new Workspace(directory, [], { waitForLocks: false });
+    try {
+      assert.deepEqual(observer.ownership(), holder.ownership());
+      assert(observer.requiresReview());
+      assert.equal(observer.read('note').version, 1);
+    } finally {
+      observer.close();
+    }
+  } finally {
+    holder.db.exec('ROLLBACK');
+  }
+  holder.db.exec('DELETE FROM permission');
+  const repaired = new Workspace(directory);
+  try {
+    assert.deepEqual(repaired.ownership(), holder.ownership());
+    assert.equal(repaired.requiresReview(), false);
+  } finally {
+    repaired.close();
+  }
+});
+
 test('stdio MCP edits are durable across a server restart', async (t) => {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
