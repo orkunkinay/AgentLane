@@ -17,7 +17,16 @@ const firewall = new AttentionFirewall('workspace');
 const [directory, control, identity, ...extra] = process.argv.slice(2);
 if (!directory || extra.length || Boolean(control) !== Boolean(identity))
   throw Error('Supply an initialized workspace directory with optional runtime control binding.');
-const registry = control ? new ControlRegistry(control) : null;
+let registry;
+function openControlRegistry() {
+  if (control) registry ??= new ControlRegistry(control, false, { waitForLocks: false });
+  return registry;
+}
+try {
+  openControlRegistry();
+} catch (error) {
+  if (error.details?.code !== 'RESOURCE_BUSY') throw error;
+}
 const workspace = new Workspace(directory);
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane-workspace', version });
@@ -40,7 +49,7 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
       firewall.requireAdmissionFence(generation);
       const edit = workspace.edit(name, version, body, false, epoch);
       // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
-      unlock = registry?.lockActiveConnection(identity, { wait: false });
+      unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
       firewall.requireAdmissionFence(generation);
       return edit;
     }, signal);

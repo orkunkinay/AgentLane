@@ -228,9 +228,9 @@ try {
     }
   }
   if (!adapterStatus.size) throw Error('Enable at least one adapter.');
-  const registry = config.control ? new ControlRegistry(config.control) : null;
-  registry?.start([...clients.keys()], identity);
   const ending = new AbortController();
+  let registry, cancellationWatcher, heartbeat;
+  let controlStatus = config.control ? 'starting' : 'ready';
   const settlements = new Set();
   let settlementDeadline = Infinity;
   let closing = false,
@@ -245,11 +245,39 @@ try {
     }
   }
   const readCancellation = () => checkCancellation((id) => registry.controlState(id));
-  const cancellationWatcher = registry?.watchCancellation(readCancellation);
-  const heartbeat = registry
-    ? setInterval(() => checkCancellation((id) => registry.heartbeat(id)), 2500)
-    : null;
-  heartbeat?.unref();
+  async function registerControl() {
+    let backoff = 10;
+    while (!ending.signal.aborted) {
+      try {
+        registry ??= new ControlRegistry(config.control, false, { waitForLocks: false });
+        const connected = [...clients.keys()].filter(
+          (key) => adapterStatus.get(key) === 'connected',
+        );
+        registry.start(connected, identity, { wait: false });
+      } catch (error) {
+        if (error.details?.code !== 'RESOURCE_BUSY') {
+          controlStatus = 'unavailable';
+          registry?.close();
+          registry = undefined;
+          console.error('Could not register the runtime with the operator control registry.');
+          return;
+        }
+        try {
+          await delay(backoff, undefined, { signal: ending.signal });
+        } catch {
+          return;
+        }
+        backoff = Math.min(250, backoff * 2);
+        continue;
+      }
+      controlStatus = 'ready';
+      cancellationWatcher = registry.watchCancellation(readCancellation);
+      heartbeat = setInterval(() => checkCancellation((id) => registry.heartbeat(id)), 2500);
+      heartbeat.unref();
+      readCancellation();
+      return;
+    }
+  }
   let inFlight = 0;
   let cancellationPoll;
   function coordinationFailure(error) {
@@ -259,6 +287,23 @@ try {
       content: [{ type: 'text', text: error.message }],
       structuredContent: error.details,
     };
+  }
+  function controlRefusal() {
+    if (controlStatus === 'ready') return;
+    return coordinationFailure(
+      controlStatus === 'starting'
+        ? new CoordinationError('RESOURCE_BUSY', 'Runtime control registration is pending.', {
+            retrySafe: true,
+            recovery: 'Check runtime status before retrying.',
+          })
+        : new CoordinationError(
+            'CAPABILITY_DENIED',
+            'Runtime control registration is unavailable.',
+            {
+              recovery: 'Ask the operator to check the control registry before reconnecting.',
+            },
+          ),
+    );
   }
   async function reserveAdmission(adapter, intent, signal) {
     const deadline = performance.now() + 75;
@@ -313,6 +358,8 @@ try {
     return 'failed';
   }
   async function admitted(adapter, intent, requestSignal, act) {
+    const refusal = controlRefusal();
+    if (refusal) return refusal;
     if (inFlight >= 8) throw Error('Runtime in-flight limit reached.');
     const started = performance.now();
     const signal = AbortSignal.any([requestSignal, ending.signal]);
@@ -374,7 +421,9 @@ try {
         {
           type: 'text',
           text: JSON.stringify(
-            capabilities.filter((c) => adapterStatus.get(c.adapter) === 'connected'),
+            controlStatus === 'ready'
+              ? capabilities.filter((c) => adapterStatus.get(c.adapter) === 'connected')
+              : [],
           ),
         },
       ],
@@ -390,7 +439,7 @@ try {
     }
   }
   const needsFrame = new Set();
-  if (registry) {
+  if (config.control) {
     server.registerTool(
       'runtime_request_assistance',
       {
@@ -403,6 +452,8 @@ try {
         },
       },
       ({ adapter, id, reason }) => {
+        const refusal = controlRefusal();
+        if (refusal) return refusal;
         const status = registry.requestHandoff(identity, adapter, id, reason);
         if (status.state === 'waiting' || status.state === 'human_control') {
           needsFrame.add(adapter);
@@ -417,9 +468,10 @@ try {
         description: 'Read your assistance request state.',
         inputSchema: { id: z.string().max(64) },
       },
-      ({ id }) => ({
-        content: [{ type: 'text', text: JSON.stringify(registry.handoffStatus(identity, id)) }],
-      }),
+      ({ id }) =>
+        controlRefusal() ?? {
+          content: [{ type: 'text', text: JSON.stringify(registry.handoffStatus(identity, id)) }],
+        },
     );
   }
   server.registerTool(
@@ -429,9 +481,11 @@ try {
         'Report configured adapter availability without exposing resource paths. Reconnect explicitly to retry unavailable adapters.',
       inputSchema: {},
     },
-    () => ({
-      content: [{ type: 'text', text: JSON.stringify(Object.fromEntries(adapterStatus)) }],
-    }),
+    () => {
+      const status = Object.fromEntries(adapterStatus);
+      if (controlStatus !== 'ready') status.control = controlStatus;
+      return { content: [{ type: 'text', text: JSON.stringify(status) }] };
+    },
   );
   if (browserTargets) {
     async function checkCompanionPrimary(signal, expectedSurface) {
@@ -735,7 +789,6 @@ try {
           }),
       );
   }
-  await server.connect(new StdioServerTransport());
   async function shutdown() {
     if (closing) return;
     closing = true;
@@ -745,7 +798,7 @@ try {
     clearInterval(cancellationPoll);
     try {
       // A workspace writer can unblock before its adapter has finished shutting down.
-      registry?.fenceClosedConnection(identity);
+      if (controlStatus === 'ready') registry?.fenceClosedConnection(identity);
     } catch {
       // Continue closing the adapters and retry the durable update at teardown.
       console.error('Could not fence the runtime control registry before adapter shutdown.');
@@ -759,7 +812,7 @@ try {
       settlementDeadline = performance.now() + 1500;
       await Promise.allSettled(settlements);
       try {
-        registry.end(identity);
+        if (controlStatus === 'ready') registry.end(identity);
       } catch {
         console.error('Could not finalize the runtime control registry after adapter shutdown.');
       } finally {
@@ -769,7 +822,8 @@ try {
   }
   process.stdin.once('end', shutdown);
   for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, shutdown);
-  if (registry) readCancellation();
+  await server.connect(new StdioServerTransport());
+  if (config.control) void registerControl();
 } catch (error) {
   await Promise.allSettled([...clients.values()].map((c) => c.close()));
   throw error;

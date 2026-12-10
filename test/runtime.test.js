@@ -7,6 +7,42 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ControlRegistry } from '../src/control-registry.js';
 import { Workspace } from '../src/workspace.js';
+
+test('runtime reports failed control registration without advertising adapter access', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'runtime-unregistered-'));
+  const directory = join(root, 'workspace');
+  const config = join(root, 'config.json');
+  const workspace = new Workspace(directory, [{ name: 'note', body: 'original' }]);
+  const client = new Client({ name: 'test', version: '1' });
+  t.after(async () => {
+    await client.close();
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  writeFileSync(config, JSON.stringify({ workspace: directory, control: join(root, 'missing') }));
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['src/runtime-mcp.js', config],
+      env: { AGENTLANE_STATE_DIR: root },
+      stderr: 'ignore',
+    }),
+  );
+  const status = await client.callTool({ name: 'runtime_status' });
+  assert.deepEqual(JSON.parse(status.content[0].text), {
+    workspace: 'unavailable',
+    control: 'unavailable',
+  });
+  const discovery = await client.callTool({ name: 'runtime_capabilities' });
+  assert.deepEqual(JSON.parse(discovery.content[0].text), []);
+  const handoff = await client.callTool({
+    name: 'runtime_assistance_status',
+    arguments: { id: 'review' },
+  });
+  assert.equal(handoff.structuredContent?.code, 'CAPABILITY_DENIED');
+  assert.equal(workspace.read('note').version, 1);
+});
+
 test('runtime routes authorized semantic edits and denies unavailable targets', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'runtime-'));
 

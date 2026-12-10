@@ -15,7 +15,7 @@ import { CoordinationError } from '../extension/errors.js';
 const busyTimeoutMs = 1500;
 const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
 export class ControlRegistry {
-  constructor(directory, create = false) {
+  constructor(directory, create = false, { waitForLocks = true } = {}) {
     if (create) mkdirSync(directory, { mode: 0o700 });
     const dir = lstatSync(directory);
     if (!dir.isDirectory() || dir.uid !== process.getuid() || dir.mode & 0o077)
@@ -27,19 +27,32 @@ export class ControlRegistry {
     if (!file.isFile() || file.nlink !== 1 || file.uid !== process.getuid() || file.mode & 0o077)
       throw Error('Unsafe control registry.');
     this.db = new DatabaseSync(path);
-    this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
-    if (create)
-      this.db.exec(`BEGIN IMMEDIATE;
+    try {
+      this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
+      const initialize = () => {
+        if (create)
+          this.db.exec(`BEGIN IMMEDIATE;
    CREATE TABLE agent(id TEXT PRIMARY KEY,adapters TEXT,seen INTEGER,rss INTEGER,control TEXT);
    CREATE TABLE action(id INTEGER PRIMARY KEY,agent TEXT,adapter TEXT,intent TEXT,started INTEGER,elapsed INTEGER,outcome TEXT);
    COMMIT`);
-    this.db.exec(`CREATE TABLE IF NOT EXISTS handoff(
+        this.db.exec(`CREATE TABLE IF NOT EXISTS handoff(
       agent TEXT, adapter TEXT, request TEXT, reason TEXT, state TEXT, updated INTEGER,
       PRIMARY KEY(agent,request));
       CREATE UNIQUE INDEX IF NOT EXISTS active_handoff ON handoff(agent,adapter)
       WHERE state IN ('waiting','human_control');`);
+      };
+      if (waitForLocks) initialize();
+      else this.#withoutWaiting(initialize);
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
   }
-  start(adapters, id = randomUUID()) {
+  start(adapters, id = randomUUID(), { wait = true } = {}) {
+    if (wait) return this.#register(adapters, id);
+    return this.#withoutWaiting(() => this.#register(adapters, id));
+  }
+  #register(adapters, id) {
     const now = Date.now();
     this.db.exec('BEGIN IMMEDIATE');
     try {

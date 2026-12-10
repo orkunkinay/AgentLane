@@ -1,0 +1,139 @@
+{
+  "baselineRevision": "db2d83a",
+  "fixture": "experiments/runtime-registry-startup.mjs",
+  "candidateFlag": "--require-status",
+  "cohorts": [
+    {
+      "mode": "reserved",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "reserved",
+            "disconnect": false,
+            "statusBeforeUnlock": false,
+            "statusMs": 1456.032125,
+            "lockMs": 1306.9929160000002,
+            "registrationAfterUnlockMs": 149.21954199999982,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "reserved",
+            "disconnect": false,
+            "statusBeforeUnlock": true,
+            "statusMs": 318.25654099999997,
+            "lockMs": 1301.9301659999999,
+            "registrationAfterUnlockMs": 86.17654200000015,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "reserved",
+            "disconnect": false,
+            "statusBeforeUnlock": true,
+            "statusMs": 253.185875,
+            "lockMs": 1302.1552080000001,
+            "registrationAfterUnlockMs": 18.363624999999956,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "reserved",
+            "disconnect": false,
+            "statusBeforeUnlock": false,
+            "statusMs": 1352.3779590000001,
+            "lockMs": 1305.988875,
+            "registrationAfterUnlockMs": 46.52850000000012,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        }
+      ],
+      "disconnect": {
+        "lock": "reserved",
+        "disconnect": true,
+        "statusBeforeUnlock": true,
+        "statusMs": 277.210458,
+        "lockMs": 290.027541,
+        "durableRecords": 0,
+        "finalVersion": 1
+      }
+    },
+    {
+      "mode": "exclusive",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "exclusive",
+            "disconnect": false,
+            "statusBeforeUnlock": false,
+            "statusMs": 1459.640167,
+            "lockMs": 1306.0552500000001,
+            "registrationAfterUnlockMs": 153.7143749999998,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "exclusive",
+            "disconnect": false,
+            "statusBeforeUnlock": true,
+            "statusMs": 275.007625,
+            "lockMs": 1301.338375,
+            "registrationAfterUnlockMs": 42.43379099999993,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "exclusive",
+            "disconnect": false,
+            "statusBeforeUnlock": true,
+            "statusMs": 249.71270800000002,
+            "lockMs": 1300.2928749999999,
+            "registrationAfterUnlockMs": 18.108167000000094,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "exclusive",
+            "disconnect": false,
+            "statusBeforeUnlock": false,
+            "statusMs": 1335.08925,
+            "lockMs": 1305.618041,
+            "registrationAfterUnlockMs": 29.598375000000033,
+            "durableRecords": 1,
+            "finalVersion": 2
+          }
+        }
+      ],
+      "disconnect": {
+        "lock": "exclusive",
+        "disconnect": true,
+        "statusBeforeUnlock": true,
+        "statusMs": 242.66979199999997,
+        "lockMs": 253.803792,
+        "durableRecords": 0,
+        "finalVersion": 1
+      }
+    }
+  ]
+}

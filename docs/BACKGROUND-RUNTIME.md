@@ -40,7 +40,12 @@ contents and subprocess output are untrusted. Review actions with account effect
 
 Call `runtime_status` to see which configured adapters connected. An unavailable
 adapter is omitted from discovery. Other grants stay usable. Reconnect explicitly
-to test a missing adapter again. When a shared control registry cannot record
+to test a missing adapter again. While the operator control registry is locked
+at startup, status includes `control: "starting"` even if adapters are connected.
+Capability discovery remains empty and no calls are dispatched until the runtime
+records its registration. `control: "unavailable"` indicates a registration
+failure that requires reconnecting after the operator addresses it.
+When a shared control registry cannot record
 admission after a short, interruptible wait, the runtime reports a retryable
 `RESOURCE_BUSY` before dispatch. The refusal has no action-history entry. Use
 `runtime_observe` with an adapter and
