@@ -182,14 +182,27 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
       inputSchema: { name },
     },
     ({ name }) => {
+      const generation = firewall.pauseGeneration();
       firewall.require('workspace_preview');
-      const { body, version } = workspace.read(name);
-      return {
-        content: [
-          { type: 'image', mimeType: 'image/png', data: renderDocument(body).toString('base64') },
-          { type: 'text', text: JSON.stringify({ version, width: 1000, height: 760 }) },
-        ],
-      };
+      try {
+        firewall.requireAdmissionFence(generation);
+        const { body, version } = workspace.read(name);
+        const pixels = renderDocument(body);
+        firewall.requireAdmissionFence(generation);
+        if (!workspace.documentVersionMatches(name, version))
+          throw new CoordinationError(
+            'OBSERVATION_REQUIRED',
+            'The staged document changed during rendering. Request a fresh preview.',
+          );
+        return {
+          content: [
+            { type: 'image', mimeType: 'image/png', data: pixels.toString('base64') },
+            { type: 'text', text: JSON.stringify({ version, width: 1000, height: 760 }) },
+          ],
+        };
+      } catch (error) {
+        return toolFailure(error);
+      }
     },
   );
 }

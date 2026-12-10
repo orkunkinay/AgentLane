@@ -1,0 +1,135 @@
+{
+  "baselineRevision": "e934cb9",
+  "baseline": {
+    "stale": {
+      "accepted": true,
+      "version": 1,
+      "width": 1000,
+      "height": 760,
+      "digest": "519e2ed1c51933bd04f9b9a334739309275d48005558c57d35e73d893a3b2c74",
+      "responseMs": 6.788042000000019
+    },
+    "paused": {
+      "accepted": true,
+      "version": 2,
+      "width": 1000,
+      "height": 760,
+      "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+      "responseMs": 5.736999999999966
+    },
+    "held": {
+      "accepted": true,
+      "version": 2,
+      "width": 1000,
+      "height": 760,
+      "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+      "responseMs": 19.069375000000036
+    },
+    "initialVersion": 1,
+    "freshVersion": 2,
+    "pixelsChanged": true,
+    "finalVersion": 2
+  },
+  "rebuiltHelperSha256": "435fc703a9fcb9355a854317ec5fcdd296e80b6f1746dff3ac333f2afe0667ae",
+  "sourceHashes": {
+    "src/workspace.js": "142e82f876f346d835a99340e2133b0ed9c7826908fb1962702c28265e2ee9c4",
+    "src/workspace-mcp.js": "4a028993f6310a2fa8c6e684d082b8fb38c297da9273d6b443112dde8c2540dc",
+    "src/document-preview.js": "02e33d6225528188f7d6de973fa34567f5657dd4d58d6ef460f2d36c2ec042ea",
+    "native/render-document.swift": "8808ba2c013682edc476b7ef0ae0ba37269886eb1c253ead2a181b62134cec55",
+    "experiments/document-preview-freshness.mjs": "b64cd638963a0d93b0e7becf3889b62820a7e1170f6b9d583905cf47bd336aca"
+  },
+  "repeats": [
+    {
+      "stale": {
+        "accepted": false,
+        "code": "OBSERVATION_REQUIRED",
+        "mayHaveExecuted": false,
+        "publishedPixels": false,
+        "responseMs": 0.956707999999935
+      },
+      "paused": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "publishedPixels": false,
+        "responseMs": 2.322584000000006
+      },
+      "held": {
+        "accepted": true,
+        "version": 2,
+        "width": 1000,
+        "height": 760,
+        "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+        "responseMs": 10.550625000000082
+      },
+      "initialVersion": 1,
+      "freshVersion": 2,
+      "pixelsChanged": true,
+      "finalVersion": 2
+    },
+    {
+      "stale": {
+        "accepted": false,
+        "code": "OBSERVATION_REQUIRED",
+        "mayHaveExecuted": false,
+        "publishedPixels": false,
+        "responseMs": 13.314833000000021
+      },
+      "paused": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "publishedPixels": false,
+        "responseMs": 0.9912919999999872
+      },
+      "held": {
+        "accepted": true,
+        "version": 2,
+        "width": 1000,
+        "height": 760,
+        "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+        "responseMs": 2.119124999999997
+      },
+      "initialVersion": 1,
+      "freshVersion": 2,
+      "pixelsChanged": true,
+      "finalVersion": 2
+    },
+    {
+      "stale": {
+        "accepted": false,
+        "code": "OBSERVATION_REQUIRED",
+        "mayHaveExecuted": false,
+        "publishedPixels": false,
+        "responseMs": 6.830624999999998
+      },
+      "paused": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "publishedPixels": false,
+        "responseMs": 4.730124999999987
+      },
+      "held": {
+        "accepted": true,
+        "version": 2,
+        "width": 1000,
+        "height": 760,
+        "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+        "responseMs": 18.483040999999957
+      },
+      "initialVersion": 1,
+      "freshVersion": 2,
+      "pixelsChanged": true,
+      "finalVersion": 2
+    }
+  ],
+  "nativeRender": {
+    "trials": 20,
+    "cpu": "Apple M4 Pro",
+    "kernel": "24.5.0",
+    "node": "v24.18.0",
+    "medianMs": 22.181916500000014,
+    "p95Ms": 24.428124999999966
+  }
+}

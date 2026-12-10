@@ -104,6 +104,11 @@ export class Workspace {
     if (!row) throw Error('Unknown document.');
     return row;
   }
+  documentVersionMatches(name, version) {
+    return Boolean(
+      this.db.prepare('SELECT 1 FROM document WHERE name=? AND version=?').get(name, version),
+    );
+  }
   editorSnapshot(name) {
     const row = this.db
       .prepare(

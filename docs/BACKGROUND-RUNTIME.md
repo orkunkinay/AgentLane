@@ -213,7 +213,9 @@ or launcher can require a fresh macOS permission decision.
 
 Restart the workspace MCP server to discover the `preview` intent. It draws the
 first page of staged text into a 1000 × 760 bitmap, entirely offscreen. The image
-goes to the requesting MCP client. To inspect a specific application's window
+goes to the requesting MCP client with its document version. If the version
+or emergency-pause generation changes during rendering, request a new
+preview. Read access remains available during workspace takeover. To inspect a specific application's window
 dimensions, run `artifacts/native/window-observer list-applications` locally to find its bundle identifier, then use `artifacts/native/window-observer list BUNDLE_IDENTIFIER` in
 your terminal. Choose a returned window and copy its `pid`, `launch` and `id`
 fields into the runtime config as the `native` object. The default grant exposes `observe`.
