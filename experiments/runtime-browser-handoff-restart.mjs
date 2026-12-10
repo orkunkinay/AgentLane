@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -19,11 +19,15 @@ const companionRestart = process.argv.includes('--companion-restart');
 const requireCompanionReceipt = process.argv.includes('--require-companion-receipt');
 const requireCompanionAdoption = process.argv.includes('--require-companion-adoption');
 const requireAdoptionUpgrade = process.argv.includes('--require-adoption-upgrade');
+const interruptAdoption = process.argv.includes('--interrupt-companion-adoption');
+const requireAdoptionRecovery = process.argv.includes('--require-companion-recovery-guidance');
 assert(!requireRetryFence || requireDurableHandoff);
 assert(!verifyHandoffStall || requireRetryFence);
 assert(!requireCompanionReceipt || companionRestart);
 assert(!(requireCompanionAdoption || requireAdoptionUpgrade) || companionRestart);
 assert(!(requireCompanionAdoption && requireAdoptionUpgrade));
+assert(!interruptAdoption || requireCompanionAdoption);
+assert(!requireAdoptionRecovery || interruptAdoption);
 const root = await mkdtemp(join(tmpdir(), 'al-runtime-browser-restart-'));
 const control = join(root, 'control');
 const config = join(root, 'runtime.json');
@@ -556,6 +560,9 @@ async function exerciseCompanionRestart() {
     'synthetic draft for disconnected',
   );
   assert.equal((await exactTab(held.surfaceId)).control, 'HUMAN_CONTROL');
+  const interrupted = interruptAdoption
+    ? await exerciseInterruptedAdoption(replacement, held, rowFor, readOffers, exactTab)
+    : undefined;
   return {
     cases,
     replacementHandles: handles.length,
@@ -566,6 +573,94 @@ async function exerciseCompanionRestart() {
       : {}),
     ...(requireAdoptionUpgrade ? { olderBridgePreservedOffer: true } : {}),
     unrelatedHoldPreserved: true,
+    interrupted,
+  };
+}
+
+async function exerciseInterruptedAdoption(client, child, rowFor, readOffers, exactTab) {
+  const row = rowFor(child.surfaceId);
+  const offerTab = () => row.getByRole('button', { name: /Offer to another agent at/ }).click();
+  await offerTab();
+  const [offer] = await readOffers(client);
+  assert.equal(offer.surfaceId, child.surfaceId);
+  const adopt = (offerId) =>
+    call(client, 'runtime_browser_open_companion', { url: child.url, offerId });
+  const handles = async () =>
+    JSON.parse(ok(await call(client, 'runtime_browser_targets', {})).content[0].text);
+  const beforeHandles = await handles();
+  await rig.worker.evaluate((offerId) => {
+    const lane = globalThis.benchLane;
+    const run = lane.run.bind(lane);
+    const acknowledgement = Promise.withResolvers();
+    globalThis.releaseAdoptionAck = acknowledgement.resolve;
+    globalThis.adoptionAckHeld = false;
+    lane.run = async (message) => {
+      if (message.op !== 'adopt' || message.args.offerId !== offerId) return run(message);
+      lane.run = run;
+      const result = await run(message);
+      globalThis.adoptionAckHeld = true;
+      await acknowledgement.promise;
+      return result;
+    };
+  }, offer.id);
+  const pending = adopt(offer.id);
+  pending.catch(() => {});
+  let uncertain;
+  try {
+    await eventually(
+      () => rig.worker.evaluate(() => globalThis.adoptionAckHeld),
+      'adoption committed before acknowledgement',
+    );
+    assert.equal((await exactTab(child.surfaceId)).control, 'AGENT_CONTROL');
+    const pid = Number((await readFile(rig.nativePidFile, 'utf8')).trim());
+    assert(Number.isInteger(pid) && pid > 0);
+    process.kill(pid, 'SIGTERM');
+    uncertain = (await pending).structuredContent;
+    assert.equal(uncertain?.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert.equal(uncertain.mayHaveExecuted, true);
+    assert.equal(uncertain.retrySafe, false);
+    assert.equal(uncertain.operationIdSource, 'journal');
+    assert.match(uncertain.operationId, /^[a-f0-9-]{36}$/);
+    if (requireAdoptionRecovery) assert.match(uncertain.recovery, /Chrome setup/);
+    else assert.match(uncertain.recovery, /Observe current state/);
+    assert.deepEqual(await handles(), beforeHandles);
+    await eventually(
+      async () =>
+        Number((await readFile(rig.nativePidFile, 'utf8')).trim()) !== pid &&
+        (await rig.worker.evaluate(() => globalThis.benchBridge())) === 'connected',
+      'replacement browser bridge',
+    );
+  } finally {
+    await rig.worker.evaluate(() => globalThis.releaseAdoptionAck());
+  }
+  const suspended = await exactTab(child.surfaceId);
+  assert.equal(suspended.tabId, child.tabId);
+  assert.equal(suspended.control, 'DISCONNECTED');
+  assert.equal(
+    await child.page.getByRole('textbox').inputValue(),
+    'synthetic draft for ' + child.name,
+  );
+  ok(await browser(client, 'open', { action: 'resume' }));
+  ok(await browser(client, 'observe'));
+  assert.deepEqual(await readOffers(client), []);
+  const repeat = await adopt(offer.id);
+  assert.equal(repeat.structuredContent?.code, 'TAB_OFFER_UNAVAILABLE');
+  assert.equal(repeat.structuredContent?.mayHaveExecuted, false);
+  assert.deepEqual(await handles(), beforeHandles);
+  await row.getByRole('button', { name: 'Take control', exact: true }).click();
+  await offerTab();
+  const [fresh] = await readOffers(client);
+  assert.notEqual(fresh.id, offer.id);
+  assert.equal(fresh.surfaceId, child.surfaceId);
+  const recovered = JSON.parse(ok(await adopt(fresh.id)).content[0].text);
+  assert.equal(recovered.surfaceId, child.surfaceId);
+  assert.equal((await exactTab(child.surfaceId)).tabId, child.tabId);
+  assert.equal(visits.get(new URL(child.url).pathname), 1);
+  return {
+    recovery: uncertain.recovery,
+    journalReceiptRetained: true,
+    staleOfferRefused: true,
+    newOfferRecoveredExactTab: true,
   };
 }
 
