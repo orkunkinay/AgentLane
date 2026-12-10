@@ -16,6 +16,10 @@ const transient = process.argv.includes('--transient');
 const stressReserve = process.argv.includes('--reserve-limit');
 const commands = process.argv.includes('--commands');
 const baseline = process.argv.includes('--baseline');
+const ordinaryChurn = process.argv.includes('--ordinary-churn');
+const churnBaseline = process.argv.includes('--churn-baseline');
+assert(!ordinaryChurn || (stressReserve && !commands));
+assert(!churnBaseline || ordinaryChurn);
 assert(!transient || !stressReserve);
 assert(!baseline || (commands && !stressReserve && !transient));
 let rig, held;
@@ -222,6 +226,7 @@ try {
   }
   assert(!recovery.isError, recovery.content[0].text);
   let reserveBoundVerified = false;
+  let ordinaryChurnResults;
   if (stressReserve) {
     assert(!saturated.isError);
     const second = await connect(otherOwners[0].token);
@@ -248,6 +253,38 @@ try {
       'BROWSER_BROKER_CAPACITY',
     );
     assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
+    if (ordinaryChurn) {
+      ordinaryChurnResults = [];
+      for (let iteration = 0; iteration < 3; iteration++) {
+        const previous = peers[iteration];
+        previous.socket.end();
+        await previous.closed;
+        const replacementToken = join(rig.bridgeState, 'ordinary-churn-' + iteration + '.json');
+        await createSessionKey(replacementToken);
+        const replacement = await connect(replacementToken);
+        const begin = performance.now();
+        const response = await replacement.open({ action: 'status' });
+        ordinaryChurnResults.push({
+          accepted: !response.isError,
+          code: response.structuredContent?.code ?? null,
+          ms: performance.now() - begin,
+        });
+        if (churnBaseline) break;
+        assert(!response.isError, response.content[0].text);
+        assert.equal(response.structuredContent.surface, null);
+        const atCapacity = await third.open({ action: 'status' });
+        assert.equal(atCapacity.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+      }
+      if (churnBaseline) assert.equal(ordinaryChurnResults[0].code, 'BROWSER_BROKER_CAPACITY');
+      const retained = await Promise.all([
+        returning.open({ action: 'status' }),
+        second.open({ action: 'status' }),
+      ]);
+      assert.deepEqual(
+        retained.map((result) => result.structuredContent?.surface?.id),
+        [surface, otherOwners[0].surface],
+      );
+    }
     await second.client.close();
     if (commands) {
       const interrupted = await secondStatus;
@@ -274,6 +311,7 @@ try {
       heldCommands: commands ? 64 : 0,
       transient,
       reserveBoundVerified,
+      ordinaryChurn: ordinaryChurnResults,
       reclaimedUnacknowledgedStatus: reserveBoundVerified && commands,
       undecidedExpiryMs,
       falseRecoveryClaimRefused: true,

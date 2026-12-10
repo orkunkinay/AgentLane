@@ -1,0 +1,28 @@
+{
+  "baselineRevision": "7a905e9",
+  "baseline": {
+    "ordinaryConnections": 63,
+    "recoveryConnections": 2,
+    "ordinaryAdmissionCode": "BROWSER_BROKER_CAPACITY"
+  },
+  "sourceHashes": {
+    "src/native-host.js": "eeecb9c2a944f4f6582a6aa064194afdc7d1da3e5262e17c1b4ec66e2ebdb230",
+    "experiments/browser-reconnect-capacity.mjs": "f4062ad5a7dbd9300a7289abbe0f3c152686c220012cf7ae06046afb267f6e10"
+  },
+  "candidate": {
+    "replacementAdmissionsMs": [
+      6.152,
+      6.267,
+      6.181
+    ],
+    "bothRecoveryConnectionsRetained": true,
+    "existingPeersEvicted": 0,
+    "refillsStoppedAtOrdinaryCapacity": true,
+    "thirdVerifiedOwnerRecoveredAfterRelease": true
+  },
+  "validation": {
+    "unitTestsPassed": 174,
+    "heldCommandRecoveryRetested": true,
+    "physicalFocusMeasured": false
+  }
+}

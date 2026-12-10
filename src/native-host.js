@@ -41,6 +41,7 @@ const recoveryNegotiationLimit = 16;
 const recoveryNegotiationMs = 500;
 const transientRecoveryMs = 60000;
 let recoveryNegotiations = 0;
+let recoveryConnections = 0;
 let establishedClients = 0;
 const leases = new Map();
 // Transient recovery has no durable credential row. Keep only recently observed surfaces.
@@ -185,7 +186,7 @@ decoder.on('data', (m) => {
 const server = net.createServer((socket) => {
   socket.on('error', () => {});
   // Overflow sockets count separately until a returning capability is verified.
-  const recoveryOnly = clients.size >= clientLimit;
+  const recoveryOnly = clients.size - recoveryConnections >= clientLimit;
   if (recoveryOnly && recoveryNegotiations >= recoveryNegotiationLimit) return socket.destroy();
   if (recoveryOnly) recoveryNegotiations++;
   else clients.add(socket);
@@ -217,6 +218,7 @@ const server = net.createServer((socket) => {
     provisional = undefined;
     if (recoveryOnly) {
       recoveryNegotiations--;
+      recoveryConnections++;
       clients.add(socket);
     }
     establishedClients++;
@@ -246,10 +248,10 @@ const server = net.createServer((socket) => {
         if (typeof m.id !== 'string' || m.id.length > 100) throw Error('Invalid request ID');
         if (recoveryOnly && provisional) {
           if (m.op === '__hello') {
-            if (greeted || !journalEnabled || clients.size >= clientLimit + recoveryLimit)
+            if (greeted || !journalEnabled || recoveryConnections >= recoveryLimit)
               return refuseCapacity();
             greeted = true;
-          } else if (m.op !== '__resume' || !greeted || clients.size >= clientLimit + recoveryLimit)
+          } else if (m.op !== '__resume' || !greeted || recoveryConnections >= recoveryLimit)
             return refuseCapacity(requestId);
         }
         if (m.op === '__hello') {
@@ -443,6 +445,7 @@ const server = net.createServer((socket) => {
       return;
     }
     establishedClients--;
+    if (recoveryOnly) recoveryConnections--;
     if (client.transient && client.surfaceId) {
       recentTransientOwners.delete(session);
       recentTransientOwners.set(session, performance.now() + transientRecoveryMs);
