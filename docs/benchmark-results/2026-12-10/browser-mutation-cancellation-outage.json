@@ -1,0 +1,19 @@
+{
+  "fixture": "experiments/browser-concurrent-mutation-cancellation.mjs --journal-lock [--restart-broker]",
+  "runtimeRevision": "df34716",
+  "browser": "Chrome/159.0.8154.6",
+  "measurementBoundary": "From request cancellation through observing both terminal receipts. Includes the peer read, lock release and, in restart trials, a new broker startup.",
+  "trialsPerRecoveryPath": 2,
+  "lockReleaseMs": [23.37, 23.552],
+  "brokerRestartMs": [544.972, 572.97],
+  "allTrials": {
+    "terminalReceipts": ["OUTCOME_UNKNOWN", "OUTCOME_UNKNOWN"],
+    "cancelledMutationsCommittedOnceEach": true,
+    "refusedPeerMutation": "BROWSER_JOURNAL_UNAVAILABLE",
+    "peerReadDuringOutage": true,
+    "exactSurfacesRecovered": 2,
+    "subsequentDeliberateEffectCount": 1,
+    "humanDraftPreserved": true
+  },
+  "physicalFocusMeasured": false
+}

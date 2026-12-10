@@ -21,6 +21,10 @@ optimization for rapid input does not conceal unused reservations.
 When a guard refuses an operation, check its public reply, its recorded
 outcome and an independent effect witness where available. Count a definite
 refusal separately from a request whose effects could not be confirmed.
+For restart experiments, verify the preconditions that survive a process
+boundary. Exercise normal setup when recovery depends on persisted consent
+or configuration. A fixture connection can start the first process without
+establishing those conditions.
 
 ## Human attention measures
 
