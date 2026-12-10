@@ -14,6 +14,11 @@ is available to future sessions working in this checkout.
 4. Record successful and failed trials with raw counts, timing boundaries and missing measurements. Compare matched conditions when claiming a change. Keep resource refusals and observer failures visible.
 5. Update the checkpoint with the limitation that matters most, a command that can reproduce it and an observation that would justify accepting or rejecting a change. Update the fixture when the previous method missed a class of failures.
 
+For an admission or scheduling change, hold the client cadence constant in at
+least one comparison. Report reader completion and verified writer effects
+separately. Include slow decisions and observation-only calls so an
+optimization for rapid input does not conceal unused reservations.
+
 ## Human attention measures
 
 Keep each measure visible with its sampling period, workload and available attribution. Use the [physical acceptance protocol](../PHYSICAL-ACCEPTANCE.md) for human trials.

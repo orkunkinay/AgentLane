@@ -99,6 +99,14 @@ const traceAdmission = process.env.AGENTLANE_TRACE_ADMISSION === '1';
 if (traceAdmission && physical) throw Error('Admission tracing is a synthetic treatment.');
 const reserveInput = process.env.AGENTLANE_RESERVATION_FIXTURE === '1';
 if (reserveInput && physical) throw Error('Reservation prototype is a synthetic treatment.');
+const readers = Number(process.env.AGENTLANE_READER_CLIENTS ?? 0);
+if (!Number.isInteger(readers) || readers < 0 || counts.some((count) => readers >= count))
+  throw Error('Reader count must leave at least one writer in every cohort.');
+const thinkMs = Number(process.env.AGENTLANE_THINK_MS ?? 0);
+if (!Number.isInteger(thinkMs) || thinkMs < 0 || thinkMs > 5000)
+  throw Error('Think time must be a whole number from 0 to 5000 ms.');
+if (physical && (readers || thinkMs))
+  throw Error('Mixed reader and think time are synthetic treatments.');
 const scenarios = counts.flatMap((agents) =>
   (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
     agents,
@@ -174,6 +182,9 @@ try {
         signal: scheduled.signal,
       });
     let observation, stopObserver, resourcesBefore, failure;
+    let readerScreenshots = 0;
+    let completedReaders = 0;
+    const readerMetrics = () => (readers ? { readers, readerScreenshots, completedReaders } : {});
     const before = commits.length;
     const start = performance.now();
     try {
@@ -234,17 +245,31 @@ try {
               })
               .catch(() => ({ cycles: 0, value: null }))
           : Promise.resolve({ cycles: 0, value: 'human-preserved' });
-      // Each agent clicks, types and submits to the server. Verify exact distinct payloads.
+      // The writers click, type and submit distinct values. Readers collect the
+      // same number of screenshots without touching the record.
       const shot = (c, willUseInput = true) =>
         pacer
           ? pacer.observe(() => call(c, 'screenshot'), willUseInput ? 3 : 2)
           : call(c, 'screenshot');
+      const frameForInput = async (c) => {
+        const { frame } = await shot(c);
+        if (thinkMs) await delay(thinkMs, undefined, { signal: scheduled.signal });
+        return frame;
+      };
       await Promise.all(
         clients.map(async (c, i) => {
           if (i && staggerMs) await delay(i * staggerMs, undefined, { signal: scheduled.signal });
-          await call(c, 'click', { frame: (await shot(c)).frame, x: 130, y: 80 });
-          await call(c, 'type', { frame: (await shot(c)).frame, text: `c${count}-agent${i}` });
-          await call(c, 'click', { frame: (await shot(c)).frame, x: 120, y: 160 });
+          if (i < readers) {
+            for (let observation = 0; observation < 4; observation++) {
+              await shot(c, false);
+              readerScreenshots++;
+            }
+            completedReaders++;
+            return;
+          }
+          await call(c, 'click', { frame: await frameForInput(c), x: 130, y: 80 });
+          await call(c, 'type', { frame: await frameForInput(c), text: `c${count}-agent${i}` });
+          await call(c, 'click', { frame: await frameForInput(c), x: 120, y: 160 });
           await shot(c, false); // settle the acknowledged click; never replay it
         }),
       );
@@ -255,7 +280,10 @@ try {
       const humanResult = await humanWork;
       if (activity === 'renderer-active') assert(humanResult.cycles > 0);
       const resourcesAfter = snapshot(rig.browserPid, clients);
-      const expected = clients.map((_, i) => `c${count}-agent${i}`).sort();
+      const expected = clients
+        .map((_, i) => `c${count}-agent${i}`)
+        .slice(readers)
+        .sort();
       assert.deepEqual(
         commits.slice(before).sort(),
         expected,
@@ -290,6 +318,7 @@ try {
       observation = await stopObserver();
       results.push({
         agents: count,
+        ...readerMetrics(),
         activity,
         simulatedHumanCycles: humanResult.cycles,
         ...(physical ? { humanFixtureSentinelCheck: sentinelCheck } : {}),
@@ -317,6 +346,7 @@ try {
         desktopAcceptance: desktopAcceptance(observation, physical),
         ...(observation ? { desktopObservation: observation } : {}),
         agents: count,
+        ...readerMetrics(),
         activity,
         ok: false,
         sideEffects: commits.length - before,
@@ -338,6 +368,7 @@ try {
       await Promise.allSettled(clients.map((c) => c.close()));
       if (failure) {
         failure.sideEffectsAtClientClose = commits.length - before;
+        Object.assign(failure, readerMetrics());
         if (pacer) failure.admission = pacer.stats();
       }
       if (!observation) await stopObserver?.();
@@ -380,6 +411,7 @@ try {
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,
+            ...(thinkMs ? { thinkMs } : {}),
             admissionTrace,
             reservationEvents,
             ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
