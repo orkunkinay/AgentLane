@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { ControlRegistry } from '../src/control-registry.js';
 
-test('registry admissions roll back on a busy commit and heartbeats can still read cancellation', (t) => {
+test('registry admissions and handoffs roll back on busy commits', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-registry-busy-'));
   const directory = join(root, 'control');
   const runtime = new ControlRegistry(directory, true);
@@ -23,10 +23,16 @@ test('registry admissions roll back on a busy commit and heartbeats can still re
       () => runtime.begin(id, 'workspace', 'edit'),
       (error) => error.details?.code === 'RESOURCE_BUSY' && error.details?.retrySafe === true,
     );
+    assert.throws(
+      () => runtime.requestHandoff(id, 'workspace', 'review', 'manual_review', { wait: false }),
+      (error) => error.details?.code === 'RESOURCE_BUSY' && error.details?.retrySafe === true,
+    );
   } finally {
     operator.db.exec('ROLLBACK');
   }
   assert.deepEqual(runtime.history(id), []);
+  assert.deepEqual(operator.pendingHandoffs(), []);
+  assert.throws(() => operator.handoffStatus(id, 'review'), /Unknown assistance request/);
   operator.set(id, 'cancelled');
   operator.db.exec('BEGIN IMMEDIATE');
   try {

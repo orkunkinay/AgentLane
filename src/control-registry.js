@@ -122,7 +122,11 @@ export class ControlRegistry {
       .all()
       .map((row) => ({ ...row, heartbeat: Date.now() - row.seen < 10000 ? 'recent' : 'stale' }));
   }
-  requestHandoff(agent, adapter, request, reason) {
+  requestHandoff(agent, adapter, request, reason, { wait = true } = {}) {
+    const insert = () => this.#requestHandoff(agent, adapter, request, reason);
+    return wait ? insert() : this.#withoutWaiting(insert);
+  }
+  #requestHandoff(agent, adapter, request, reason) {
     if (
       !['authentication', 'native_dialog', 'manual_review'].includes(reason) ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(request)
@@ -167,7 +171,11 @@ export class ControlRegistry {
       throw e;
     }
   }
-  handoffStatus(agent, request) {
+  handoffStatus(agent, request, { wait = true } = {}) {
+    const read = () => this.#handoffStatus(agent, request);
+    return wait ? read() : this.#withoutWaiting(read);
+  }
+  #handoffStatus(agent, request) {
     const row = this.db
       .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
       .get(agent, request);

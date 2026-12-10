@@ -1,0 +1,236 @@
+{
+  "baselineRevision": "5d32591",
+  "fixture": "experiments/runtime-handoff-contention.mjs",
+  "candidateFlag": "--require-responsive",
+  "cohorts": [
+    {
+      "mode": "reserved",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "reserved",
+            "requestMs": 3488.07575,
+            "requestRuntimeStatusMs": 3482.3384160000005,
+            "lookupMs": 0.8412089999992531,
+            "lookupRuntimeStatusMs": 0.46083400000043184,
+            "lookupUnderLock": "waiting",
+            "refusalCode": null,
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "reserved",
+            "requestMs": 77.47970799999996,
+            "requestRuntimeStatusMs": 2.284917000000007,
+            "lookupMs": 0.5610839999999939,
+            "lookupRuntimeStatusMs": 0.9749159999999506,
+            "lookupUnderLock": "waiting",
+            "refusalCode": "RESOURCE_BUSY",
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "reserved",
+            "requestMs": 77.17245799999995,
+            "requestRuntimeStatusMs": 2.21550000000002,
+            "lookupMs": 0.5540000000000305,
+            "lookupRuntimeStatusMs": 0.5602499999999964,
+            "lookupUnderLock": "waiting",
+            "refusalCode": "RESOURCE_BUSY",
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "reserved",
+            "requestMs": 3373.775875,
+            "requestRuntimeStatusMs": 3368.352584,
+            "lookupMs": 1.0154999999999745,
+            "lookupRuntimeStatusMs": 0.6620419999999285,
+            "lookupUnderLock": "waiting",
+            "refusalCode": null,
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        }
+      ]
+    },
+    {
+      "mode": "exclusive",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "exclusive",
+            "requestMs": 3769.2168750000005,
+            "requestRuntimeStatusMs": 3765.217583,
+            "lookupMs": 4378.292665999999,
+            "lookupRuntimeStatusMs": 4372.993709000001,
+            "lookupUnderLock": "refused",
+            "refusalCode": null,
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "exclusive",
+            "requestMs": 78.203125,
+            "requestRuntimeStatusMs": 1.7821669999999585,
+            "lookupMs": 0.9081250000000409,
+            "lookupRuntimeStatusMs": 0.6069999999999709,
+            "lookupUnderLock": "refused",
+            "refusalCode": "RESOURCE_BUSY",
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "exclusive",
+            "requestMs": 77.96625,
+            "requestRuntimeStatusMs": 1.614167000000009,
+            "lookupMs": 0.6708340000000135,
+            "lookupRuntimeStatusMs": 0.440667000000019,
+            "lookupUnderLock": "refused",
+            "refusalCode": "RESOURCE_BUSY",
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "exclusive",
+            "requestMs": 4119.853792,
+            "requestRuntimeStatusMs": 4116.022,
+            "lookupMs": 3965.9611670000004,
+            "lookupRuntimeStatusMs": 3959.8092909999996,
+            "lookupUnderLock": "refused",
+            "refusalCode": null,
+            "handoffRows": 1,
+            "returned": true,
+            "staleDecisionsRefused": true,
+            "finalVersion": 1
+          }
+        }
+      ]
+    }
+  ],
+  "immediateRefusal": {
+    "lock": "reserved",
+    "requestMs": 1.9400409999998374,
+    "requestRuntimeStatusMs": 0.8729999999998199,
+    "lookupMs": 0.5505419999999503,
+    "lookupRuntimeStatusMs": 0.26879200000007586,
+    "lookupUnderLock": "waiting",
+    "refusalCode": "RESOURCE_BUSY",
+    "handoffRows": 1,
+    "returned": true,
+    "staleDecisionsRefused": true,
+    "finalVersion": 1,
+    "peerBurst": {
+      "requested": 3,
+      "busy": 3
+    }
+  },
+  "peerStress": [
+    {
+      "lock": "reserved",
+      "requestMs": 77.347667,
+      "requestRuntimeStatusMs": 0.6411670000000527,
+      "lookupMs": 0.7956659999999829,
+      "lookupRuntimeStatusMs": 0.3820420000000695,
+      "lookupUnderLock": "waiting",
+      "refusalCode": "RESOURCE_BUSY",
+      "handoffRows": 1,
+      "returned": true,
+      "staleDecisionsRefused": true,
+      "finalVersion": 1,
+      "peerBurst": {
+        "requested": 6,
+        "busy": 0
+      },
+      "cancelledBeforePublication": true
+    },
+    {
+      "lock": "reserved",
+      "requestMs": 77.28649999999993,
+      "requestRuntimeStatusMs": 0.6762499999999818,
+      "lookupMs": 0.6332910000000993,
+      "lookupRuntimeStatusMs": 0.43354199999998855,
+      "lookupUnderLock": "waiting",
+      "refusalCode": "RESOURCE_BUSY",
+      "handoffRows": 1,
+      "returned": true,
+      "staleDecisionsRefused": true,
+      "finalVersion": 1,
+      "peerBurst": {
+        "requested": 6,
+        "busy": 0
+      },
+      "cancelledBeforePublication": true
+    },
+    {
+      "lock": "reserved",
+      "requestMs": 76.84904200000005,
+      "requestRuntimeStatusMs": 0.47374999999999545,
+      "lookupMs": 0.59800000000007,
+      "lookupRuntimeStatusMs": 0.40866700000003675,
+      "lookupUnderLock": "waiting",
+      "refusalCode": "RESOURCE_BUSY",
+      "handoffRows": 1,
+      "returned": true,
+      "staleDecisionsRefused": true,
+      "finalVersion": 1,
+      "peerBurst": {
+        "requested": 6,
+        "busy": 0
+      },
+      "cancelledBeforePublication": true
+    },
+    {
+      "lock": "reserved",
+      "requestMs": 76.33099999999996,
+      "requestRuntimeStatusMs": 0.5761249999999905,
+      "lookupMs": 0.6419580000000451,
+      "lookupRuntimeStatusMs": 0.45391699999993307,
+      "lookupUnderLock": "waiting",
+      "refusalCode": "RESOURCE_BUSY",
+      "handoffRows": 1,
+      "returned": true,
+      "staleDecisionsRefused": true,
+      "finalVersion": 1,
+      "peerBurst": {
+        "requested": 6,
+        "busy": 0
+      },
+      "cancelledBeforePublication": true
+    }
+  ]
+}

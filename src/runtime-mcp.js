@@ -327,14 +327,14 @@ try {
           ),
     );
   }
-  async function reserveAdmission(adapter, intent, signal) {
+  async function retryControlWrite(write, signal) {
     const deadline = performance.now() + 75;
     let refusal;
     for (;;) {
       signal.throwIfAborted();
       if (refusal && performance.now() >= deadline) throw refusal;
       try {
-        return registry?.begin(identity, adapter, intent);
+        return write();
       } catch (error) {
         const remaining = deadline - performance.now();
         if (error.details?.code !== 'RESOURCE_BUSY' || remaining <= 0) throw error;
@@ -389,7 +389,7 @@ try {
     inFlight++;
     try {
       try {
-        id = await reserveAdmission(adapter, intent, signal);
+        id = await retryControlWrite(() => registry?.begin(identity, adapter, intent), signal);
       } catch (error) {
         return coordinationFailure(error);
       }
@@ -461,6 +461,16 @@ try {
     }
   }
   const needsFrame = new Set();
+  const requestingAssistance = new Set();
+  async function controlReply(run) {
+    const refusal = controlRefusal();
+    if (refusal) return refusal;
+    try {
+      return { content: [{ type: 'text', text: JSON.stringify(await run()) }] };
+    } catch (error) {
+      return coordinationFailure(error);
+    }
+  }
   if (config.control) {
     server.registerTool(
       'runtime_request_assistance',
@@ -473,16 +483,32 @@ try {
           reason: z.enum(['authentication', 'native_dialog', 'manual_review']),
         },
       },
-      ({ adapter, id, reason }) => {
-        const refusal = controlRefusal();
-        if (refusal) return refusal;
-        const status = registry.requestHandoff(identity, adapter, id, reason);
-        if (status.state === 'waiting' || status.state === 'human_control') {
-          needsFrame.add(adapter);
-          if (adapter === 'browser') browserTargets?.fence();
-        }
-        return { content: [{ type: 'text', text: JSON.stringify(status) }] };
-      },
+      ({ adapter, id, reason }, context) =>
+        controlReply(async () => {
+          if (requestingAssistance.has(adapter))
+            throw new CoordinationError(
+              'RESOURCE_BUSY',
+              'An assistance request is already being recorded.',
+              {
+                retrySafe: true,
+                recovery: 'Retry the same assistance request after the pending call finishes.',
+              },
+            );
+          requestingAssistance.add(adapter);
+          try {
+            const status = await retryControlWrite(
+              () => registry.requestHandoff(identity, adapter, id, reason, { wait: false }),
+              AbortSignal.any([context.signal, ending.signal]),
+            );
+            if (status.state === 'waiting' || status.state === 'human_control') {
+              needsFrame.add(adapter);
+              if (adapter === 'browser') browserTargets?.fence();
+            }
+            return status;
+          } finally {
+            requestingAssistance.delete(adapter);
+          }
+        }),
     );
     server.registerTool(
       'runtime_assistance_status',
@@ -490,10 +516,7 @@ try {
         description: 'Read your assistance request state.',
         inputSchema: { id: z.string().max(64) },
       },
-      ({ id }) =>
-        controlRefusal() ?? {
-          content: [{ type: 'text', text: JSON.stringify(registry.handoffStatus(identity, id)) }],
-        },
+      ({ id }) => controlReply(() => registry.handoffStatus(identity, id, { wait: false })),
     );
   }
   server.registerTool(

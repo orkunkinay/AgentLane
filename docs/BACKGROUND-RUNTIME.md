@@ -58,6 +58,10 @@ A native window capture requires a separate grant.
 
 For a registered runtime, call `runtime_request_assistance` with its adapter,
 a stable request ID and `authentication`, `native_dialog` or `manual_review`.
+If registration of the request returns a retryable `RESOURCE_BUSY`, retry with
+the same ID. The runtime has one pending write per adapter. A status lookup
+reports the committed state or returns `RESOURCE_BUSY` if the registry cannot
+be read.
 The request appears in the VS Code Control Center. It holds new operations on
 that adapter of that connection. The operator takes control, performs the
 authorized step manually, then chooses **Return control to agent**. A waiting
