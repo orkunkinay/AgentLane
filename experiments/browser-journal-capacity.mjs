@@ -12,6 +12,7 @@ import { createRig } from './benchmark/rig.mjs';
 
 const root = await mkdtemp(join(tmpdir(), 'al-journal-capacity-'));
 const restartAfterClose = process.argv.includes('--restart-after-close');
+const probeNegotiation = process.argv.includes('--persistent-negotiation');
 const full = join(root, 'limit');
 const errors = join(root, 'sqlite-errors');
 let rig,
@@ -73,7 +74,9 @@ try {
   const anchor = '    const generation = randomUUID();';
   const admission = '          beforeCommit?.();';
   const completion = '        const update = db.prepare(';
-  for (const token of [anchor, admission, completion]) assert.equal(source.split(token).length, 2);
+  const registration = "          db.prepare('INSERT INTO sessions VALUES (?,?,?,0,?)').run(";
+  for (const token of [anchor, admission, completion, registration])
+    assert.equal(source.split(token).length, 2);
   // Ask SQLite itself to reject an allocation after imposing a connection-local page cap.
   await writeFile(
     storePath,
@@ -100,6 +103,10 @@ try {
 ${anchor}`,
         )
         .replace(admission, admission + '\n          exhaustCapacity();')
+        .replace(
+          registration,
+          (probeNegotiation ? '          exhaustCapacity();\n' : '') + registration,
+        )
         .replace(completion, '        exhaustCapacity();\n' + completion),
   );
 
@@ -155,6 +162,31 @@ ${anchor}`,
   assert.equal(refused.structuredContent?.code, 'BROWSER_JOURNAL_UNAVAILABLE');
   assert.equal(refused.structuredContent?.mayHaveExecuted, false);
   assert.equal(pending.all().length, 1);
+  let nextClient;
+  const sessions = journal.prepare('SELECT COUNT(*) AS count FROM sessions');
+  const previousCount = sessions.get().count;
+  if (probeNegotiation) {
+    nextClient = await connect();
+    const refusedAt = performance.now();
+    const denied = await call(nextClient, 'open', { url: origin + '/auth' });
+    const rejectedMs = performance.now() - refusedAt;
+    const leakedSqlite = /sqlite|(?:database|disk).*full/i.test(denied.content[0].text);
+    console.log(
+      JSON.stringify({
+        persistentRefusal: denied.structuredContent?.code,
+        leakedSqlite,
+        rejectedMs,
+      }),
+    );
+    assert.equal(denied.structuredContent?.code, 'BROWSER_JOURNAL_UNAVAILABLE');
+    assert.equal(denied.structuredContent?.mayHaveExecuted, false);
+    assert.equal(leakedSqlite, false);
+    assert.equal(sessions.get().count, previousCount);
+    assert.equal(
+      rig.context.pages().some((page) => page.url() === origin + '/auth'),
+      false,
+    );
+  }
 
   const acknowledgementAt = performance.now();
   await rig.worker.evaluate(() => globalThis.releaseCapacityReceipt());
@@ -242,6 +274,16 @@ ${anchor}`,
   const recoveredMs = performance.now() - recoveredAt;
   assert.deepEqual({ ...pending.get() }, { id: operationId, state: 'OUTCOME_UNKNOWN' });
   assert.equal(effects, 1);
+  if (nextClient) {
+    const { opened } = await result(nextClient, 'open', { url: origin + '/auth' });
+    assert.equal(opened, true);
+    await until(() => rig.context.pages().some((page) => page.url() === origin + '/auth'));
+    assert.equal(rig.context.pages().filter((page) => page.url() === origin + '/auth').length, 1);
+    assert.equal(sessions.get().count, previousCount + 1);
+    console.log(
+      JSON.stringify({ sameCapabilityRecovered: true, recoveryRegisteredOneSession: true }),
+    );
+  }
   console.log(
     JSON.stringify({
       recoveredMs,

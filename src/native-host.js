@@ -48,6 +48,16 @@ function recordAdmission(session, requestId, operation, markOpened, beforeCommit
     throw journalUnavailable('Browser journal could not record this request before dispatch.');
   }
 }
+function resolvePersistentSession(credential, environment) {
+  try {
+    return store.resolveSession(credential, environment);
+  } catch (error) {
+    if (error.code !== 'ERR_SQLITE_ERROR') throw error;
+    throw journalUnavailable(
+      'Browser journal could not confirm the persistent session. No browser operation was dispatched.',
+    );
+  }
+}
 function interruptedState(operation) {
   return ['screenshot', 'structure', 'status'].includes(operation) ? 'FAILED' : 'OUTCOME_UNKNOWN';
 }
@@ -219,7 +229,7 @@ const server = net.createServer((socket) => {
                   createHash('sha256').update(environmentId).update(credential).digest('hex'),
                 opened: m.args.recover === true,
               }
-            : store.resolveSession(credential, environmentId);
+            : resolvePersistentSession(credential, environmentId);
           if (leases.has(record.session))
             throw new CoordinationError(
               'SESSION_IN_USE',

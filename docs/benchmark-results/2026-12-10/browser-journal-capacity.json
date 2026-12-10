@@ -142,5 +142,75 @@
       "exactReceiptReconciled": true,
       "closedMarkerReconciled": true
     }
-  ]
+  ],
+  "persistentNegotiation": {
+    "baselineRevision": "2bd1c71",
+    "baseline": {
+      "persistentRefusal": "INVALID_REQUEST",
+      "leakedSqlite": true,
+      "rejectedMs": 4.607750000001033
+    },
+    "sourceHashes": {
+      "src/native-host.js": "6d25723578645679b9adb8f90f7eb26f6fe5b50825017fcbc49baccb920a5e01",
+      "experiments/browser-journal-capacity.mjs": "dcf6775f18fda277f8a562898aacd26558455190a73188c6b027c989620d50f5"
+    },
+    "repeats": [
+      {
+        "persistentRefusal": "BROWSER_JOURNAL_UNAVAILABLE",
+        "leakedSqlite": false,
+        "rejectedMs": 4.548125000000255,
+        "controls": [
+          "allowed",
+          "allowed",
+          "allowed"
+        ],
+        "deniedMs": 2.4144169999999576,
+        "acknowledgementMs": 34.25987500000065,
+        "sqliteCodes": [
+          13,
+          13,
+          13,
+          13,
+          13,
+          13
+        ],
+        "effects": 1,
+        "handoffPagePreserved": true,
+        "sameCapabilityRecovered": true,
+        "recoveryRegisteredOneSession": true,
+        "recoveredMs": 29.339457999999468,
+        "effectsAfterRecovery": 1,
+        "exactReceiptReconciled": true,
+        "closedMarkerReconciled": true
+      },
+      {
+        "persistentRefusal": "BROWSER_JOURNAL_UNAVAILABLE",
+        "leakedSqlite": false,
+        "rejectedMs": 4.873916999999892,
+        "controls": [
+          "allowed",
+          "allowed",
+          "allowed"
+        ],
+        "deniedMs": 1.842750000000251,
+        "acknowledgementMs": 1.8025410000000193,
+        "sqliteCodes": [
+          13,
+          13,
+          13,
+          13,
+          13,
+          13
+        ],
+        "effects": 1,
+        "handoffPagePreserved": true,
+        "sameCapabilityRecovered": true,
+        "recoveryRegisteredOneSession": true,
+        "recoveredMs": 24.479083000000173,
+        "effectsAfterRecovery": 1,
+        "exactReceiptReconciled": true,
+        "closedMarkerReconciled": true
+      }
+    ]
+  }
 }
