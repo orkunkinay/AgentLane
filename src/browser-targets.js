@@ -27,8 +27,13 @@ export class BrowserTargets {
   }
   async open(url, signal, { checkPrimary, parent }) {
     if (signal.aborted) throw cancelledLaunch();
-    if (this.closed || this.targets.size >= 2)
-      throw Error('Background companion target limit reached.');
+    if (this.closed)
+      throw new CoordinationError('RUNTIME_CONNECTION_ENDED', 'The runtime connection is closed.');
+    if (this.targets.size >= 2)
+      throw new CoordinationError('RESOURCE_BUSY', 'Background companion target limit reached.', {
+        retrySafe: true,
+        recovery: 'Close a companion you no longer need before opening another.',
+      });
     const id = randomUUID();
     const client = new Client({ name: 'agentlane-companion-target', version: '1' });
     const target = { client, state: 'opening', busy: true, needsFrame: false };

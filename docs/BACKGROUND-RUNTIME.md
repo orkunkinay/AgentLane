@@ -684,7 +684,9 @@ companion has separate ownership.
 Use the returned opaque `id` as the optional `target` on subsequent browser
 `runtime_execute` calls. Omit it to use the primary tab. List these handles
 with `runtime_browser_targets`. Let pending companion opens finish and close
-the companions before closing the primary.
+the companions before closing the primary. When two companion slots are in use,
+another open returns `RESOURCE_BUSY` before starting a child. Close a companion
+you no longer need before trying again.
 Match the first eight characters of a companion's `surfaceId` to the short
 label in Chrome's AgentLane popup when asking the operator to act on that tab.
 The opaque `id` remains the handle for runtime calls. Popup **Take control**

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
@@ -21,13 +22,18 @@ const fixtureControl = randomBytes(16).toString('hex');
 let issued = false,
   redeemed = false,
   callback = false,
-  deniedDestinationRequests = 0;
+  deniedDestinationRequests = 0,
+  postLimitVisits = 0;
 let nextAdapterStart;
 let observeNextAdapterPid;
 let holdNextAdapterInitialize = false;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
   if (path.pathname === '/observe-only-check') deniedDestinationRequests++;
+  if (path.pathname === '/after-target-limit') {
+    postLimitVisits++;
+    app.emit('post-limit-visit');
+  }
   if (
     path.pathname.startsWith('/fixture/') &&
     path.searchParams.get('control') !== fixtureControl
@@ -682,8 +688,35 @@ try {
   await crashedRow.getByText(/Connection paused/).waitFor();
   const recoveredSlot = JSON.parse(ok(await companion(origin + '/next-child')).content[0].text);
   assert.notEqual(recoveredSlot.id, crashCandidate.id);
+  const secondSlot = JSON.parse(ok(await companion(origin + '/isolated-child')).content[0].text);
+  const atTargetLimit = await companion(deniedDestination);
+  assert(atTargetLimit.isError);
+  const latest = registry.history(request.agent).find(({ intent }) => intent === 'companion');
+  assert.deepEqual(
+    [atTargetLimit.structuredContent?.code, latest?.outcome],
+    ['RESOURCE_BUSY', 'resource refusal'],
+  );
+  assert.equal(atTargetLimit.structuredContent?.retrySafe, true);
+  assert.equal(atTargetLimit.structuredContent?.mayHaveExecuted, false);
+  const stillOpen = JSON.parse(
+    ok(await a.callTool({ name: 'runtime_browser_targets', arguments: {} })).content[0].text,
+  );
+  assert.deepEqual(
+    stillOpen.map(({ id }) => id),
+    [recoveredSlot.id, secondSlot.id],
+  );
+  assert.equal(deniedDestinationRequests, 0);
   ok(await exec(a, 'close', {}, recoveredSlot.id));
+  const afterSlotRelease = JSON.parse(
+    ok(await companion(origin + '/after-target-limit')).content[0].text,
+  );
+  if (!postLimitVisits) await once(app, 'post-limit-visit', { signal: AbortSignal.timeout(5000) });
+  assert.notEqual(afterSlotRelease.id, recoveredSlot.id);
+  ok(await exec(a, 'close', {}, secondSlot.id));
+  ok(await exec(a, 'close', {}, afterSlotRelease.id));
   ok(await exec(a, 'close'));
+  assert.equal(postLimitVisits, 1);
+  assert.equal(deniedDestinationRequests, 0);
   assert.equal(
     await crashPage.locator('input').inputValue(),
     'draft in the disconnected companion',
@@ -706,6 +739,7 @@ try {
       pendingTakeoverVisibleAcrossPopupViews: true,
       releasedPrimarySurvivedReplacement: true,
       crashedAdapterReleasedCompanionHandle: true,
+      targetLimitReportedResourceRefusal: true,
       startupCancellationReleaseMs,
       cancelledAdapterExitMs,
       crashedHandleReleaseMs,
