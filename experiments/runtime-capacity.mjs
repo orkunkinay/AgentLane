@@ -47,7 +47,7 @@ function call(client, intent, arguments_) {
 
 const edit = (name) => call(agent, 'edit', { name, body: 'revised', version: 1 });
 
-async function waitFor(check) {
+async function waitFor(check, witness = 'runtime admission') {
   const deadline = performance.now() + 1100;
   while (performance.now() < deadline) {
     try {
@@ -57,7 +57,7 @@ async function waitFor(check) {
     }
     await delay(2);
   }
-  assert.fail('Runtime capacity witness did not appear.');
+  assert.fail('Runtime capacity fixture did not observe ' + witness + '.');
 }
 
 try {
@@ -88,9 +88,13 @@ Client.prototype.callTool = async function (request, ...args) {
 
   for (const name of names.slice(0, 8)) {
     const pending = edit(name);
-    pending.catch(() => {});
     edits.push(pending);
-    await waitFor(() => workspace.read(name).version === 2);
+    await Promise.race([
+      waitFor(() => workspace.read(name).version === 2, 'the edit of ' + name),
+      pending.then((result) =>
+        assert.fail('The edit of ' + name + ' replied before release: ' + result.content[0].text),
+      ),
+    ]);
   }
   const drained = Promise.all(edits);
   drained.catch(() => {});
