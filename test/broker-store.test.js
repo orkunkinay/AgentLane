@@ -1,12 +1,55 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, rm, readFile, symlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { openBrokerStore } from '../src/broker-store.js';
+
+test('schema 1 migration preserves known receipts and refuses to replay a queued input', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-store-v1-'));
+  const path = join(dir, 'operations.sqlite');
+  let legacy, store;
+  try {
+    legacy = new DatabaseSync(path);
+    // Schema shipped by the original journal before persistent sessions.
+    legacy.exec(`CREATE TABLE operations (
+      id TEXT PRIMARY KEY, dedupe TEXT UNIQUE NOT NULL, session TEXT NOT NULL,
+      op TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL
+    ); PRAGMA user_version=1;`);
+    const insert = legacy.prepare('INSERT INTO operations VALUES (?,?,?,?,?,?)');
+    const dedupe = (request) =>
+      createHash('sha256')
+        .update('owner\0' + request)
+        .digest('hex');
+    insert.run('saved', dedupe('saved'), 'owner', 'click', 'COMPLETED', 1);
+    insert.run('queued', dedupe('queued'), 'owner', 'type', 'QUEUED', 2);
+    insert.run('read', dedupe('read'), 'owner', 'screenshot', 'RUNNING', 3);
+    legacy.close();
+    legacy = null;
+    await chmod(path, 0o600);
+
+    store = await openBrokerStore(dir);
+    const states = Object.fromEntries(store.list().map(({ id, state }) => [id, state]));
+    assert.deepEqual(states, { saved: 'COMPLETED', queued: 'OUTCOME_UNKNOWN', read: 'FAILED' });
+    assert.throws(
+      () => store.start('owner', 'queued', 'type'),
+      (error) => error.details?.code === 'OPERATION_ALREADY_RECORDED',
+    );
+    const identity = store.resolveSession('fixture-credential', 'browser');
+    assert.equal(identity.opened, 0);
+    const newRead = store.start(identity.session, 'post-migration-read', 'screenshot');
+    store.finish(newRead, 'COMPLETED');
+    assert.equal(store.list().find(({ id }) => id === newRead).state, 'COMPLETED');
+  } finally {
+    legacy?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test('session markers and their operation receipts commit together', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'al-store-session-'));
