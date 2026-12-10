@@ -23,10 +23,22 @@ export function frameReservations(firewall, record = () => {}) {
     for (const client of held.keys()) finish(client, 'paused');
   }
 
+  function arm(owner, entry, duration, reason) {
+    clearTimeout(entry.timer);
+    entry.expiresAt = performance.now() + duration;
+    entry.expiryReason = reason;
+    entry.timer = setTimeout(() => finish(owner, reason), duration);
+    entry.timer.unref();
+  }
+
   return {
     pause,
     admit(message, owner, session, competing) {
       if (firewall.suspension()) pause();
+      const now = performance.now();
+      for (const [client, reservation] of held) {
+        if (now >= reservation.expiresAt) finish(client, reservation.expiryReason);
+      }
       const { op, args } = message;
       const entry = held.get(owner);
       const prepaid =
@@ -42,20 +54,19 @@ export function frameReservations(firewall, record = () => {}) {
       if (prepaid) finish(owner, 'used');
       if (reserve) {
         firewall.heldCredits++;
-        const timer = setTimeout(() => finish(owner, 'captureTimedOut'), captureDeadlineMs);
-        timer.unref();
-        held.set(owner, { session, timer });
+        const entry = { session };
+        arm(owner, entry, captureDeadlineMs, 'captureTimedOut');
+        held.set(owner, entry);
         record('reserved');
       }
     },
     screenshot(owner, frame) {
       const entry = held.get(owner);
       if (!entry) return;
+      if (performance.now() >= entry.expiresAt) return finish(owner, entry.expiryReason);
       if (!frame) return finish(owner, 'captureFailed');
-      clearTimeout(entry.timer);
       entry.frame = frame;
-      entry.timer = setTimeout(() => finish(owner, 'expired'), lifetimeMs);
-      entry.timer.unref();
+      arm(owner, entry, lifetimeMs, 'expired');
     },
     invalidate(session, frame) {
       for (const [owner, entry] of held) {
