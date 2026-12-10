@@ -1231,26 +1231,56 @@ test('close and disconnect cleanup do not remove a human-focused owned tab', asy
   assert(f.tabs.has(1));
 });
 
-test('recreation during close detachment cannot remove the old tab after human reclamation', async () => {
+test('recreation during close preparation cannot remove the old tab after human reclamation', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });
   let entered, release;
-  const detached = new Promise((r) => {
+  const preparingClose = new Promise((r) => {
     entered = r;
   });
-  f.lane.api.debugger.detach = async () => {
+  const tabEdit = f.lane.tabEdit.bind(f.lane);
+  f.lane.tabEdit = async (...args) => {
     entered();
     await new Promise((r) => {
       release = r;
     });
+    return tabEdit(...args);
   };
   const close = f.run('a', 'close');
-  await detached;
+  await preparingClose;
   f.lane.windowRemoved(7);
   f.tabs.get(1).windowId = 99;
   f.lane.configure(7, ['https://example.com']);
   release();
   await assert.rejects(close, /recreated/);
+  assert(f.tabs.has(1));
+});
+
+test('takeover during close preparation preserves the exact owned tab', async () => {
+  const f = fixture();
+  const opened = await f.run('a', 'open', { url: 'https://example.com' });
+  const preparingClose = Promise.withResolvers();
+  const releaseClose = Promise.withResolvers();
+  const tabEdit = f.lane.tabEdit.bind(f.lane);
+  f.lane.tabEdit = async (...args) => {
+    preparingClose.resolve();
+    await releaseClose.promise;
+    return tabEdit(...args);
+  };
+  const close = f.run('a', 'close');
+  const refused = assert.rejects(
+    close,
+    (error) => error.details.code === 'HUMAN_CONTROL' && error.details.mayHaveExecuted === false,
+  );
+  await preparingClose.promise;
+  const takeover = f.lane.pause('a');
+  const humanControl = assert.doesNotReject(takeover);
+  releaseClose.resolve();
+  await Promise.all([refused, humanControl]);
+  assert.equal((await takeover).control, 'HUMAN_CONTROL');
+  const { surface } = await f.run('a', 'status');
+  assert.equal(surface.id, opened.id);
+  assert.equal(surface.control, 'HUMAN_CONTROL');
   assert(f.tabs.has(1));
 });
 

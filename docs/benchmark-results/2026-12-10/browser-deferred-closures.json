@@ -1,0 +1,14 @@
+{
+  "fixture": "experiments/browser-deferred-closures.mjs",
+  "browser": "Chrome/159.0.8154.6",
+  "scope": "Disposable profile. Exclusive write reservation on the local broker journal while actions run through the public MCP server and extension popup.",
+  "candidateTrials": 1,
+  "safeStatusReadsMsFromOutageStart": [182.805, 260.943, 338.283, 416.169],
+  "firstJournaledReadAfterRepairMs": 2.474,
+  "safelyClosedDuringJournalOutage": 2,
+  "deferredMarkersCleared": 2,
+  "takeoverPreservedExactTab": true,
+  "handbackObservation": true,
+  "humanDraftPreserved": true,
+  "physicalFocusMeasured": false
+}

@@ -852,9 +852,18 @@ export class Lane {
         );
       context.epoch = s.controlEpoch;
       s.operation = context;
-      await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
       await this.tabEdit(
         () => {
+          if (s.control !== 'AGENT_CONTROL')
+            throw new CoordinationError(
+              'HUMAN_CONTROL',
+              'Control changed before the tab could be closed.',
+            );
+          if (this.sessions.get(session) !== s || s.controlEpoch !== context.epoch)
+            throw new CoordinationError(
+              'TARGET_OWNERSHIP_CONFLICT',
+              'Ownership changed before the tab could be closed.',
+            );
           context.dispatched = true;
           return this.api.tabs.remove(s.tabId);
         },
