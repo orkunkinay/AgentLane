@@ -1,0 +1,57 @@
+{
+  "source": "dc1bb22",
+  "baseline": {
+    "probe": "iframe",
+    "failure": "Expected recapture after timed injection"
+  },
+  "runs": [
+    {
+      "mode": "headless",
+      "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "navigationProbes": [
+        {
+          "kind": "iframe",
+          "captureAttempts": 2,
+          "inputAccepted": true
+        },
+        {
+          "kind": "history",
+          "captureAttempts": 2,
+          "inputAccepted": true
+        }
+      ]
+    },
+    {
+      "mode": "headless",
+      "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "navigationProbes": [
+        {
+          "kind": "iframe",
+          "captureAttempts": 2,
+          "inputAccepted": true
+        },
+        {
+          "kind": "history",
+          "captureAttempts": 2,
+          "inputAccepted": true
+        }
+      ]
+    },
+    {
+      "mode": "headless",
+      "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "navigationProbes": [
+        {
+          "kind": "iframe",
+          "captureAttempts": 2,
+          "inputAccepted": true
+        },
+        {
+          "kind": "history",
+          "captureAttempts": 2,
+          "inputAccepted": true
+        }
+      ]
+    }
+  ]
+}

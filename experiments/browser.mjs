@@ -330,8 +330,8 @@ await (async () => {
     const navigationProbes = [];
     if (process.env.AGENTLANE_NAVIGATION_PROBE) {
       for (const kind of ['iframe', 'history']) {
-        // Inject a real navigation just after capture, in a disposable test build only.
-        // The production event handler must observe it and recapture before issuing a token.
+        // Keep the first capture in flight until a real navigation reaches the lane.
+        // This verifies recapture after an observed change independent of renderer timing.
         await worker.evaluate((kind) => {
           const lane = globalThis.testLane;
           const original = lane.command.bind(lane);
@@ -343,11 +343,22 @@ await (async () => {
             const result = await original(session, method, params);
             if (method === 'Page.captureScreenshot' && !scheduled) {
               scheduled = true;
+              const before = session.navigationRevision;
               const expression =
                 kind === 'iframe'
-                  ? "setTimeout(()=>{const child=document.createElement('iframe');child.src='/?child-probe=1';document.body.append(child);},40)"
-                  : "setTimeout(()=>history.replaceState(null,'',location.pathname+'?history-probe=1'),40)";
-              await original(session, 'Runtime.evaluate', { expression });
+                  ? "new Promise(resolve=>{const child=document.createElement('iframe');child.src='/?child-probe=1';child.onload=resolve;document.body.append(child);})"
+                  : "history.replaceState(null,'',location.pathname+'?history-probe=1')";
+              const navigation = await original(session, 'Runtime.evaluate', {
+                expression,
+                awaitPromise: true,
+              });
+              if (navigation.exceptionDetails)
+                throw Error('Navigation probe could not change the document');
+              const deadline = performance.now() + 1500;
+              while (session.navigationRevision === before && performance.now() < deadline)
+                await new Promise((resolve) => setTimeout(resolve, 10));
+              if (session.navigationRevision === before)
+                throw Error('Navigation probe event did not reach the lane');
             }
             return result;
           };
