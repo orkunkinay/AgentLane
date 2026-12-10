@@ -810,6 +810,42 @@ test('takeover of direct navigation does not wait for its response or inherit it
   assert.notEqual((await f.run('a', 'screenshot')).frame, shot.frame);
 });
 
+test('a suspended owner can read status while its old navigation is still pending', async () => {
+  const f = fixture();
+  const opened = await f.run('a', 'open', { url: 'https://example.com/' });
+  const send = f.lane.api.debugger.sendCommand;
+  let entered, complete;
+  const started = new Promise((resolve) => {
+    entered = resolve;
+  });
+  f.lane.api.debugger.sendCommand = async (target, method, params) => {
+    if (method !== 'Page.navigate') return send(target, method, params);
+    entered();
+    return new Promise((resolve) => {
+      complete = resolve;
+    });
+  };
+  const navigation = assert.rejects(f.run('a', 'navigate', { url: 'https://example.com/held' }));
+  await started;
+  f.lane.suspend('a');
+  let timer;
+  try {
+    const status = await Promise.race([
+      f.run('a', 'status'),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Status waited for the old navigation')), 500);
+      }),
+    ]);
+    assert.equal(status.surface.id, opened.id);
+    assert.equal(status.surface.control, 'DISCONNECTED');
+    assert.equal(status.recoveryRequired, true);
+  } finally {
+    clearTimeout(timer);
+    complete({});
+    await navigation;
+  }
+});
+
 test('observation capability cannot be bypassed through another input or navigation tool', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

@@ -91,8 +91,13 @@ export class Lane {
       expectedOwner: owner,
       expectedEpoch: epoch,
     };
+    const suspendedStatus = message.op === 'status' && owner?.suspended;
     this.queued++;
-    const next = Promise.all([this.tail, this.sessionTails.get(message.session)])
+    // Read the suspended capability even if Chrome has not acknowledged its previous action.
+    const next = Promise.all([
+      this.tail,
+      suspendedStatus ? undefined : this.sessionTails.get(message.session),
+    ])
       .then(() => {
         if (generation !== this.generation)
           throw Error(
@@ -137,6 +142,7 @@ export class Lane {
         context.active = false;
         this.queued--;
       });
+    if (suspendedStatus) return next;
     const tail = next.catch(() => {});
     this.sessionTails.set(message.session, tail);
     tail.finally(() => {
@@ -615,14 +621,11 @@ export class Lane {
     });
   }
   async status(session, recover) {
+    const generation = this.generation;
     const owner = this.sessions.get(session);
     const window =
       this.windowId === null ? null : await this.api.windows.get(this.windowId).catch(() => null);
     const tab = owner && (await this.api.tabs.get(owner.tabId).catch(() => null));
-    const surface =
-      window && tab?.windowId === window.id && this.sessions.get(session) === owner
-        ? this.surface(owner, tab)
-        : null;
     const candidates = [...this.sessions.values()].filter((s) => s.staged && s.offered);
     const offers = await Promise.all(
       candidates.map(async (s) =>
@@ -631,6 +634,15 @@ export class Lane {
           : null,
       ),
     );
+    if (generation !== this.generation)
+      throw new CoordinationError(
+        'SESSION_RECOVERY_REQUIRED',
+        'The browser workspace changed during status. Request current status.',
+      );
+    const surface =
+      window && tab?.windowId === window.id && this.sessions.get(session) === owner
+        ? this.surface(owner, tab)
+        : null;
     return {
       workspaceId: window ? this.workspaceId : null,
       workspaceState: !window

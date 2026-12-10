@@ -1,0 +1,29 @@
+{
+  "baseline": {
+    "saturatedEstablishedConnections": 64,
+    "transientRecoveryAdmitted": true,
+    "statusMs": 9945.37,
+    "requestStillPendingAfterStatus": true
+  },
+  "sourceHashes": {
+    "extension/lane.js": "0ddd4374be72a1d32da6840f6f179e6ddab3d20b894e73c4bca59095aeaf4a8b",
+    "test/lane.test.js": "4223eaad93b0cbb0d4088168005c6d3ec8628a39eacd35bbf4612c09a2eda77f",
+    "experiments/browser-reconnect-capacity.mjs": "d40f12a007e9d52aedf1fa0b020e6cc75b5355723225b09b6be555687ae6c207"
+  },
+  "repeats": {
+    "statusMs": [
+      3.325,
+      2.412
+    ],
+    "sameSuspendedSurface": true,
+    "requestStillPendingAfterStatus": true,
+    "unrelatedHumanFieldUnchanged": true
+  },
+  "validation": {
+    "unitTestsPassed": 174,
+    "setupLifecyclePassed": true,
+    "browserMcpPassed": true,
+    "brokerFaultRecoveryPassed": true,
+    "physicalFocusMeasured": false
+  }
+}
