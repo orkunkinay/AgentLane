@@ -12,9 +12,13 @@ import { createSessionKey } from '../src/session-key.js';
 let logins = 0;
 let reviews = 0;
 let forbiddenRequests = 0;
-const concurrentHandback = process.argv.includes('--concurrent-handback');
+const dirtyHandback = process.argv.includes('--dirty-handback');
+const concurrentHandback = dirtyHandback || process.argv.includes('--concurrent-handback');
 const sharedRecords = new Map(
-  ['blind', 'checked'].map((mode) => [mode, { revision: 0, value: 'initial', requests: [] }]),
+  ['blind', 'checked'].map((mode) => [
+    mode,
+    { revision: 0, value: 'initial', requests: [], reads: [] },
+  ]),
 );
 const forbidden = createServer((_, res) => {
   forbiddenRequests++;
@@ -32,13 +36,18 @@ const fixture = createServer(async (req, res) => {
   }
   if (req.url === '/agent')
     return res.end('<h1>' + (auth ? 'Cookie recognized' : 'Sign in') + '</h1>');
-  const recordPath = /^\/record\/(blind|checked)\/(left|right|third)$/.exec(req.url);
+  const recordPath = /^\/record\/(blind|checked)\/(left|right|third)(\?current=1)?$/.exec(req.url);
   if (recordPath) {
-    const [, mode, actor] = recordPath;
+    const [, mode, actor, currentOnly] = recordPath;
     const record = sharedRecords.get(mode);
     if (!auth) {
       res.statusCode = 401;
       return res.end('Synthetic session missing');
+    }
+    if (currentOnly && req.method === 'GET') {
+      res.setHeader('Content-Type', 'application/json');
+      record.reads.push({ actor, revision: record.revision, value: record.value });
+      return res.end(JSON.stringify({ revision: record.revision, value: record.value }));
     }
     if (req.method === 'POST') {
       let body = '';
@@ -76,8 +85,22 @@ const fixture = createServer(async (req, res) => {
         onclick="save('${actor}')">Save proposal</button>
       <button style="position:absolute;left:240px;top:140px;width:160px;height:44px"
         onclick="save('human')">Save resolution</button><output></output>
+      ${
+        dirtyHandback
+          ? `<label>Unsaved draft <input id="draft" autocomplete="off"></label>
+      <p id="draft-base">Draft base: ${record.revision}</p>
+      <button style="position:absolute;left:50px;top:210px;width:180px;height:44px"
+        onclick="checkCurrent()">Check current revision</button>
+      <p id="current" role="status" style="position:absolute;left:50px;top:265px"></p>`
+          : ''
+      }
       <script>
         let expected = ${record.revision};
+        async function checkCurrent() {
+          const response = await fetch(location.pathname + '?current=1');
+          const current = await response.json();
+          document.querySelector('#current').textContent = current.value + ' at revision ' + current.revision;
+        }
         async function save(value) {
           const response = await fetch(location.pathname, {
             method: 'POST', body: JSON.stringify({ expected, value }),
@@ -87,6 +110,8 @@ const fixture = createServer(async (req, res) => {
           if (response.ok) {
             expected = current.revision;
             document.querySelector('h1').textContent = current.value + ' at revision ' + expected;
+            const draftBase = document.querySelector('#draft-base');
+            if (draftBase) draftBase.textContent = 'Draft base: ' + expected;
           }
         }
       </script>`);
@@ -342,6 +367,8 @@ try {
       await page.getByText('Saved human', { exact: true }).waitFor();
       assert.equal(record.revision, 2);
       assert.equal(record.value, 'human');
+      const draft = page.getByRole('textbox', { name: 'Unsaved draft' });
+      if (dirtyHandback) await draft.fill('synthetic unsaved draft');
       if (concurrentHandback) {
         const third = await connect();
         const url = origin + '/record/checked/third';
@@ -380,8 +407,27 @@ try {
       assert.equal(await heading(page), 'human at revision 2');
       observed.handback = { heldInputRefused: true, oldFrameRefused: true, freshFrame: true };
       if (concurrentHandback) {
+        if (dirtyHandback) {
+          assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+          await call(client, 'click', { frame: freshFrame, x: 125, y: 230 });
+          await page.getByText('third at revision 3', { exact: true }).waitFor();
+          assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+          assert.equal(await page.locator('#draft-base').innerText(), 'Draft base: 2');
+          assert.deepEqual(record.reads, [
+            { actor: record.requests[1].actor, revision: 3, value: 'third' },
+          ]);
+          observed.dirtyHandback = {
+            draftPreservedByRead: true,
+            draftBaseAfterRead: 2,
+            authoritativeRead: record.reads[0],
+          };
+        }
         await call(client, 'navigate', { url: origin + paths[conflictIndex] });
         await page.getByRole('heading', { name: 'third at revision 3' }).waitFor();
+        if (dirtyHandback) {
+          assert.equal(await draft.inputValue(), '');
+          observed.dirtyHandback.draftLostOnNavigation = true;
+        }
         await expectCode(client, 'OBSERVATION_REQUIRED', 'click', {
           frame: freshFrame,
           x: 100,

@@ -1,0 +1,385 @@
+{
+  "source": "f534c1f",
+  "fixture": "experiments/session-collaboration.mjs",
+  "fixtureSha256": "0df6be69aff61df0b74604d241163e586cce6dd45950673aeabd674a53cc583a",
+  "runs": [
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "sharedCookieRecognized": true,
+      "freshTask": {
+        "timeToUsefulWorkMs": 744,
+        "agentTabsOpened": 1,
+        "humanHandoffs": 1,
+        "unnecessaryInterventions": 0,
+        "humanSignInAttempts": 1,
+        "reconnects": 0,
+        "reviewEffects": 1
+      },
+      "sharedRecord": {
+        "blind": {
+          "dispatched": 2,
+          "requests": [
+            {
+              "actor": "right",
+              "submitted": "right",
+              "expected": 0,
+              "status": 200,
+              "revision": 1,
+              "stored": "right"
+            },
+            {
+              "actor": "left",
+              "submitted": "left",
+              "expected": 0,
+              "status": 200,
+              "revision": 2,
+              "stored": "left"
+            }
+          ],
+          "visibleHeads": [
+            "left at revision 2",
+            "right at revision 1"
+          ]
+        },
+        "checked": {
+          "dispatched": 2,
+          "requests": [
+            {
+              "actor": "right",
+              "submitted": "right",
+              "expected": 0,
+              "status": 200,
+              "revision": 1,
+              "stored": "right"
+            },
+            {
+              "actor": "left",
+              "submitted": "left",
+              "expected": 0,
+              "status": 409,
+              "revision": 1,
+              "stored": "right"
+            },
+            {
+              "actor": "left",
+              "submitted": "human",
+              "expected": 1,
+              "status": 200,
+              "revision": 2,
+              "stored": "human"
+            },
+            {
+              "actor": "third",
+              "submitted": "third",
+              "expected": 2,
+              "status": 200,
+              "revision": 3,
+              "stored": "third"
+            }
+          ],
+          "handback": {
+            "heldInputRefused": true,
+            "oldFrameRefused": true,
+            "freshFrame": true
+          },
+          "dirtyHandback": {
+            "draftPreservedByRead": true,
+            "draftBaseAfterRead": 2,
+            "authoritativeRead": {
+              "actor": "left",
+              "revision": 3,
+              "value": "third"
+            },
+            "draftLostOnNavigation": true
+          },
+          "concurrentHandback": {
+            "visibleBeforeRefresh": "human at revision 2",
+            "visibleAfterRefresh": "third at revision 3",
+            "refreshedFrameRejected": true,
+            "handoffToRefusalMs": 7.738875000000007,
+            "handbackToObservationMs": 438.92870800000037
+          }
+        }
+      },
+      "adoption": {
+        "timeToUsefulWorkMs": 612,
+        "agentTabsOpenedAfterDelegation": 0,
+        "postDelegationHumanInterventions": 0,
+        "postDelegationAuthenticationAttempts": 0,
+        "newReviewEffects": 1,
+        "competingClaimRejected": true
+      },
+      "prefill": {
+        "attemptsByAgent": 0,
+        "handoffRequests": 1,
+        "humanAttempts": 2,
+        "sameTabAfterReconnect": true
+      },
+      "challengeHandbackVerified": true,
+      "explicitReassignmentPreservedTabAndRevokedOldOwner": true,
+      "unexpectedOriginBrowserOutcome": {
+        "code": "OPERATION_OUTCOME_UNKNOWN",
+        "reason": "DOCUMENT_BLOCKED_BY_BROWSER",
+        "blocked": "DOCUMENT_BLOCKED_BY_BROWSER"
+      },
+      "unexpectedOriginRequests": 0,
+      "movedTabPreservedAndRevoked": true,
+      "closedTabRevoked": true,
+      "popupLocatedExactTabAndFocusGuardHeld": true,
+      "unrelatedPrivateTabInaccessibleAndUnchanged": true,
+      "duplicateReviewEffects": 0
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "sharedCookieRecognized": true,
+      "freshTask": {
+        "timeToUsefulWorkMs": 511,
+        "agentTabsOpened": 1,
+        "humanHandoffs": 1,
+        "unnecessaryInterventions": 0,
+        "humanSignInAttempts": 1,
+        "reconnects": 0,
+        "reviewEffects": 1
+      },
+      "sharedRecord": {
+        "blind": {
+          "dispatched": 2,
+          "requests": [
+            {
+              "actor": "left",
+              "submitted": "left",
+              "expected": 0,
+              "status": 200,
+              "revision": 1,
+              "stored": "left"
+            },
+            {
+              "actor": "right",
+              "submitted": "right",
+              "expected": 0,
+              "status": 200,
+              "revision": 2,
+              "stored": "right"
+            }
+          ],
+          "visibleHeads": [
+            "left at revision 1",
+            "right at revision 2"
+          ]
+        },
+        "checked": {
+          "dispatched": 2,
+          "requests": [
+            {
+              "actor": "left",
+              "submitted": "left",
+              "expected": 0,
+              "status": 200,
+              "revision": 1,
+              "stored": "left"
+            },
+            {
+              "actor": "right",
+              "submitted": "right",
+              "expected": 0,
+              "status": 409,
+              "revision": 1,
+              "stored": "left"
+            },
+            {
+              "actor": "right",
+              "submitted": "human",
+              "expected": 1,
+              "status": 200,
+              "revision": 2,
+              "stored": "human"
+            },
+            {
+              "actor": "third",
+              "submitted": "third",
+              "expected": 2,
+              "status": 200,
+              "revision": 3,
+              "stored": "third"
+            }
+          ],
+          "handback": {
+            "heldInputRefused": true,
+            "oldFrameRefused": true,
+            "freshFrame": true
+          },
+          "dirtyHandback": {
+            "draftPreservedByRead": true,
+            "draftBaseAfterRead": 2,
+            "authoritativeRead": {
+              "actor": "right",
+              "revision": 3,
+              "value": "third"
+            },
+            "draftLostOnNavigation": true
+          },
+          "concurrentHandback": {
+            "visibleBeforeRefresh": "human at revision 2",
+            "visibleAfterRefresh": "third at revision 3",
+            "refreshedFrameRejected": true,
+            "handoffToRefusalMs": 5.930166999999983,
+            "handbackToObservationMs": 325.29870900000014
+          }
+        }
+      },
+      "adoption": {
+        "timeToUsefulWorkMs": 556,
+        "agentTabsOpenedAfterDelegation": 0,
+        "postDelegationHumanInterventions": 0,
+        "postDelegationAuthenticationAttempts": 0,
+        "newReviewEffects": 1,
+        "competingClaimRejected": true
+      },
+      "prefill": {
+        "attemptsByAgent": 0,
+        "handoffRequests": 1,
+        "humanAttempts": 2,
+        "sameTabAfterReconnect": true
+      },
+      "challengeHandbackVerified": true,
+      "explicitReassignmentPreservedTabAndRevokedOldOwner": true,
+      "unexpectedOriginBrowserOutcome": {
+        "code": "OPERATION_OUTCOME_UNKNOWN",
+        "reason": "DOCUMENT_BLOCKED_BY_BROWSER",
+        "blocked": "DOCUMENT_BLOCKED_BY_BROWSER"
+      },
+      "unexpectedOriginRequests": 0,
+      "movedTabPreservedAndRevoked": true,
+      "closedTabRevoked": true,
+      "popupLocatedExactTabAndFocusGuardHeld": true,
+      "unrelatedPrivateTabInaccessibleAndUnchanged": true,
+      "duplicateReviewEffects": 0
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "sharedCookieRecognized": true,
+      "freshTask": {
+        "timeToUsefulWorkMs": 756,
+        "agentTabsOpened": 1,
+        "humanHandoffs": 1,
+        "unnecessaryInterventions": 0,
+        "humanSignInAttempts": 1,
+        "reconnects": 0,
+        "reviewEffects": 1
+      },
+      "sharedRecord": {
+        "blind": {
+          "dispatched": 2,
+          "requests": [
+            {
+              "actor": "left",
+              "submitted": "left",
+              "expected": 0,
+              "status": 200,
+              "revision": 1,
+              "stored": "left"
+            },
+            {
+              "actor": "right",
+              "submitted": "right",
+              "expected": 0,
+              "status": 200,
+              "revision": 2,
+              "stored": "right"
+            }
+          ],
+          "visibleHeads": [
+            "left at revision 1",
+            "right at revision 2"
+          ]
+        },
+        "checked": {
+          "dispatched": 2,
+          "requests": [
+            {
+              "actor": "left",
+              "submitted": "left",
+              "expected": 0,
+              "status": 200,
+              "revision": 1,
+              "stored": "left"
+            },
+            {
+              "actor": "right",
+              "submitted": "right",
+              "expected": 0,
+              "status": 409,
+              "revision": 1,
+              "stored": "left"
+            },
+            {
+              "actor": "right",
+              "submitted": "human",
+              "expected": 1,
+              "status": 200,
+              "revision": 2,
+              "stored": "human"
+            },
+            {
+              "actor": "third",
+              "submitted": "third",
+              "expected": 2,
+              "status": 200,
+              "revision": 3,
+              "stored": "third"
+            }
+          ],
+          "handback": {
+            "heldInputRefused": true,
+            "oldFrameRefused": true,
+            "freshFrame": true
+          },
+          "dirtyHandback": {
+            "draftPreservedByRead": true,
+            "draftBaseAfterRead": 2,
+            "authoritativeRead": {
+              "actor": "right",
+              "revision": 3,
+              "value": "third"
+            },
+            "draftLostOnNavigation": true
+          },
+          "concurrentHandback": {
+            "visibleBeforeRefresh": "human at revision 2",
+            "visibleAfterRefresh": "third at revision 3",
+            "refreshedFrameRejected": true,
+            "handoffToRefusalMs": 7.213249999999789,
+            "handbackToObservationMs": 388.3860420000001
+          }
+        }
+      },
+      "adoption": {
+        "timeToUsefulWorkMs": 488,
+        "agentTabsOpenedAfterDelegation": 0,
+        "postDelegationHumanInterventions": 0,
+        "postDelegationAuthenticationAttempts": 0,
+        "newReviewEffects": 1,
+        "competingClaimRejected": true
+      },
+      "prefill": {
+        "attemptsByAgent": 0,
+        "handoffRequests": 1,
+        "humanAttempts": 2,
+        "sameTabAfterReconnect": true
+      },
+      "challengeHandbackVerified": true,
+      "explicitReassignmentPreservedTabAndRevokedOldOwner": true,
+      "unexpectedOriginBrowserOutcome": {
+        "code": "OPERATION_OUTCOME_UNKNOWN",
+        "reason": "DOCUMENT_BLOCKED_BY_BROWSER",
+        "blocked": "DOCUMENT_BLOCKED_BY_BROWSER"
+      },
+      "unexpectedOriginRequests": 0,
+      "movedTabPreservedAndRevoked": true,
+      "closedTabRevoked": true,
+      "popupLocatedExactTabAndFocusGuardHeld": true,
+      "unrelatedPrivateTabInaccessibleAndUnchanged": true,
+      "duplicateReviewEffects": 0
+    }
+  ]
+}
