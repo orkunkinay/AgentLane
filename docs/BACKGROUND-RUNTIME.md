@@ -491,6 +491,15 @@ results and an instruction digest for duplicate detection. Treat SQLite files,
 including deleted pages and journals, as sensitive until retired. Clients
 granted the same directory share those records and queue controls.
 
+## Workspace helper concurrency
+
+The workspace adapter runs one compare, language or preview helper at a time
+per MCP connection. Independent staged reads can proceed during that work.
+A competing helper gets a retryable `RESOURCE_BUSY` response. Request
+cancellation stops the active helper and holds its slot until it exits.
+Emergency pause fences in-flight results. The optional AppKit editor still
+renders synchronously on its workspace adapter.
+
 ## Native staged text editor
 
 Build the optional AppKit helper with

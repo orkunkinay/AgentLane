@@ -11,22 +11,29 @@ const ws = new Workspace(join(root, 'stage'), [
   { name: 'math.ts', body: 'export function times(n:number){return n*2;}' },
 ]);
 try {
-  const query = (action, extra) => queryLanguage(ws, { name: 'main.ts', action, ...extra }).result;
-  assert.ok(query('diagnostics').some((x) => x.code === 2322));
+  const query = async (action, extra) =>
+    (await queryLanguage(ws, { name: 'main.ts', action, ...extra })).result;
+  assert.ok((await query('diagnostics')).some((x) => x.code === 2322));
   assert.ok(
-    query('definition', { offset: main.lastIndexOf('times') }).some((x) => x.name === 'math.ts'),
+    (await query('definition', { offset: main.lastIndexOf('times') })).some(
+      (x) => x.name === 'math.ts',
+    ),
   );
   assert.ok(
-    query('references', { offset: main.lastIndexOf('times') }).some((x) => x.name === 'main.ts'),
+    (await query('references', { offset: main.lastIndexOf('times') })).some(
+      (x) => x.name === 'main.ts',
+    ),
   );
-  assert.ok(query('symbols', { search: 'times' }).some((x) => x.symbol === 'times'));
-  const hover = query('hover', { offset: main.lastIndexOf('times') });
+  assert.ok((await query('symbols', { search: 'times' })).some((x) => x.symbol === 'times'));
+  const hover = await query('hover', { offset: main.lastIndexOf('times') });
   assert.match(hover.type, /times/);
-  const rename = queryLanguage(ws, {
-    name: 'math.ts',
-    action: 'renameLocations',
-    offset: ws.read('math.ts').body.indexOf('times'),
-  }).result;
+  const rename = (
+    await queryLanguage(ws, {
+      name: 'math.ts',
+      action: 'renameLocations',
+      offset: ws.read('math.ts').body.indexOf('times'),
+    })
+  ).result;
   assert.deepEqual(new Set(rename.map((r) => r.name)), new Set(['main.ts', 'math.ts']));
   for (const item of rename)
     assert.equal(ws.read(item.name).body.slice(item.start, item.start + item.length), 'times');

@@ -3,10 +3,10 @@ import { cpus, release } from 'node:os';
 import { renderDocument } from '../src/document-preview.js';
 const trials = 20,
   times = [];
-const blank = renderDocument('');
+const blank = await renderDocument('');
 for (let i = 0; i < trials; i++) {
   const start = performance.now();
-  const png = renderDocument(
+  const png = await renderDocument(
     'Staged document ' + i + '\n' + 'A bounded offscreen rendering test.\n'.repeat(32),
   );
   times.push(performance.now() - start);

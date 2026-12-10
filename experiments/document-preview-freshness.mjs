@@ -25,7 +25,7 @@ const workspace = new Workspace(directory, [{ name: 'note', body: 'previous save
 const client = new Client({ name: 'preview-freshness-fixture', version: '1' });
 const preview = () => client.callTool({ name: 'workspace_preview', arguments: { name: 'note' } });
 
-async function duringRender(interrupt) {
+async function duringRender(interrupt, measureRead = false) {
   await Promise.all([rm(release, { force: true }), rm(reached, { force: true })]);
   await writeFile(arm, '');
   const pending = preview();
@@ -33,12 +33,28 @@ async function duringRender(interrupt) {
     const deadline = performance.now() + 3500;
     while (!existsSync(reached) && performance.now() < deadline) await delay(10);
     assert(existsSync(reached), 'Native preview did not reach the controlled boundary.');
-    interrupt();
+    let readMeasurement;
+    if (measureRead) {
+      const readStarted = performance.now();
+      let released = false;
+      const releaseResult = delay(350).then(async () => {
+        interrupt();
+        released = true;
+        await writeFile(release, '');
+      });
+      const read = await client.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
+      readMeasurement = { readDuringHelper: !released, readMs: performance.now() - readStarted };
+      assert.equal(JSON.parse(read.content[0].text).version, 1);
+      await releaseResult;
+    } else {
+      interrupt();
+    }
     const start = performance.now();
     await writeFile(release, '');
     const result = await pending;
     return {
       ...describe(result),
+      ...readMeasurement,
       responseMs: performance.now() - start,
     };
   } finally {
@@ -71,21 +87,27 @@ try {
 import child from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
-const spawn = child.spawnSync;
-child.spawnSync = function(command, ...args) {
-  const result = spawn.call(this, command, ...args);
-  if (command === ${JSON.stringify(renderer)} && existsSync(${JSON.stringify(arm)}) &&
-      !existsSync(${JSON.stringify(release)})) {
-    writeFileSync(${JSON.stringify(reached)}, '');
-    const sleeper = new Int32Array(new SharedArrayBuffer(4));
-    const deadline = performance.now() + 4000;
-    while (!existsSync(${JSON.stringify(release)})) {
-      if (performance.now() >= deadline) throw Error('Preview fixture did not release.');
-      Atomics.wait(sleeper, 0, 0, 5);
-    }
-  }
-  return result;
-};
+import { promisify } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
+const original = child.execFile;
+const run = promisify(original);
+child.execFile = Object.assign(original.bind(child), {
+  [promisify.custom](command, args, options) {
+    const result = run(command, args, options);
+    if (command !== ${JSON.stringify(renderer)} || !existsSync(${JSON.stringify(arm)}) ||
+        existsSync(${JSON.stringify(release)})) return result;
+    const pending = result.then(async (value) => {
+      writeFileSync(${JSON.stringify(reached)}, '');
+      const deadline = performance.now() + 4000;
+      while (!existsSync(${JSON.stringify(release)})) {
+        if (performance.now() >= deadline) throw Error('Preview fixture did not release.');
+        await delay(5);
+      }
+      return value;
+    });
+    return Object.assign(pending, { child: result.child });
+  },
+});
 syncBuiltinESMExports();
 `,
     { mode: 0o600 },
@@ -98,7 +120,7 @@ syncBuiltinESMExports();
     }),
   );
   const initial = describe(await preview());
-  const stale = await duringRender(() => workspace.edit('note', 1, 'updated saved draft'));
+  const stale = await duringRender(() => workspace.edit('note', 1, 'updated saved draft'), true);
   const fresh = describe(await preview());
   const paused = await duringRender(() => {
     attentionControl('pause', root);
@@ -120,6 +142,7 @@ syncBuiltinESMExports();
   );
   assert.equal(stale.code, 'OBSERVATION_REQUIRED');
   assert.equal(stale.publishedPixels, false);
+  assert.equal(stale.readDuringHelper, true);
   assert.equal(paused.code, 'OPERATION_CANCELLED');
   assert.equal(paused.publishedPixels, false);
   assert.equal(held.version, 2);

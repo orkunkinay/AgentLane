@@ -1,19 +1,20 @@
-import { spawnSync } from 'node:child_process';
+import { runWorkspaceHelper } from './workspace-helper.js';
 import { fileURLToPath } from 'node:url';
 import { validateBody } from './workspace.js';
 export const renderer = fileURLToPath(
   new URL('../artifacts/native/render-document', import.meta.url),
 );
-export function renderDocument(body) {
+export async function renderDocument(body, signal) {
   validateBody(body);
-  const result = spawnSync(renderer, [], {
+  const result = await runWorkspaceHelper(renderer, [], {
     input: body,
+    signal,
+    encoding: 'buffer',
     env: {},
     timeout: 3000,
-    killSignal: 'SIGKILL',
     maxBuffer: 4 * 1024 * 1024,
   });
-  if (result.status !== 0 || result.error)
+  if (result.status !== 0)
     throw Error('Document renderer failed. Check the build and input limits.');
   return result.stdout;
 }

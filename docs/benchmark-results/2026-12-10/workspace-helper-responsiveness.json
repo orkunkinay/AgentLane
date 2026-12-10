@@ -1,0 +1,168 @@
+{
+  "baselineRevision": "695a5e2",
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "kernel": "24.5.0",
+    "node": "v24.18.0"
+  },
+  "controlledResultHoldMs": 350,
+  "baseline": [
+    {
+      "tool": "workspace_diff",
+      "readDuringHelper": false,
+      "readMs": 357.5545
+    },
+    {
+      "tool": "workspace_language",
+      "readDuringHelper": false,
+      "readMs": 413.999458
+    },
+    {
+      "tool": "workspace_preview",
+      "readDuringHelper": false,
+      "readMs": 369.879209
+    }
+  ],
+  "sourceHashes": {
+    "src/workspace-mcp.js": "5b734878024562dc0e5cb66c25d925129bb420aaf83b05cba0c5ecccdf16b9de",
+    "src/workspace-helper.js": "060deab024c6390334a05f4b42c42188c6af55d8093afeb346c8280af2247a7c",
+    "src/document-preview.js": "8072b400bb11f17bef5ccc2f193d98bb52e3705eaa4f08bed5af75de31293893",
+    "src/staged-language.js": "f59e3573ec885832e18de3eabee7ab51413d24357f2879284cbf9c97d20759ec",
+    "src/workspace-diff.js": "3d81a1df374ce19cd95cd3cc7f27b475e778a21cc0225aa2791216d468fed887",
+    "test/workspace-helper.test.js": "cde94618258f40a6f0731dc77a23add781a16658d47462f4b9c7810632a81ae7",
+    "experiments/document-preview-freshness.mjs": "1eb0468dae60289dcaf440474217c872f3ca2c3f437b26a24052e54e7a84f578",
+    "experiments/workspace-observation-pause.mjs": "26a8649718e9a94a1949275598621dd9eb85afe8f9341051afd74dc1d5bb0130"
+  },
+  "repeats": [
+    [
+      {
+        "tool": "workspace_diff",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 249.61658299999993,
+        "dispatchedBeforePause": true,
+        "readDuringHelper": true,
+        "readMs": 0.8717910000000302,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 6.622124999999983,
+        "competingCode": "RESOURCE_BUSY"
+      },
+      {
+        "tool": "workspace_language",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 238.83900000000006,
+        "dispatchedBeforePause": true,
+        "readDuringHelper": true,
+        "readMs": 0.8413330000000769,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 17.328500000000076,
+        "competingCode": "RESOURCE_BUSY"
+      },
+      {
+        "stale": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "mayHaveExecuted": false,
+          "publishedPixels": false,
+          "readDuringHelper": true,
+          "readMs": 0.7299170000000004,
+          "responseMs": 6.417958999999996
+        },
+        "paused": {
+          "accepted": false,
+          "code": "OPERATION_CANCELLED",
+          "mayHaveExecuted": false,
+          "publishedPixels": false,
+          "responseMs": 5.703082999999992
+        },
+        "held": {
+          "accepted": true,
+          "version": 2,
+          "width": 1000,
+          "height": 760,
+          "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+          "responseMs": 4.666125000000079
+        },
+        "initialVersion": 1,
+        "freshVersion": 2,
+        "pixelsChanged": true,
+        "finalVersion": 2
+      }
+    ],
+    [
+      {
+        "tool": "workspace_diff",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 242.94679200000002,
+        "dispatchedBeforePause": true,
+        "readDuringHelper": true,
+        "readMs": 0.9289999999999736,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 6.411417000000029,
+        "competingCode": "RESOURCE_BUSY"
+      },
+      {
+        "tool": "workspace_language",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 247.3637920000001,
+        "dispatchedBeforePause": true,
+        "readDuringHelper": true,
+        "readMs": 0.6837080000000242,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 2.7151670000002923,
+        "competingCode": "RESOURCE_BUSY"
+      },
+      {
+        "stale": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "mayHaveExecuted": false,
+          "publishedPixels": false,
+          "readDuringHelper": true,
+          "readMs": 0.5306670000000508,
+          "responseMs": 7.719540999999936
+        },
+        "paused": {
+          "accepted": false,
+          "code": "OPERATION_CANCELLED",
+          "mayHaveExecuted": false,
+          "publishedPixels": false,
+          "responseMs": 2.050292000000013
+        },
+        "held": {
+          "accepted": true,
+          "version": 2,
+          "width": 1000,
+          "height": 760,
+          "digest": "05fd8301e84c699cd16e231ef524504125618505bc1ea76380331abd6d65aff9",
+          "responseMs": 5.596166999999923
+        },
+        "initialVersion": 1,
+        "freshVersion": 2,
+        "pixelsChanged": true,
+        "finalVersion": 2
+      }
+    ]
+  ],
+  "previewRendering": {
+    "trials": 20,
+    "medianMs": 20.54,
+    "p95Ms": 23.69
+  },
+  "validation": {
+    "unitTestsPassed": 169,
+    "appkitSelectionAndOwnershipThroughRouter": true,
+    "physicalFocusMeasured": false
+  }
+}

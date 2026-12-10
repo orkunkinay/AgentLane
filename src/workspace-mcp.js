@@ -33,6 +33,20 @@ function toolFailure(error) {
     structuredContent: error.details,
   };
 }
+let helperActive = false;
+async function withWorkspaceHelper(run) {
+  if (helperActive)
+    throw new CoordinationError('RESOURCE_BUSY', 'Another workspace helper is running.', {
+      retrySafe: true,
+      recovery: 'Retry when the current workspace helper finishes.',
+    });
+  helperActive = true;
+  try {
+    return await run();
+  } finally {
+    helperActive = false;
+  }
+}
 function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
     let generation =
@@ -46,7 +60,9 @@ function register(tool, description, inputSchema, run) {
         firewall.requireAdmissionFence(generation);
       } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
       else firewall.require(tool);
-      const result = run(args, generation);
+      const result = queuedObservation
+        ? await withWorkspaceHelper(() => run(args, generation, context.signal))
+        : run(args, generation);
       if (queuedObservation) firewall.requireAdmissionFence(generation);
       return { content: [{ type: 'text', text: JSON.stringify(result) }] };
     } catch (error) {
@@ -69,8 +85,11 @@ register(
 register('workspace_changes', 'Compare the imported and current text.', { name }, (args) =>
   workspace.changes(args.name),
 );
-register('workspace_diff', 'Run a bounded unified diff of a staged document.', { name }, (args) =>
-  workspaceDiff(workspace.changes(args.name)),
+register(
+  'workspace_diff',
+  'Run a bounded unified diff of a staged document.',
+  { name },
+  (args, _generation, signal) => workspaceDiff(workspace.changes(args.name), signal),
 );
 if (existsSync(compiler)) {
   register(
@@ -89,7 +108,7 @@ if (existsSync(compiler)) {
       search: z.string().max(128).optional(),
       offset: z.number().int().min(0).max(65536).optional(),
     },
-    (args) => queryLanguage(workspace, args),
+    (args, _generation, signal) => queryLanguage(workspace, args, signal),
   );
 }
 register(
@@ -185,13 +204,13 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
       description: 'Render the first page of a staged UTF-8 document into an offscreen bitmap.',
       inputSchema: { name },
     },
-    ({ name }) => {
+    async ({ name }, context) => {
       const generation = firewall.pauseGeneration();
-      firewall.require('workspace_preview');
       try {
+        firewall.require('workspace_preview');
         firewall.requireAdmissionFence(generation);
         const { body, version } = workspace.read(name);
-        const pixels = renderDocument(body);
+        const pixels = await withWorkspaceHelper(() => renderDocument(body, context.signal));
         firewall.requireAdmissionFence(generation);
         if (!workspace.documentVersionMatches(name, version))
           throw new CoordinationError(

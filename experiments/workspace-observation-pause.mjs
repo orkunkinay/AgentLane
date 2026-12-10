@@ -43,6 +43,8 @@ try {
 import child from 'node:child_process';
 import { existsSync, appendFileSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
+import { promisify } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { AttentionFirewall } from ${JSON.stringify(import.meta.resolve('../src/attention-firewall.js'))};
 const requireBudget = AttentionFirewall.prototype.require;
 AttentionFirewall.prototype.require = function (operation, ...args) {
@@ -59,23 +61,26 @@ AttentionFirewall.prototype.require = function (operation, ...args) {
     this.free = free;
   }
 };
-const spawn = child.spawnSync;
-child.spawnSync = function(command, args, options) {
-  const result = spawn.call(this, command, args, options);
-  if (command !== '/usr/bin/diff' && !args?.some((arg) => arg.endsWith('staged-language-worker.js')))
-    return result;
-  appendFileSync(${JSON.stringify(trace)}, 'observation\\n');
-  if (existsSync(${JSON.stringify(hold)})) {
-    writeFileSync(${JSON.stringify(rendered)}, '');
-    const sleep = new Int32Array(new SharedArrayBuffer(4));
-    const deadline = performance.now() + 4000;
-    while (existsSync(${JSON.stringify(hold)})) {
-      if (performance.now() >= deadline) throw Error('Observation fixture did not release.');
-      Atomics.wait(sleep, 0, 0, 5);
-    }
-  }
-  return result;
-};
+const original = child.execFile;
+const run = promisify(original);
+child.execFile = Object.assign(original.bind(child), {
+  [promisify.custom](command, args, options) {
+    const result = run(command, args, options);
+    if (command !== '/usr/bin/diff' && !args.some((arg) => arg.endsWith('staged-language-worker.js')))
+      return result;
+    const pending = result.finally(async () => {
+      appendFileSync(${JSON.stringify(trace)}, 'observation\\n');
+      if (!existsSync(${JSON.stringify(hold)})) return;
+      writeFileSync(${JSON.stringify(rendered)}, '');
+      const deadline = performance.now() + 4000;
+      while (existsSync(${JSON.stringify(hold)})) {
+        if (performance.now() >= deadline) throw Error('Observation fixture did not release.');
+        await delay(5);
+      }
+    });
+    return Object.assign(pending, { child: result.child });
+  },
+});
 syncBuiltinESMExports();
 `,
     { mode: 0o600 },
@@ -114,10 +119,25 @@ syncBuiltinESMExports();
     await writeFile(hold, '');
     const running = call(name, args);
     await until(rendered);
-    pauseCycle();
-    const releasedAt = performance.now();
-    await rm(hold);
+    const readStarted = performance.now();
+    let releaseTime;
+    const releaseResult = delay(350).then(async () => {
+      pauseCycle();
+      releaseTime = performance.now();
+      await rm(hold);
+    });
+    const [otherTool, otherArgs] = observations.find(([tool]) => tool !== name) ?? [name, args];
+    const competing = call(otherTool, otherArgs);
+    const read = await call('workspace_read', { name: 'note.ts' });
+    const readDuringHelper = releaseTime === undefined;
+    const readMs = performance.now() - readStarted;
+    assert.equal(JSON.parse(read.content[0].text).version, 2);
+    const busy = await competing;
+    assert.equal(busy.structuredContent?.code, 'RESOURCE_BUSY');
+    assert.equal(busy.structuredContent?.retrySafe, true);
+    assert.equal((await calls()) - initial, staleDispatches + 2);
     const late = await running;
+    await releaseResult;
     const result = {
       tool: name,
       waitingCode: stale.structuredContent?.code,
@@ -125,9 +145,12 @@ syncBuiltinESMExports();
       staleDispatches,
       waitResponseMs,
       dispatchedBeforePause: true,
+      readDuringHelper,
+      readMs,
       lateAccepted: !late.isError,
       lateCode: late.structuredContent?.code,
-      lateResponseMs: performance.now() - releasedAt,
+      lateResponseMs: performance.now() - releaseTime,
+      competingCode: busy.structuredContent.code,
     };
     console.log(JSON.stringify(result));
     results.push(result);
@@ -135,6 +158,7 @@ syncBuiltinESMExports();
   for (const result of results) {
     assert.equal(result.waitingCode, 'OPERATION_CANCELLED');
     assert.equal(result.staleDispatches, 0);
+    assert.equal(result.readDuringHelper, true);
     assert.equal(result.lateCode, 'OPERATION_CANCELLED');
   }
   attentionControl('pause', root);
