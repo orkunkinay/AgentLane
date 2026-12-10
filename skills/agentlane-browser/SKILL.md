@@ -56,6 +56,13 @@ Capture waits briefly for navigation events and recaptures images spanning them,
 it does not freeze dynamic content or guarantee no later navigation. Execute dependent
 actions sequentially.
 
+When multiple people or agents can edit the same account record, use the
+application's revision or conflict checks when available. A save confirmation
+describes what that tab last saw. For a consequential edit, verify the current
+record in the application's read view. If the record changed, stop the stale
+write and preserve the competing edit. Use `manual_review` when resolving it
+requires a decision from the human. Observe the record again after handback.
+
 | Tool | Arguments | Use |
 |---|---|---|
 | `lane_open` | `url` | Create the connection's owned tab |

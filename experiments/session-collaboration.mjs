@@ -12,6 +12,9 @@ import { createSessionKey } from '../src/session-key.js';
 let logins = 0;
 let reviews = 0;
 let forbiddenRequests = 0;
+const sharedRecords = new Map(
+  ['blind', 'checked'].map((mode) => [mode, { revision: 0, value: 'initial', requests: [] }]),
+);
 const forbidden = createServer((_, res) => {
   forbiddenRequests++;
   res.end('Unexpected provider');
@@ -28,6 +31,65 @@ const fixture = createServer(async (req, res) => {
   }
   if (req.url === '/agent')
     return res.end('<h1>' + (auth ? 'Cookie recognized' : 'Sign in') + '</h1>');
+  const recordPath = /^\/record\/(blind|checked)\/(left|right)$/.exec(req.url);
+  if (recordPath) {
+    const [, mode, actor] = recordPath;
+    const record = sharedRecords.get(mode);
+    if (!auth) {
+      res.statusCode = 401;
+      return res.end('Synthetic session missing');
+    }
+    if (req.method === 'POST') {
+      let body = '';
+      let expected, value;
+      try {
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 256) throw Error('Oversized record proposal');
+        }
+        ({ expected, value } = JSON.parse(body));
+        if (!Number.isSafeInteger(expected) || ![actor, 'human'].includes(value))
+          throw Error('Invalid record proposal');
+      } catch {
+        res.statusCode = 400;
+        return res.end('Invalid record proposal');
+      }
+      const accepted = mode === 'blind' || expected === record.revision;
+      if (accepted) {
+        record.revision++;
+        record.value = value;
+      }
+      res.writeHead(accepted ? 200 : 409, { 'Content-Type': 'application/json' });
+      record.requests.push({
+        actor,
+        submitted: value,
+        expected,
+        status: res.statusCode,
+        revision: record.revision,
+        stored: record.value,
+      });
+      return res.end(JSON.stringify({ revision: record.revision, value: record.value }));
+    }
+    return res.end(`<!doctype html><h1>${record.value} at revision ${record.revision}</h1>
+      <button style="position:absolute;left:50px;top:140px;width:160px;height:44px"
+        onclick="save('${actor}')">Save proposal</button>
+      <button style="position:absolute;left:240px;top:140px;width:160px;height:44px"
+        onclick="save('human')">Save resolution</button><output></output>
+      <script>
+        let expected = ${record.revision};
+        async function save(value) {
+          const response = await fetch(location.pathname, {
+            method: 'POST', body: JSON.stringify({ expected, value }),
+          });
+          const current = await response.json();
+          document.querySelector('output').textContent = response.ok ? 'Saved ' + value : 'Revision conflict';
+          if (response.ok) {
+            expected = current.revision;
+            document.querySelector('h1').textContent = current.value + ' at revision ' + expected;
+          }
+        }
+      </script>`);
+  }
   if (req.url === '/outside') {
     res.writeHead(302, { Location: forbiddenOrigin });
     return res.end();
@@ -225,6 +287,77 @@ try {
   assert.equal(logins, 1);
   assert.equal(reviews, 1);
   await call(readonly, 'close');
+
+  // Separate owned tabs share application records. A successful input dispatch
+  // is insufficient evidence that an edit reached the expected revision.
+  const writerPeer = await connect();
+  const writers = [readonly, writerPeer];
+  const clickProposal = (client, frame) => raw(client, 'click', { frame, x: 100, y: 160 });
+  results.sharedRecord = {};
+  for (const [mode, record] of sharedRecords) {
+    const paths = ['left', 'right'].map((side) => '/record/' + mode + '/' + side);
+    await Promise.all(writers.map((client, i) => call(client, 'open', { url: origin + paths[i] })));
+    const pages = await Promise.all(paths.map((path) => pageAt(path)));
+    await Promise.all(
+      pages.map(async (page) => assert.equal(await heading(page), 'initial at revision 0')),
+    );
+    const shots = await Promise.all(writers.map((client) => call(client, 'screenshot')));
+    const dispatches = await Promise.all(
+      writers.map((client, i) => clickProposal(client, shots[i].frame)),
+    );
+    for (const response of dispatches) assert(!response.isError, response.content[0].text);
+    await wait(() => record.requests.length === 2);
+    assert.deepEqual(
+      record.requests.map(({ expected }) => expected),
+      [0, 0],
+    );
+    assert.equal(new Set(record.requests.map(({ actor }) => actor)).size, 2);
+    assert.deepEqual(
+      record.requests.map(({ status }) => status),
+      mode === 'blind' ? [200, 200] : [200, 409],
+    );
+    const observed = { dispatched: dispatches.length, requests: record.requests };
+    if (mode === 'blind') {
+      const sides = ['left', 'right'];
+      await Promise.all(
+        pages.map((page, i) => page.getByText('Saved ' + sides[i], { exact: true }).waitFor()),
+      );
+      observed.visibleHeads = await Promise.all(pages.map(heading));
+      assert(observed.visibleHeads.includes(record.value + ' at revision 2'));
+      assert(observed.visibleHeads.includes(record.requests[0].actor + ' at revision 1'));
+    } else {
+      const conflictIndex = record.requests[1].actor === 'left' ? 0 : 1;
+      const client = writers[conflictIndex];
+      const page = pages[conflictIndex];
+      await page.getByText('Revision conflict', { exact: true }).waitFor();
+      const oldFrame = (await call(client, 'screenshot')).frame;
+      await handoff(client, 'manual_review');
+      await expectCode(client, 'HUMAN_CONTROL', 'click', { frame: oldFrame, x: 100, y: 160 });
+      assert.equal(record.requests.length, 2);
+      await page.reload();
+      await page.getByRole('button', { name: 'Save resolution' }).click();
+      await page.getByText('Saved human', { exact: true }).waitFor();
+      assert.equal(record.revision, 2);
+      assert.equal(record.value, 'human');
+      await returnTab();
+      await expectCode(client, 'OBSERVATION_REQUIRED', 'click', {
+        frame: oldFrame,
+        x: 100,
+        y: 160,
+      });
+      assert.equal(record.requests.length, 3);
+      const freshFrame = (await call(client, 'screenshot')).frame;
+      // A fresh, observation-only handback confirms the human's revision
+      // without immediately replacing the human resolution with the old proposal.
+      assert.notEqual(freshFrame, oldFrame);
+      assert.equal(await heading(page), 'human at revision 2');
+      observed.handback = { heldInputRefused: true, oldFrameRefused: true, freshFrame: true };
+    }
+    results.sharedRecord[mode] = observed;
+    await Promise.all(writers.map((client) => call(client, 'close')));
+  }
+  await writerPeer.close();
+  clients.delete(writerPeer);
 
   // The human explicitly prepares a guarded tab before this agent connects.
   await setup.getByText('Prepare a tab to share', { exact: true }).click();
