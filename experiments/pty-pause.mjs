@@ -73,7 +73,7 @@ try {
       const bundle = staged
         ? { files: [{ name: 'entry.js', body: '1;' }], entry: 'entry.js' }
         : null;
-      const opening = pty.open({}, undefined, bundle).catch((error) => error);
+      const opening = pty.open({}, { debug: bundle }).catch((error) => error);
       await Promise.race([
         gate.entered,
         opening.then((early) => {

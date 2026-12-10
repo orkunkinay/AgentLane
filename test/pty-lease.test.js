@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { attentionControl } from '../src/attention-control.js';
 import { AttentionFirewall } from '../src/attention-firewall.js';
-import { createPtyLease } from '../src/pty-lease.js';
+import { createPtyLease, destroyPtyLease, recoverPtyLease } from '../src/pty-lease.js';
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'al-pty-lease-'));
@@ -78,4 +78,70 @@ test('uncertain PTY cleanup retains the reservation and blocks a repeated launch
   await assert.rejects(createPtyLease(path, pty), /cleanup unavailable/);
   assert.equal((await stat(path)).isFile(), true);
   await assert.rejects(createPtyLease(path, pty), { code: 'EEXIST' });
+});
+
+test('abandoned PTY cleanup verifies its lease label and reconciles a lost deletion acknowledgement', async (t) => {
+  const { path, pty } = await fixture(t);
+  let tag,
+    witness,
+    deleteCalls = 0;
+  const id = 'a'.repeat(64);
+  pty.open = async (_, { lease }) => {
+    tag = lease;
+    throw Error('fixture launch interrupted');
+  };
+  pty.close = async () => {
+    throw Error('fixture cleanup unavailable');
+  };
+  await assert.rejects(createPtyLease(path, pty), /cleanup unavailable/);
+  await assert.rejects(recoverPtyLease(path, pty), /not published/);
+  const missing = Object.assign(Error('fixture container absent'), { stderr: 'No such object' });
+  let expectedReference = 'agentlane-' + tag;
+  pty.engine = {
+    control: async (command) => {
+      if (command[0] === 'inspect') {
+        assert.equal(command.at(-1), expectedReference);
+        if (!witness) throw missing;
+        return { stdout: witness };
+      }
+      assert.deepEqual(command, ['rm', '--force', '--volumes', id]);
+      deleteCalls++;
+      throw Error('fixture deletion acknowledgement lost');
+    },
+  };
+
+  await assert.rejects(destroyPtyLease(path, pty), /creation is unconfirmed/);
+  witness = id + ' ' + pty.image + ' another-tag true';
+  await assert.rejects(destroyPtyLease(path, pty), /does not match/);
+  assert.equal(deleteCalls, 0);
+  witness = id + ' ' + pty.image + ' ' + tag + ' true';
+  await assert.rejects(destroyPtyLease(path, pty), /acknowledgement lost/);
+  assert.equal(deleteCalls, 1);
+  expectedReference = id;
+  witness = undefined;
+  await destroyPtyLease(path, pty);
+  assert.equal(deleteCalls, 1);
+  await assert.rejects(stat(path), { code: 'ENOENT' });
+});
+
+test('an acknowledged PTY container that has expired releases only its own reservation', async (t) => {
+  const { path, pty } = await fixture(t);
+  const id = 'a'.repeat(64);
+  pty.open = async (_, { onCreated }) => {
+    onCreated(id);
+    throw Error('fixture startup interrupted');
+  };
+  pty.close = async () => {
+    throw Error('fixture cleanup unavailable');
+  };
+  await assert.rejects(createPtyLease(path, pty), /cleanup unavailable/);
+  pty.engine = {
+    control: async (command) => {
+      assert.equal(command[0], 'inspect');
+      assert.equal(command.at(-1), id);
+      throw Object.assign(Error('fixture container absent'), { stderr: 'No such object' });
+    },
+  };
+  await destroyPtyLease(path, pty);
+  await assert.rejects(stat(path), { code: 'ENOENT' });
 });

@@ -45,12 +45,15 @@ export class ContainerPty {
     this.image = image;
     this.attention = new AttentionFirewall('terminal');
   }
-  async open(options, lease, debug, generation = this.attention.pauseGeneration()) {
+  async open(
+    options,
+    { lease, debug, generation = this.attention.pauseGeneration(), onCreated } = {},
+  ) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
     this.attention.requireAdmissionFence(generation);
     const staged = debug ? testPayload(debug.files, debug.entry) : null;
     const s = {
-      name: 'agentlane-' + randomUUID(),
+      name: 'agentlane-' + (lease ?? randomUUID()),
       owner: randomUUID(),
       output: Buffer.alloc(0),
       received: 0,
@@ -90,6 +93,7 @@ export class ContainerPty {
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
       s.id = id;
+      onCreated?.(id);
       this.attention.requireAdmissionFence(generation);
       await this.connect(s);
       this.attention.requireAdmissionFence(generation);

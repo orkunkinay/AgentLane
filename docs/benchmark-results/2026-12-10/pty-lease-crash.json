@@ -1,0 +1,83 @@
+{
+  "baselineRevision": "57637d5",
+  "baseline": {
+    "cleanupExit": 1,
+    "reservedBytes": 0,
+    "containerRemoved": false,
+    "reservationReleased": false,
+    "concurrentToolRefused": true,
+    "cleanupMs": 101.72762499999999
+  },
+  "sourceHashes": {
+    "src/container-lease.js": "f8f75d687d6d8d68e0c1bf1a2767be99301aab8e79cfa503e38751db4a89fdd6",
+    "src/container-pty.js": "a1e036a7da41cd111ce7ef043e1766ac27672c82dd7c7ae5e8472808239d6d99",
+    "src/pty-lease.js": "2ab46dfea7528ffad8d569e2b8cf79b45e51c6cecd8fd0b00ee003ac582c682e",
+    "src/shell-mcp.js": "96f235dfac2a99ad841cf4849b0c72885c8e8f6b3da3341ab37d5c76176a932f",
+    "test/pty-lease.test.js": "2e47f4d9c3e8633aa279d44d17a3645d91c9301249a80e4922de7d37af854f73",
+    "experiments/pty-lease-crash.mjs": "6d6d3b81c5754ce315a1ac0c4ca36adaaadcd5c91947dc22a247e7be5710b895"
+  },
+  "crashRecovery": [
+    {
+      "cleanupExit": 0,
+      "mode": "--after-start",
+      "reservedBytes": 12288,
+      "containerRemoved": true,
+      "reservationReleased": true,
+      "concurrentToolRefused": true,
+      "cleanupMs": 188.62149999999997,
+      "samePathReused": true
+    },
+    {
+      "cleanupExit": 0,
+      "mode": "--before-start",
+      "reservedBytes": 12288,
+      "containerRemoved": true,
+      "reservationReleased": true,
+      "concurrentToolRefused": true,
+      "cleanupMs": 132.75862499999994,
+      "samePathReused": true
+    },
+    {
+      "cleanupExit": 0,
+      "mode": "--lost-cleanup",
+      "reservedBytes": 12288,
+      "containerRemoved": true,
+      "reservationReleased": true,
+      "concurrentToolRefused": true,
+      "cleanupMs": 114.41754199999991,
+      "samePathReused": true
+    }
+  ],
+  "provisioning": [
+    {
+      "treatment": "baseline",
+      "createMs": 383.12020800000005,
+      "destroyMs": 208.72462500000006
+    },
+    {
+      "treatment": "updated",
+      "createMs": 367.0023749999998,
+      "destroyMs": 179.63366700000006
+    },
+    {
+      "treatment": "updated",
+      "createMs": 242.17766699999993,
+      "destroyMs": 179.9710419999999
+    },
+    {
+      "treatment": "baseline",
+      "createMs": 325.04524999999967,
+      "destroyMs": 193.73433300000033
+    },
+    {
+      "treatment": "baseline",
+      "createMs": 258.1066249999999,
+      "destroyMs": 174.07291600000008
+    },
+    {
+      "treatment": "updated",
+      "createMs": 271.04341699999986,
+      "destroyMs": 169.80483300000014
+    }
+  ]
+}

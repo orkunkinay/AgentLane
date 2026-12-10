@@ -223,14 +223,14 @@ if (!ptyLease)
         .max(16),
       entry: z.string().max(100),
     },
-    (bundle, generation) => pty.open({}, undefined, bundle, generation),
+    (debug, generation) => pty.open({}, { debug, generation }),
   );
 terminalTool(
   'pty_open',
   'Open an isolated Linux pseudoterminal for this connection.',
   shellOptions,
   async (args, generation) => {
-    if (!ptyLease) return pty.open(args, undefined, undefined, generation);
+    if (!ptyLease) return pty.open(args, { generation });
     if (ptyLock || Object.keys(args).length)
       throw Error('Leased PTY already open or cannot be reconfigured.');
     ptyLock = await recoverPtyLease(ptyLease, pty, generation);

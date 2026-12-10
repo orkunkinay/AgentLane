@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { closeSync, fstatSync, lstatSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
-export function lockContainerLease(path, create, onCreate) {
+export function lockContainerLease(path, create, { onCreate, retainLock = false } = {}) {
   const parent = lstatSync(dirname(path));
   if (!parent.isDirectory() || parent.uid !== process.getuid() || parent.mode & 0o077)
     throw Error('Use a private operator-owned directory for the container lease.');
@@ -18,6 +18,7 @@ export function lockContainerLease(path, create, onCreate) {
     throw Error('Expected a private operator-owned container lease.');
   const db = new DatabaseSync(path);
   try {
+    if (retainLock) db.exec('PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=FULL');
     db.exec('BEGIN EXCLUSIVE');
     return db;
   } catch (error) {
