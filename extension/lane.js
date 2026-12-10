@@ -878,6 +878,15 @@ export class Lane {
           'SESSION_RECOVERY_FAILED',
           'No surviving tab for this connection. Use status to find an explicitly shared tab.',
         );
+      if (this.policies.get(session) === 'observe')
+        throw new CoordinationError(
+          'CAPABILITY_DENIED',
+          'This session permits observation only and cannot open a new website.',
+          {
+            recovery:
+              'Ask the operator to prepare and offer a tab in AgentLane setup, then use lane_open status and adopt.',
+          },
+        );
       if (
         this.sessions.size >= 64 ||
         (staged && [...this.sessions.values()].filter((s) => s.staged).length >= 8)

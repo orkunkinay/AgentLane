@@ -93,8 +93,15 @@ test('adoption keeps the stricter access of the staged tab and receiving owner',
         stagedAccess === 'observe' || receiverAccess === 'observe' ? 'observe' : 'interact';
       assert.equal(adopted.access, expected);
       await f.run('receiver', 'close');
-      const reopened = await f.run('receiver', 'open', { url: args.url });
-      assert.equal(reopened.access, expected);
+      if (expected === 'observe') {
+        await assert.rejects(
+          f.run('receiver', 'open', { url: args.url }),
+          (e) => e.details.code === 'CAPABILITY_DENIED',
+        );
+      } else {
+        const reopened = await f.run('receiver', 'open', { url: args.url });
+        assert.equal(reopened.access, 'interact');
+      }
     }
   }
 });
@@ -1126,15 +1133,24 @@ test('an orphaned persistent session can be taken by the human and handed back f
   );
 });
 
-test('closing and reopening cannot reset a human-selected observation policy', async () => {
+test('a restricted owner can adopt an operator-prepared tab after closing', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });
   f.lane.setAccess('a', 'observe');
   await f.run('a', 'close');
-  await f.run('a', 'open', { url: 'https://example.com' });
+  const callsBeforeOpen = f.calls.length;
+  await assert.rejects(
+    f.run('a', 'open', { url: 'https://example.com' }),
+    (e) => e.details.code === 'CAPABILITY_DENIED' && e.details.mayHaveExecuted === false,
+  );
+  assert.equal(f.calls.length, callsBeforeOpen);
+  assert.equal(f.tabs.size, 0);
+  const offer = await offerWithAccess(f, 'interact');
+  const adopted = await f.run('a', 'adopt', offer);
+  assert.equal(adopted.access, 'observe');
   const shot = await f.run('a', 'screenshot');
   await assert.rejects(
-    f.run('a', 'type', { frame: shot.frame, text: 'bypass' }),
+    f.run('a', 'type', { frame: shot.frame, text: 'synthetic draft' }),
     (e) => e.details.code === 'CAPABILITY_DENIED',
   );
 });

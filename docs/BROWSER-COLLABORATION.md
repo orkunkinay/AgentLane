@@ -90,7 +90,7 @@ a new action. The legacy open, screenshot and input path remains available.
 
 | `lane_open` arguments | Behavior |
 | --- | --- |
-| `{ url }` or `{ action: "open", url }` | Create a guarded tab if the caller has none and no recovery is pending. The legacy reopen path reconciles a surviving suspended owner without navigating. |
+| `{ url }` or `{ action: "open", url }` | Create a guarded tab if the caller has interaction access, owns no tab and has no recovery pending. The legacy reopen path reconciles a surviving suspended owner without navigating. An observation-only caller can adopt an operator-prepared tab. |
 | `{ action: "status" }` | Wait briefly for the bridge, then report `workspaceId`, `workspaceState`, `recoveryRequired`, the caller's `surface` or null, and visible `offers`. This can run while the lane is focused, while the tab is held or before recovery. It does not select a tab. |
 | `{ action: "adopt", offerId, url }` | Claim the explicitly offered exact tab for the caller. `url` supplies the task's exact HTTP(S) origin; the path is never loaded. The offer must match the last committed origin and have no pending navigation. Workspace focus and ownership guards apply. |
 | `{ action: "handoff", reason }` | Fence input and create a bounded intervention on the owning tab. A repeated request while that intervention is active returns the same ID. No free-form page text or credential values are sent to the popup. |

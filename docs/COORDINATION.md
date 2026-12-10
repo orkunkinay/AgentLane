@@ -160,13 +160,14 @@ The agent must not solve the challenge or focus its window as a workaround.
 5. A disconnected tab can be explicitly offered to another agent. **Release tab to me**
    removes debugger ownership and leaves the tab open. A released tab cannot be reclaimed by URL.
 
-**Observe only** denies every input and navigation method for that session in trusted
-extension code. A queued operation is fenced when the policy changes. It allows
-screenshots and closing an agent-controlled owned tab. Legacy sessions default to
-interaction for compatibility. It is not a semantic “safe clicks only” classifier:
-all clicks/typing/keys can cause external effects, so all are denied in observation
-mode. Restrictions survive close/reopen within a logical session and are stored
-as Chrome-local policy metadata. Agent arguments and page content cannot change them.
+**Observe only** denies agent input, navigation and fresh website opens. A queued
+operation is fenced when the policy changes. The agent can take screenshots, resume
+its surviving tab, adopt a tab explicitly offered by the operator, or close an
+agent-controlled owned tab. If a restricted session needs a new page, use
+**Prepare a tab to share** in setup and offer it to that session. Choose **Allow
+interaction** on the owned tab to restore input. Legacy sessions default to interaction
+for compatibility. Chrome stores the restriction as local policy metadata for the
+logical session. Agent arguments and page content cannot change it.
 The popup updates from lifecycle events; there is no health-polling timer.
 
 <img src="images/human-handoff.png" width="320" alt="Human-control session panel in a disposable profile, offering explicit handback, release and observation-only access." />

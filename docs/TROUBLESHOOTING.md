@@ -159,8 +159,9 @@ A login page alone does not identify a profile or account. If the human already
 has an explicitly offered AgentLane tab, use status and adopt to preserve it. A shared tab keeps the
 stricter of its existing access and the receiving session's access. When a
 receiver inherits **Observe only**, the restriction follows that session
-through reconnect or reopening. Use **Allow interaction** in setup to
-grant input explicitly.
+through reconnect and later adoption. To give a restricted session a fresh
+page, use **Prepare a tab to share** and offer it. Use **Allow interaction**
+in setup to grant input on the owned tab explicitly.
 Otherwise request a contextual handoff, use the exact tab shown by the popup and
 verify authenticated state after handback. For browser-native flows the existing
 same-profile sign-in button may help cookie-based sites. See

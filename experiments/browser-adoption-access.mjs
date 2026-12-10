@@ -8,7 +8,9 @@ import { createRig } from './benchmark/rig.mjs';
 
 const required = process.argv.includes('--require-preserved-access');
 const restart = process.argv.includes('--restart');
-const server = createServer((_, reply) => {
+let freshOpenRequests = 0;
+const server = createServer((request, reply) => {
+  if (request.url === '/reopened') freshOpenRequests++;
   reply.setHeader('Content-Type', 'text/html; charset=utf-8');
   reply.end('<title>Shared draft fixture</title><input aria-label="Draft">');
 });
@@ -130,14 +132,45 @@ try {
   const closed = await receiver.call('close');
   assert(!closed.isError, JSON.stringify(closed.structuredContent));
   const reopened = await receiver.call('open', { url: origin + '/reopened' });
-  assert(!reopened.isError, JSON.stringify(reopened.structuredContent));
-  assert.notEqual(reopened.structuredContent.id, originalSurface);
-  const afterReopen = {
-    access: reopened.structuredContent.access,
-    input: await clickVerdict(receiver),
-  };
+  const freshOpen = reopened.structuredContent?.code ?? 'opened';
+  let afterReopen = null;
+  let operatorPreparedSurfaceAdopted = false;
+  if (freshOpen === 'CAPABILITY_DENIED') {
+    assert.equal(freshOpenRequests, 0);
+    assert.equal(
+      (await receiver.call('open', { action: 'status' })).structuredContent.surface,
+      null,
+    );
+    await setup.getByText('Prepare a tab to share', { exact: true }).click();
+    await setup.locator('#share-url').fill(origin + '/operator-prepared');
+    await button('Prepare tab').click();
+    await button('Offer tab to agent').click();
+    await setup.getByText(/Offered to agent/).waitFor();
+    const [replacement] = (await receiver.call('open', { action: 'status' })).structuredContent
+      .offers;
+    assert.notEqual(replacement.surfaceId, originalSurface);
+    const replacementTab = await receiver.call('open', {
+      action: 'adopt',
+      offerId: replacement.id,
+      url: origin + '/operator-prepared',
+    });
+    assert(!replacementTab.isError, JSON.stringify(replacementTab.structuredContent));
+    assert.equal(replacementTab.structuredContent.id, replacement.surfaceId);
+    operatorPreparedSurfaceAdopted = true;
+    afterReopen = {
+      access: replacementTab.structuredContent.access,
+      input: await clickVerdict(receiver),
+    };
+  } else {
+    assert(!reopened.isError, JSON.stringify(reopened.structuredContent));
+    afterReopen = {
+      access: reopened.structuredContent.access,
+      input: await clickVerdict(receiver),
+    };
+  }
   let afterExplicitGrant = null;
   if (required) {
+    assert.equal(freshOpen, 'CAPABILITY_DENIED');
     assert.deepEqual(afterReopen, { access: 'observe', input: 'CAPABILITY_DENIED' });
     await button('Allow interaction').click();
     await button('Observe only').waitFor();
@@ -152,6 +185,9 @@ try {
       beforeOffer,
       afterAdoption,
       afterRestart,
+      freshOpen,
+      freshOpenRequests,
+      operatorPreparedSurfaceAdopted,
       afterReopen,
       afterExplicitGrant,
       exactAdoptedSurface: true,
