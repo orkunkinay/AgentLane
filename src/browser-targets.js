@@ -26,6 +26,7 @@ export class BrowserTargets {
     const client = new Client({ name: 'agentlane-companion-target', version: '1' });
     const target = { client, state: 'opening', busy: true, needsFrame: false };
     this.targets.set(id, target);
+    client.onclose = () => this.targets.delete(id);
     try {
       await client.connect(
         new StdioClientTransport({
@@ -47,6 +48,12 @@ export class BrowserTargets {
         await client.close();
         return result;
       }
+      if (!this.targets.has(id))
+        throw new CoordinationError(
+          'BROWSER_CONNECTION_LOST',
+          'The companion adapter exited after Chrome acknowledged its tab. Check the AgentLane popup for the surviving tab.',
+          { mayHaveExecuted: true },
+        );
       target.state = 'open';
       target.busy = false;
       if (typeof result.structuredContent?.id === 'string')

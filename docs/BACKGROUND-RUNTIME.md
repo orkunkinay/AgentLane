@@ -684,6 +684,9 @@ label in Chrome's AgentLane popup when asking the operator to act on that tab.
 The opaque `id` remains the handle for runtime calls. Popup **Take control**
 pauses the selected tab. Runtime browser assistance pauses dispatch across the
 primary and companions on that connection.
+If a companion adapter exits, its handle disappears from the runtime list.
+Use the popup to inspect a surviving tab and recover its work. Opening a new
+companion starts a separate tab.
 When runtime assistance hands the browser adapter back, take a fresh pixel
 screenshot on each tab you intend to navigate or interact with. A new
 companion also requires a fresh screenshot of the primary.

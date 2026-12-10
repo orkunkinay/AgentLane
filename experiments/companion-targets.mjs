@@ -16,22 +16,40 @@ const verifier = randomBytes(32).toString('base64url'),
   state = randomBytes(16).toString('hex'),
   code = randomBytes(16).toString('hex');
 const challenge = createHash('sha256').update(verifier).digest('base64url');
+const fixtureControl = randomBytes(16).toString('hex');
 let issued = false,
   redeemed = false,
   callback = false,
   deniedDestinationRequests = 0;
 let nextAdapterStart;
+let observeNextAdapterPid;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
   if (path.pathname === '/observe-only-check') deniedDestinationRequests++;
+  if (
+    path.pathname.startsWith('/fixture/') &&
+    path.searchParams.get('control') !== fixtureControl
+  ) {
+    res.writeHead(404).end();
+    return;
+  }
   if (path.pathname === '/fixture/adapter-start') {
     const gate = nextAdapterStart;
     nextAdapterStart = undefined;
-    if (!gate) res.writeHead(204).end();
-    else {
+    if (!gate) {
+      if (observeNextAdapterPid) res.setHeader('X-Fixture-Report-Pid', '1');
+      res.writeHead(204).end();
+    } else {
       gate.arrived();
       void gate.released.then(() => res.writeHead(204).end());
     }
+    return;
+  }
+  if (path.pathname === '/fixture/adapter-pid') {
+    const notify = observeNextAdapterPid;
+    observeNextAdapterPid = undefined;
+    notify?.(Number(path.searchParams.get('pid')));
+    res.writeHead(204).end();
     return;
   }
   if (path.pathname === '/sign-in.js') {
@@ -159,9 +177,11 @@ await new Promise((r) => provider.listen(0, '127.0.0.1', r));
 const providerOrigin = 'http://127.0.0.1:' + provider.address().port;
 let rig, registry;
 const clients = [];
+const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
+    sourceRoot,
     timeout: 30000,
     headed: !!process.env.AGENTLANE_HEADED,
   });
@@ -180,9 +200,12 @@ try {
     import { StdioClientTransport } from ${JSON.stringify(import.meta.resolve('@modelcontextprotocol/sdk/client/stdio.js'))};
     const start = StdioClientTransport.prototype.start;
     StdioClientTransport.prototype.start = async function () {
-      const response = await fetch(${JSON.stringify(origin + '/fixture/adapter-start')}, { signal: AbortSignal.timeout(10000) });
+      const response = await fetch(${JSON.stringify(origin + '/fixture/adapter-start?control=' + fixtureControl)}, { signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw Error('The adapter startup fixture did not release its gate.');
-      return start.call(this);
+      await start.call(this);
+      if (response.headers.has('X-Fixture-Report-Pid')) {
+        await fetch(${JSON.stringify(origin + '/fixture/adapter-pid?control=' + fixtureControl + '&pid=')} + this.pid, { signal: AbortSignal.timeout(5000) });
+      }
     };
   `,
   );
@@ -192,7 +215,7 @@ try {
     await c.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ['--import', preload, 'src/runtime-mcp.js', config],
+        args: ['--import', preload, join(sourceRoot ?? '.', 'src/runtime-mcp.js'), config],
         env: { AGENTLANE_STATE_DIR: rig.bridgeState },
       }),
     );
@@ -503,7 +526,40 @@ try {
   );
   assert.deepEqual(JSON.parse(remainingCompanions.content[0].text), []);
   assert.equal(await primary.locator('body').textContent(), 'complete');
+  const startupPid = Promise.withResolvers();
+  observeNextAdapterPid = startupPid.resolve;
+  const crashPageReady = rig.context.waitForEvent('page');
+  const crashCandidate = JSON.parse(
+    ok(await companion(origin + '/isolated-child')).content[0].text,
+  );
+  const childPid = await Promise.race([startupPid.promise, delay(5000, null, { ref: false })]);
+  assert(Number.isSafeInteger(childPid) && childPid > 1);
+  assert(crashCandidate.id && crashCandidate.surfaceId);
+  const crashedRow = rig.human2
+    .locator('.session-row')
+    .filter({ hasText: crashCandidate.surfaceId.slice(0, 8) });
+  await crashedRow.getByText(/Agent in control/).waitFor();
+  const crashPage = await crashPageReady;
+  await crashPage.waitForURL(origin + '/isolated-child');
+  await crashPage.locator('input').fill('draft in the disconnected companion');
+  const crashStarted = performance.now();
+  process.kill(childPid, 'SIGKILL');
+  for (let attempt = 0; ; attempt++) {
+    const targets = ok(await a.callTool({ name: 'runtime_browser_targets', arguments: {} }));
+    if (!JSON.parse(targets.content[0].text).length) break;
+    assert(attempt < 100, 'The exited companion still holds a runtime target.');
+    await delay(20);
+  }
+  const crashedHandleReleaseMs = performance.now() - crashStarted;
+  await crashedRow.getByText(/Connection paused/).waitFor();
+  const recoveredSlot = JSON.parse(ok(await companion(origin + '/next-child')).content[0].text);
+  assert.notEqual(recoveredSlot.id, crashCandidate.id);
+  ok(await exec(a, 'close', {}, recoveredSlot.id));
   ok(await exec(a, 'close'));
+  assert.equal(
+    await crashPage.locator('input').inputValue(),
+    'draft in the disconnected companion',
+  );
   console.log(
     JSON.stringify({
       independentTargets: true,
@@ -518,6 +574,9 @@ try {
       restoredAccessDidNotReuseAnEarlierStartupCheck: true,
       completedHandbackInvalidatedStartup: true,
       releasedPrimarySurvivedReplacement: true,
+      crashedAdapterReleasedCompanionHandle: true,
+      crashedHandleReleaseMs,
+      disconnectedCompanionDraftPreserved: true,
       companionIdentifierMatchedPopupRow: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
       recentHandoffOutcomes,
