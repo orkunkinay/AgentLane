@@ -1,0 +1,26 @@
+{
+  "fixture": "experiments/browser-recovery-status-admission.mjs",
+  "baselineRevision": "17e610f",
+  "browser": "Chrome/159.0.8154.6 headless",
+  "ordinaryCommandsHeld": 64,
+  "idleOrdinaryConnectionsReleased": 1,
+  "statusTimingScope": "From starting the status call, including ordinary connection negotiation where needed",
+  "results": [
+    {
+      "owner": "persistent over MCP",
+      "baseline": { "statusAccepted": false, "code": "BROWSER_BROKER_CAPACITY", "replyMs": 5.074 },
+      "candidate": { "statusAccepted": true, "exactSavedSurface": true, "replyMs": 8.072 }
+    },
+    {
+      "owner": "same-process transient through the broker protocol",
+      "baseline": { "statusAccepted": false, "code": "BROWSER_BROKER_CAPACITY", "replyMs": 0.203 },
+      "candidate": { "statusAccepted": true, "exactSavedSurface": true, "replyMs": 1.629 }
+    }
+  ],
+  "originalCommandsAcknowledgedPerTrial": 64,
+  "resumeRequiredOrdinaryCommandCapacity": true,
+  "unverifiedTransientStatusRefused": true,
+  "residentConnectionsEvicted": 0,
+  "humanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}

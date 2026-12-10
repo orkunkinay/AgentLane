@@ -308,6 +308,13 @@ const server = net.createServer((socket) => {
               'SESSION_IN_USE',
               'This logical session already has an active client.',
             );
+          const opened = Boolean(record.opened) && !deferredClosures.has(record.session);
+          // Verified command recovery is independent of which pool admitted the socket.
+          const verifiedReturning =
+            opened &&
+            (transient
+              ? Boolean(recentOwner)
+              : recoveryOnly || Boolean(resolvePersistentSession(credential, environmentId, true)));
           session = record.session;
           leases.set(session, socket);
           client.persistent = !transient;
@@ -315,9 +322,9 @@ const server = net.createServer((socket) => {
           client.commandOwner =
             (transient ? recentOwner : persistentCommandOwners.get(session)) ?? {};
           if (!transient) persistentCommandOwners.set(session, client.commandOwner);
-          client.opened = Boolean(record.opened) && !deferredClosures.has(session);
-          client.recover = client.opened;
-          client.verifiedReturning = recoveryOnly;
+          client.opened = opened;
+          client.recover = opened;
+          client.verifiedReturning = verifiedReturning;
           // Admission class is finalized only after a verified overflow handshake.
           if (recoveryOnly && !ordinaryPoolFull()) {
             recoveryOnly = false;
@@ -356,12 +363,10 @@ const server = net.createServer((socket) => {
             'TARGET_OWNERSHIP_CONFLICT',
             'The confirmed browser tab changed.',
           );
-        const recoveryStatus = client.verifiedReturning && client.recover && m.op === 'status';
-        if (
-          recoveryStatus
-            ? recoveryStatuses.size >= recoveryLimit
-            : pending.size - recoveryStatuses.size >= clientLimit
-        )
+        const ordinaryCommandsFull = pending.size - recoveryStatuses.size >= clientLimit;
+        const recoveryStatus =
+          ordinaryCommandsFull && client.verifiedReturning && client.recover && m.op === 'status';
+        if (ordinaryCommandsFull && (!recoveryStatus || recoveryStatuses.size >= recoveryLimit))
           throw new CoordinationError(
             'BROWSER_BROKER_CAPACITY',
             'The browser bridge has reached its in-flight request limit.',

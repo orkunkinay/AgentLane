@@ -49,19 +49,18 @@ then use **Connect browser** to retry the same window after resolving the issue.
 the broker lock held by another process. Use the Chrome profile already
 connected to that state directory.
 
-**`BROWSER_BROKER_CAPACITY`.** The bridge has reached its connection limit.
-An established client can still inspect or hand off its own tab. A new client
-can retry after a slot becomes free. The 0.2.0 source broker keeps two extra
-connections for verified returning owners when the 64 ordinary slots are
-full. Keep the same MCP process or configured session file when reconnecting
-and use `lane_open` status to inspect the surviving capability. Status can
-report a suspended tab while its earlier navigation is still pending. The
-two returning connections can also read recovery status while all 64
-ordinary command slots are occupied. Resume and other commands use the
-ordinary limit. Ordinary negotiation expires after five seconds and recovery intake expires after
-half a second. The ordinary and recovery pools are counted separately.
-A verified recovery handshake can finish in an ordinary slot that opens
-during negotiation. Established connections keep their slots while connected.
+**`BROWSER_BROKER_CAPACITY`.** The message identifies the connection
+limit or the in-flight command limit. The source broker supports 64 ordinary
+connections and keeps two extra connections for verified returning owners.
+Keep the same MCP process or configured session file when reconnecting.
+Use `lane_open` status to inspect the surviving capability, including while
+an earlier navigation is pending. Two reserved recovery-status requests can
+run when 64 ordinary commands are in flight. Verified owners can use those
+requests from either connection pool. Resume and other commands still
+require ordinary command capacity. A verified recovery handshake can finish
+in an ordinary connection slot that opens during negotiation. Ordinary
+negotiation expires after five seconds and recovery intake after half a
+second. Established connections keep their slots while connected.
 
 **`BROWSER_JOURNAL_UNAVAILABLE` during a task.** Use `lane_open` with
 `action: "status"` to inspect control. With the updated extension, host, and client,
