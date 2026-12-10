@@ -174,51 +174,59 @@ export class ControlRegistry {
     const insert = () => this.#requestHandoff(agent, adapter, request, reason);
     return wait ? insert() : this.#withoutWaiting(insert);
   }
-  #requestHandoff(agent, adapter, request, reason) {
+  checkHandoff(agent, adapter, request, reason) {
+    return this.#withoutWaiting(() => this.#handoffAdmission(agent, adapter, request, reason));
+  }
+  #handoffAdmission(agent, adapter, request, reason) {
     if (
       !['authentication', 'native_dialog', 'manual_review'].includes(reason) ||
       !/^[a-zA-Z0-9_-]{1,64}$/.test(request)
     )
       throw Error('Invalid assistance request.');
+    const owner = this.db.prepare('SELECT adapters,control FROM agent WHERE id=?').get(agent);
+    if (!owner || owner.control !== 'enabled' || !owner.adapters.split(', ').includes(adapter))
+      throw Error('Unavailable connection or adapter.');
+    const prior = this.db
+      .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
+      .get(agent, request);
+    if (prior) {
+      if (prior.reason !== reason || prior.adapter !== adapter)
+        throw Error('Request ID already used.');
+      return prior;
+    }
+    if (this.db.prepare('SELECT count(*) AS n FROM handoff WHERE agent=?').get(agent).n >= 64)
+      throw Error('Assistance request limit reached.');
+    if (
+      this.db
+        .prepare(
+          "SELECT 1 FROM handoff WHERE agent=? AND adapter=? AND state IN ('waiting','human_control')",
+        )
+        .get(agent, adapter)
+    )
+      throw Error('This adapter already has a pending handoff.');
+    if (
+      this.db
+        .prepare("SELECT 1 FROM action WHERE agent=? AND adapter=? AND outcome='running'")
+        .get(agent, adapter)
+    )
+      throw new CoordinationError(
+        'HANDOFF_OPERATIONS_PENDING',
+        'Wait for outstanding adapter operations before handoff.',
+        {
+          retrySafe: true,
+          recovery: 'Wait for the outstanding calls to settle, then retry the same request ID.',
+        },
+      );
+  }
+  #requestHandoff(agent, adapter, request, reason) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
-      const owner = this.db.prepare('SELECT adapters,control FROM agent WHERE id=?').get(agent);
-      if (!owner || owner.control !== 'enabled' || !owner.adapters.split(', ').includes(adapter))
-        throw Error('Unavailable connection or adapter.');
-      const prior = this.db
-        .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
-        .get(agent, request);
-      if (prior && (prior.reason !== reason || prior.adapter !== adapter))
-        throw Error('Request ID already used.');
-      if (!prior) {
-        if (this.db.prepare('SELECT count(*) AS n FROM handoff WHERE agent=?').get(agent).n >= 64)
-          throw Error('Assistance request limit reached.');
-        if (
-          this.db
-            .prepare(
-              "SELECT 1 FROM handoff WHERE agent=? AND adapter=? AND state IN ('waiting','human_control')",
-            )
-            .get(agent, adapter)
-        )
-          throw Error('This adapter already has a pending handoff.');
-        if (
-          this.db
-            .prepare("SELECT 1 FROM action WHERE agent=? AND adapter=? AND outcome='running'")
-            .get(agent, adapter)
-        )
-          throw new CoordinationError(
-            'HANDOFF_OPERATIONS_PENDING',
-            'Wait for outstanding adapter operations before handoff.',
-            {
-              retrySafe: true,
-              recovery: 'Wait for the outstanding calls to settle, then retry the same request ID.',
-            },
-          );
+      const prior = this.#handoffAdmission(agent, adapter, request, reason);
+      if (!prior)
         this.db
           .prepare("INSERT INTO handoff VALUES(?,?,?,?,'waiting',?)")
           .run(agent, adapter, request, reason, Date.now());
-      }
-      const status = this.handoffStatus(agent, request);
+      const status = prior ?? this.handoffStatus(agent, request);
       this.db.exec('COMMIT');
       return status;
     } catch (e) {

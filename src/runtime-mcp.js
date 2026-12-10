@@ -484,18 +484,55 @@ try {
     }
   }
   const needsFrame = new Set();
+  const persistentBrowser = (adapter) =>
+    adapter === 'browser' && Boolean(process.env.AGENTLANE_SESSION_FILE);
   function assistanceReceipt(status) {
-    if (
-      status.adapter === 'browser' &&
-      process.env.AGENTLANE_SESSION_FILE &&
-      ['waiting', 'human_control'].includes(status.state)
-    )
+    if (persistentBrowser(status.adapter) && ['waiting', 'human_control'].includes(status.state))
       return {
         ...status,
         operatorGuidance:
-          'To keep a browser tab under human control after this runtime exits, take control of that tab in Chrome setup.',
+          'If the tab is under human control in Chrome setup, hand it back there as well as in runtime assistance.',
       };
     return status;
+  }
+  async function holdPersistentBrowser(reason, signal) {
+    const browser = clients.get('browser');
+    const bounded = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
+    const open = async (args) => {
+      bounded.throwIfAborted();
+      let reply;
+      try {
+        reply = await browser.callTool({ name: 'lane_open', arguments: args }, undefined, {
+          signal: bounded,
+        });
+      } catch (error) {
+        if (args.action !== 'handoff') throw error;
+        throw new CoordinationError(
+          'OPERATION_OUTCOME_UNKNOWN',
+          'Chrome did not acknowledge the browser handoff.',
+          { mayHaveExecuted: true, recovery: 'Inspect the owned tab in Chrome setup.' },
+        );
+      }
+      if (reply.isError)
+        throw new CoordinationError(
+          reply.structuredContent?.code ?? 'BROWSER_HANDOFF_UNAVAILABLE',
+          reply.content[0]?.text ?? 'Chrome could not confirm the browser hold.',
+          reply.structuredContent,
+        );
+      return reply.structuredContent;
+    };
+    const { surface } = await open({ action: 'status' });
+    if (!surface) return false;
+    needsFrame.add('browser');
+    browserTargets?.fence();
+    const held = await open({ action: 'handoff', reason });
+    if (held?.id !== surface.id || held.control !== 'HUMAN_CONTROL' || !held.handoffRequested)
+      throw new CoordinationError(
+        'OPERATION_OUTCOME_UNKNOWN',
+        'Chrome did not confirm the hold on the expected tab.',
+        { mayHaveExecuted: true, recovery: 'Inspect the owned tab in Chrome setup.' },
+      );
+    return true;
   }
   async function controlReply(run) {
     const refusal = controlRefusal();
@@ -531,17 +568,42 @@ try {
             );
           requestingAssistance.add(adapter);
           try {
-            const status = await retryControlWrite(
-              () => {
-                for (const settlement of settlements) {
-                  if (settlement.adapter === adapter && settlement.outcome === 'acknowledged')
-                    settlement.write();
-                }
-                return registry.requestHandoff(identity, adapter, id, reason, { wait: false });
-              },
-              AbortSignal.any([context.signal, ending.signal]),
-              { waitForOperations: true },
-            );
+            const signal = AbortSignal.any([context.signal, ending.signal]);
+            const admit = (write) =>
+              retryControlWrite(
+                () => {
+                  for (const settlement of settlements) {
+                    if (settlement.adapter === adapter && settlement.outcome === 'acknowledged')
+                      settlement.write();
+                  }
+                  return write();
+                },
+                signal,
+                { waitForOperations: true },
+              );
+            let tabHeld = false;
+            if (persistentBrowser(adapter)) {
+              const prior = await admit(() => registry.checkHandoff(identity, adapter, id, reason));
+              // A runtime exit can retire the registry request, but only Chrome can return its tab.
+              if (!prior) tabHeld = await holdPersistentBrowser(reason, signal);
+            }
+            let status;
+            try {
+              status = await admit(() =>
+                registry.requestHandoff(identity, adapter, id, reason, { wait: false }),
+              );
+            } catch (error) {
+              if (!tabHeld) throw error;
+              throw new CoordinationError(
+                'BROWSER_HANDOFF_REGISTRATION_INCOMPLETE',
+                'Chrome still holds the tab, but the runtime could not record the assistance request.',
+                {
+                  mayHaveExecuted: true,
+                  humanActionRequired: true,
+                  recovery: 'Inspect the tab in Chrome setup.',
+                },
+              );
+            }
             if (status.state === 'waiting' || status.state === 'human_control') {
               needsFrame.add(adapter);
               if (adapter === 'browser') browserTargets?.fence();

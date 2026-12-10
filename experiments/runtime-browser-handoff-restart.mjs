@@ -77,7 +77,13 @@ async function exercise(mode, { popup = false, abrupt = false, expire = false } 
       surface,
     );
   const before = (await tab()).tabId;
+  const previousFrame = JSON.parse(ok(await browser(runtime, 'observe')).content[1].text).frame;
+  assert(previousFrame);
   const row = rig.human2.locator('.session-row').filter({ hasText: surface.slice(0, 8) });
+  if (popup) {
+    await row.getByRole('button', { name: 'Take control', exact: true }).click();
+    await row.getByRole('button', { name: 'Hand back to agent', exact: true }).waitFor();
+  }
   const request = JSON.parse(
     ok(
       await call(runtime, 'runtime_request_assistance', {
@@ -92,13 +98,8 @@ async function exercise(mode, { popup = false, abrupt = false, expire = false } 
     ok(await call(runtime, 'runtime_assistance_status', { id: 'review' })).content[0].text,
   );
   for (const status of [request, receipt]) {
-    if (requireGuidance)
-      assert.match(status.operatorGuidance, /control of that tab in Chrome setup/);
+    if (requireGuidance) assert.match(status.operatorGuidance, /Chrome setup/);
     else assert.equal(status.operatorGuidance, undefined);
-  }
-  if (popup) {
-    await row.getByRole('button', { name: 'Take control', exact: true }).click();
-    await row.getByRole('button', { name: 'Hand back to agent', exact: true }).waitFor();
   }
   const held = await browser(runtime, 'observe');
   assert.equal(held.structuredContent?.code, 'HUMAN_HANDOFF_REQUIRED');
@@ -164,7 +165,7 @@ async function exercise(mode, { popup = false, abrupt = false, expire = false } 
   assert.equal(page.url(), url);
   assert.equal(visits.get(new URL(url).pathname), 1);
   assert.equal(await page.getByRole('textbox').inputValue(), 'synthetic draft for ' + mode);
-  if (popup) {
+  if (popup || requireDurableHandoff) {
     assert.equal(resumed.structuredContent?.code, 'HUMAN_CONTROL');
     assert.equal(resumed.structuredContent.mayHaveExecuted, false);
     await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
@@ -173,6 +174,10 @@ async function exercise(mode, { popup = false, abrupt = false, expire = false } 
       ok(await browser(replacement, 'open', { action: 'resume' })).structuredContent.id,
       surface,
     );
+    const stale = await browser(replacement, 'point', { frame: previousFrame, x: 10, y: 10 });
+    assert.equal(stale.structuredContent?.code, 'OBSERVATION_REQUIRED');
+    assert.equal(stale.structuredContent?.mayHaveExecuted, false);
+    assert(JSON.parse(ok(await browser(replacement, 'observe')).content[1].text).frame);
   }
   await replacement.close();
   return {
@@ -190,6 +195,47 @@ async function exercise(mode, { popup = false, abrupt = false, expire = false } 
   };
 }
 
+async function exercisePublicationFailure() {
+  const key = join(root, 'publication.json');
+  await createSessionKey(key);
+  const { client } = await connect(key);
+  const { id: surface } = ok(
+    await browser(client, 'open', { url: origin + '/document/publication' }),
+  ).structuredContent;
+  const row = rig.human2.locator('.session-row').filter({ hasText: surface.slice(0, 8) });
+  const assistance = (id) =>
+    call(client, 'runtime_request_assistance', { adapter: 'browser', id, reason: 'manual_review' });
+  registry.db.exec(`CREATE TRIGGER fixture_reject_handoff BEFORE INSERT ON handoff
+    WHEN NEW.request='partial' BEGIN SELECT RAISE(ABORT, 'Fixture cannot publish'); END;`);
+  try {
+    const refusal = await assistance('partial');
+    assert.equal(refusal.structuredContent?.code, 'BROWSER_HANDOFF_REGISTRATION_INCOMPLETE');
+    assert.equal(refusal.structuredContent.humanActionRequired, true);
+    assert.equal(refusal.structuredContent.mayHaveExecuted, true);
+    assert(!registry.pendingHandoffs().some((request) => request.request === 'partial'));
+    assert.equal((await browser(client, 'observe')).structuredContent?.code, 'HUMAN_CONTROL');
+  } finally {
+    registry.db.exec('DROP TRIGGER fixture_reject_handoff');
+  }
+  await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+  await row.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  const staleNavigation = await browser(client, 'navigate', {
+    url: origin + '/document/must-not-navigate',
+  });
+  assert.equal(staleNavigation.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(visits.get('/document/must-not-navigate'), undefined);
+  const completed = JSON.parse(ok(await assistance('completed')).content[0].text);
+  registry.decideHandoff(completed.agent, completed.request, 'take');
+  registry.decideHandoff(completed.agent, completed.request, 'handback');
+  await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+  await row.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  assert.equal(JSON.parse(ok(await assistance('completed')).content[0].text).state, 'returned');
+  const status = ok(await browser(client, 'open', { action: 'status' })).structuredContent.surface;
+  assert.equal(status.control, 'AGENT_CONTROL');
+  await client.close();
+  return { chromeHoldSurvivedFailedPublication: true, returnedRequestDidNotReopenHold: true };
+}
+
 try {
   rig = await createRig(origin, { backend: 'agentlane', sourceRoot: source, timeout: 12000 });
   await rig.call('close');
@@ -204,7 +250,8 @@ try {
   cases.push(await exercise('dualHold', { popup: true }));
   cases.push(await exercise('abruptRegistryOnly', { abrupt: true }));
   cases.push(await exercise('expiredRegistryOnly', { abrupt: true, expire: true }));
-  console.log(JSON.stringify({ cases }));
+  const publication = requireDurableHandoff ? await exercisePublicationFailure() : undefined;
+  console.log(JSON.stringify({ cases, publication }));
   if (requireDurableHandoff) {
     const earlyReturns = cases.filter((row) => row.resumedBeforeHandback).map((row) => row.mode);
     assert.deepEqual(earlyReturns, [], 'A replacement resumed before operator handback.');

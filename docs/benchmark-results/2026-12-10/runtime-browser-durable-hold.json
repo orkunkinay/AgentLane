@@ -1,0 +1,218 @@
+{
+  "baseline": "e554a94",
+  "scenario": "Disposable persistent browser owner during orderly and abrupt runtime exit, registry expiry, and publication fault",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "cases": [
+        {
+          "mode": "registryOnly",
+          "afterRestart": "DISCONNECTED",
+          "code": null,
+          "resumedBeforeHandback": true,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 288.0667090000006,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true,
+          "competingLeaseDenied": true,
+          "distinctPeerAvailable": true
+        },
+        {
+          "mode": "dualHold",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 311.4720410000009,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "abruptRegistryOnly",
+          "afterRestart": "DISCONNECTED",
+          "code": null,
+          "resumedBeforeHandback": true,
+          "previousRuntimeState": "enabled",
+          "priorHandoffVisible": true,
+          "restartDecisionMs": 334.4111669999984,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "expiredRegistryOnly",
+          "afterRestart": "DISCONNECTED",
+          "code": null,
+          "resumedBeforeHandback": true,
+          "previousRuntimeState": "expired",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 592.6684999999998,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        }
+      ]
+    },
+    {
+      "variant": "candidate-a",
+      "cases": [
+        {
+          "mode": "registryOnly",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 316.2323750000005,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true,
+          "competingLeaseDenied": true,
+          "distinctPeerAvailable": true
+        },
+        {
+          "mode": "dualHold",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 307.8259590000007,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "abruptRegistryOnly",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "enabled",
+          "priorHandoffVisible": true,
+          "restartDecisionMs": 296.0107500000013,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "expiredRegistryOnly",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "expired",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 285.3342499999999,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        }
+      ],
+      "publication": {
+        "chromeHoldSurvivedFailedPublication": true,
+        "returnedRequestDidNotReopenHold": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "cases": [
+        {
+          "mode": "registryOnly",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 267.75575000000026,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true,
+          "competingLeaseDenied": true,
+          "distinctPeerAvailable": true
+        },
+        {
+          "mode": "dualHold",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 323.6807920000001,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "abruptRegistryOnly",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "enabled",
+          "priorHandoffVisible": true,
+          "restartDecisionMs": 300.1762090000002,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "expiredRegistryOnly",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "expired",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 435.3117080000002,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        }
+      ],
+      "publication": {
+        "chromeHoldSurvivedFailedPublication": true,
+        "returnedRequestDidNotReopenHold": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "cases": [
+        {
+          "mode": "registryOnly",
+          "afterRestart": "DISCONNECTED",
+          "code": null,
+          "resumedBeforeHandback": true,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 359.26304200000004,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true,
+          "competingLeaseDenied": true,
+          "distinctPeerAvailable": true
+        },
+        {
+          "mode": "dualHold",
+          "afterRestart": "HUMAN_CONTROL",
+          "code": "HUMAN_CONTROL",
+          "resumedBeforeHandback": false,
+          "previousRuntimeState": "closed",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 286.59233399999994,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "abruptRegistryOnly",
+          "afterRestart": "DISCONNECTED",
+          "code": null,
+          "resumedBeforeHandback": true,
+          "previousRuntimeState": "enabled",
+          "priorHandoffVisible": true,
+          "restartDecisionMs": 285.5868330000003,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        },
+        {
+          "mode": "expiredRegistryOnly",
+          "afterRestart": "DISCONNECTED",
+          "code": null,
+          "resumedBeforeHandback": true,
+          "previousRuntimeState": "expired",
+          "priorHandoffVisible": false,
+          "restartDecisionMs": 285.85154200000034,
+          "originalTabAndDraftPreserved": true,
+          "restartGuidanceShown": true
+        }
+      ]
+    }
+  ]
+}

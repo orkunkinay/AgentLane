@@ -88,12 +88,17 @@ to inspect the surviving tab before requesting `resume`. If Chrome
 still holds the tab, resume reports `HUMAN_CONTROL` with
 `humanActionRequired: true`. Return the tab in Chrome setup, then resume
 and obtain a fresh screenshot.
-For a persistent browser tab that must stay under human control when its
-runtime exits, also use **Take control** for that tab in Chrome setup.
-Runtime assistance applies to the registry connection. A replacement
-using the same persistent browser capability can resume an existing tab
-after a registry-only hold. Pending assistance receipts include the Chrome
-instruction when a persistent browser capability is configured.
+With a persistent browser capability configured, the runtime first asks
+Chrome to hold the exact owned primary tab before publishing assistance.
+The Chrome preparation has a separate five-second request limit.
+Chrome's hold stays with the tab when the runtime exits. During the
+original runtime connection, return both holds if both are active.
+After replacement, return the surviving tab in Chrome setup before
+resuming the original tab. A runtime reply of
+`BROWSER_HANDOFF_REGISTRATION_INCOMPLETE` means Chrome has the tab on hold
+and the registry request could not be recorded. Inspect the tab in
+Chrome setup. Assistance requested before a tab is owned has no Chrome tab
+to hold.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.
