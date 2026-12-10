@@ -67,11 +67,18 @@ export function frameReservations(
     },
     screenshot(owner, frame) {
       const entry = held.get(owner);
-      if (!entry) return;
-      if (performance.now() >= entry.expiresAt) return finish(owner, entry.expiryReason);
-      if (!frame) return finish(owner, 'captureFailed');
+      if (!entry) return false;
+      if (performance.now() >= entry.expiresAt) {
+        finish(owner, entry.expiryReason);
+        return false;
+      }
+      if (!frame) {
+        finish(owner, 'captureFailed');
+        return false;
+      }
       entry.frame = frame;
       arm(owner, entry, reservationLifetimeMs, 'expired');
+      return true;
     },
     invalidate(session, frame) {
       for (const [owner, entry] of held) {

@@ -110,6 +110,14 @@ if (
 )
   throw Error('Reservation capacity must be an integer from 1 to 48 in selective mode.');
 if (reserveInput && physical) throw Error('Reservation prototype is a synthetic treatment.');
+const unheldWaitMs = Number(process.env.AGENTLANE_UNHELD_WAIT_MS ?? 0);
+if (
+  !Number.isInteger(unheldWaitMs) ||
+  unheldWaitMs < 0 ||
+  unheldWaitMs > 500 ||
+  (unheldWaitMs && !selective)
+)
+  throw Error('Unheld wait must be a whole number from 0 to 500 ms and needs selective mode.');
 const readers = Number(process.env.AGENTLANE_READER_CLIENTS ?? 0);
 if (!Number.isInteger(readers) || readers < 0 || counts.some((count) => readers >= count))
   throw Error('Reader count must leave at least one writer in every cohort.');
@@ -196,7 +204,19 @@ try {
     let observation, stopObserver, resourcesBefore, failure;
     let readerScreenshots = 0;
     let completedReaders = 0;
-    const readerMetrics = () => (readers ? { readers, readerScreenshots, completedReaders } : {});
+    const readerLatencies = [];
+    let unheldCaptures = 0;
+    let unheldWaits = 0;
+    const readerMetrics = () =>
+      readers
+        ? {
+            readers,
+            readerScreenshots,
+            completedReaders,
+            readerScreenshotP95Ms: quantile(readerLatencies, 0.95),
+          }
+        : {};
+    const fallbackMetrics = () => (selective ? { unheldCaptures, unheldWaits } : {});
     const before = commits.length;
     const start = performance.now();
     try {
@@ -265,8 +285,19 @@ try {
         return pacer ? pacer.observe(capture, willUseInput ? 3 : 2) : capture();
       };
       const frameForInput = async (c) => {
-        const { frame } = await shot(c);
-        if (thinkMs) await delay(thinkMs, undefined, { signal: scheduled.signal });
+        const { frame, benchmarkInputHeld } = await shot(c);
+        let waitMs = thinkMs;
+        if (selective) {
+          assert.equal(typeof benchmarkInputHeld, 'boolean');
+          if (!benchmarkInputHeld) {
+            unheldCaptures++;
+            if (unheldWaitMs > thinkMs) {
+              unheldWaits++;
+              waitMs = unheldWaitMs;
+            }
+          }
+        }
+        if (waitMs) await delay(waitMs, undefined, { signal: scheduled.signal });
         return frame;
       };
       await Promise.all(
@@ -274,7 +305,8 @@ try {
           if (i && staggerMs) await delay(i * staggerMs, undefined, { signal: scheduled.signal });
           if (i < readers) {
             for (let observation = 0; observation < 4; observation++) {
-              await shot(c, false);
+              const { latencyMs } = await shot(c, false);
+              readerLatencies.push(latencyMs);
               readerScreenshots++;
             }
             completedReaders++;
@@ -332,6 +364,7 @@ try {
       results.push({
         agents: count,
         ...readerMetrics(),
+        ...fallbackMetrics(),
         activity,
         simulatedHumanCycles: humanResult.cycles,
         ...(physical ? { humanFixtureSentinelCheck: sentinelCheck } : {}),
@@ -360,6 +393,7 @@ try {
         ...(observation ? { desktopObservation: observation } : {}),
         agents: count,
         ...readerMetrics(),
+        ...fallbackMetrics(),
         activity,
         ok: false,
         sideEffects: commits.length - before,
@@ -381,7 +415,7 @@ try {
       await Promise.allSettled(clients.map((c) => c.close()));
       if (failure) {
         failure.sideEffectsAtClientClose = commits.length - before;
-        Object.assign(failure, readerMetrics());
+        Object.assign(failure, readerMetrics(), fallbackMetrics());
         if (pacer) failure.admission = pacer.stats();
       }
       if (!observation) await stopObserver?.();
@@ -426,6 +460,7 @@ try {
             adaptivePacing: adaptive,
             ...(reserveInput ? { reservationMode } : {}),
             ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
+            ...(unheldWaitMs ? { unheldWaitMs } : {}),
             ...(thinkMs ? { thinkMs } : {}),
             admissionTrace,
             reservationEvents,

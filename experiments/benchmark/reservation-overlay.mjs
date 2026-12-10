@@ -39,6 +39,10 @@ export async function reservationOverlay(
           '    allowLaneSelection: z.boolean().optional(),',
           '    allowLaneSelection: z.boolean().optional(),\n    benchmarkReserveInput: z.boolean().optional(),',
         ],
+        [
+          '                  frame: r.frame,',
+          '                  frame: r.frame,\n                  benchmarkInputHeld: r.benchmarkInputHeld,',
+        ],
       ]);
     }
     await patch(root, 'src/attention-firewall.js', [
@@ -77,7 +81,11 @@ watch(stateDir, { persistent: false }, (_, file) => {
       ],
       [
         '  p.client.busy = false;',
-        "  if (p.op === 'screenshot') reservations.screenshot(p.client, m.result?.frame);\n  p.client.busy = false;",
+        `  if (p.op === 'screenshot') {
+    const inputHeld = reservations.screenshot(p.client, m.result?.frame);
+    if (${selective} && m.result?.frame) m.result.benchmarkInputHeld = inputHeld;
+  }
+  p.client.busy = false;`,
       ],
       [
         'firewall.require(m.op, { owner: client, competing: clients.size > 1 });',
