@@ -1,0 +1,416 @@
+{
+  "fixture": "experiments/browser-capture-recovery-pressure.mjs --full-broker --trace-recovery --dense-pixels",
+  "baselineRevision": "ea433df",
+  "candidateRevision": "fe9e804",
+  "browser": "Chrome/159.0.8154.6",
+  "screenshotsPerRun": 64,
+  "ordinaryConnections": 64,
+  "recoveringOwners": 2,
+  "physicalFocusMeasured": false,
+  "statusStageNotes": {
+    "browserRoundTripMs": "Includes dispatch, browser work, transport, scheduling and other work before the broker processes the reply.",
+    "receiptMs": "Includes the terminal journal write and broker preparation before serialization.",
+    "clientOutsideBrokerMs": "Client time minus broker time. Does not split scheduling from delivery in either process.",
+    "harnessOutsideClientMs": "End-to-end fixture time minus client span. Covers MCP transport and fixture scheduling."
+  },
+  "trials": [
+    {
+      "variant": "baseline",
+      "perCommandAdmissionTrace": true,
+      "base64BytesRange": [
+        696960,
+        697120
+      ],
+      "loadedStatusReads": 88,
+      "medianMs": 4.043,
+      "p95Ms": 26.613,
+      "slowestStatusStages": [
+        {
+          "elapsedMs": 210.948,
+          "admissionMs": 9.197,
+          "admissionJournalMs": 5.941,
+          "browserRoundTripMs": 17.265,
+          "browserWorkMs": 0.7,
+          "receiptMs": 0.609,
+          "brokerMs": 27.07,
+          "connectionMs": 0.016,
+          "clientMs": 209.904,
+          "clientOutsideBrokerMs": 182.834,
+          "harnessOutsideClientMs": 1.043
+        },
+        {
+          "elapsedMs": 210.405,
+          "admissionMs": 182.499,
+          "admissionJournalMs": 8.446,
+          "browserRoundTripMs": 25.397,
+          "browserWorkMs": 0.6,
+          "receiptMs": 1.222,
+          "brokerMs": 209.119,
+          "connectionMs": 0.015,
+          "clientMs": 209.424,
+          "clientOutsideBrokerMs": 0.305,
+          "harnessOutsideClientMs": 0.98
+        },
+        {
+          "elapsedMs": 41.551,
+          "admissionMs": 0.65,
+          "admissionJournalMs": 0.538,
+          "browserRoundTripMs": 11.344,
+          "browserWorkMs": 0.3,
+          "receiptMs": 0.304,
+          "brokerMs": 12.298,
+          "connectionMs": 0.012,
+          "clientMs": 41.198,
+          "clientOutsideBrokerMs": 28.9,
+          "harnessOutsideClientMs": 0.353
+        },
+        {
+          "elapsedMs": 41.349,
+          "admissionMs": 28.642,
+          "admissionJournalMs": 1.018,
+          "browserRoundTripMs": 11.479,
+          "browserWorkMs": 0.4,
+          "receiptMs": 0.507,
+          "brokerMs": 40.628,
+          "connectionMs": 0.012,
+          "clientMs": 40.866,
+          "clientOutsideBrokerMs": 0.238,
+          "harnessOutsideClientMs": 0.483
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "perCommandAdmissionTrace": true,
+      "base64BytesRange": [
+        696960,
+        697120
+      ],
+      "loadedStatusReads": 94,
+      "medianMs": 3.181,
+      "p95Ms": 28.788,
+      "slowestStatusStages": [
+        {
+          "elapsedMs": 48.565,
+          "admissionMs": 1.558,
+          "admissionJournalMs": 1.327,
+          "browserRoundTripMs": 39.706,
+          "browserWorkMs": 1.7,
+          "receiptMs": 0.374,
+          "brokerMs": 41.638,
+          "connectionMs": 0.109,
+          "clientMs": 46.717,
+          "clientOutsideBrokerMs": 5.079,
+          "harnessOutsideClientMs": 1.848
+        },
+        {
+          "elapsedMs": 47.624,
+          "admissionMs": 3.988,
+          "admissionJournalMs": 3.154,
+          "browserRoundTripMs": 41.169,
+          "browserWorkMs": 1.7,
+          "receiptMs": 0.505,
+          "brokerMs": 45.662,
+          "connectionMs": 0.026,
+          "clientMs": 46.24,
+          "clientOutsideBrokerMs": 0.578,
+          "harnessOutsideClientMs": 1.384
+        },
+        {
+          "elapsedMs": 39.708,
+          "admissionMs": 0.696,
+          "admissionJournalMs": 0.592,
+          "browserRoundTripMs": 36.791,
+          "browserWorkMs": 1.5,
+          "receiptMs": 0.462,
+          "brokerMs": 37.95,
+          "connectionMs": 0.015,
+          "clientMs": 39.116,
+          "clientOutsideBrokerMs": 1.166,
+          "harnessOutsideClientMs": 0.592
+        },
+        {
+          "elapsedMs": 29.128,
+          "admissionMs": 0.521,
+          "admissionJournalMs": 0.454,
+          "browserRoundTripMs": 26.851,
+          "browserWorkMs": 0.4,
+          "receiptMs": 0.389,
+          "brokerMs": 27.761,
+          "connectionMs": 0.017,
+          "clientMs": 28.645,
+          "clientOutsideBrokerMs": 0.884,
+          "harnessOutsideClientMs": 0.483
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "perCommandAdmissionTrace": true,
+      "base64BytesRange": [
+        696960,
+        697120
+      ],
+      "loadedStatusReads": 84,
+      "medianMs": 6.023,
+      "p95Ms": 32.169,
+      "slowestStatusStages": [
+        {
+          "elapsedMs": 43.575,
+          "admissionMs": 0.536,
+          "admissionJournalMs": 0.484,
+          "browserRoundTripMs": 41.226,
+          "browserWorkMs": 24.4,
+          "receiptMs": 0.292,
+          "brokerMs": 42.054,
+          "connectionMs": 0.016,
+          "clientMs": 43.043,
+          "clientOutsideBrokerMs": 0.989,
+          "harnessOutsideClientMs": 0.531
+        },
+        {
+          "elapsedMs": 43.203,
+          "admissionMs": 0.716,
+          "admissionJournalMs": 0.598,
+          "browserRoundTripMs": 41.318,
+          "browserWorkMs": 24.3,
+          "receiptMs": 0.425,
+          "brokerMs": 42.46,
+          "connectionMs": 0.014,
+          "clientMs": 42.691,
+          "clientOutsideBrokerMs": 0.231,
+          "harnessOutsideClientMs": 0.512
+        },
+        {
+          "elapsedMs": 36.123,
+          "admissionMs": 0.855,
+          "admissionJournalMs": 0.757,
+          "browserRoundTripMs": 32.902,
+          "browserWorkMs": 0.4,
+          "receiptMs": 0.335,
+          "brokerMs": 34.092,
+          "connectionMs": 0.018,
+          "clientMs": 35.341,
+          "clientOutsideBrokerMs": 1.249,
+          "harnessOutsideClientMs": 0.782
+        },
+        {
+          "elapsedMs": 35.549,
+          "admissionMs": 0.98,
+          "admissionJournalMs": 0.799,
+          "browserRoundTripMs": 33.198,
+          "browserWorkMs": 0.3,
+          "receiptMs": 0.558,
+          "brokerMs": 34.737,
+          "connectionMs": 0.016,
+          "clientMs": 34.952,
+          "clientOutsideBrokerMs": 0.215,
+          "harnessOutsideClientMs": 0.597
+        }
+      ]
+    },
+    {
+      "variant": "baseline",
+      "perCommandAdmissionTrace": true,
+      "base64BytesRange": [
+        696960,
+        697120
+      ],
+      "loadedStatusReads": 90,
+      "medianMs": 6.317,
+      "p95Ms": 26.489,
+      "slowestStatusStages": [
+        {
+          "elapsedMs": 253.666,
+          "admissionMs": 0.715,
+          "admissionJournalMs": 0.554,
+          "browserRoundTripMs": 5.793,
+          "browserWorkMs": 0.6,
+          "receiptMs": 0.351,
+          "brokerMs": 6.859,
+          "connectionMs": 0.017,
+          "clientMs": 253.156,
+          "clientOutsideBrokerMs": 246.298,
+          "harnessOutsideClientMs": 0.51
+        },
+        {
+          "elapsedMs": 253.277,
+          "admissionMs": 245.993,
+          "admissionJournalMs": 49.772,
+          "browserRoundTripMs": 6.145,
+          "browserWorkMs": 0.4,
+          "receiptMs": 0.367,
+          "brokerMs": 252.505,
+          "connectionMs": 0.017,
+          "clientMs": 252.751,
+          "clientOutsideBrokerMs": 0.245,
+          "harnessOutsideClientMs": 0.526
+        },
+        {
+          "elapsedMs": 29.989,
+          "admissionMs": 0.514,
+          "admissionJournalMs": 0.454,
+          "browserRoundTripMs": 27.57,
+          "browserWorkMs": 0.3,
+          "receiptMs": 0.345,
+          "brokerMs": 28.429,
+          "connectionMs": 0.015,
+          "clientMs": 29.385,
+          "clientOutsideBrokerMs": 0.955,
+          "harnessOutsideClientMs": 0.604
+        },
+        {
+          "elapsedMs": 29.557,
+          "admissionMs": 0.702,
+          "admissionJournalMs": 0.554,
+          "browserRoundTripMs": 27.507,
+          "browserWorkMs": 0.4,
+          "receiptMs": 0.525,
+          "brokerMs": 28.734,
+          "connectionMs": 0.014,
+          "clientMs": 28.968,
+          "clientOutsideBrokerMs": 0.235,
+          "harnessOutsideClientMs": 0.589
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "perCommandAdmissionTrace": false,
+      "base64BytesRange": [
+        696960,
+        697120
+      ],
+      "loadedStatusReads": 94,
+      "medianMs": 5.766,
+      "p95Ms": 52.507,
+      "slowestStatusStages": [
+        {
+          "elapsedMs": 98.235,
+          "admissionMs": 1.457,
+          "admissionJournalMs": 1.41,
+          "browserRoundTripMs": 94.57,
+          "browserWorkMs": 3.5,
+          "policyMs": 0.003,
+          "receiptMs": 0.515,
+          "brokerMs": 96.543,
+          "connectionMs": 0.015,
+          "clientMs": 97.643,
+          "clientOutsideBrokerMs": 1.1,
+          "harnessOutsideClientMs": 0.592
+        },
+        {
+          "elapsedMs": 97.708,
+          "admissionMs": 0.796,
+          "admissionJournalMs": 0.743,
+          "browserRoundTripMs": 95.456,
+          "browserWorkMs": 8.7,
+          "policyMs": 0.01,
+          "receiptMs": 0.574,
+          "brokerMs": 96.827,
+          "connectionMs": 0.016,
+          "clientMs": 97.135,
+          "clientOutsideBrokerMs": 0.308,
+          "harnessOutsideClientMs": 0.573
+        },
+        {
+          "elapsedMs": 63.404,
+          "admissionMs": 0.696,
+          "admissionJournalMs": 0.647,
+          "browserRoundTripMs": 25.347,
+          "browserWorkMs": 4.4,
+          "policyMs": 0.005,
+          "receiptMs": 0.41,
+          "brokerMs": 26.453,
+          "connectionMs": 0.066,
+          "clientMs": 39.711,
+          "clientOutsideBrokerMs": 13.258,
+          "harnessOutsideClientMs": 23.692
+        },
+        {
+          "elapsedMs": 62.93,
+          "admissionMs": 25.092,
+          "admissionJournalMs": 25.023,
+          "browserRoundTripMs": 25.457,
+          "browserWorkMs": 4.6,
+          "policyMs": 0.005,
+          "receiptMs": 0.623,
+          "brokerMs": 51.172,
+          "connectionMs": 0.043,
+          "clientMs": 51.513,
+          "clientOutsideBrokerMs": 0.341,
+          "harnessOutsideClientMs": 11.416
+        }
+      ]
+    },
+    {
+      "variant": "candidate",
+      "perCommandAdmissionTrace": false,
+      "base64BytesRange": [
+        696960,
+        697120
+      ],
+      "loadedStatusReads": 94,
+      "medianMs": 2.802,
+      "p95Ms": 29.28,
+      "slowestStatusStages": [
+        {
+          "elapsedMs": 120.68,
+          "admissionMs": 0.533,
+          "admissionJournalMs": 0.507,
+          "browserRoundTripMs": 1.422,
+          "browserWorkMs": 0.2,
+          "policyMs": 0.004,
+          "receiptMs": 0.358,
+          "brokerMs": 2.313,
+          "connectionMs": 0.024,
+          "clientMs": 7.806,
+          "clientOutsideBrokerMs": 5.493,
+          "harnessOutsideClientMs": 112.875
+        },
+        {
+          "elapsedMs": 120.477,
+          "admissionMs": 0.743,
+          "admissionJournalMs": 0.696,
+          "browserRoundTripMs": 1.61,
+          "browserWorkMs": 0.3,
+          "policyMs": 0.009,
+          "receiptMs": 0.404,
+          "brokerMs": 2.757,
+          "connectionMs": 0.024,
+          "clientMs": 7.517,
+          "clientOutsideBrokerMs": 4.759,
+          "harnessOutsideClientMs": 112.961
+        },
+        {
+          "elapsedMs": 35.038,
+          "admissionMs": 0.639,
+          "admissionJournalMs": 0.571,
+          "browserRoundTripMs": 31.87,
+          "browserWorkMs": 0.5,
+          "policyMs": 0.006,
+          "receiptMs": 0.266,
+          "brokerMs": 32.775,
+          "connectionMs": 0.018,
+          "clientMs": 34.111,
+          "clientOutsideBrokerMs": 1.336,
+          "harnessOutsideClientMs": 0.927
+        },
+        {
+          "elapsedMs": 34.877,
+          "admissionMs": 1.321,
+          "admissionJournalMs": 1.194,
+          "browserRoundTripMs": 32.049,
+          "browserWorkMs": 0.4,
+          "policyMs": 0.009,
+          "receiptMs": 0.443,
+          "brokerMs": 33.814,
+          "connectionMs": 0.061,
+          "clientMs": 34.205,
+          "clientOutsideBrokerMs": 0.39,
+          "harnessOutsideClientMs": 0.673
+        }
+      ]
+    }
+  ]
+}

@@ -3,39 +3,61 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import net from 'node:net';
 import { createInterface } from 'node:readline';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 import { sampleResources } from './benchmark/resources.mjs';
+import { createTimedRecoverySource } from './benchmark/recovery-timing.mjs';
 
 const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 const clientSource = process.env.AGENTLANE_TEST_CLIENT_SOURCE ?? sourceRoot;
 const probeSettling = process.argv.includes('--hold-settle');
 const probeTakeover = process.argv.includes('--take-queued');
 const fullBroker = process.argv.includes('--full-broker');
+const traceRecovery = process.argv.includes('--trace-recovery');
+const traceAdmission = !process.argv.includes('--no-admission-trace');
+const densePixels = process.argv.includes('--dense-pixels');
 const clients = [];
 const residents = [];
 const server = createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   const label = request.url.match(/^\/capture-(\d{1,2})$/)?.[1] ?? 'inspection';
+  const art =
+    densePixels && label !== 'inspection'
+      ? `<canvas width="500" height="340"></canvas><script>
+       const canvas = document.querySelector('canvas');
+       const context = canvas.getContext('2d');
+       const image = context.createImageData(canvas.width, canvas.height);
+       let state = ${Number(label) + 2026};
+       for (let i = 0; i < image.data.length; i += 4) {
+         state ^= state << 13; state ^= state >>> 17; state ^= state << 5;
+         image.data[i] = state & 255;
+         image.data[i + 1] = (state >>> 8) & 255;
+         image.data[i + 2] = (state >>> 16) & 255;
+         image.data[i + 3] = 255;
+       }
+       context.putImageData(image, 0, 0);
+       </script>`
+      : '';
   response.end(
-    `<title>Capture fixture</title><input aria-label="Draft"><main>Surface ${label}</main>`,
+    `<title>Capture fixture</title><input aria-label="Draft"><main>Surface ${label}</main>${art}`,
   );
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
-let rig;
+let rig, timingSource;
 
 async function connect(sessionFile) {
   const client = new Client({ name: 'capture-pressure-fixture', version: '1' });
   clients.push(client);
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [join(clientSource ?? '.', 'src/mcp.js')],
+    args: [join(timingSource ?? clientSource ?? '.', 'src/mcp.js')],
     env: {
       AGENTLANE_STATE_DIR: rig.bridgeState,
       ...(sessionFile ? { AGENTLANE_SESSION_FILE: sessionFile } : {}),
@@ -101,13 +123,21 @@ async function holdCaptureSettling(surfaces) {
 }
 
 try {
+  if (traceRecovery) {
+    assert(
+      !process.env.AGENTLANE_TEST_CLIENT_SOURCE,
+      'The timing probe needs the same broker and client sources.',
+    );
+    timingSource = await mkdtemp(join(tmpdir(), 'al-recovery-timing-'));
+    await createTimedRecoverySource(sourceRoot ?? process.cwd(), timingSource);
+  }
   rig = await createRig(origin, {
     backend: 'agentlane',
-    sourceRoot,
+    sourceRoot: timingSource ?? sourceRoot,
     skipOpen: true,
     timeout: 15000,
     resourceMode: 'conserve',
-    traceAdmission: true,
+    traceAdmission,
   });
   await rig.human.locator('input').fill('synthetic human draft');
   const captures = [];
@@ -133,13 +163,22 @@ try {
   const recovering = await Promise.all(
     saved.map(async ({ key, surfaceId }) => ({ ...(await connect(key)), surfaceId })),
   );
-  const readStatus = () =>
+  const statusTimings = [];
+  const readStatus = (phase = 'warmup') =>
     Promise.all(
       recovering.map(async (owner) => {
         const { reply, elapsedMs } = await timed(() => owner.call('open', { action: 'status' }));
         assert(!reply.isError, reply.content[0]?.text);
         assert.equal(reply.structuredContent?.surface?.id, owner.surfaceId);
         assert.equal(reply.structuredContent?.recoveryRequired, true);
+        if (traceRecovery) {
+          const timing = reply.structuredContent.coordination?.recoveryTiming;
+          assert(
+            timing && Number.isFinite(timing.browserWorkMs),
+            'Missing recovery timing stages.',
+          );
+          statusTimings.push({ phase, elapsedMs, ...timing });
+        }
         return elapsedMs;
       }),
     );
@@ -217,7 +256,7 @@ try {
   await readStatus();
   const idleReads = [];
   for (let index = 0; index < 5; index++) {
-    idleReads.push(...(await readStatus()));
+    idleReads.push(...(await readStatus('idle')));
     await delay(180);
   }
 
@@ -244,6 +283,9 @@ try {
             }
             samples.push({
               elapsedMs,
+              ...(densePixels && !reply.isError
+                ? { imageBase64Bytes: reply.content[0].data.length }
+                : {}),
               code: reply.isError ? (reply.structuredContent?.code ?? 'UNCLASSIFIED') : null,
             });
           }
@@ -255,7 +297,7 @@ try {
     );
     try {
       while (active) {
-        loadedReads.push(...(await readStatus()));
+        loadedReads.push(...(await readStatus('loaded')));
         await delay(180);
       }
     } finally {
@@ -265,7 +307,9 @@ try {
     await stopSamples();
   }
   const totalMs = performance.now() - started;
-  const trace = (await readFile(rig.admissionTrace, 'utf8')).trim().split('\n').map(JSON.parse);
+  const trace = rig.admissionTrace
+    ? (await readFile(rig.admissionTrace, 'utf8')).trim().split('\n').map(JSON.parse)
+    : [];
   const decisions = {};
   for (const event of trace.filter((row) => row.operation === 'screenshot'))
     decisions[event.decision] = (decisions[event.decision] ?? 0) + 1;
@@ -276,12 +320,15 @@ try {
       browser: rig.metadata.browserVersion.product,
       screenshotResults,
       loadedReads,
+      ...(traceRecovery ? { statusTimings } : {}),
       idleReads,
       totalMs,
       decisions,
+      traceAdmission,
       resources,
       settlingProbe,
       takeoverProbe,
+      densePixels,
       occupiedOrdinarySlots: fullBroker ? captures.length + residents.length : null,
       recoveringOwners: recovering.length,
       refusedNewcomer,
@@ -293,5 +340,6 @@ try {
   for (const socket of residents) socket.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));
   await rig?.close();
+  if (timingSource) await rm(timingSource, { recursive: true, force: true });
   await new Promise((resolve) => server.close(resolve));
 }
