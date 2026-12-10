@@ -497,7 +497,9 @@ frame. Pass `top` to scroll. Use `editorInput` with that frame and `click`,
 `extend` or `insert`. Coordinates are points in the 1000 × 760 viewport.
 Each connection has its own caret. Insertion checks the document version and
 ownership generation in the same SQL update. Takeover, handback or a competing
-edit fences old input. Operator-required review also applies to this path.
+edit fences old input. An emergency pause invalidates AppKit frames, including
+captures still rendering. After resume, use `editorView` for a fresh frame.
+Operator-required review also applies to this path.
 This AppKit view has a prohibited activation policy and runs offscreen against
 staged data. It cannot send input to an existing TextEdit or other app window.
 

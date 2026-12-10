@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { attentionControl } from '../src/attention-control.js';
+import { editorBinary } from '../src/appkit-editor.js';
+import { Workspace } from '../src/workspace.js';
+
+assert(
+  process.platform === 'darwin' && existsSync(editorBinary),
+  'Build the offscreen AppKit editor first.',
+);
+const root = await mkdtemp(join(tmpdir(), 'al-appkit-pause-'));
+const directory = join(root, 'work');
+const config = join(root, 'config.json');
+const preload = join(root, 'hold-render.mjs');
+const arm = join(root, 'arm');
+const reached = join(root, 'rendered');
+const release = join(root, 'release');
+const clients = [];
+const workspace = new Workspace(
+  directory,
+  ['insert', 'selection'].map((name) => ({ name, body: 'first\nsecond\n' })),
+);
+function pauseCycle() {
+  assert.equal(attentionControl('pause', root), true);
+  assert.equal(attentionControl('resume', root), false);
+}
+async function connect(direct = false) {
+  const client = new Client({ name: 'appkit-pause-fixture', version: '1' });
+  clients.push(client);
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: direct
+        ? ['--import', preload, 'src/workspace-mcp.js', directory]
+        : ['src/runtime-mcp.js', config],
+      env: { AGENTLANE_STATE_DIR: root },
+    }),
+  );
+  return {
+    close: () => client.close(),
+    view: (name) =>
+      direct
+        ? client.callTool({ name: 'workspace_editor_observe', arguments: { name } })
+        : client.callTool({
+            name: 'runtime_execute',
+            arguments: { adapter: 'workspace', intent: 'editorView', arguments: { name } },
+          }),
+    input: (args) =>
+      direct
+        ? client.callTool({ name: 'workspace_editor_input', arguments: args })
+        : client.callTool({
+            name: 'runtime_execute',
+            arguments: { adapter: 'workspace', intent: 'editorInput', arguments: args },
+          }),
+  };
+}
+function observation(result) {
+  assert(!result.isError, result.content[0].text);
+  assert.equal(result.content[0].type, 'image');
+  return JSON.parse(result.content[1].text);
+}
+async function holdRender(action, run) {
+  await Promise.all([rm(release, { force: true }), rm(reached, { force: true })]);
+  await writeFile(arm, action, { mode: 0o600 });
+  const pending = run();
+  try {
+    const deadline = performance.now() + 3500;
+    while (!existsSync(reached) && performance.now() < deadline) await delay(10);
+    assert(existsSync(reached), 'The native renderer did not reach the requested boundary.');
+    pauseCycle();
+    const start = performance.now();
+    await writeFile(release, '');
+    const result = await pending;
+    return {
+      accepted: !result.isError,
+      code: result.structuredContent?.code,
+      responseMs: performance.now() - start,
+    };
+  } finally {
+    await writeFile(release, '');
+  }
+}
+try {
+  await writeFile(config, JSON.stringify({ workspace: directory }), { mode: 0o600 });
+  await writeFile(
+    preload,
+    `
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { AppKitEditor } from ${JSON.stringify(import.meta.resolve('../src/appkit-editor.js'))};
+const render = AppKitEditor.prototype.render;
+AppKitEditor.prototype.render = function(request) {
+  const actual = render.call(this, request);
+  if (readFileSync(${JSON.stringify(arm)}, 'utf8') === request.action &&
+      !existsSync(${JSON.stringify(release)})) {
+    writeFileSync(${JSON.stringify(reached)}, '');
+    const sleep = new Int32Array(new SharedArrayBuffer(4));
+    const deadline = performance.now() + 4000;
+    while (!existsSync(${JSON.stringify(release)})) {
+      if (performance.now() >= deadline) throw Error('Renderer fixture did not release.');
+      Atomics.wait(sleep, 0, 0, 5);
+    }
+  }
+  return actual;
+};
+`,
+    { mode: 0o600 },
+  );
+
+  const first = await connect();
+  const { frame } = observation(await first.view('insert'));
+  pauseCycle();
+  const start = performance.now();
+  const stale = await first.input({ frame, action: 'insert', text: 'stale:' });
+  const refusalMs = performance.now() - start;
+  const staleWrite = workspace.read('insert').body.startsWith('stale:');
+  const oldProcessFrame = observation(await first.view('insert')).frame;
+  await first.close();
+  const next = await connect();
+  const reconnected = await next.input({
+    frame: oldProcessFrame,
+    action: 'insert',
+    text: 'wrong:',
+  });
+  const fresh = observation(await next.view('insert')).frame;
+  const accepted = await next.input({ frame: fresh, action: 'insert', text: 'fresh:' });
+  assert(!accepted.isError, accepted.content[0].text);
+  const after = workspace.read('insert');
+
+  const render = await connect(true);
+  const interruptedCapture = await holdRender('observe', () => render.view('selection'));
+  const key = observation(await render.view('selection')).frame;
+  const interruptedSelection = await holdRender('hit', () =>
+    render.input({ frame: key, action: 'click', x: 17, y: 40 }),
+  );
+  const selectionOffset = observation(await render.view('selection')).selection.offset;
+  console.log(
+    JSON.stringify({
+      staleAccepted: !stale.isError,
+      staleCode: stale.structuredContent?.code,
+      refusalMs,
+      staleWrite,
+      reconnectedRefused: Boolean(reconnected.isError),
+      reconnectedCode: reconnected.structuredContent?.code,
+      finalVersion: after.version,
+      freshWrite: after.body.startsWith('fresh:'),
+      interruptedCapture,
+      interruptedSelection,
+      selectionOffset,
+    }),
+  );
+  assert.equal(stale.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(stale.structuredContent?.mayHaveExecuted, false);
+  assert.equal(staleWrite, false);
+  assert.equal(reconnected.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.deepEqual({ ...after }, { body: 'fresh:first\nsecond\n', version: 2 });
+  assert.equal(interruptedCapture.code, 'OPERATION_CANCELLED');
+  assert.equal(interruptedSelection.code, 'OPERATION_CANCELLED');
+  assert.equal(selectionOffset, 0);
+} finally {
+  await writeFile(release, '');
+  await Promise.allSettled(clients.map((client) => client.close()));
+  workspace.close();
+  await rm(root, { recursive: true, force: true });
+}

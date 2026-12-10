@@ -1,0 +1,92 @@
+{
+  "baselineRevision": "92360b1",
+  "baseline": {
+    "staleAccepted": true,
+    "refusalMs": 63.12641699999995,
+    "staleWrite": true,
+    "reconnectedRefused": true,
+    "finalVersion": 3,
+    "freshWrite": true,
+    "interruptedCapture": {
+      "accepted": true,
+      "responseMs": 31.880083000000013
+    },
+    "interruptedSelection": {
+      "accepted": true,
+      "responseMs": 11.354749999999967
+    },
+    "selectionOffset": 6
+  },
+  "rebuiltHelperSha256": "bdae9b5aa7f100b419233c230478e1992030642ea3c33e711a64109e48eb8195",
+  "sourceHashes": {
+    "src/appkit-editor.js": "682913fe2a60f66c0a9706793ac67bffa18c18d5b640b92f7a49a19052297c4f",
+    "src/workspace-mcp.js": "44fe31cdb728cb25c4b054ae4173e2ec71eba2b864f8e086c0199e3380e9a1df",
+    "experiments/appkit-emergency-pause.mjs": "c4a4b2a807d47e55d2b41f14ef5040e1950bdf7eba5b2ae065565920abaa3d9e",
+    "native/staged-editor.swift": "1ad42c02c9a325edbc4ae7bdb5e79c5020c561902de6011ae4e5d8f878c2e560"
+  },
+  "repeats": [
+    {
+      "staleAccepted": false,
+      "staleCode": "OBSERVATION_REQUIRED",
+      "refusalMs": 1.8630000000000564,
+      "staleWrite": false,
+      "reconnectedRefused": true,
+      "reconnectedCode": "OBSERVATION_REQUIRED",
+      "finalVersion": 2,
+      "freshWrite": true,
+      "interruptedCapture": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "responseMs": 35.89424999999983
+      },
+      "interruptedSelection": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "responseMs": 3.2264169999998558
+      },
+      "selectionOffset": 0
+    },
+    {
+      "staleAccepted": false,
+      "staleCode": "OBSERVATION_REQUIRED",
+      "refusalMs": 1.791499999999985,
+      "staleWrite": false,
+      "reconnectedRefused": true,
+      "reconnectedCode": "OBSERVATION_REQUIRED",
+      "finalVersion": 2,
+      "freshWrite": true,
+      "interruptedCapture": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "responseMs": 27.169749999999794
+      },
+      "interruptedSelection": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "responseMs": 26.339333000000124
+      },
+      "selectionOffset": 0
+    },
+    {
+      "staleAccepted": false,
+      "staleCode": "OBSERVATION_REQUIRED",
+      "refusalMs": 1.8997919999999908,
+      "staleWrite": false,
+      "reconnectedRefused": true,
+      "reconnectedCode": "OBSERVATION_REQUIRED",
+      "finalVersion": 2,
+      "freshWrite": true,
+      "interruptedCapture": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "responseMs": 41.92054200000007
+      },
+      "interruptedSelection": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "responseMs": 0.9610420000001341
+      },
+      "selectionOffset": 0
+    }
+  ]
+}

@@ -11,6 +11,7 @@ import { readFile } from 'node:fs/promises';
 
 import { AttentionFirewall } from './attention-firewall.js';
 import { AppKitEditor, editorBinary } from './appkit-editor.js';
+import { CoordinationError } from '../extension/errors.js';
 const firewall = new AttentionFirewall('workspace');
 const [directory, ...extra] = process.argv.slice(2);
 if (!directory || extra.length) throw Error('Supply one initialized workspace directory.');
@@ -20,10 +21,17 @@ const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
 function editWhileActive(name, version, body, epoch, generation) {
   return workspace.transaction(() => {
-    const suspension = firewall.admissionFence(generation);
-    if (suspension) throw Error('Attention Firewall: ' + suspension);
+    firewall.requireAdmissionFence(generation);
     return workspace.edit(name, version, body, false, epoch);
   });
+}
+function toolFailure(error) {
+  if (!(error instanceof CoordinationError)) throw error;
+  return {
+    isError: true,
+    content: [{ type: 'text', text: error.message }],
+    structuredContent: error.details,
+  };
 }
 function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
@@ -35,9 +43,11 @@ function register(tool, description, inputSchema, run) {
       await firewall.admitObservation(tool, context.signal);
     else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
     else firewall.require(tool);
-    return {
-      content: [{ type: 'text', text: JSON.stringify(run(args, generation)) }],
-    };
+    try {
+      return { content: [{ type: 'text', text: JSON.stringify(run(args, generation)) }] };
+    } catch (error) {
+      return toolFailure(error);
+    }
   });
 }
 register('workspace_list', 'List staged documents and their current versions.', {}, () =>
@@ -127,7 +137,7 @@ register(
   (args) => jobs.control(args.id, args.action, args.priority),
 );
 if (process.platform === 'darwin' && existsSync(editorBinary)) {
-  const editor = new AppKitEditor(workspace, editWhileActive);
+  const editor = new AppKitEditor(workspace, editWhileActive, firewall);
   server.registerTool(
     'workspace_editor_observe',
     {
@@ -136,14 +146,19 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
       inputSchema: { name, top: z.number().int().min(0).max(1000000).optional() },
     },
     ({ name, top }) => {
+      const generation = firewall.pauseGeneration();
       firewall.require('workspace_editor_observe');
-      const { data, ...meta } = editor.observe(name, top);
-      return {
-        content: [
-          { type: 'image', mimeType: 'image/png', data },
-          { type: 'text', text: JSON.stringify(meta) },
-        ],
-      };
+      try {
+        const { data, ...meta } = editor.observe(name, top, generation);
+        return {
+          content: [
+            { type: 'image', mimeType: 'image/png', data },
+            { type: 'text', text: JSON.stringify(meta) },
+          ],
+        };
+      } catch (error) {
+        return toolFailure(error);
+      }
     },
   );
   register(
