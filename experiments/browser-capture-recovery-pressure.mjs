@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createSessionKey } from '../src/session-key.js';
@@ -164,6 +165,7 @@ try {
     saved.map(async ({ key, surfaceId }) => ({ ...(await connect(key)), surfaceId })),
   );
   const statusTimings = [];
+  let droppedStatusTimings = 0;
   const readStatus = (phase = 'warmup') =>
     Promise.all(
       recovering.map(async (owner) => {
@@ -174,10 +176,13 @@ try {
         if (traceRecovery) {
           const timing = reply.structuredContent.coordination?.recoveryTiming;
           assert(
-            timing && Number.isFinite(timing.browserWorkMs),
+            ['browserWorkMs', 'socketMs', 'mcpQueueMs', 'mcpWorkMs'].every((stage) =>
+              Number.isFinite(timing?.[stage]),
+            ),
             'Missing recovery timing stages.',
           );
-          statusTimings.push({ phase, elapsedMs, ...timing });
+          if (statusTimings.length < 384) statusTimings.push({ phase, elapsedMs, ...timing });
+          else droppedStatusTimings++;
         }
         return elapsedMs;
       }),
@@ -266,6 +271,8 @@ try {
     mcpPids: [...captures, ...recovering].map(({ pid }) => pid),
   };
   const stopSamples = sampleResources(resourceRoots, (sample) => resources.push(sample));
+  const harnessLoop = traceRecovery ? monitorEventLoopDelay({ resolution: 10 }) : null;
+  harnessLoop?.enable();
   const started = performance.now();
   let active = captures.length;
   const loadedReads = [];
@@ -304,6 +311,7 @@ try {
       screenshotResults = await workload;
     }
   } finally {
+    harnessLoop?.disable();
     await stopSamples();
   }
   const totalMs = performance.now() - started;
@@ -320,7 +328,16 @@ try {
       browser: rig.metadata.browserVersion.product,
       screenshotResults,
       loadedReads,
-      ...(traceRecovery ? { statusTimings } : {}),
+      ...(traceRecovery
+        ? {
+            statusTimings,
+            droppedStatusTimings,
+            harnessLoopDelayMs: {
+              p95: harnessLoop.percentile(95) / 1e6,
+              max: harnessLoop.max / 1e6,
+            },
+          }
+        : {}),
       idleReads,
       totalMs,
       decisions,

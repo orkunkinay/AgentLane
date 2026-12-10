@@ -90,15 +90,46 @@ export async function createTimedRecoverySource(source, destination) {
     ],
     [
       '      const claimsTab =',
-      '      const connected = performance.now();\n      const claimsTab =',
+      '      const connected = performance.now();\n      let socketSent;\n      let admissionReceived;\n      const claimsTab =',
+    ],
+    [
+      "            readOnly: ['screenshot', 'structure', 'status'].includes(op),",
+      "            readOnly: ['screenshot', 'structure', 'status'].includes(op),\n            traceAccepted: () => { admissionReceived = performance.now(); },",
+    ],
+    [
+      '          socket.write(\n            JSON.stringify({ id, op, args, protocol: 2, pauseGeneration, expectedSurface })',
+      '          socketSent = performance.now();\n          socket.write(\n            JSON.stringify({ id, op, args, protocol: 2, pauseGeneration, expectedSurface })',
+    ],
+    [
+      '            p.operationId = m.operationId;',
+      '            p.operationId = m.operationId;\n            p.traceAccepted?.();',
     ],
     [
       "        if (op === 'close') {",
       `        if (op === 'status' && result.coordination?.recoveryTiming) {
           result.coordination.recoveryTiming.connectionMs = connected - clientStarted;
+          result.coordination.recoveryTiming.socketMs = performance.now() - socketSent;
+          if (admissionReceived !== undefined) {
+            result.coordination.recoveryTiming.socketUntilAcceptedMs = admissionReceived - socketSent;
+          }
           result.coordination.recoveryTiming.clientMs = performance.now() - clientStarted;
         }
         if (op === 'close') {`,
     ],
+  ]);
+  await edit('src/mcp.js', [
+    [
+      '  server.registerTool(name, { description, inputSchema: schema }, (args, extra) =>\n    serial(async (generation) => {',
+      '  server.registerTool(name, { description, inputSchema: schema }, (args, extra) => {\n    const received = performance.now();\n    return serial(async (generation) => {\n      const started = performance.now();',
+    ],
+    [
+      "        return op === 'open' ? { ...text(r), structuredContent: r } : text(r);",
+      `        if (operation === 'status' && r.coordination?.recoveryTiming) {
+          r.coordination.recoveryTiming.mcpQueueMs = started - received;
+          r.coordination.recoveryTiming.mcpWorkMs = performance.now() - started;
+        }
+        return op === 'open' ? { ...text(r), structuredContent: r } : text(r);`,
+    ],
+    ['    }),\n  );\n}\nconst frame', '    });\n  });\n}\nconst frame'],
   ]);
 }
