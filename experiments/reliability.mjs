@@ -40,6 +40,7 @@ const sourceFiles = [
   'src/framing.js',
   'src/paths.js',
   'extension/browser-safety.js',
+  'extension/frame-witness.js',
   'extension/continuity.js',
   'extension/manifest.json',
 ];

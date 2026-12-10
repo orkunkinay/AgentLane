@@ -28,4 +28,6 @@ Source and support: https://github.com/orkunkinay/AgentLane
 SOURCE UPDATE (0.2.0, not submitted): The local broker retains bounded operation metadata for recovery, without storing screenshots, URLs or input text. This source description must be reviewed with the new package before a future store update.
 Source builds also offer an accessibility role summary of the owned page. The updated setup disclosure covers this summary before connection. Names and field values are omitted from the summary. The source supports agent-supplied text or binary attachments and bounded same-origin downloads. The setup disclosure covers file transfers to the configured client and provider.
 
+Unreleased source also offers guarded clicks. The extension compares nearby pixels immediately before pressing and keeps the comparison image and digest in memory.
+
 Unreleased source adds an explicit share action for guarded tabs prepared in AgentLane. The MCP client receives a share ID and the approved origin; once the tab is claimed, the same screenshot and input disclosure applies. A person can temporarily take control of the exact task tab and hand it back from the extension popup.

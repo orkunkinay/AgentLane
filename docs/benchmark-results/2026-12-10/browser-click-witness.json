@@ -1,0 +1,92 @@
+{
+  "fixture": "experiments/browser-click-witness.mjs",
+  "configuration": "Local synthetic HTTP fixture, disposable headless Chrome 159.0.8154.6, Chrome extension through stdio MCP, one trial per mode",
+  "measurement": "Action time includes receipt of the expected HTTP read, or both refusal replies in the guarded swap trial. The unguarded swap also reproduced before implementation.",
+  "baseline": {
+    "samples": [
+      {
+        "change": "target-swapped",
+        "screenshotMs": 343.065,
+        "actionMs": 51.113,
+        "effect": "BETA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 440.397,
+        "actionMs": 84.118,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 295.211,
+        "actionMs": 109.825,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 438.37,
+        "actionMs": 116.004,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 425.892,
+        "actionMs": 17.612,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 368.141,
+        "actionMs": 140.88,
+        "effect": "ALPHA"
+      }
+    ],
+    "wrongPointAndReuseRejected": null,
+    "fixtureWrites": 0,
+    "humanFieldPreserved": true
+  },
+  "guarded": {
+    "samples": [
+      {
+        "change": "target-swapped",
+        "screenshotMs": 389.388,
+        "actionMs": 51.502,
+        "effect": null
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 285.278,
+        "actionMs": 161.726,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 286.017,
+        "actionMs": 86.442,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 364.192,
+        "actionMs": 152.222,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 349.519,
+        "actionMs": 79.863,
+        "effect": "ALPHA"
+      },
+      {
+        "change": "outside-target-crop",
+        "screenshotMs": 418.335,
+        "actionMs": 146.76,
+        "effect": "ALPHA"
+      }
+    ],
+    "wrongPointAndReuseRejected": true,
+    "fixtureWrites": 0,
+    "humanFieldPreserved": true
+  },
+  "physicalFocusMeasured": false
+}

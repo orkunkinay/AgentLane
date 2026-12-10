@@ -1,5 +1,6 @@
 import { CoordinationError, describeFailure, interventionReasons } from './errors.js';
 import { BrowserSafety } from './browser-safety.js';
+import { frameWitness } from './frame-witness.js';
 import {
   attachText,
   dragWithinDocument,
@@ -340,17 +341,39 @@ export class Lane {
         this.framePreparations.delete(preparation);
       });
   }
-  async pairedInput(s, method, down, up) {
+  async pairedInput(s, method, down, up, witness) {
+    if (witness) {
+      const image = await this.stage(() =>
+        this.command(s, 'Page.captureScreenshot', {
+          format: 'png',
+          fromSurface: true,
+          captureBeyondViewport: false,
+        }),
+      );
+      if ((await frameWitness(image.data, witness.point)) !== witness.digest)
+        throw new CoordinationError(
+          'OBSERVATION_REQUIRED',
+          'Pixels around the click point changed. Take a fresh guarded screenshot.',
+        );
+    }
     // A crash between down and up can leave renderer state ambiguous. Never inject a
     // compensating release after takeover, movement, or reconnection.
     s.releasePending = true;
     if (s.persistent) await this.checkpoint();
-    await this.command(s, method, down);
+    try {
+      await this.command(s, method, down, witness?.revision);
+    } catch (error) {
+      if (witness && !s.operation?.dispatched) {
+        s.releasePending = false;
+        if (s.persistent) await this.checkpoint();
+      }
+      throw error;
+    }
     await this.command(s, method, up);
     s.releasePending = false;
     if (s.persistent) await this.checkpoint();
   }
-  async command(s, method, params = {}) {
+  async command(s, method, params = {}, expectedRevision) {
     const generation = s.generation;
     const owner = this.assertOwner(s);
     await this.assertLane();
@@ -364,6 +387,11 @@ export class Lane {
     if (generation !== this.generation)
       throw Error(
         'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
+      );
+    if (expectedRevision !== undefined && owner.navigationRevision !== expectedRevision)
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'The tab navigated before the guarded click. Take a fresh screenshot.',
       );
     const operation = owner.operation;
     const directNavigation = method === 'Page.navigate' && operation?.op === 'navigate';
@@ -1019,6 +1047,13 @@ export class Lane {
           await this.owned(session);
           continue;
         }
+        const witness = args.guardPoint
+          ? {
+              point: args.guardPoint,
+              revision,
+              digest: await frameWitness(result.data, args.guardPoint),
+            }
+          : null;
         // Never grant an input token to an image spanning an observed navigation.
         // A brief settling interval also catches late page/iframe/history events.
         if (this.captureSettleMs > 0)
@@ -1029,12 +1064,14 @@ export class Lane {
         this.assertOwner(s);
         if (revision !== s.navigationRevision) continue;
         s.frame = crypto.randomUUID();
+        s.frameWitness = witness;
         s.framePauseGeneration = pauseGeneration;
         s.frameInvalidation = null;
         return {
           data: result.data,
           mimeType: 'image/png',
           frame: s.frame,
+          ...(witness ? { guardedPoint: witness.point } : {}),
           width: 1100,
           height: 760,
           navigationRevision: revision,
@@ -1067,7 +1104,14 @@ export class Lane {
           '; take a screenshot before each action. Input was not dispatched.',
       );
     }
+    const witness = s.frameWitness;
     s.frame = null;
+    s.frameWitness = null;
+    if (witness && (op !== 'click' || args.x !== witness.point.x || args.y !== witness.point.y))
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'This frame is guarded for a plain click at its specified point. Take a fresh screenshot.',
+      );
     if (s.framePauseGeneration !== pauseGeneration) {
       s.frameInvalidation = 'Emergency pause; fresh observation required';
       throw new CoordinationError(
@@ -1099,8 +1143,10 @@ export class Lane {
       s.virtualPointer = point();
     } else if (op === 'click') {
       const p = point();
-      await this.command(s, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...p });
-      s.virtualPointer = p;
+      if (!witness) {
+        await this.command(s, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...p });
+        s.virtualPointer = p;
+      }
       await this.pairedInput(
         s,
         'Input.dispatchMouseEvent',
@@ -1116,7 +1162,9 @@ export class Lane {
           button: 'left',
           clickCount: 1,
         },
+        witness,
       );
+      if (witness) s.virtualPointer = p;
     } else if (
       [
         'attachText',

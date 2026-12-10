@@ -52,6 +52,11 @@ and stop instead of working around it.
 A click followed by typing requires: screenshot → click → **new screenshot** →
 type. `lane_type` inserts text into the already focused page field; it does not
 locate a field. Frame tokens are single-use and invalidated by observed navigation.
+For a plain click that needs a final local pixel check, request a pixel
+screenshot with `guardPoint: {x, y}` after finding the control. Verify the
+control in that image and click only the matching point with its frame.
+If AgentLane requests a fresh observation, inspect the page again before
+acting.
 Locate the intended control in the new image after scrolling or a layout change.
 Capture waits briefly for navigation events and recaptures images spanning them, but
 it does not freeze dynamic content or guarantee no later navigation. Execute dependent

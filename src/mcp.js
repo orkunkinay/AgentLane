@@ -97,7 +97,21 @@ function tool(name, description, schema, op) {
         if (op === 'click' && args.gesture === 'drag') operation = 'drag';
         if (op === 'type' && args.file)
           operation = args.file.base64 === undefined ? 'attachText' : 'attachBytes';
+        if (operation === 'structure' && args.guardPoint)
+          throw new CoordinationError(
+            'INVALID_REQUEST',
+            'A guarded point requires a pixel screenshot.',
+          );
         const r = await dispatch(operation, args, extra.signal, generation);
+        if (
+          operation === 'screenshot' &&
+          args.guardPoint &&
+          (r.guardedPoint?.x !== args.guardPoint.x || r.guardedPoint?.y !== args.guardPoint.y)
+        )
+          throw new CoordinationError(
+            'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+            'The extension did not confirm a guarded frame. Update the extension before using a guarded point.',
+          );
         if (operation === 'screenshot')
           return {
             content: [
@@ -106,6 +120,7 @@ function tool(name, description, schema, op) {
                 type: 'text',
                 text: JSON.stringify({
                   frame: r.frame,
+                  guardedPoint: r.guardedPoint,
                   sha256: createHash('sha256').update(Buffer.from(r.data, 'base64')).digest('hex'),
                   width: r.width,
                   height: r.height,
@@ -145,10 +160,11 @@ tool(
 );
 tool(
   'lane_screenshot',
-  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token. By default pixel capture preserves tab selection. Set allowLaneSelection only to permit guarded staging in the unfocused agent window if direct capture repeatedly fails.',
+  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token. Set guardPoint to bind a frame to a plain click at that point and recheck nearby pixels before pressing. By default pixel capture preserves tab selection. Set allowLaneSelection only to permit guarded staging in the unfocused agent window if direct capture repeatedly fails.',
   {
     format: z.enum(['pixels', 'structure']).optional(),
     allowLaneSelection: z.boolean().optional(),
+    guardPoint: z.object({ x: x.int(), y: y.int() }).optional(),
   },
   'screenshot',
 );

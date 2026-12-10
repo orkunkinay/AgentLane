@@ -28,6 +28,7 @@ const files = [
   'lane.js',
   'errors.js',
   'browser-safety.js',
+  'frame-witness.js',
   'document-actions.js',
   'continuity.js',
   'select-picker.js',
