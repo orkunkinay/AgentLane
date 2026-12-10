@@ -254,6 +254,10 @@ reviewed apply and undo. Open **AgentLane: Open Control Center Dashboard** from
 the command palette to inspect connections, assistance requests and jobs. Choose
 **Live preview** on a staged document to follow its current version. Emergency
 pause writes the marker checked by participating processes on dispatch.
+If the selected runtime registry is busy, the tree and dashboard show that
+connection and assistance data are unavailable. Staged documents and jobs
+remain visible, and refresh recovers the registry view after the lock clears.
+A blocked operator decision leaves the current handoff state intact.
 [Dashboard screenshot](images/control-center.png).
 
 ## Optional native preview and window observation

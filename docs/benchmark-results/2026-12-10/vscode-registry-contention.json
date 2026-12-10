@@ -1,0 +1,67 @@
+{
+  "baselineRevision": "cb42d2e",
+  "fixture": "experiments/vscode-registry-contention.mjs",
+  "candidateFlag": "--require-responsive",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "staged": false,
+        "dashboardTimerMs": 2874.351834,
+        "treeTimerMs": 3687.368917,
+        "decisionTimerMs": 3334.2794999999996,
+        "independentDocumentsVisible": false,
+        "staleDecisionRefused": true,
+        "freshDecisionAccepted": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "staged": false,
+        "dashboardTimerMs": 1.6739590000000106,
+        "treeTimerMs": 1.3811249999999973,
+        "decisionTimerMs": 1.4122079999999926,
+        "selectionTimerMs": 1.568374999999989,
+        "independentDocumentsVisible": true,
+        "staleDecisionRefused": true,
+        "freshDecisionAccepted": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "staged": false,
+        "dashboardTimerMs": 0.31945799999999736,
+        "treeTimerMs": 1.436040999999996,
+        "decisionTimerMs": 1.4513749999999987,
+        "selectionTimerMs": 0.26341599999999943,
+        "independentDocumentsVisible": true,
+        "staleDecisionRefused": true,
+        "freshDecisionAccepted": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "staged": false,
+        "dashboardTimerMs": 3438.3091670000003,
+        "treeTimerMs": 7370.354541000001,
+        "decisionTimerMs": 3572.8703330000008,
+        "independentDocumentsVisible": false,
+        "staleDecisionRefused": true,
+        "freshDecisionAccepted": true
+      }
+    }
+  ],
+  "staged": {
+    "staged": true,
+    "dashboardTimerMs": 0.4387920000000065,
+    "treeTimerMs": 1.3867079999999987,
+    "decisionTimerMs": 0.13641699999999446,
+    "selectionTimerMs": 1.6588750000000232,
+    "independentDocumentsVisible": true,
+    "staleDecisionRefused": true,
+    "freshDecisionAccepted": true
+  }
+}

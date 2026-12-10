@@ -11,6 +11,40 @@ exports.activate = async function (context) {
   const { attentionControl } = await load('attention-control.js');
   const { ShellQueue } = await load('shell-queue.js');
   let registry, shellQueue;
+  function openRegistry(selection) {
+    selection.connection ??= new ControlRegistry(selection.directory, false, {
+      waitForLocks: false,
+    });
+    return selection.connection;
+  }
+  function selectRegistry(directory) {
+    const next = { directory };
+    try {
+      openRegistry(next);
+    } catch (error) {
+      if (error.details?.code !== 'RESOURCE_BUSY') throw error;
+    }
+    registry?.connection?.close();
+    registry = next;
+  }
+  function readRegistry(read) {
+    if (!registry) return {};
+    try {
+      const connection = openRegistry(registry);
+      return { data: connection.readSnapshot(() => read(connection)) };
+    } catch (error) {
+      return {
+        message: error.details?.code === 'RESOURCE_BUSY'
+          ? 'Runtime registry busy'
+          : 'Runtime registry unavailable',
+      };
+    }
+  }
+  function registryNotice(message) {
+    const item = new vscode.TreeItem(message);
+    item.tooltip = 'Connection and assistance data could not be read. Refresh when the registry is available.';
+    return item;
+  }
   function firewallItem() {
     let label;
     try {
@@ -47,7 +81,9 @@ exports.activate = async function (context) {
       getTreeItem: (item) => item,
       getChildren(parent) {
         if (parent?.agentId && registry === parent.registry) {
-          return registry.history(parent.agentId).map((event) => {
+          const { data, message } = readRegistry((connection) => connection.history(parent.agentId));
+          if (message) return [registryNotice(message)];
+          return (data ?? []).map((event) => {
             const item = new vscode.TreeItem(event.adapter + ' · ' + event.intent);
             item.description =
               event.outcome + (event.elapsed === null ? '' : ' · ' + event.elapsed + ' ms');
@@ -55,7 +91,12 @@ exports.activate = async function (context) {
           });
         }
         if (parent) return [];
-        const agents = (registry?.list() || []).map((agent) => {
+        const { data, message } = readRegistry((connection) => ({
+          agents: connection.list(),
+          requests: connection.pendingHandoffs(),
+        }));
+        const notices = message ? [registryNotice(message)] : [];
+        const agents = (data?.agents ?? []).map((agent) => {
           const item = new vscode.TreeItem(
             agent.adapters + ' · ' + agent.id.slice(0, 8),
             vscode.TreeItemCollapsibleState.Collapsed,
@@ -74,7 +115,7 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('server-environment');
           return item;
         });
-        const handoffs = (registry?.pendingHandoffs() ?? []).map((row) => {
+        const handoffs = (data?.requests ?? []).map((row) => {
           const item = new vscode.TreeItem(
             (row.state === 'waiting' ? 'Assistance requested' : 'Human control') +
               ' · ' +
@@ -113,7 +154,7 @@ exports.activate = async function (context) {
           };
           return item;
         });
-        if (!workspace) return [firewallItem(), ...handoffs, ...agents, ...commands];
+        if (!workspace) return [firewallItem(), ...notices, ...handoffs, ...agents, ...commands];
         const documents = workspace.list().map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
@@ -151,6 +192,7 @@ exports.activate = async function (context) {
         worker.iconPath = new vscode.ThemeIcon('server-process');
         return [
           firewallItem(),
+          ...notices,
           ...handoffs,
           ...agents,
           ...commands,
@@ -163,14 +205,21 @@ exports.activate = async function (context) {
   });
   const dashboard = require('./dashboard.cjs').dashboard(
     (selected) => {
-      const agents = registry?.list() ?? [],
-        requests = registry?.pendingHandoffs() ?? [],
-        worker = jobs?.workerStatus(),
-        attention = registry?.attentionSummary();
-      const sections = [
+      const { data, message } = readRegistry((connection) => {
+        const agents = connection.list();
+        return {
+          agents,
+          requests: connection.pendingHandoffs(),
+          attention: connection.attentionSummary(),
+          recent: agents.slice(0, 4).flatMap((agent) => connection.history(agent.id).slice(0, 4)),
+        };
+      });
+      const { agents = [], requests = [], attention, recent = [] } = data ?? {};
+      const worker = jobs?.workerStatus();
+      const connectionSections = [
         {
           name: 'Human assistance',
-          empty: 'No pending requests.',
+          empty: registry ? 'No pending requests.' : 'Select a runtime control directory.',
           rows: requests.map((request) => ({
             label: request.adapter + ' · ' + request.reason,
             detail: request.state,
@@ -188,6 +237,8 @@ exports.activate = async function (context) {
             action: { command: 'agent', item: { agentId: a.id, registry } },
           })),
         },
+      ];
+      const workspaceSections = [
         {
           name: 'Jobs',
           empty: 'No jobs in the selected resources.',
@@ -218,6 +269,8 @@ exports.activate = async function (context) {
             action: { preview: { name: d.name, generation } },
           })),
         },
+      ];
+      const metricSections = [
         {
           name: 'Attention Firewall',
           empty: registry ? 'No retained dispatch decisions or handoffs.' : 'Select a runtime control directory.',
@@ -229,15 +282,10 @@ exports.activate = async function (context) {
         {
           name: 'Recent operations',
           empty: 'No retained actions in the most recent connections.',
-          rows: agents.slice(0, 4).flatMap((a) =>
-            registry
-              .history(a.id)
-              .slice(0, 4)
-              .map((e) => ({
-                label: e.adapter + ' · ' + e.intent,
-                detail: e.outcome + (e.elapsed === null ? '' : ' · ' + e.elapsed + ' ms'),
-              })),
-          ),
+          rows: recent.map((event) => ({
+            label: event.adapter + ' · ' + event.intent,
+            detail: event.outcome + (event.elapsed === null ? '' : ' · ' + event.elapsed + ' ms'),
+          })),
         },
       ];
       let preview = null;
@@ -248,11 +296,14 @@ exports.activate = async function (context) {
       return {
         status:
           String(firewallItem().label) +
+          (message ? ' · ' + message : '') +
           (worker ? ' · staged worker ' + worker.state : '') +
           (workspace
             ? ' · ' + (workspace.isHeld() ? 'human owns workspace' : 'agent owns staged workspace')
             : ''),
-        sections,
+        sections: message
+          ? workspaceSections
+          : [...connectionSections, ...workspaceSections, ...metricSections],
         preview,
       };
     },
@@ -364,9 +415,7 @@ exports.activate = async function (context) {
       openLabel: 'Select control directory',
     });
     if (!paths?.length) return;
-    const next = new ControlRegistry(paths[0].fsPath);
-    registry?.close();
-    registry = next;
+    selectRegistry(paths[0].fsPath);
     refresh();
   });
   register('handoff', async (item) => {
@@ -385,7 +434,7 @@ exports.activate = async function (context) {
     });
     if (!choice) return;
     if (item.registry !== registry) throw Error('Control directory changed.');
-    registry.decideHandoff(agent, request, choice.value);
+    openRegistry(registry).decideHandoff(agent, request, choice.value, { wait: false });
     refresh();
   });
   register('agent', async (item) => {
@@ -397,13 +446,14 @@ exports.activate = async function (context) {
     );
     if (!action) return;
     if (registry !== item.registry) throw Error('Control directory changed.');
-    registry.set(
+    openRegistry(registry).set(
       item.agentId,
       {
         'Pause new operations': 'paused',
         'Resume operations': 'enabled',
         'Cancel connection': 'cancelled',
       }[action],
+      { wait: false },
     );
     refresh();
   });
@@ -613,7 +663,7 @@ exports.activate = async function (context) {
   context.subscriptions.push(view, changed, {
     dispose: () => {
       workspace?.close();
-      registry?.close();
+      registry?.connection?.close();
       shellQueue?.close();
     },
   });
@@ -621,7 +671,7 @@ exports.activate = async function (context) {
     [
       'AGENTLANE_CONTROL_DIR',
       (path) => {
-        registry = new ControlRegistry(path);
+        selectRegistry(path);
       },
     ],
     ['AGENTLANE_WORKSPACE_DIR', (path) => select(new Workspace(path))],

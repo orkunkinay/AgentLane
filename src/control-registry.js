@@ -189,7 +189,11 @@ export class ControlRegistry {
       )
       .all();
   }
-  decideHandoff(agent, request, decision) {
+  decideHandoff(agent, request, decision, { wait = true } = {}) {
+    const decide = () => this.#decideHandoff(agent, request, decision);
+    return wait ? decide() : this.#withoutWaiting(decide);
+  }
+  #decideHandoff(agent, request, decision) {
     const transitions = {
       take: ['waiting', 'human_control'],
       decline: ['waiting', 'declined'],
@@ -213,6 +217,19 @@ export class ControlRegistry {
         'SELECT adapter,intent,started,elapsed,outcome FROM action WHERE agent=? ORDER BY id DESC LIMIT 32',
       )
       .all(id);
+  }
+  readSnapshot(read) {
+    return this.#withoutWaiting(() => {
+      this.db.exec('BEGIN');
+      try {
+        const snapshot = read();
+        this.db.exec('COMMIT');
+        return snapshot;
+      } catch (error) {
+        this.db.exec('ROLLBACK');
+        throw error;
+      }
+    });
   }
   #withCancellationFile(run) {
     try {
@@ -244,7 +261,12 @@ export class ControlRegistry {
       return watcher;
     });
   }
-  set(id, control) {
+  set(id, control, { wait = true } = {}) {
+    const update = () => this.#setControl(id, control);
+    if (wait) update();
+    else this.#withoutWaiting(update);
+  }
+  #setControl(id, control) {
     if (!['enabled', 'paused', 'cancelled'].includes(control))
       throw Error('Invalid control state.');
     if (

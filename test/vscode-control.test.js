@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
@@ -34,8 +35,7 @@ test('Control Center pickers respect concurrent workspace and queue changes', as
   workspace.edit('stale', 1, 'changed');
 
   const extensionPath = join(root, 'extension');
-  cpSync('integrations/vscode', extensionPath, { recursive: true });
-  symlinkSync(resolve('src'), join(extensionPath, 'runtime'), 'dir');
+  execFileSync(process.execPath, ['scripts/stage-vscode.mjs', extensionPath]);
   const mockPath = join(extensionPath, 'node_modules/vscode');
   mkdirSync(mockPath, { recursive: true });
   writeFileSync(join(mockPath, 'index.js'), '');

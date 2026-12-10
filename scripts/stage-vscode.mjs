@@ -1,6 +1,6 @@
 import { cp, mkdir, copyFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-const dest = resolve('artifacts/vscode/agentlane-local.agentlane-control-0.1.0');
+const dest = resolve(process.argv[2] ?? 'artifacts/vscode/agentlane-local.agentlane-control-0.1.0');
 await mkdir(dest, { recursive: true });
 await cp('integrations/vscode', dest, { recursive: true });
 await mkdir(join(dest, 'runtime'), { recursive: true });
@@ -16,4 +16,7 @@ for (const name of [
   'paths.js',
 ])
   await copyFile(join('src', name), join(dest, 'runtime', name));
+await mkdir(join(dest, 'extension'), { recursive: true });
+await copyFile('extension/errors.js', join(dest, 'extension/errors.js'));
+await writeFile(join(dest, 'extension/package.json'), JSON.stringify({ type: 'module' }));
 console.log(dest);
