@@ -150,8 +150,10 @@ When an agent asks for MFA/CAPTCHA or another human action, open AgentLane's pop
 The agent must not solve the challenge or focus its window as a workaround.
 
 1. Use the handoff request shown with the short surface label. An operator can also choose **Take control** on an active tab.
-2. Wait for human control. `HANDOFF_PENDING` fences new and queued operations and
-   waits for the bounded current operation to stop. Wait for **HUMAN_CONTROL**.
+2. Wait for **Your turn**. The requesting popup shows **Requesting control**
+   while it waits for the worker. Other open setup views show **Pausing agent**
+   once the worker fences new and queued operations. The current operation may
+   still be finishing at that point.
    Already-dispatched effects cannot be undone; inspect the page before acting.
 3. Choose **Open this tab**, then complete the human interaction.
 4. Return to your usual window and choose **Hand back to agent**. Focus/minimization

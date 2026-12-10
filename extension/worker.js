@@ -399,7 +399,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           surfaceId: m.surfaceId,
           controlEpoch: m.controlEpoch,
         });
-      else await lane[m.op](m.session);
+      else if (m.op === 'pause') {
+        const takeover = lane.pause(m.session);
+        if (lane.sessions.get(m.session)?.control === 'HANDOFF_PENDING') notifySetup();
+        await takeover;
+      } else await lane[m.op](m.session);
       notifySetup();
       return setupState();
     })().then(respond, (e) => respond({ error: e.message }));

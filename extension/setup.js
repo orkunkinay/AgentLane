@@ -15,7 +15,7 @@ const shareUrl = document.querySelector('#share-url');
 const selectedMode = () => modes.find((radio) => radio.checked).value;
 let state;
 let preparing = false;
-const activeActions = new Set();
+const activeActions = new Map();
 let actionRevision = 0;
 let refreshRequested = false;
 let refreshTask;
@@ -169,7 +169,7 @@ function refresh() {
 async function runAction(message, onSuccess) {
   const key = message.session ?? message.op;
   if (preparing || activeActions.has(key)) return;
-  activeActions.add(key);
+  activeActions.set(key, message.op);
   // A status response from before this human action cannot replace its receipt.
   const revision = ++actionRevision;
   const startedAt = newestSetupVersion;
@@ -178,7 +178,7 @@ async function runAction(message, onSuccess) {
   if (prepare) {
     preparing = true;
     render();
-  }
+  } else if (message.op === 'pause') renderSessions();
   try {
     if (message.op === 'openSignIn') message.windowId = (await chrome.windows.getCurrent()).id;
     const result = await chrome.runtime.sendMessage(message);
@@ -283,16 +283,16 @@ function renderSessions() {
     const row = document.createElement('div');
     row.className = 'session-row';
     const title = document.createElement('p');
+    const takingControl =
+      activeActions.get(session.id) === 'pause' &&
+      ['AGENT_CONTROL', 'DISCONNECTED'].includes(session.control);
+    const controlLabel = takingControl ? 'Requesting control' : controlLabels[session.control];
     title.textContent =
       session.title +
       ' · ' +
       session.surfaceId.slice(0, 8) +
       ' · ' +
-      (session.staged
-        ? session.offered
-          ? 'Offered to agent'
-          : 'Ready for you'
-        : controlLabels[session.control]);
+      (session.staged ? (session.offered ? 'Offered to agent' : 'Ready for you') : controlLabel);
     row.append(title);
     if (session.intervention?.state === 'REQUESTED') {
       const prompt = document.createElement('p');

@@ -558,22 +558,20 @@ try {
     managedTabsBeforeDispatch,
   );
 
+  const otherSetup = await rig.context.newPage();
+  await otherSetup.goto(new URL('setup.html', rig.worker.url()).href);
   const preservedPage = rig.context.waitForEvent('page');
   let preparingRow;
   const interruptedSetup = await whileCompanionPrepares(async (id) => {
     preparingRow = rig.human2.locator('.session-row').filter({ hasText: id.slice(0, 8) });
     await preparingRow.getByRole('button', { name: 'Take control', exact: true }).click();
-    for (let attempt = 0; ; attempt++) {
-      const pending = await rig.worker.evaluate((surfaceId) => {
-        const owner = [...globalThis.benchLane.sessions.values()].find(
-          (entry) => entry.surfaceId === surfaceId,
-        );
-        return owner?.control === 'HANDOFF_PENDING';
-      }, id);
-      if (pending) break;
-      assert(attempt < 100, 'Popup takeover did not fence the preparing companion.');
-      await delay(20);
-    }
+    await preparingRow.getByText(/Requesting control/).waitFor({ timeout: 3000 });
+    const otherRow = otherSetup.locator('.session-row').filter({ hasText: id.slice(0, 8) });
+    await otherRow.getByText(/Pausing agent/).waitFor({ timeout: 3000 });
+    assert.equal(
+      await otherRow.getByRole('button', { name: 'Take control', exact: true }).isDisabled(),
+      true,
+    );
   });
   assert.equal(interruptedSetup.structuredContent?.code, 'HUMAN_CONTROL');
   assert.equal(interruptedSetup.structuredContent?.mayHaveExecuted, false);
@@ -582,6 +580,7 @@ try {
   await preparingRow.getByRole('button', { name: 'Release tab to me', exact: true }).click();
   await preparingRow.waitFor({ state: 'detached' });
   assert.equal((await preservedPage).isClosed(), false);
+  await otherSetup.close();
   assert.equal(deniedDestinationRequests, 0);
 
   const changedOwner = await changePrimaryDuringChildStartup(async () => {
@@ -648,6 +647,7 @@ try {
       completedHandbackInvalidatedStartup: true,
       completedHandbackInvalidatedPreparedChildNavigation: true,
       humanTakeoverPreservedPreparingChild: true,
+      pendingTakeoverVisibleAcrossPopupViews: true,
       releasedPrimarySurvivedReplacement: true,
       crashedAdapterReleasedCompanionHandle: true,
       crashedHandleReleaseMs,
