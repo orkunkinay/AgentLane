@@ -1,9 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { constants, openSync, closeSync, fstatSync, readSync, mkdirSync, lstatSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
+import { CoordinationError } from '../extension/errors.js';
 
 const maxBytes = 64 * 1024;
 const maxDocuments = 32;
+const busyTimeoutMs = 2000;
 
 // Only the human-side launcher supplies filesystem paths. MCP calls use document names.
 function importText(path) {
@@ -53,7 +55,7 @@ export class Workspace {
       throw Error('Expected a workspace database owned by this user.');
     this.db = new DatabaseSync(path, { readOnly: false });
     try {
-      this.db.exec('PRAGMA busy_timeout=2000; BEGIN IMMEDIATE');
+      this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}; BEGIN IMMEDIATE`);
       if (sources.length) {
         this.db.exec(
           'CREATE TABLE document(name TEXT PRIMARY KEY, original TEXT NOT NULL, body TEXT NOT NULL, version INTEGER NOT NULL)',
@@ -158,15 +160,31 @@ export class Workspace {
   setReview(required) {
     this.db.prepare('UPDATE permission SET review=? WHERE id=1').run(required ? 1 : 0);
   }
-  transaction(run) {
+  transaction(run, { waitForCommit = true } = {}) {
     this.db.exec('BEGIN IMMEDIATE');
+    let nonblockingCommit = false;
     try {
       const result = run();
+      if (!waitForCommit) {
+        this.db.exec('PRAGMA busy_timeout=0');
+        nonblockingCommit = true;
+      }
       this.db.exec('COMMIT');
       return result;
     } catch (error) {
       this.db.exec('ROLLBACK');
+      if (nonblockingCommit && [5, 6].includes(error.errcode & 0xff))
+        throw new CoordinationError(
+          'RESOURCE_BUSY',
+          'A workspace reader delayed the staged commit.',
+          {
+            retrySafe: true,
+            recovery: 'Observe the current document when the workspace is available.',
+          },
+        );
       throw error;
+    } finally {
+      if (nonblockingCommit) this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
     }
   }
   edit(name, version, body, reviewed = false, epoch = null) {

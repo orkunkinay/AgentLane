@@ -1,0 +1,88 @@
+{
+  "baselineRevision": "0112948",
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "kernel": "24.5.0",
+    "node": "v24.18.0"
+  },
+  "operatorReleaseDelayMs": 30,
+  "baseline": {
+    "operator": {
+      "committed": true,
+      "acknowledged": true,
+      "adapterEofMs": 2134
+    },
+    "eof": {
+      "committed": false,
+      "outcome": "unknown",
+      "abortMs": 2
+    },
+    "lostAck": {
+      "committed": true,
+      "outcome": "unknown",
+      "abortMs": 252
+    }
+  },
+  "failedVariant": {
+    "workspaceReaderBlockedOperatorCancellation": true,
+    "cancellationMs": 2918.54,
+    "result": "database is locked"
+  },
+  "sourceHashes": {
+    "src/control-registry.js": "221458db6b564bff5ec1b43461e74f7120e272b15e95c04829c6bb466c2de0e5",
+    "src/runtime-mcp.js": "cb38c77f16fbe943458dd0f6c808a54252d72dd736e8bfd0aa21ef24ed32603a",
+    "src/workspace-mcp.js": "fdd96ed98b3c6f06f3abde2f7e36461a5711b4f329bf0f1d767f070ad2811979",
+    "src/workspace.js": "6994364261fd4604f5246b16f85188a893f98dce93f8d229f0da104f57793301",
+    "test/control-registry.test.js": "13408e5a26d90321600e727b23a7f7788f22e550c1158a9e983f243b9efcfb23",
+    "experiments/runtime-workspace-cancellation.mjs": "0ea6b8911e913feac8f85871100e4b6a4ba910307d195091dcdf64da1dbfb670"
+  },
+  "repeats": {
+    "operator": {
+      "committed": false,
+      "outcome": "operator cancellation",
+      "adapterEofMs": [
+        37,
+        44
+      ]
+    },
+    "eof": {
+      "committed": false,
+      "outcome": "unknown",
+      "abortMs": [
+        2,
+        2
+      ]
+    },
+    "lostAck": {
+      "committed": true,
+      "outcome": "unknown",
+      "abortMs": [
+        151,
+        182
+      ]
+    },
+    "contention": {
+      "committed": false,
+      "outcome": "resource refusal",
+      "cancellationMs": [
+        0.313292,
+        0.386292
+      ],
+      "adapterEofMs": [
+        2305,
+        2040
+      ]
+    },
+    "peerEditedInEveryRun": true
+  },
+  "validation": {
+    "unitTestsPassed": 171,
+    "physicalFocusMeasured": false,
+    "mixedBrowserInFlight": {
+      "runtimeDisconnectMs": 89,
+      "browserRequestClosedAtDisconnect": false,
+      "syntheticHumanFieldPreserved": true,
+      "interruptedAcknowledgement": "unknown"
+    }
+  }
+}

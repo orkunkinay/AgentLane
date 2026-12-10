@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { CoordinationError } from '../extension/errors.js';
 export class ControlRegistry {
   constructor(directory, create = false) {
     if (create) mkdirSync(directory, { mode: 0o700 });
@@ -26,9 +27,8 @@ export class ControlRegistry {
       CREATE UNIQUE INDEX IF NOT EXISTS active_handoff ON handoff(agent,adapter)
       WHERE state IN ('waiting','human_control');`);
   }
-  start(adapters) {
-    const id = randomUUID(),
-      now = Date.now();
+  start(adapters, id = randomUUID()) {
+    const now = Date.now();
     this.db.exec('BEGIN IMMEDIATE');
     try {
       // Expiring an old heartbeat fences a returning process. No uncertain operation is replayed.
@@ -60,6 +60,22 @@ export class ControlRegistry {
   }
   controlState(id) {
     return this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
+  }
+  lockActiveConnection(id) {
+    this.db.exec('BEGIN IMMEDIATE');
+    const unlock = () => this.db.exec('ROLLBACK');
+    try {
+      const state = this.controlState(id);
+      if (state !== 'enabled' && state !== 'paused')
+        throw new CoordinationError(
+          state === 'cancelled' ? 'RUNTIME_CANCELLED' : 'RUNTIME_CONNECTION_ENDED',
+          'The runtime connection is no longer active.',
+        );
+      return unlock;
+    } catch (error) {
+      unlock();
+      throw error;
+    }
   }
   list() {
     return this.db
@@ -167,7 +183,11 @@ export class ControlRegistry {
     try {
       const row = this.db.prepare('SELECT control FROM agent WHERE id=?').get(agent);
       if (!row) throw Error('Unknown runtime connection.');
-      if (row.control !== 'enabled')
+      if (row.control === 'cancelled')
+        refusal = ['operator cancellation', 'Runtime dispatch suspended by operator cancellation.'];
+      else if (row.control === 'closed')
+        refusal = ['connection ended', 'The runtime connection is closed.'];
+      else if (row.control !== 'enabled')
         refusal = ['operator pause', 'Runtime dispatch suspended by operator.'];
       else if (
         this.db

@@ -68,9 +68,14 @@ and cancellation. Direct browser clients retain their extension takeover flow.
 
 Cancelling a registered connection refuses new tool calls immediately. During
 an active request the runtime checks for cancellation every 250 ms using a
-read-only registry query. Idle runtimes check at the ordinary heartbeat. Closing
-the runtime connection can end the caller's wait while an application request
-that has already been dispatched remains in flight.
+read-only registry query. The router checks again when its last active request
+settles. Idle runtimes check at the ordinary heartbeat. Direct staged edits and
+AppKit inserts serialize their commit with the operator's cancellation in the
+registry. A competing workspace reader can cause a retryable resource refusal
+at that boundary. The history records `operator cancellation` when the
+registry refused dispatch or prevented a staged commit. A lost adapter
+acknowledgement remains `unknown`. Closing the runtime connection can leave an
+application request that was already dispatched in flight.
 
 ## Queue edits and control jobs
 

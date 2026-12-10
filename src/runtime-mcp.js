@@ -1,5 +1,6 @@
 // Route only to packaged adapters enabled in this operator's launch configuration.
 import { constants, openSync, closeSync, fstatSync, readSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -122,6 +123,7 @@ const methods = {
     roles: 'native_window_roles',
   },
 };
+const identity = config.control ? randomUUID() : undefined;
 const launches = {
   display: [
     'display-mcp.js',
@@ -130,7 +132,11 @@ const launches = {
     ...(config.display?.lease ? [config.display.lease] : []),
   ],
   browser: ['mcp.js'],
-  workspace: ['workspace-mcp.js', config.workspace],
+  workspace: [
+    'workspace-mcp.js',
+    config.workspace,
+    ...(identity ? [config.control, identity] : []),
+  ],
   terminal: [
     'shell-mcp.js',
     config.terminal?.socket,
@@ -221,11 +227,12 @@ try {
   }
   if (!adapterStatus.size) throw Error('Enable at least one adapter.');
   const registry = config.control ? new ControlRegistry(config.control) : null;
-  const identity = registry?.start([...clients.keys()]);
+  registry?.start([...clients.keys()], identity);
   const ending = new AbortController();
   let closing = false,
     registryClosed = false;
   function checkCancellation(readControl) {
+    if (closing) return;
     try {
       const control = readControl(identity);
       if (!control || control === 'cancelled') void shutdown();
@@ -258,6 +265,8 @@ try {
         let outcome = 'acknowledged';
         if (result.isError) {
           if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) outcome = 'unknown';
+          else if (code === 'RUNTIME_CANCELLED') outcome = 'operator cancellation';
+          else if (code === 'RUNTIME_CONNECTION_ENDED') outcome = 'connection ended';
           else if (code === 'RESOURCE_BUSY') outcome = 'resource refusal';
           else if (code === 'FOCUS_ISOLATION_UNSUPPORTED') outcome = 'focus guard';
           else outcome = 'failed';
@@ -270,7 +279,10 @@ try {
       throw error;
     } finally {
       inFlight--;
-      if (!inFlight) clearInterval(cancellationPoll);
+      if (!inFlight) {
+        clearInterval(cancellationPoll);
+        if (registry) checkCancellation((id) => registry.controlState(id));
+      }
     }
   }
   server.registerTool(

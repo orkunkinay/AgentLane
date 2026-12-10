@@ -9,21 +9,36 @@ import { WorkspaceJobs } from './workspace-jobs.js';
 import { Workspace } from './workspace.js';
 import { readFile } from 'node:fs/promises';
 
+import { ControlRegistry } from './control-registry.js';
 import { AttentionFirewall } from './attention-firewall.js';
 import { AppKitEditor, editorBinary } from './appkit-editor.js';
 import { CoordinationError } from '../extension/errors.js';
 const firewall = new AttentionFirewall('workspace');
-const [directory, ...extra] = process.argv.slice(2);
-if (!directory || extra.length) throw Error('Supply one initialized workspace directory.');
+const [directory, control, identity, ...extra] = process.argv.slice(2);
+if (!directory || extra.length || Boolean(control) !== Boolean(identity))
+  throw Error('Supply an initialized workspace directory with optional runtime control binding.');
+const registry = control ? new ControlRegistry(control) : null;
 const workspace = new Workspace(directory);
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
 function editWhileActive(name, version, body, epoch, generation) {
-  return workspace.transaction(() => {
-    firewall.requireAdmissionFence(generation);
-    return workspace.edit(name, version, body, false, epoch);
-  });
+  let unlock;
+  try {
+    return workspace.transaction(
+      () => {
+        firewall.requireAdmissionFence(generation);
+        const edit = workspace.edit(name, version, body, false, epoch);
+        // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
+        unlock = registry?.lockActiveConnection(identity);
+        firewall.requireAdmissionFence(generation);
+        return edit;
+      },
+      { waitForCommit: !registry },
+    );
+  } finally {
+    unlock?.();
+  }
 }
 function toolFailure(error) {
   if (!(error instanceof CoordinationError)) throw error;

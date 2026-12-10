@@ -57,3 +57,40 @@ test('a stale operator picker cannot change a handoff after the connection ends'
   assert.equal(operator.controlState(active), 'cancelled');
   assert.equal(activeRow().seen, lastHeartbeat);
 });
+
+test('operator cancellation and a staged commit reservation have one order', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'agentlane-cancel-fence-'));
+  const directory = join(root, 'control');
+  const adapter = new ControlRegistry(directory, true);
+  const operator = new ControlRegistry(directory);
+  t.after(() => {
+    operator.close();
+    adapter.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const id = adapter.start(['workspace']);
+  // The operator uses a distinct connection and cannot publish cancellation while the commit holds it.
+  operator.db.exec('PRAGMA busy_timeout=0');
+  const unlock = adapter.lockActiveConnection(id);
+  try {
+    assert.throws(() => operator.set(id, 'cancelled'), /database is locked/);
+    assert.equal(operator.controlState(id), 'enabled');
+  } finally {
+    unlock();
+  }
+  operator.set(id, 'cancelled');
+  assert.throws(
+    () => adapter.lockActiveConnection(id),
+    (error) => error.details?.code === 'RUNTIME_CANCELLED',
+  );
+  assert.throws(() => adapter.begin(id, 'workspace', 'edit'), /suspended by operator cancellation/);
+  assert.equal(operator.history(id)[0].outcome, 'operator cancellation');
+  const peer = operator.start(['workspace']);
+  operator.set(peer, 'paused');
+  adapter.lockActiveConnection(peer)();
+  operator.end(peer);
+  assert.throws(
+    () => adapter.lockActiveConnection(peer),
+    (error) => error.details?.code === 'RUNTIME_CONNECTION_ENDED',
+  );
+});
