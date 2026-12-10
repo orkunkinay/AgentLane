@@ -1,0 +1,27 @@
+{
+  "runtimeRevision": "f0a325c",
+  "fixtureSha256": "01c9e57c6247e3c9fd4d85e00fb84b304aebfe839fcc92484ac42640f720f5eb",
+  "environment": {
+    "browser": "159.0.8154.6",
+    "node": "v24.18.0"
+  },
+  "runsPerMode": 2,
+  "baseline": {
+    "lateResponseReplacedPriorDraft": true,
+    "laterHumanLoadSucceeded": true
+  },
+  "prototype": {
+    "exactResponseRefused": true,
+    "priorDraftPreserved": true,
+    "laterHumanLoadSucceeded": true
+  },
+  "both": {
+    "initiatorForAgent": "other",
+    "initiatorForHuman": "other",
+    "fetchRedirectLinked": true,
+    "networkIdStableAcrossRedirect": true,
+    "humanLoadHadDifferentNetworkId": true,
+    "surfacePreserved": true,
+    "physicalFocusMeasured": false
+  }
+}
