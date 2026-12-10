@@ -214,7 +214,11 @@ const outageObservation = process.argv.includes('--outage-observation');
 const peerHandoff = process.argv.includes('--peer-handoff');
 const overlappingHandoff = process.argv.includes('--overlapping-handoff');
 const requireOverlapReceipts = process.argv.includes('--require-overlap-receipts');
+const overlapReconnect = process.argv.includes('--overlap-reconnect');
+const requireRecoveryReceipt = process.argv.includes('--require-recovery-receipt');
 assert(!requireOverlapReceipts || overlappingHandoff);
+assert(!overlapReconnect || overlappingHandoff);
+assert(!requireRecoveryReceipt || overlapReconnect);
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
@@ -223,7 +227,7 @@ try {
     headed: !!process.env.AGENTLANE_HEADED,
   });
   await rig.call('close');
-  if (peerHandoff) {
+  if (peerHandoff || overlapReconnect) {
     await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
     await rig.human2.locator('#origins').fill([origin, providerOrigin].join('\n'));
     await rig.human2.locator('#consent').check();
@@ -649,6 +653,12 @@ try {
   const overlap = [];
   if (overlappingHandoff) {
     for (const releaseFirst of ['runtime', 'popup']) {
+      const reconnect = overlapReconnect && releaseFirst === 'runtime';
+      const draft = origin + '/overlap-draft';
+      if (reconnect) {
+        ok(await exec(a, 'navigate', { url: draft }));
+        await primary.waitForURL(draft);
+      }
       const previous = readFrame(await exec(a, 'observe'));
       assert(previous);
       const id = 'overlap-' + releaseFirst;
@@ -664,6 +674,46 @@ try {
       registry.decideHandoff(requested.agent, id, 'take');
       await takeControl.click();
       await handBack.waitFor();
+      const ownedTab = () =>
+        rig.worker.evaluate(
+          (id) =>
+            [...globalThis.benchLane.sessions.values()].find((entry) => entry.surfaceId === id)
+              ?.tabId,
+          surface,
+        );
+      let tabBefore, bridgeReconnectMs, recovery;
+      if (reconnect) {
+        tabBefore = await ownedTab();
+        assert(Number.isInteger(tabBefore));
+        await primary.locator('input').fill('draft retained during reconnect');
+        const nativePid = Number((await readFile(rig.nativePidFile, 'utf8')).trim());
+        assert(Number.isInteger(nativePid) && nativePid > 0);
+        const reconnectStarted = performance.now();
+        process.kill(nativePid, 'SIGTERM');
+        const reconnectDeadline = performance.now() + 6500;
+        for (;;) {
+          const currentPid = Number((await readFile(rig.nativePidFile, 'utf8')).trim());
+          if (
+            currentPid > 0 &&
+            currentPid !== nativePid &&
+            (await rig.worker.evaluate(() => globalThis.benchBridge())) === 'connected'
+          )
+            break;
+          assert(performance.now() < reconnectDeadline, 'The browser bridge did not reconnect.');
+          await delay(20);
+        }
+        bridgeReconnectMs = performance.now() - reconnectStarted;
+        assert.equal(
+          JSON.parse(
+            ok(await a.callTool({ name: 'runtime_assistance_status', arguments: { id } }))
+              .content[0].text,
+          ).state,
+          'human_control',
+        );
+        const runtimeHeld = await exec(a, 'observe');
+        assert.equal(runtimeHeld.structuredContent?.code, 'HUMAN_HANDOFF_REQUIRED');
+        assert.equal(runtimeHeld.structuredContent?.mayHaveExecuted, false);
+      }
       const releaseRuntime = () => registry.decideHandoff(requested.agent, id, 'handback');
       const releasePopup = async () => {
         await handBack.click();
@@ -671,15 +721,50 @@ try {
       };
       if (releaseFirst === 'runtime') await releaseRuntime();
       else await releasePopup();
+      if (reconnect) {
+        const status = ok(await exec(a, 'open', { action: 'status' })).structuredContent.surface;
+        assert.equal(status.id, surface);
+        assert.equal(status.control, 'HUMAN_CONTROL');
+        const resumeHeld = await exec(a, 'open', { action: 'resume' });
+        assert(resumeHeld.isError);
+        assert.equal(resumeHeld.structuredContent?.code, 'HUMAN_CONTROL');
+        assert.equal(resumeHeld.structuredContent?.mayHaveExecuted, false);
+        assert.equal(resumeHeld.structuredContent?.humanActionRequired, requireRecoveryReceipt);
+        if (requireRecoveryReceipt)
+          assert.match(resumeHeld.structuredContent.recovery, /Chrome setup/);
+        assert.equal(await ownedTab(), tabBefore);
+        assert.equal(primary.url(), draft);
+        assert.equal(
+          await primary.locator('input').inputValue(),
+          'draft retained during reconnect',
+        );
+        recovery = {
+          chromeHoldPreserved: true,
+          runtimeHoldPreserved: true,
+          exactTabAndDraftPreserved: true,
+          bridgeReconnectMs,
+          code: resumeHeld.structuredContent.code,
+          humanActionRequired: resumeHeld.structuredContent.humanActionRequired,
+          recovery: resumeHeld.structuredContent.recovery,
+        };
+      }
       const refused = await exec(a, 'observe');
       assert(refused.isError);
-      const expected = releaseFirst === 'runtime' ? 'HUMAN_CONTROL' : 'HUMAN_HANDOFF_REQUIRED';
+      const expected = reconnect
+        ? 'SESSION_RECOVERY_REQUIRED'
+        : releaseFirst === 'runtime'
+          ? 'HUMAN_CONTROL'
+          : 'HUMAN_HANDOFF_REQUIRED';
       assert.equal(refused.structuredContent?.code, expected);
       assert.equal(refused.structuredContent?.mayHaveExecuted, false);
-      assert.equal(refused.structuredContent?.humanActionRequired, true);
+      assert.equal(refused.structuredContent?.humanActionRequired, !reconnect);
       const history = registry.history(requested.agent)[0];
       assert.equal(history.intent, 'observe');
-      if (releaseFirst === 'runtime') {
+      if (reconnect) {
+        assert.equal(history.outcome, 'failed');
+        if (requireRecoveryReceipt)
+          assert.match(refused.structuredContent.recovery, /action status/);
+      } else if (releaseFirst === 'runtime') {
         assert.equal(
           history.outcome,
           requireOverlapReceipts ? 'browser control refusal' : 'failed',
@@ -696,6 +781,12 @@ try {
       const finalReturn = performance.now();
       if (releaseFirst === 'runtime') await releasePopup();
       else await releaseRuntime();
+      if (reconnect) {
+        const resumed = ok(await exec(a, 'open', { action: 'resume' })).structuredContent;
+        assert.equal(resumed.id, surface);
+        assert.equal(resumed.recovered, true);
+        assert.equal(await ownedTab(), tabBefore);
+      }
       const stalePoint = await exec(a, 'point', { x: 60, y: 30, frame: previous });
       assert.equal(stalePoint.structuredContent?.code, 'OBSERVATION_REQUIRED');
       assert.equal(stalePoint.structuredContent?.mayHaveExecuted, false);
@@ -708,6 +799,7 @@ try {
         remainingCode: expected,
         history: history.outcome,
         recovery: refused.structuredContent.recovery,
+        ...(reconnect ? { reconnect: recovery } : {}),
         resumeMs: performance.now() - finalReturn,
       });
     }

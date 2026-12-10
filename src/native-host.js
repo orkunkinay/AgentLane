@@ -468,6 +468,10 @@ const server = net.createServer((socket) => {
           throw new CoordinationError(
             'SESSION_RECOVERY_REQUIRED',
             'Call lane_open to validate the surviving session before continuing.',
+            {
+              recovery:
+                'Call lane_open with action status to inspect the surviving tab, then resume it before attempting new work.',
+            },
           );
         const exactObservation =
           readOnlyObservation &&

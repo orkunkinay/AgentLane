@@ -1,0 +1,122 @@
+{
+  "baseline": "69dacb0",
+  "scenario": "Restart a real disposable native bridge while the runtime and Chrome popup both hold an owned tab with a draft. Resume and request fresh pixels after both returns.",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "SESSION_RECOVERY_REQUIRED",
+          "history": "failed",
+          "recovery": "Observe current state before deciding the next operation.",
+          "reconnect": {
+            "chromeHoldPreserved": true,
+            "runtimeHoldPreserved": true,
+            "exactTabAndDraftPreserved": true,
+            "bridgeReconnectMs": 419.63854099999844,
+            "code": "HUMAN_CONTROL",
+            "humanActionRequired": false,
+            "recovery": "Observe current state before deciding the next operation."
+          },
+          "resumeMs": 374.76087499999994
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 239.15466699999888
+        }
+      ],
+      "overlappingHandoffVisits": 2
+    },
+    {
+      "variant": "candidate-a",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "SESSION_RECOVERY_REQUIRED",
+          "history": "failed",
+          "recovery": "Call lane_open with action status to inspect the surviving tab, then resume it before attempting new work.",
+          "reconnect": {
+            "chromeHoldPreserved": true,
+            "runtimeHoldPreserved": true,
+            "exactTabAndDraftPreserved": true,
+            "bridgeReconnectMs": 489.83887499999946,
+            "code": "HUMAN_CONTROL",
+            "humanActionRequired": true,
+            "recovery": "Wait for the operator to hand this tab back in Chrome setup."
+          },
+          "resumeMs": 315.3047919999999
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 248.4915000000001
+        }
+      ],
+      "overlappingHandoffVisits": 2
+    },
+    {
+      "variant": "candidate-b",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "SESSION_RECOVERY_REQUIRED",
+          "history": "failed",
+          "recovery": "Call lane_open with action status to inspect the surviving tab, then resume it before attempting new work.",
+          "reconnect": {
+            "chromeHoldPreserved": true,
+            "runtimeHoldPreserved": true,
+            "exactTabAndDraftPreserved": true,
+            "bridgeReconnectMs": 496.6591669999998,
+            "code": "HUMAN_CONTROL",
+            "humanActionRequired": true,
+            "recovery": "Wait for the operator to hand this tab back in Chrome setup."
+          },
+          "resumeMs": 293.3143340000006
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 256.50729200000023
+        }
+      ],
+      "overlappingHandoffVisits": 2
+    },
+    {
+      "variant": "baseline-b",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "SESSION_RECOVERY_REQUIRED",
+          "history": "failed",
+          "recovery": "Observe current state before deciding the next operation.",
+          "reconnect": {
+            "chromeHoldPreserved": true,
+            "runtimeHoldPreserved": true,
+            "exactTabAndDraftPreserved": true,
+            "bridgeReconnectMs": 481.5154160000002,
+            "code": "HUMAN_CONTROL",
+            "humanActionRequired": false,
+            "recovery": "Observe current state before deciding the next operation."
+          },
+          "resumeMs": 304.96537499999886
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 257.734375
+        }
+      ],
+      "overlappingHandoffVisits": 2
+    }
+  ]
+}

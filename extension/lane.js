@@ -11,6 +11,8 @@ import {
 import { installSelectPicker } from './select-picker.js';
 import { parseStartingPolicy } from './starting-websites.js';
 
+const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
+
 // Only this module holds real Chrome tab IDs. Never accept one from an agent.
 export class Lane {
   constructor(api, commandTimeoutMs = 10000) {
@@ -201,7 +203,7 @@ export class Lane {
         {
           humanActionRequired: true,
           recovery: ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(owner.control)
-            ? 'Wait for the operator to hand this tab back in Chrome setup.'
+            ? chromeHandbackRecovery
             : undefined,
         },
       );
@@ -919,6 +921,7 @@ export class Lane {
           throw new CoordinationError(
             'HUMAN_CONTROL',
             'Explicit human handback is required before resuming this session.',
+            { humanActionRequired: true, recovery: chromeHandbackRecovery },
           );
         if (surviving.failed) throw Error(surviving.failed);
         surviving.controlEpoch++;

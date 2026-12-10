@@ -212,7 +212,15 @@ test('handoff is idempotent, survives suspension and requires observation after 
   );
   f.lane.suspend('a');
   assert.equal((await f.run('a', 'status')).surface.intervention.state, 'REQUESTED');
-  await assert.rejects(f.run('a', 'open', { resumeOnly: true }), /handback/);
+  await assert.rejects(
+    f.run('a', 'open', { resumeOnly: true }),
+    (error) =>
+      /handback/.test(error.message) &&
+      error.details?.code === 'HUMAN_CONTROL' &&
+      error.details.mayHaveExecuted === false &&
+      error.details.humanActionRequired === true &&
+      /Chrome setup/.test(error.details.recovery),
+  );
   await f.lane.resume('a');
   assert.equal((await f.run('a', 'open', { resumeOnly: true })).id, request.id);
   assert.equal((await f.run('a', 'status')).surface.intervention.state, 'RETURNED');

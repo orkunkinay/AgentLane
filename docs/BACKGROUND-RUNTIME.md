@@ -83,6 +83,11 @@ active, return control in both places. Once the runtime hold is released,
 `HUMAN_CONTROL` on an observation can identify a remaining Chrome hold
 and direct the caller to Chrome setup. The runtime records a confirmed
 browser control refusal separately from a registry handoff refusal.
+After a native bridge reconnect, use `lane_open` with action `status`
+to inspect the surviving tab before requesting `resume`. If Chrome
+still holds the tab, resume reports `HUMAN_CONTROL` with
+`humanActionRequired: true`. Return the tab in Chrome setup, then resume
+and obtain a fresh screenshot.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.
@@ -859,6 +864,8 @@ checks that structured and journal-outage observations require a fresh
 pixel frame after handback.
 Add `--overlapping-handoff --require-overlap-receipts` to exercise independent
 Chrome popup and runtime holds in both release orders.
+Add `--overlap-reconnect --require-recovery-receipt` to restart the disposable
+native bridge while both holds are active and verify that the draft survives.
 
 ### Debugging a staged test in the isolated Node image
 
