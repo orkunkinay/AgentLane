@@ -274,27 +274,36 @@ try {
     .filter({ hasText: childSurface.slice(0, 8) });
   const handBack = primaryRow.getByRole('button', { name: 'Hand back to agent', exact: true });
   await primaryRow.waitFor();
-  await rig.worker.evaluate(() => {
-    const lane = globalThis.benchLane;
-    const status = lane.status.bind(lane);
-    let release;
-    const gate = new Promise((resolve) => (release = resolve));
-    globalThis.releaseCompanionRead = release;
-    lane.status = async (...args) => {
-      lane.status = status;
-      const result = await status(...args);
-      globalThis.companionReadCompleted = true;
-      await gate;
-      return result;
-    };
-  });
-  const delayedCompanion = companion(deniedDestination);
-  try {
-    for (let attempt = 0; ; attempt++) {
-      if (await rig.worker.evaluate(() => Boolean(globalThis.companionReadCompleted))) break;
-      assert(attempt < 100, 'The initial companion status did not complete.');
-      await new Promise((resolve) => setTimeout(resolve, 20));
+  async function changePrimaryAfterRead(change) {
+    await rig.worker.evaluate(() => {
+      const lane = globalThis.benchLane;
+      const status = lane.status.bind(lane);
+      let release;
+      const gate = new Promise((resolve) => (release = resolve));
+      globalThis.releaseCompanionRead = release;
+      globalThis.companionReadCompleted = false;
+      lane.status = async (...args) => {
+        lane.status = status;
+        const result = await status(...args);
+        globalThis.companionReadCompleted = true;
+        await gate;
+        return result;
+      };
+    });
+    const pending = companion(deniedDestination);
+    try {
+      for (let attempt = 0; ; attempt++) {
+        if (await rig.worker.evaluate(() => globalThis.companionReadCompleted)) break;
+        assert(attempt < 100, 'The initial companion status did not complete.');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      await change();
+    } finally {
+      await rig.worker.evaluate(() => globalThis.releaseCompanionRead());
     }
+    return pending;
+  }
+  const interruptedOpen = await changePrimaryAfterRead(async () => {
     await primaryRow.getByRole('button', { name: 'Take control', exact: true }).click();
     for (let attempt = 0; ; attempt++) {
       const control = await rig.worker.evaluate((id) => {
@@ -307,11 +316,8 @@ try {
       assert(attempt < 100, 'Popup takeover did not fence the primary.');
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
-  } finally {
-    await rig.worker.evaluate(() => globalThis.releaseCompanionRead());
-  }
+  });
   await handBack.waitFor();
-  const interruptedOpen = await delayedCompanion;
   assert.equal(interruptedOpen.structuredContent?.code, 'CAPABILITY_DENIED');
   assert.equal(interruptedOpen.structuredContent?.mayHaveExecuted, false);
   assert.equal(deniedDestinationRequests, 0);
@@ -330,6 +336,22 @@ try {
   assert.match((await companion(deniedDestination)).content[0].text, /requires interaction access/);
   await handBack.click();
   await primaryRow.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  const beforeAccessCycle = ok(await exec(a, 'open', { action: 'status' })).structuredContent
+    .surface;
+  const accessCycle = await changePrimaryAfterRead(async () => {
+    await primaryRow.getByRole('button', { name: 'Observe only', exact: true }).click();
+    await primaryRow.getByRole('button', { name: 'Allow interaction', exact: true }).click();
+    await primaryRow.getByRole('button', { name: 'Observe only', exact: true }).waitFor();
+  });
+  assert.equal(accessCycle.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(accessCycle.structuredContent?.mayHaveExecuted, false);
+  const afterAccessCycle = ok(await exec(a, 'open', { action: 'status' })).structuredContent
+    .surface;
+  assert.equal(afterAccessCycle.id, beforeAccessCycle.id);
+  assert.equal(afterAccessCycle.control, 'AGENT_CONTROL');
+  assert.equal(afterAccessCycle.access, 'interact');
+  assert(afterAccessCycle.controlEpoch > beforeAccessCycle.controlEpoch);
+  assert.equal(deniedDestinationRequests, 0);
   await rig.worker.evaluate(() => {
     const lane = globalThis.benchLane;
     const execute = lane.execute.bind(lane);
@@ -425,6 +447,7 @@ try {
       assistanceWaitedForOutstandingObservation: true,
       popupTakeoverScopedToExactTab: true,
       takeoverDuringStartupRefusedPendingCompanion: true,
+      restoredAccessDidNotReuseAnEarlierStartupCheck: true,
       companionIdentifierMatchedPopupRow: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
       recentHandoffOutcomes,

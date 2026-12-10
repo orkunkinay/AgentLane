@@ -98,7 +98,9 @@ a new action. The legacy open, screenshot and input path remains available.
 
 The surface reports opaque `id`, `control`, connectivity, access, current
 in-scope `origin` or null, `navigationRevision`, browser block/failure evidence,
-the latest `intervention` and whether fresh observation is required. Null
+the latest `intervention` and whether fresh observation is required. Status
+also reports the owned tab's `controlEpoch`, which changes on takeover,
+handback and access changes even when the surface ID stays the same. Null
 `surface` means the caller lacks access to a live owned tab in the prepared
 workspace. An offer exposes only `id`, `surfaceId` and `origin`; it exposes no
 title, path, query, tab ID or content. Broker metadata supplies the environment

@@ -1133,6 +1133,22 @@ test('an orphaned persistent session can be taken by the human and handed back f
   );
 });
 
+test('status distinguishes a completed handback on the same owned tab', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const before = (await f.run('a', 'status')).surface;
+  await f.lane.pause('a');
+  const during = (await f.run('a', 'status')).surface;
+  await f.lane.resume('a');
+  const after = (await f.run('a', 'status')).surface;
+  assert.equal(during.control, 'HUMAN_CONTROL');
+  assert.equal(after.control, before.control);
+  assert.equal(after.id, before.id);
+  assert(during.controlEpoch > before.controlEpoch);
+  assert(after.controlEpoch > during.controlEpoch);
+  assert.equal((await f.run('other', 'status')).surface, null);
+});
+
 test('a restricted owner can adopt an operator-prepared tab after closing', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

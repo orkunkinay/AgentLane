@@ -717,7 +717,7 @@ export class Lane {
       );
     const surface =
       window && tab?.windowId === window.id && this.sessions.get(session) === owner
-        ? this.surface(owner, tab)
+        ? { ...this.surface(owner, tab), controlEpoch: owner.controlEpoch }
         : null;
     return {
       workspaceId: window ? this.workspaceId : null,

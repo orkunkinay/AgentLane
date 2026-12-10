@@ -375,7 +375,7 @@ try {
         .callTool({ name: 'lane_open', arguments: { action: 'status' } }, undefined, { signal });
       if (reply.isError) return { refusal: reply };
       const { surface, recoveryRequired } = reply.structuredContent ?? {};
-      if (expectedSurface && surface?.id !== expectedSurface)
+      if (expectedSurface && surface?.id !== expectedSurface.id)
         throw new CoordinationError(
           'TARGET_OWNERSHIP_CONFLICT',
           'The primary browser target changed during companion startup.',
@@ -392,7 +392,12 @@ try {
           'CAPABILITY_DENIED',
           'Opening a companion requires interaction access on the primary tab.',
         );
-      return { surfaceId: surface.id };
+      if (expectedSurface && surface.controlEpoch !== expectedSurface.controlEpoch)
+        throw new CoordinationError(
+          'OBSERVATION_REQUIRED',
+          'Primary browser control changed during companion startup. Check the current tab before opening a companion again.',
+        );
+      return { surface: { id: surface.id, controlEpoch: surface.controlEpoch } };
     }
     server.registerTool(
       'runtime_browser_targets',
@@ -424,7 +429,7 @@ try {
             const initial = await checkCompanionPrimary(signal);
             if (initial.refusal) return initial.refusal;
             return await browserTargets.open(url, signal, async () => {
-              const final = await checkCompanionPrimary(signal, initial.surfaceId);
+              const final = await checkCompanionPrimary(signal, initial.surface);
               return final.refusal;
             });
           } finally {
