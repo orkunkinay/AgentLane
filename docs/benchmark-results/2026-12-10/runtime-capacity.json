@@ -1,0 +1,85 @@
+{
+  "baseline": "4f50d20",
+  "candidate": "d3e310a",
+  "scenario": "Real workspaces and two stdio runtimes, with eight successful adapter replies deferred by a fixture gate",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "code": null,
+      "mayHaveExecuted": null,
+      "runningDuringProbe": 8,
+      "saturatedProbeMs": 5.658167000000049,
+      "drainMs": 5.62658300000021,
+      "peerObservedWhileSaturated": true,
+      "localStatusWhileSaturated": true,
+      "admittedEffectsBeforeRelease": 8,
+      "refusedEffectsBeforeRetry": 0,
+      "effectsAfterRecovery": 9
+    },
+    {
+      "variant": "candidate-a",
+      "code": "RUNTIME_CAPACITY",
+      "mayHaveExecuted": false,
+      "runningDuringProbe": 8,
+      "saturatedProbeMs": 6.095750000000066,
+      "drainMs": 3.575958999999898,
+      "peerObservedWhileSaturated": true,
+      "localStatusWhileSaturated": true,
+      "admittedEffectsBeforeRelease": 8,
+      "refusedEffectsBeforeRetry": 0,
+      "effectsAfterRecovery": 9
+    },
+    {
+      "variant": "candidate-b",
+      "code": "RUNTIME_CAPACITY",
+      "mayHaveExecuted": false,
+      "runningDuringProbe": 8,
+      "saturatedProbeMs": 6.610833000000071,
+      "drainMs": 4.24045799999999,
+      "peerObservedWhileSaturated": true,
+      "localStatusWhileSaturated": true,
+      "admittedEffectsBeforeRelease": 8,
+      "refusedEffectsBeforeRetry": 0,
+      "effectsAfterRecovery": 9
+    },
+    {
+      "variant": "baseline-b",
+      "code": null,
+      "mayHaveExecuted": null,
+      "runningDuringProbe": 8,
+      "saturatedProbeMs": 5.027291000000105,
+      "drainMs": 2.8444999999999254,
+      "peerObservedWhileSaturated": true,
+      "localStatusWhileSaturated": true,
+      "admittedEffectsBeforeRelease": 8,
+      "refusedEffectsBeforeRetry": 0,
+      "effectsAfterRecovery": 9
+    },
+    {
+      "variant": "baseline-c",
+      "code": null,
+      "mayHaveExecuted": null,
+      "runningDuringProbe": 8,
+      "saturatedProbeMs": 6.327083000000016,
+      "drainMs": 4.867125000000101,
+      "peerObservedWhileSaturated": true,
+      "localStatusWhileSaturated": true,
+      "admittedEffectsBeforeRelease": 8,
+      "refusedEffectsBeforeRetry": 0,
+      "effectsAfterRecovery": 9
+    },
+    {
+      "variant": "candidate-c",
+      "code": "RUNTIME_CAPACITY",
+      "mayHaveExecuted": false,
+      "runningDuringProbe": 8,
+      "saturatedProbeMs": 4.919208000000026,
+      "drainMs": 3.430749999999989,
+      "peerObservedWhileSaturated": true,
+      "localStatusWhileSaturated": true,
+      "admittedEffectsBeforeRelease": 8,
+      "refusedEffectsBeforeRetry": 0,
+      "effectsAfterRecovery": 9
+    }
+  ]
+}

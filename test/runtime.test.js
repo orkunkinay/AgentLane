@@ -21,6 +21,12 @@ test('a staged edit retries brief commit-fence contention within its original au
   assert(cases.every(({ peerCommitted }) => peerCommitted));
 });
 
+test('a saturated runtime returns a capacity receipt and releases slots after results settle', () => {
+  execFileSync(process.execPath, ['experiments/runtime-capacity.mjs', '--require-receipt'], {
+    timeout: 14000,
+  });
+});
+
 test('runtime reports failed control registration without advertising adapter access', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'runtime-unregistered-'));
   const directory = join(root, 'workspace');
