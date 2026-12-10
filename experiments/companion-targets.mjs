@@ -211,6 +211,8 @@ try {
   assert.equal(nav.structuredContent?.code, 'CAPABILITY_DENIED');
   const blockedCompanion = await companion(deniedDestination);
   assert.equal(blockedCompanion.isError, true);
+  assert.equal(blockedCompanion.structuredContent?.code, 'CAPABILITY_DENIED');
+  assert.equal(blockedCompanion.structuredContent?.mayHaveExecuted, false);
   assert.match(blockedCompanion.content[0].text, /requires interaction access/);
   assert.equal(deniedDestinationRequests, 0);
   await setAccess('interact');
@@ -237,6 +239,7 @@ try {
     }
     const prematureClose = await exec(a, 'close');
     assert.equal(prematureClose.isError, true);
+    assert.equal(prematureClose.structuredContent?.code, 'RESOURCE_BUSY');
     assert.match(prematureClose.content[0].text, /pending companions/);
   } finally {
     await rig.worker.evaluate(() => globalThis.releaseCompanionStatus());
@@ -294,6 +297,12 @@ try {
   }
   ok(await oldObservation);
   const request = JSON.parse(ok(await requestBrowserAssistance()).content[0].text);
+  const preHandoffHistory = registry.history(request.agent);
+  assert.equal(
+    preHandoffHistory.filter((entry) => entry.outcome === 'capability refusal').length,
+    3,
+  );
+  assert.equal(preHandoffHistory.filter((entry) => entry.outcome === 'resource refusal').length, 2);
   registry.decideHandoff(request.agent, request.request, 'take');
   assert.ok((await exec(a, 'observe')).isError);
   await rig.human2.goto(origin + '/manual');
@@ -309,12 +318,25 @@ try {
   for (const target of [undefined, child]) {
     const staleNavigation = await exec(a, 'navigate', { url: deniedDestination }, target);
     assert.equal(staleNavigation.isError, true);
+    assert.equal(staleNavigation.structuredContent?.code, 'OBSERVATION_REQUIRED');
+    assert.equal(staleNavigation.structuredContent?.mayHaveExecuted, false);
     assert.match(staleNavigation.content[0].text, /after handback/);
   }
   assert.match((await companion(deniedDestination)).content[0].text, /after handback/);
   assert.equal(deniedDestinationRequests, 0);
   ok(await exec(a, 'observe'));
   assert.equal((await exec(a, 'navigate', { url: deniedDestination }, child)).isError, true);
+  const recentHandoffOutcomes = registry
+    .history(request.agent)
+    .slice(0, 5)
+    .map((entry) => entry.outcome);
+  assert.deepEqual(recentHandoffOutcomes, [
+    'observation required',
+    'acknowledged',
+    'observation required',
+    'observation required',
+    'observation required',
+  ]);
   ok(await exec(a, 'observe', {}, child));
   ok(await exec(a, 'navigate', { url: origin + '/child-after-handback' }, child));
   ok(await exec(a, 'close', {}, child));
@@ -332,6 +354,7 @@ try {
       primaryCloseFencedDuringCompanionStatus: true,
       assistanceWaitedForOutstandingObservation: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
+      recentHandoffOutcomes,
       foreignHandleRefused: true,
       foreignFrameRefused: true,
       syntheticAuthenticatedRedirect: true,

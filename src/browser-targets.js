@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { CoordinationError } from '../extension/errors.js';
 
 // Each child gets a separate broker-assigned connection. Handles never address Chrome tab IDs.
 export class BrowserTargets {
@@ -58,7 +59,10 @@ export class BrowserTargets {
     if (!target || target.state !== 'open' || target.busy || name === 'lane_open')
       throw Error('Target unavailable or busy.');
     if (target.needsFrame && (args.frame !== undefined || name === 'lane_navigate'))
-      throw Error('Observe this target after handback before sending input.');
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'Observe this target after handback before sending input.',
+      );
     target.busy = true;
     try {
       const result = await target.client.callTool({ name, arguments: args }, undefined, { signal });

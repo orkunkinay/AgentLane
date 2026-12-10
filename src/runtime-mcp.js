@@ -8,6 +8,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
+import { CoordinationError } from '../extension/errors.js';
 import { observationRoutes, unavailableObservation } from './observation-router.js';
 import { BrowserTargets } from './browser-targets.js';
 import { BrowserClient } from './client.js';
@@ -258,7 +259,17 @@ try {
       cancellationPoll.unref();
     }
     try {
-      const result = await act();
+      let result;
+      try {
+        result = await act();
+      } catch (error) {
+        if (!(error instanceof CoordinationError)) throw error;
+        result = {
+          isError: true,
+          content: [{ type: 'text', text: error.message }],
+          structuredContent: error.details,
+        };
+      }
       if (registry && !registryClosed) {
         const { code, mayHaveExecuted } = result.structuredContent ?? {};
         let outcome = 'acknowledged';
@@ -268,6 +279,8 @@ try {
           else if (code === 'RUNTIME_CONNECTION_ENDED') outcome = 'connection ended';
           else if (code === 'RESOURCE_BUSY') outcome = 'resource refusal';
           else if (code === 'FOCUS_ISOLATION_UNSUPPORTED') outcome = 'focus guard';
+          else if (code === 'OBSERVATION_REQUIRED') outcome = 'observation required';
+          else if (code === 'CAPABILITY_DENIED') outcome = 'capability refusal';
           else outcome = 'failed';
         }
         registry.finish(id, started, outcome);
@@ -373,9 +386,13 @@ try {
       },
       ({ url }, context) =>
         admitted('browser', 'companion', async () => {
-          if (primaryClosing) throw Error('The primary browser target is closing.');
+          if (primaryClosing)
+            throw new CoordinationError('RESOURCE_BUSY', 'The primary browser target is closing.');
           if (needsFrame.has('browser'))
-            throw Error('Observe the primary browser target again after handback.');
+            throw new CoordinationError(
+              'OBSERVATION_REQUIRED',
+              'Observe the primary browser target again after handback.',
+            );
           const signal = AbortSignal.any([context.signal, ending.signal]);
           openingCompanions++;
           try {
@@ -386,13 +403,21 @@ try {
               });
             if (reply.isError) return reply;
             const { surface, recoveryRequired } = reply.structuredContent ?? {};
-            if (!surface?.id) throw Error('Open the primary browser target first.');
+            if (!surface?.id)
+              throw new CoordinationError(
+                'CAPABILITY_DENIED',
+                'Open the primary browser target first.',
+              );
             if (recoveryRequired || !surface.connected || surface.failed)
-              throw Error(
+              throw new CoordinationError(
+                'SESSION_RECOVERY_REQUIRED',
                 'Resolve the primary browser target recovery before opening a companion.',
               );
             if (surface.control !== 'AGENT_CONTROL' || surface.access !== 'interact')
-              throw Error('Opening a companion requires interaction access on the primary tab.');
+              throw new CoordinationError(
+                'CAPABILITY_DENIED',
+                'Opening a companion requires interaction access on the primary tab.',
+              );
             return await browserTargets.open(url, signal);
           } finally {
             openingCompanions--;
@@ -435,13 +460,23 @@ try {
         needsFrame.has(adapter) &&
         (args.frame !== undefined || (adapter === 'browser' && intent === 'navigate'))
       )
-        throw Error('Observe this adapter again after handback before sending input.');
+        throw new CoordinationError(
+          'OBSERVATION_REQUIRED',
+          'Observe this adapter again after handback before sending input.',
+        );
       let result;
       const closingPrimary = adapter === 'browser' && intent === 'close';
       if (closingPrimary) {
-        if (primaryClosing) throw Error('The primary browser target is already closing.');
+        if (primaryClosing)
+          throw new CoordinationError(
+            'RESOURCE_BUSY',
+            'The primary browser target is already closing.',
+          );
         if (openingCompanions || browserTargets?.targets.size)
-          throw Error('Wait for pending companions and close them before closing the primary tab.');
+          throw new CoordinationError(
+            'RESOURCE_BUSY',
+            'Wait for pending companions and close them before closing the primary tab.',
+          );
         primaryClosing = true;
       }
       try {

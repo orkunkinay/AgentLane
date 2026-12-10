@@ -18,6 +18,9 @@ For an admission or scheduling change, hold the client cadence constant in at
 least one comparison. Report reader completion and verified writer effects
 separately. Include slow decisions and observation-only calls so an
 optimization for rapid input does not conceal unused reservations.
+When a guard refuses an operation, check its public reply, its recorded
+outcome and an independent effect witness where available. Count a definite
+refusal separately from a request whose effects could not be confirmed.
 
 ## Human attention measures
 
