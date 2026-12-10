@@ -162,6 +162,9 @@ receiver inherits **Observe only**, the restriction follows that session
 through reconnect and later adoption. To give a restricted session a fresh
 page, use **Prepare a tab to share** and offer it. Use **Allow interaction**
 in setup to grant input on the owned tab explicitly.
+If you take control while AgentLane is still preparing that tab, use
+**Release tab to me** to continue with it. An interrupted setup cannot be
+handed back to the agent.
 Otherwise request a contextual handoff, use the exact tab shown by the popup and
 verify authenticated state after handback. For browser-native flows the existing
 same-profile sign-in button may help cookie-based sites. See

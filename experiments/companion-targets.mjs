@@ -514,34 +514,42 @@ try {
   const managedTabsBeforeDispatch = await rig.worker.evaluate(
     () => globalThis.benchLane.sessions.size,
   );
-  await rig.worker.evaluate((destination) => {
-    const lane = globalThis.benchLane;
-    const command = lane.command.bind(lane);
-    const gate = Promise.withResolvers();
-    globalThis.releaseCompanionNavigation = gate.resolve;
-    lane.command = async (...args) => {
-      if (args[1] === 'Page.navigate' && args[2]?.url === destination) {
-        lane.command = command;
-        globalThis.companionNavigationWaiting = true;
-        await gate.promise;
+  async function whileCompanionPrepares(change) {
+    await rig.worker.evaluate((destination) => {
+      const lane = globalThis.benchLane;
+      const command = lane.command.bind(lane);
+      const gate = Promise.withResolvers();
+      globalThis.releaseCompanionNavigation = gate.resolve;
+      globalThis.preparingCompanionSurface = null;
+      lane.command = async (...args) => {
+        if (args[1] === 'Page.navigate' && args[2]?.url === destination) {
+          lane.command = command;
+          globalThis.preparingCompanionSurface = args[0].surfaceId;
+          await gate.promise;
+        }
+        return command(...args);
+      };
+    }, deniedDestination);
+    const pendingDispatch = companion(deniedDestination);
+    try {
+      let childSurface;
+      for (let attempt = 0; ; attempt++) {
+        childSurface = await rig.worker.evaluate(() => globalThis.preparingCompanionSurface);
+        if (childSurface) break;
+        assert(attempt < 150, 'The prepared child did not reach its first navigation.');
+        await delay(20);
       }
-      return command(...args);
-    };
-  }, deniedDestination);
-  const pendingDispatch = companion(deniedDestination);
-  try {
-    for (let attempt = 0; ; attempt++) {
-      if (await rig.worker.evaluate(() => Boolean(globalThis.companionNavigationWaiting))) break;
-      assert(attempt < 150, 'The prepared child did not reach its first navigation.');
-      await delay(20);
+      await change(childSurface);
+    } finally {
+      await rig.worker.evaluate(() => globalThis.releaseCompanionNavigation());
     }
+    return pendingDispatch;
+  }
+  const preventedDispatch = await whileCompanionPrepares(async () => {
     await takeControl.click();
     await handBack.click();
     await takeControl.waitFor();
-  } finally {
-    await rig.worker.evaluate(() => globalThis.releaseCompanionNavigation());
-  }
-  const preventedDispatch = await pendingDispatch;
+  });
   assert.equal(preventedDispatch.structuredContent?.code, 'OBSERVATION_REQUIRED');
   assert.equal(preventedDispatch.structuredContent?.mayHaveExecuted, false);
   assert.equal(deniedDestinationRequests, 0);
@@ -549,6 +557,32 @@ try {
     await rig.worker.evaluate(() => globalThis.benchLane.sessions.size),
     managedTabsBeforeDispatch,
   );
+
+  const preservedPage = rig.context.waitForEvent('page');
+  let preparingRow;
+  const interruptedSetup = await whileCompanionPrepares(async (id) => {
+    preparingRow = rig.human2.locator('.session-row').filter({ hasText: id.slice(0, 8) });
+    await preparingRow.getByRole('button', { name: 'Take control', exact: true }).click();
+    for (let attempt = 0; ; attempt++) {
+      const pending = await rig.worker.evaluate((surfaceId) => {
+        const owner = [...globalThis.benchLane.sessions.values()].find(
+          (entry) => entry.surfaceId === surfaceId,
+        );
+        return owner?.control === 'HANDOFF_PENDING';
+      }, id);
+      if (pending) break;
+      assert(attempt < 100, 'Popup takeover did not fence the preparing companion.');
+      await delay(20);
+    }
+  });
+  assert.equal(interruptedSetup.structuredContent?.code, 'HUMAN_CONTROL');
+  assert.equal(interruptedSetup.structuredContent?.mayHaveExecuted, false);
+  await preparingRow.getByText('Release this tab to keep working in it.').waitFor();
+  assert.equal(await preparingRow.getByRole('button', { name: 'Hand back to agent' }).count(), 0);
+  await preparingRow.getByRole('button', { name: 'Release tab to me', exact: true }).click();
+  await preparingRow.waitFor({ state: 'detached' });
+  assert.equal((await preservedPage).isClosed(), false);
+  assert.equal(deniedDestinationRequests, 0);
 
   const changedOwner = await changePrimaryDuringChildStartup(async () => {
     await takeControl.click();
@@ -613,6 +647,7 @@ try {
       restoredAccessDidNotReuseAnEarlierStartupCheck: true,
       completedHandbackInvalidatedStartup: true,
       completedHandbackInvalidatedPreparedChildNavigation: true,
+      humanTakeoverPreservedPreparingChild: true,
       releasedPrimarySurvivedReplacement: true,
       crashedAdapterReleasedCompanionHandle: true,
       crashedHandleReleaseMs,

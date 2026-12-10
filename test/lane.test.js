@@ -1167,6 +1167,35 @@ test('companion open refuses to allocate a tab when the parent stopped authorizi
   assert.equal((await f.run('companion', 'status')).surface, null);
 });
 
+test('failed open preserves the tab requested by the human during preparation', async () => {
+  const f = fixture();
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const prepare = f.lane.prepareTarget.bind(f.lane);
+  f.lane.prepareTarget = async (...args) => {
+    started.resolve();
+    await release.promise;
+    return prepare(...args);
+  };
+  const opened = assert.rejects(
+    f.run('a', 'open', { url: 'https://example.com' }),
+    (error) => error.details.code === 'HUMAN_CONTROL' && !error.details.mayHaveExecuted,
+  );
+  await started.promise;
+  const surface = f.lane.sessions.get('a').surfaceId;
+  const takeover = f.lane.pause('a');
+  release.resolve();
+  await opened;
+  assert.equal((await takeover).control, 'HUMAN_CONTROL');
+  const paused = (await f.run('a', 'status')).surface;
+  assert.equal(paused.id, surface);
+  assert.equal(paused.failed, true);
+  assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 0);
+  await assert.rejects(f.lane.resume('a'), /interrupted during setup/);
+  assert.equal((await f.lane.release('a')).released, true);
+  assert(f.tabs.has(1));
+});
+
 test('a restricted owner can adopt an operator-prepared tab after closing', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

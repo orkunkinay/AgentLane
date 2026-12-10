@@ -966,6 +966,14 @@ export class Lane {
         }
         return { opened: true, ...this.surface(s), width: 1100, height: 760 };
       } catch (e) {
+        if (
+          this.sessions.get(session) === s &&
+          ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control)
+        ) {
+          s.failed = 'This tab was interrupted during setup. Release it from the AgentLane popup.';
+          await this.checkpoint();
+          throw e;
+        }
         if (this.sessions.get(session) === s) this.sessions.delete(session);
         await this.api.debugger.detach({ tabId: tab.id }).catch(() => {});
         const current = await this.api.tabs.get(tab.id).catch(() => null);

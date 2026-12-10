@@ -336,7 +336,12 @@ function renderSessions() {
         add('Sign in at ' + session.signInOrigin + ' in my window', 'openSignIn', {
           origin: session.signInOrigin,
         });
-      if (!session.staged) add('Hand back to agent', 'resume');
+      if (!session.staged && !session.failed) add('Hand back to agent', 'resume');
+      if (!session.staged && session.failed) {
+        const recovery = document.createElement('p');
+        recovery.textContent = 'Release this tab to keep working in it.';
+        row.append(recovery);
+      }
       if (session.reofferOrigin)
         add('Offer to another agent at ' + session.reofferOrigin, 'offer', {
           origin: session.reofferOrigin,
