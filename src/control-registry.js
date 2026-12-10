@@ -91,8 +91,9 @@ export class ControlRegistry {
       }
     });
   }
-  controlState(id) {
-    return this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
+  controlState(id, { wait = true } = {}) {
+    const read = () => this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
+    return wait ? read() : this.#withoutWaiting(read);
   }
   lockActiveConnection(id, { wait = true } = {}) {
     if (wait) this.db.exec('BEGIN IMMEDIATE');
@@ -325,18 +326,24 @@ export class ControlRegistry {
           .run(Math.round(completed - started), outcome, id).changes === 1,
     );
   }
-  fenceClosedConnection(agent) {
-    this.db
-      .prepare(
-        "UPDATE agent SET control=CASE WHEN control='cancelled' THEN control ELSE 'closed' END,seen=? WHERE id=?",
-      )
-      .run(Date.now(), agent);
+  fenceClosedConnection(agent, { wait = true } = {}) {
+    const fence = () =>
+      this.db
+        .prepare(
+          "UPDATE agent SET control=CASE WHEN control='cancelled' THEN control ELSE 'closed' END,seen=? WHERE id=?",
+        )
+        .run(Date.now(), agent);
+    return wait ? fence() : this.#withoutWaiting(fence);
   }
-  end(agent) {
-    this.fenceClosedConnection(agent);
-    this.db
-      .prepare("UPDATE action SET outcome='unknown' WHERE agent=? AND outcome='running'")
-      .run(agent);
+  end(agent, { wait = true } = {}) {
+    const finalize = () => {
+      this.fenceClosedConnection(agent);
+      this.db
+        .prepare("UPDATE action SET outcome='unknown' WHERE agent=? AND outcome='running'")
+        .run(agent);
+    };
+    if (wait) finalize();
+    else this.#withoutWaiting(finalize);
   }
   close() {
     this.db.close();

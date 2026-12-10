@@ -99,6 +99,9 @@ status calls. The pending result occupies one of the connection's eight request
 slots, and recorded execution time excludes the history write wait. On normal
 shutdown the runtime gives pending history writes a bounded drain before
 classifying unsettled records as unknown.
+Cancellation checks and shutdown fence attempts do not wait synchronously
+for registry locks. Shutdown closes adapters while retrying the durable fence.
+A prolonged lock can still delay or prevent the final history update.
 
 A workspace with its current control records and job tables can reopen and
 serve reads while another connection holds a reserved writer lock. New workspaces

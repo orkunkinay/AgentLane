@@ -1,0 +1,259 @@
+{
+  "baselineRevision": "a465f92",
+  "fixture": "experiments/runtime-registry-shutdown.mjs",
+  "candidateFlag": "--require-shutdown",
+  "cohorts": [
+    {
+      "mode": "reserved",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 1,
+            "adapterEofMs": 577,
+            "adapterExitMs": 582,
+            "fenceAfterUnlockMs": 24,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 1,
+            "adapterEofMs": 3,
+            "adapterExitMs": 8,
+            "fenceAfterUnlockMs": 12,
+            "eofBeforeUnlock": true,
+            "exitBeforeUnlock": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 1,
+            "adapterEofMs": 3,
+            "adapterExitMs": 7,
+            "fenceAfterUnlockMs": 12,
+            "eofBeforeUnlock": true,
+            "exitBeforeUnlock": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 0,
+            "adapterEofMs": 594,
+            "adapterExitMs": 598,
+            "fenceAfterUnlockMs": 57,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1
+          }
+        }
+      ],
+      "long": {
+        "lock": "reserved",
+        "long": true,
+        "releaseOnEof": false,
+        "routerEofMs": 0,
+        "adapterEofMs": 3,
+        "adapterExitMs": 7,
+        "fenceAfterUnlockMs": 31,
+        "eofBeforeUnlock": true,
+        "exitBeforeUnlock": true,
+        "finalVersion": 1
+      }
+    },
+    {
+      "mode": "exclusive",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 745,
+            "adapterEofMs": 755,
+            "adapterExitMs": 766,
+            "fenceAfterUnlockMs": 197,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 1,
+            "adapterEofMs": 3,
+            "adapterExitMs": 7,
+            "fenceAfterUnlockMs": 13,
+            "eofBeforeUnlock": true,
+            "exitBeforeUnlock": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 0,
+            "adapterEofMs": 3,
+            "adapterExitMs": 7,
+            "fenceAfterUnlockMs": 10,
+            "eofBeforeUnlock": true,
+            "exitBeforeUnlock": true,
+            "finalVersion": 1
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "routerEofMs": 579,
+            "adapterEofMs": 581,
+            "adapterExitMs": 586,
+            "fenceAfterUnlockMs": 35,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1
+          }
+        }
+      ],
+      "long": {
+        "lock": "exclusive",
+        "long": true,
+        "releaseOnEof": false,
+        "routerEofMs": 1,
+        "adapterEofMs": 3,
+        "adapterExitMs": 7,
+        "fenceAfterUnlockMs": 29,
+        "eofBeforeUnlock": true,
+        "exitBeforeUnlock": true,
+        "finalVersion": 1
+      }
+    }
+  ],
+  "earlyRelease": [
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 1,
+      "adapterEofMs": 5,
+      "adapterExitMs": 10,
+      "fenceAfterUnlockMs": 6,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": false,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 1,
+      "adapterEofMs": 3,
+      "adapterExitMs": 8,
+      "fenceAfterUnlockMs": 11,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": false,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 1,
+      "adapterEofMs": 4,
+      "adapterExitMs": 9,
+      "fenceAfterUnlockMs": 6,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": false,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 1,
+      "adapterEofMs": 6,
+      "adapterExitMs": 17,
+      "fenceAfterUnlockMs": 11,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": false,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 0,
+      "adapterEofMs": 2,
+      "adapterExitMs": 6,
+      "fenceAfterUnlockMs": 5,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": true,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 1,
+      "adapterEofMs": 4,
+      "adapterExitMs": 10,
+      "fenceAfterUnlockMs": 6,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": false,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 0,
+      "adapterEofMs": 2,
+      "adapterExitMs": 7,
+      "fenceAfterUnlockMs": 6,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": true,
+      "finalVersion": 1
+    },
+    {
+      "lock": "exclusive",
+      "long": false,
+      "releaseOnEof": true,
+      "routerEofMs": 0,
+      "adapterEofMs": 3,
+      "adapterExitMs": 7,
+      "fenceAfterUnlockMs": 8,
+      "eofBeforeUnlock": true,
+      "exitBeforeUnlock": true,
+      "finalVersion": 1
+    }
+  ]
+}

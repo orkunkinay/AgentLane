@@ -244,7 +244,8 @@ try {
       /* The next admission still verifies the registry. */
     }
   }
-  const readCancellation = () => checkCancellation((id) => registry.controlState(id));
+  const readCancellation = () =>
+    checkCancellation((id) => registry.controlState(id, { wait: false }));
   async function registerControl() {
     let backoff = 10;
     while (!ending.signal.aborted) {
@@ -289,6 +290,10 @@ try {
     };
   }
   function controlRefusal() {
+    if (closing)
+      return coordinationFailure(
+        new CoordinationError('RUNTIME_CONNECTION_ENDED', 'The runtime connection is closing.'),
+      );
     if (controlStatus === 'ready') return;
     return coordinationFailure(
       controlStatus === 'starting'
@@ -789,6 +794,24 @@ try {
           }),
       );
   }
+  async function shutdownRegistryWrite(write, diagnostic) {
+    const deadline = performance.now() + 2000;
+    let backoff = 10;
+    for (;;) {
+      try {
+        write();
+        return;
+      } catch (error) {
+        const remaining = deadline - performance.now();
+        if (error.details?.code !== 'RESOURCE_BUSY' || remaining <= 0) {
+          console.error(diagnostic);
+          return;
+        }
+        await delay(Math.min(backoff, remaining));
+        backoff = Math.min(100, backoff * 2);
+      }
+    }
+  }
   async function shutdown() {
     if (closing) return;
     closing = true;
@@ -796,15 +819,19 @@ try {
     cancellationWatcher?.close();
     clearInterval(heartbeat);
     clearInterval(cancellationPoll);
-    try {
-      // A workspace writer can unblock before its adapter has finished shutting down.
-      if (controlStatus === 'ready') registry?.fenceClosedConnection(identity);
-    } catch {
-      // Continue closing the adapters and retry the durable update at teardown.
-      console.error('Could not fence the runtime control registry before adapter shutdown.');
-    }
-    await browserTargets?.close();
-    await Promise.allSettled([...clients.values()].map((c) => c.close()));
+    // Attempt the durable fence immediately. A busy registry must not delay closing adapters.
+    const fencing =
+      registry && controlStatus === 'ready'
+        ? shutdownRegistryWrite(
+            () => registry.fenceClosedConnection(identity, { wait: false }),
+            'Could not fence the runtime control registry during adapter shutdown.',
+          )
+        : undefined;
+    await Promise.all([
+      browserTargets?.close(),
+      Promise.allSettled([...clients.values()].map((client) => client.close())),
+      fencing,
+    ]);
     browserJobs?.close();
     await server.close();
     if (registry) {
@@ -812,9 +839,11 @@ try {
       settlementDeadline = performance.now() + 1500;
       await Promise.allSettled(settlements);
       try {
-        if (controlStatus === 'ready') registry.end(identity);
-      } catch {
-        console.error('Could not finalize the runtime control registry after adapter shutdown.');
+        if (controlStatus === 'ready')
+          await shutdownRegistryWrite(
+            () => registry.end(identity, { wait: false }),
+            'Could not finalize the runtime control registry after adapter shutdown.',
+          );
       } finally {
         registry.close();
       }

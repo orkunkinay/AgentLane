@@ -34,6 +34,16 @@ test('registry admissions roll back on a busy commit and heartbeats can still re
   } finally {
     operator.db.exec('ROLLBACK');
   }
+  operator.db.exec('BEGIN EXCLUSIVE');
+  try {
+    const isBusy = (error) => error.details?.code === 'RESOURCE_BUSY';
+    assert.throws(() => runtime.controlState(id, { wait: false }), isBusy);
+    assert.throws(() => runtime.fenceClosedConnection(id, { wait: false }), isBusy);
+  } finally {
+    operator.db.exec('ROLLBACK');
+  }
+  runtime.fenceClosedConnection(id, { wait: false });
+  assert.equal(runtime.controlState(id), 'cancelled');
   assert.throws(() => runtime.begin(id, 'workspace', 'edit'), /suspended by operator cancellation/);
   assert.equal(runtime.history(id)[0].outcome, 'operator cancellation');
 });
