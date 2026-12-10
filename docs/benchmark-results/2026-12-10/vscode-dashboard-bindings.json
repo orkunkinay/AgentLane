@@ -1,0 +1,153 @@
+{
+  "baselineRevision": "bf60cd0",
+  "fixture": "experiments/vscode-dashboard-bindings.mjs",
+  "candidateFlag": "--require-binding",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "cases": [
+          {
+            "name": "registry",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "registry reorder",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "workspace job",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "workspace ownership",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "background queue",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          }
+        ],
+        "unchangedRefreshRedrew": false
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "cases": [
+          {
+            "name": "registry",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "registry reorder",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "workspace job",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "workspace ownership",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "background queue",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          }
+        ],
+        "unchangedRefreshRedrew": false
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "cases": [
+          {
+            "name": "registry",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "registry reorder",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "workspace job",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "workspace ownership",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          },
+          {
+            "name": "background queue",
+            "revisionAdvanced": true,
+            "staleChangedReplacement": false,
+            "freshActionVerified": true
+          }
+        ],
+        "unchangedRefreshRedrew": false
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "cases": [
+          {
+            "name": "registry",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "registry reorder",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "workspace job",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "workspace ownership",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          },
+          {
+            "name": "background queue",
+            "revisionAdvanced": false,
+            "staleChangedReplacement": true
+          }
+        ],
+        "unchangedRefreshRedrew": false
+      }
+    }
+  ],
+  "focus": {
+    "replacementReceivedFocus": false,
+    "reorderedActionKeptFocus": true
+  }
+}

@@ -258,6 +258,9 @@ If the selected runtime registry is busy, the tree and dashboard show that
 connection and assistance data are unavailable. Staged documents and jobs
 remain visible, and refresh recovers the registry view after the lock clears.
 A blocked operator decision leaves the current handoff state intact.
+Dashboard actions are tied to the exact connection, workspace or queue shown
+when the dashboard was rendered. Selecting another resource invalidates old
+actions even if the displayed labels are identical.
 [Dashboard screenshot](images/control-center.png).
 
 ## Optional native preview and window observation

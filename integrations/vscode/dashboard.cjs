@@ -9,6 +9,7 @@ exports.dashboard = function dashboard(source, perform) {
     signature = '',
     revision = 0,
     actions = new Map(),
+    tokens = new Map(),
     selected;
   function refresh() {
     if (!ready || !panel?.visible) return;
@@ -19,19 +20,25 @@ exports.dashboard = function dashboard(source, perform) {
       model = { status: 'Runtime data unavailable', sections: [], preview: null };
     }
     const handlers = new Map();
+    const nextTokens = new Map();
     const sections = model.sections.map((s) => ({
       ...s,
-      rows: s.rows.map((r, i) => {
-        const token = s.name + '/' + i;
-        if (r.action) handlers.set(token, r.action);
-        return { label: r.label, detail: r.detail, button: r.button, token };
+      rows: s.rows.map((row) => {
+        const { label, detail, button, action, binding } = row;
+        if (!button || !action || !binding) return { label, detail };
+        const key = JSON.stringify([s.name, action.command, binding]);
+        const token = nextTokens.get(key) ?? tokens.get(key) ?? randomBytes(16).toString('hex');
+        nextTokens.set(key, token);
+        handlers.set(token, action);
+        return { label, detail, button, token };
       }),
     }));
     const data = { status: model.status, sections, preview: model.preview };
-    const sig = JSON.stringify(data);
-    actions = handlers;
+    const sig = JSON.stringify([model.scope, data]);
     if (sig === signature) return;
     signature = sig;
+    actions = handlers;
+    tokens = nextTokens;
     void panel.webview.postMessage({ revision: ++revision, ...data });
   }
   function show() {
@@ -46,18 +53,20 @@ exports.dashboard = function dashboard(source, perform) {
       { enableScripts: true, localResourceRoots: [], retainContextWhenHidden: false },
     );
     const nonce = randomBytes(24).toString('base64');
+    const shown = panel;
     panel.webview.html = readFileSync(join(__dirname, 'dashboard.html'), 'utf8').replaceAll(
       '{NONCE}',
       nonce,
     );
     panel.webview.onDidReceiveMessage(async (msg) => {
+      if (panel !== shown) return;
       if (msg?.type === 'ready') {
         ready = true;
         signature = '';
         refresh();
         return;
       }
-      if (msg?.type !== 'act' || msg.revision !== revision) return;
+      if (!ready || !shown.visible || msg?.type !== 'act' || msg.revision !== revision) return;
       if (
         [
           'emergencyPause',
@@ -83,6 +92,7 @@ exports.dashboard = function dashboard(source, perform) {
       panel = undefined;
       ready = false;
       actions.clear();
+      tokens.clear();
       selected = undefined;
     });
   }

@@ -11,6 +11,8 @@ exports.activate = async function (context) {
   const { attentionControl } = await load('attention-control.js');
   const { ShellQueue } = await load('shell-queue.js');
   let registry, shellQueue;
+  let registryGeneration = 0,
+    queueGeneration = 0;
   function openRegistry(selection) {
     selection.connection ??= new ControlRegistry(selection.directory, false, {
       waitForLocks: false,
@@ -26,6 +28,13 @@ exports.activate = async function (context) {
     }
     registry?.connection?.close();
     registry = next;
+    registryGeneration++;
+  }
+  function selectQueue(directory) {
+    const next = ShellQueue.openForOperator(directory);
+    shellQueue?.close();
+    shellQueue = next;
+    queueGeneration++;
   }
   function readRegistry(read) {
     if (!registry) return {};
@@ -224,6 +233,7 @@ exports.activate = async function (context) {
             label: request.adapter + ' · ' + request.reason,
             detail: request.state,
             button: 'Review',
+            binding: [registryGeneration, request.agent, request.request, request.state],
             action: { command: 'handoff', item: { request, registry } },
           })),
         },
@@ -234,6 +244,7 @@ exports.activate = async function (context) {
             label: a.adapters + ' · ' + a.id.slice(0, 8),
             detail: a.control + ' · ' + a.heartbeat + ' · ' + Math.round(a.rss / 1048576) + ' MiB',
             button: 'Manage',
+            binding: [registryGeneration, a.id],
             action: { command: 'agent', item: { agentId: a.id, registry } },
           })),
         },
@@ -249,12 +260,14 @@ exports.activate = async function (context) {
               button: ['queued', 'running', 'waiting_for_approval', 'suspended'].includes(j.state)
                 ? 'Manage'
                 : undefined,
+              binding: [generation, j.id],
               action: { command: 'control', item: { jobId: j.id, generation } },
             })),
             ...(shellQueue?.list() ?? []).slice(0, 32).map((j) => ({
               label: shellQueue.kind + ' · ' + j.id.slice(0, 8),
               detail: j.state,
               button: 'Inspect',
+              binding: [queueGeneration, j.id],
               action: { command: 'shellJob', item: { jobId: j.id, queue: shellQueue } },
             })),
           ],
@@ -266,6 +279,7 @@ exports.activate = async function (context) {
             label: d.name,
             detail: 'Version ' + d.version,
             button: 'Live preview',
+            binding: [generation, d.name],
             action: { preview: { name: d.name, generation } },
           })),
         },
@@ -304,6 +318,7 @@ exports.activate = async function (context) {
         sections: message
           ? workspaceSections
           : [...connectionSections, ...workspaceSections, ...metricSections],
+        scope: [registryGeneration, generation, queueGeneration],
         preview,
       };
     },
@@ -357,9 +372,7 @@ exports.activate = async function (context) {
       openLabel: 'Inspect background job queue',
     });
     if (!paths?.length) return;
-    const next = ShellQueue.openForOperator(paths[0].fsPath);
-    shellQueue?.close();
-    shellQueue = next;
+    selectQueue(paths[0].fsPath);
     refresh();
   });
   register('shellJob', async (item) => {
@@ -678,7 +691,7 @@ exports.activate = async function (context) {
     [
       'AGENTLANE_JOB_QUEUE',
       (path) => {
-        shellQueue = ShellQueue.openForOperator(path);
+        selectQueue(path);
       },
     ],
   ];

@@ -10,6 +10,18 @@ import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { ExecutionQueue } from '../src/execution-queue.js';
 
+test('dashboard actions stay bound to their rendered resources', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-dashboard-bindings.mjs', '--require-binding'],
+    {
+      encoding: 'utf8',
+      timeout: 10000,
+    },
+  );
+  assert.equal(JSON.parse(output).cases.length, 5);
+});
+
 test('Control Center pickers respect concurrent workspace and queue changes', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-review-ui-'));
   const directory = join(root, 'workspace');

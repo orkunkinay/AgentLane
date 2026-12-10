@@ -1,87 +1,21 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { ControlRegistry } from '../src/control-registry.js';
 import { Workspace } from '../src/workspace.js';
+import { openControlFixture } from './vscode-control-fixture.mjs';
 
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const requireResponsive = process.argv.includes('--require-responsive');
 const staged = process.argv.includes('--staged');
 const root = mkdtempSync(join(tmpdir(), 'al-vscode-registry-'));
-const extensionPath = join(root, 'control-center');
 const workspacePath = join(root, 'workspace');
 const workspace = new Workspace(workspacePath, [{ name: 'note', body: 'original' }]);
 const directory = join(root, 'control');
 const registry = new ControlRegistry(directory, true);
-const context = { extensionPath, subscriptions: [] };
-const disposable = { dispose() {} };
-const commands = new Map();
-const errors = [];
-const models = [];
-let tree, onMessage, locked;
-let selectedPath = workspacePath;
-const execute = (name, ...args) => commands.get('agentlane.' + name)(...args);
-
-const vscode = {
-  debug: { registerDebugAdapterTrackerFactory: () => disposable },
-  EventEmitter: class {
-    fire() {}
-    dispose() {}
-  },
-  TreeItem: class {
-    constructor(label) {
-      this.label = label;
-    }
-  },
-  ThemeIcon: class {},
-  TreeItemCollapsibleState: { Collapsed: 1 },
-  ViewColumn: { Active: 1 },
-  workspace: {
-    registerTextDocumentContentProvider: () => disposable,
-    onDidCloseTextDocument: () => disposable,
-  },
-  commands: {
-    registerCommand(name, run) {
-      commands.set(name, run);
-      return disposable;
-    },
-  },
-  window: {
-    createTreeView(_, options) {
-      tree = options.treeDataProvider;
-      return { ...disposable, visible: false };
-    },
-    createWebviewPanel() {
-      return {
-        ...disposable,
-        visible: true,
-        webview: {
-          postMessage(model) {
-            models.push(model);
-          },
-          onDidReceiveMessage(fn) {
-            onMessage = fn;
-          },
-        },
-        onDidChangeViewState() {},
-        onDidDispose() {},
-      };
-    },
-    async showOpenDialog() {
-      return [{ fsPath: selectedPath }];
-    },
-    async showQuickPick(choices) {
-      return choices[0];
-    },
-    async showErrorMessage(message) {
-      errors.push(message);
-    },
-  },
-};
+let fixture, locked;
 
 async function measure(act) {
   const start = performance.now();
@@ -93,28 +27,14 @@ async function measure(act) {
 }
 
 try {
-  if (staged)
-    execFileSync(process.execPath, [join(source, 'scripts/stage-vscode.mjs'), extensionPath], {
-      cwd: source,
-    });
-  else {
-    cpSync(join(source, 'integrations/vscode'), extensionPath, { recursive: true });
-    symlinkSync(join(source, 'src'), join(extensionPath, 'runtime'), 'dir');
-  }
-  mkdirSync(join(extensionPath, 'node_modules/vscode'), { recursive: true });
-  writeFileSync(join(extensionPath, 'node_modules/vscode/index.js'), '');
-  const require = createRequire(join(extensionPath, 'extension.cjs'));
-  require('vscode');
-  require.cache[require.resolve('vscode')].exports = vscode;
   const owner = registry.start(['workspace']);
   registry.requestHandoff(owner, 'workspace', 'review', 'manual_review');
-  await require('./extension.cjs').activate(context);
-  await execute('select');
+  fixture = await openControlFixture(root, source, { staged });
+  const { errors, execute, models, tree } = fixture;
+  await fixture.select('select', workspacePath);
   assert(tree.getChildren().some(({ name }) => name === 'note'));
-  selectedPath = directory;
-  await execute('registry');
-  await execute('dashboard');
-  await onMessage({ type: 'ready' });
+  await fixture.select('registry', directory);
+  await fixture.showDashboard();
   assert.deepEqual(errors, []);
   const item = tree.getChildren().find(({ request }) => request?.request === 'review');
   assert(item);
@@ -165,7 +85,7 @@ try {
   if (requireResponsive) {
     registry.db.exec('BEGIN EXCLUSIVE');
     locked = true;
-    const selection = await measure(() => execute('registry'));
+    const selection = await measure(() => fixture.select('registry', directory));
     assert.ifError(selection.result?.error);
     assert.match(models.at(-1).status, /registry busy/i);
     registry.db.exec('ROLLBACK');
@@ -194,7 +114,7 @@ try {
   );
 } finally {
   if (locked) registry.db.exec('ROLLBACK');
-  for (const subscription of context.subscriptions) subscription.dispose();
+  fixture?.close();
   registry.close();
   workspace.close();
   rmSync(root, { recursive: true, force: true });
