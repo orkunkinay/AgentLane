@@ -168,6 +168,7 @@ function connect() {
             version: 2,
             environmentId,
             collaboration: 1,
+            companionOpenFence: 1,
           });
         } catch (error) {
           fail(error.message);

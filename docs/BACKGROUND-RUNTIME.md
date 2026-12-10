@@ -672,12 +672,14 @@ Before starting a companion, the runtime checks that the primary tab is
 connected, has agent control and allows interaction. A primary awaiting
 recovery, under human control or set to **Observe only** cannot start a companion.
 The runtime checks the same primary again after the child adapter connects and
-before it asks Chrome to open the companion tab. When Chrome reports a control
-epoch, a takeover, handback or access change between the two checks requires a
-fresh companion request, even if the original access has been restored.
-Current extensions also verify the primary before allocating the companion
-tab and before sending its first navigation to Chrome. The companion keeps
-its separate ownership after its first navigation is dispatched.
+before it asks Chrome to open the companion tab on older bridges. When the
+bridge confirms the extension's companion guard, the child verifies that
+support on its own connection and the runtime skips the second status call.
+The extension checks the original primary before tab allocation and again
+before sending the first navigation to Chrome. A takeover, handback, or
+access change during startup requires a fresh request even if the original
+access has been restored. After the first navigation is dispatched, the
+companion has separate ownership.
 Use the returned opaque `id` as the optional `target` on subsequent browser
 `runtime_execute` calls. Omit it to use the primary tab. List these handles
 with `runtime_browser_targets`. Let pending companion opens finish and close

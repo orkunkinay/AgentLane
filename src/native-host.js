@@ -130,6 +130,7 @@ const decoder = new NativeDecoder();
 process.stdin.pipe(decoder);
 let journalEnabled = false;
 let collaboration = false;
+let companionOpenFence = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (
@@ -139,6 +140,7 @@ decoder.on('data', (m) => {
   ) {
     journalEnabled = true;
     collaboration = m.collaboration === 1;
+    companionOpenFence = collaboration && m.companionOpenFence === 1;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -374,6 +376,7 @@ const server = net.createServer((socket) => {
                 connectionGeneration: store.generation,
                 journal: journalEnabled,
                 collaboration,
+                companionOpenFence,
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
             }) + '\n',
@@ -411,6 +414,11 @@ const server = net.createServer((socket) => {
           continue;
         }
         client.used = true;
+        if (m.op === 'open' && m.args?.companionParent?.requireBrokerFence && !companionOpenFence)
+          throw new CoordinationError(
+            'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+            'This browser connection did not confirm the companion startup guard.',
+          );
         if (['status', 'adopt', 'handoff'].includes(m.op) && !collaboration)
           throw new CoordinationError(
             'BROWSER_BRIDGE_UPGRADE_REQUIRED',

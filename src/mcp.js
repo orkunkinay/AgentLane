@@ -106,6 +106,8 @@ function tool(name, description, schema, op) {
             'A guarded point requires a pixel screenshot.',
           );
         const r = await dispatch(operation, args, extra.signal, generation);
+        if (operation === 'status' && r.companionOpenFence && client.companionOpenFence)
+          r.companionBrokerFence = true;
         if (
           operation === 'screenshot' &&
           args.guardPoint &&

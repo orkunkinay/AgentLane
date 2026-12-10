@@ -185,14 +185,22 @@ export class Lane {
   }
   assertCompanionParent(expected) {
     const parent = [...this.sessions.values()].find((owner) => owner.surfaceId === expected.id);
-    if (
-      !parent ||
-      parent.controlEpoch !== expected.controlEpoch ||
-      parent.control !== 'AGENT_CONTROL' ||
-      parent.access !== 'interact' ||
-      parent.suspended ||
-      parent.failed
-    )
+    if (!parent)
+      throw new CoordinationError(
+        'TARGET_OWNERSHIP_CONFLICT',
+        'The parent tab changed during companion startup.',
+      );
+    if (parent.suspended || parent.failed)
+      throw new CoordinationError(
+        'SESSION_RECOVERY_REQUIRED',
+        'Resolve the parent tab recovery before opening a companion.',
+      );
+    if (parent.control !== 'AGENT_CONTROL' || parent.access !== 'interact')
+      throw new CoordinationError(
+        'CAPABILITY_DENIED',
+        'Opening a companion requires interaction access on the primary tab.',
+      );
+    if (parent.controlEpoch !== expected.controlEpoch)
       throw new CoordinationError(
         'OBSERVATION_REQUIRED',
         'The parent tab changed before the companion opened. Check the current tab before trying again.',

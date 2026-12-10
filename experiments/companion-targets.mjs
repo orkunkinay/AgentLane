@@ -186,7 +186,7 @@ const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
-    sourceRoot,
+    sourceRoot: process.env.AGENTLANE_TEST_BROWSER_SOURCE ?? sourceRoot,
     timeout: 30000,
     headed: !!process.env.AGENTLANE_HEADED,
   });

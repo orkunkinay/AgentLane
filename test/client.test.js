@@ -143,6 +143,35 @@ test('cancelling capability negotiation closes only the pending transport and pe
   }
 });
 
+test('a guarded companion requires support on its own broker connection', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  const observed = [];
+  const server = net.createServer((socket) =>
+    socket.on('data', (chunk) => {
+      const request = JSON.parse(chunk.toString());
+      observed.push(request.op);
+      const result = request.op === '__hello' ? { protocol: 2 } : { opened: true };
+      socket.write(JSON.stringify({ id: request.id, result }) + '\n');
+    }),
+  );
+  const client = new BrowserClient({ ephemeral: true });
+  try {
+    await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+    await assert.rejects(
+      client.call('open', { companionParent: { requireBrokerFence: true } }),
+      (error) =>
+        error.details.code === 'BROWSER_BRIDGE_UPGRADE_REQUIRED' && !error.details.mayHaveExecuted,
+    );
+    assert.deepEqual(observed, ['__hello']);
+    assert.deepEqual(await client.call('open'), { opened: true });
+    assert.deepEqual(observed, ['__hello', 'open']);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('an older native bridge is detected before any browser operation is dispatched', async () => {
   await mkdir(dir, { mode: 0o700 });
   const observed = [];

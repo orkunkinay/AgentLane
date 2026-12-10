@@ -23,7 +23,7 @@ let rig;
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
-    sourceRoot: candidate,
+    sourceRoot: process.env.AGENTLANE_BENCH_BROWSER ?? candidate,
     skipOpen: true,
     timeout: 10000,
   });

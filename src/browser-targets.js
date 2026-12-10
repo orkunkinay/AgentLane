@@ -48,7 +48,7 @@ export class BrowserTargets {
       );
       signal.throwIfAborted();
       if (this.closed) throw Error('Runtime closing.');
-      let result = await checkPrimary();
+      let result = await checkPrimary?.();
       signal.throwIfAborted();
       if (this.closed) throw Error('Runtime closing.');
       if (!result) {

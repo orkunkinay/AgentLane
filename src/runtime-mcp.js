@@ -374,7 +374,8 @@ try {
         .get('browser')
         .callTool({ name: 'lane_open', arguments: { action: 'status' } }, undefined, { signal });
       if (reply.isError) return { refusal: reply };
-      const { surface, recoveryRequired, companionOpenFence } = reply.structuredContent ?? {};
+      const { surface, recoveryRequired, companionOpenFence, companionBrokerFence } =
+        reply.structuredContent ?? {};
       if (expectedSurface && surface?.id !== expectedSurface.id)
         throw new CoordinationError(
           'TARGET_OWNERSHIP_CONFLICT',
@@ -400,6 +401,7 @@ try {
       return {
         surface: { id: surface.id, controlEpoch: surface.controlEpoch },
         companionOpenFence,
+        companionBrokerFence: companionOpenFence === true && companionBrokerFence === true,
       };
     }
     server.registerTool(
@@ -432,11 +434,15 @@ try {
             const initial = await checkCompanionPrimary(signal);
             if (initial.refusal) return initial.refusal;
             return await browserTargets.open(url, signal, {
-              parent: initial.companionOpenFence ? initial.surface : undefined,
-              checkPrimary: async () => {
-                const final = await checkCompanionPrimary(signal, initial.surface);
-                return final.refusal;
-              },
+              parent: initial.companionOpenFence
+                ? { ...initial.surface, requireBrokerFence: initial.companionBrokerFence }
+                : undefined,
+              checkPrimary: initial.companionBrokerFence
+                ? undefined
+                : async () => {
+                    const final = await checkCompanionPrimary(signal, initial.surface);
+                    return final.refusal;
+                  },
             });
           } finally {
             openingCompanions--;

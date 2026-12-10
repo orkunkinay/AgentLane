@@ -1160,7 +1160,7 @@ test('companion open refuses to allocate a tab when the parent stopped authorizi
       url: 'https://example.com/companion',
       companionParent: { id: surface.id, controlEpoch: surface.controlEpoch },
     }),
-    (error) => error.details.code === 'OBSERVATION_REQUIRED' && !error.details.mayHaveExecuted,
+    (error) => error.details.code === 'CAPABILITY_DENIED' && !error.details.mayHaveExecuted,
   );
   assert.deepEqual([...f.tabs.keys()], [1]);
   assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
