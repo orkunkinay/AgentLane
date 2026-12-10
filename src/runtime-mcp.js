@@ -14,7 +14,7 @@ import { observationRoutes, unavailableObservation } from './observation-router.
 import { BrowserTargets } from './browser-targets.js';
 import { BrowserClient } from './client.js';
 import { registerBrowserJobs } from './browser-job-tools.js';
-import { ControlRegistry } from './control-registry.js';
+import { ControlRegistry, runtimeCapacityRefusal } from './control-registry.js';
 import { createWorkspaceRuntimeLease } from './workspace-runtime-lease.js';
 const path = z.string().startsWith('/');
 const configSchema = z
@@ -380,7 +380,7 @@ try {
   async function admitted(adapter, intent, requestSignal, act) {
     const refusal = controlRefusal();
     if (refusal) return refusal;
-    if (inFlight >= 8) throw Error('Runtime in-flight limit reached.');
+    if (inFlight >= 8) return coordinationFailure(runtimeCapacityRefusal());
     const started = performance.now();
     const signal = AbortSignal.any([requestSignal, ending.signal]);
     let id;

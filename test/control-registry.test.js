@@ -50,7 +50,14 @@ test('registry admissions and handoffs roll back on busy commits', (t) => {
   }
   runtime.fenceClosedConnection(id, { wait: false });
   assert.equal(runtime.controlState(id), 'cancelled');
-  assert.throws(() => runtime.begin(id, 'workspace', 'edit'), /suspended by operator cancellation/);
+  assert.throws(
+    () => runtime.begin(id, 'workspace', 'edit'),
+    (error) =>
+      /suspended by operator cancellation/.test(error.message) &&
+      error.details?.code === 'RUNTIME_CANCELLED' &&
+      error.details.mayHaveExecuted === false &&
+      error.details.retrySafe === false,
+  );
   assert.equal(runtime.history(id)[0].outcome, 'operator cancellation');
 });
 

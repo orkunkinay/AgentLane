@@ -96,9 +96,16 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
   const [agent] = registry.list();
   assert.equal(agent.adapters, 'workspace');
   registry.set(agent.id, 'paused');
-  assert.ok(
-    (await call('workspace', 'edit', { name: 'document', version: 1, body: 'blocked' })).isError,
-  );
+  const refusedEdit = (version) =>
+    call('workspace', 'edit', { name: 'document', version, body: 'blocked' });
+  function assertRefusal(reply, code, { humanActionRequired = false, retrySafe = false } = {}) {
+    assert.equal(reply.isError, true);
+    assert.equal(reply.structuredContent?.code, code);
+    assert.equal(reply.structuredContent.mayHaveExecuted, false);
+    assert.equal(reply.structuredContent.humanActionRequired, humanActionRequired);
+    assert.equal(reply.structuredContent.retrySafe, retrySafe);
+  }
+  assertRefusal(await refusedEdit(1), 'RUNTIME_PAUSED', { humanActionRequired: true });
   registry.set(agent.id, 'enabled');
   const observed = await call('workspace', 'observe', { name: 'document' });
   assert.equal(JSON.parse(observed.content[0].text).body, 'unsaved fixture');
@@ -128,17 +135,25 @@ test('runtime routes authorized semantic edits and denies unavailable targets', 
       arguments: { adapter: 'workspace', id: 'review', reason: 'manual_review' },
     });
   assert.equal(JSON.parse((await assistance()).content[0].text).state, 'waiting');
-  assert.ok((await call('workspace', 'observe', { name: 'document' })).isError);
+  assertRefusal(
+    await call('workspace', 'observe', { name: 'document' }),
+    'HUMAN_HANDOFF_REQUIRED',
+    {
+      humanActionRequired: true,
+    },
+  );
   assert.equal(registry.pendingHandoffs().length, 1);
   registry.decideHandoff(agent.id, 'review', 'take');
-  assert.ok(
-    (await call('workspace', 'edit', { name: 'document', version: 2, body: 'blocked' })).isError,
-  );
+  assertRefusal(await refusedEdit(2), 'HUMAN_HANDOFF_REQUIRED', { humanActionRequired: true });
   registry.decideHandoff(agent.id, 'review', 'handback');
   assert.equal(JSON.parse((await assistance()).content[0].text).state, 'returned');
   assert.deepEqual(registry.pendingHandoffs(), []);
   assert.equal(registry.attentionSummary().admissions['human handoff'], 2);
   assert.equal(registry.attentionSummary().requests.returned, 1);
+  const running = Array.from({ length: 8 }, () => registry.begin(agent.id, 'workspace', 'observe'));
+  assertRefusal(await refusedEdit(2), 'RUNTIME_CAPACITY', { retrySafe: true });
+  assert.equal(registry.attentionSummary().admissions['capacity limit'], 1);
+  for (const action of running) registry.finish(action, 0, 'acknowledged');
   const submit = (id) =>
     call('workspace', 'submit', { id, steps: [{ name: 'document', version: 2, body: id }] });
   const controlJob = (id, action) => call('workspace', 'control', { id, action });

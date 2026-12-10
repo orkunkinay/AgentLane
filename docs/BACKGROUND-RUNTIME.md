@@ -106,6 +106,12 @@ provides `mayHaveExecuted: false` and a `pauseReason` of `active` or
 admission even though work may now resume. An uncertain dispatch stays
 `unknown`, including when the reply identifies the pause. Unavailable
 firewall state fails closed without claiming a pause.
+Registry admission refusals include `mayHaveExecuted: false`. The
+`RUNTIME_PAUSED` and `HUMAN_HANDOFF_REQUIRED` receipts direct the caller to
+wait for the operator. When a connection has no request slots available,
+`RUNTIME_CAPACITY` allows a retry after an outstanding request completes.
+The router's local capacity check returns immediately before writing to the
+registry. A capacity refusal inside registry admission remains in history.
 If the client's response pipe breaks, the runtime closes the connection and
 retains the recorded adapter outcome. A recorded `acknowledged` outcome means
 the adapter replied to the runtime. The client may still have lost its reply.

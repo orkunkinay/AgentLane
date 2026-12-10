@@ -14,6 +14,13 @@ import { join } from 'node:path';
 import { CoordinationError } from '../extension/errors.js';
 const busyTimeoutMs = 1500;
 const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
+export function runtimeCapacityRefusal() {
+  return new CoordinationError('RUNTIME_CAPACITY', 'Runtime in-flight limit reached.', {
+    retrySafe: true,
+    recovery: 'Wait for an outstanding request to finish before retrying.',
+  });
+}
+
 export class ControlRegistry {
   constructor(directory, create = false, { waitForLocks = true } = {}) {
     if (create) mkdirSync(directory, { mode: 0o700 });
@@ -351,11 +358,32 @@ export class ControlRegistry {
       const row = this.db.prepare('SELECT control FROM agent WHERE id=?').get(agent);
       if (!row) throw Error('Unknown runtime connection.');
       if (row.control === 'cancelled')
-        refusal = ['operator cancellation', 'Runtime dispatch suspended by operator cancellation.'];
+        refusal = [
+          'operator cancellation',
+          new CoordinationError(
+            'RUNTIME_CANCELLED',
+            'Runtime dispatch suspended by operator cancellation.',
+            {
+              recovery: 'Reconnect only after the operator authorizes new work.',
+            },
+          ),
+        ];
       else if (row.control === 'closed')
-        refusal = ['connection ended', 'The runtime connection is closed.'];
+        refusal = [
+          'connection ended',
+          new CoordinationError('RUNTIME_CONNECTION_ENDED', 'The runtime connection is closed.', {
+            recovery: 'Reconnect and observe current state before deciding what to do next.',
+          }),
+        ];
       else if (row.control !== 'enabled')
-        refusal = ['operator pause', 'Runtime dispatch suspended by operator.'];
+        refusal = [
+          'operator pause',
+          new CoordinationError('RUNTIME_PAUSED', 'Runtime dispatch suspended by operator.', {
+            humanActionRequired: true,
+            recovery:
+              'Wait for the operator to resume this connection before requesting fresh work.',
+          }),
+        ];
       else if (
         this.db
           .prepare(
@@ -363,13 +391,23 @@ export class ControlRegistry {
           )
           .get(agent, adapter)
       )
-        refusal = ['human handoff', 'Adapter suspended for human assistance.'];
+        refusal = [
+          'human handoff',
+          new CoordinationError(
+            'HUMAN_HANDOFF_REQUIRED',
+            'Adapter suspended for human assistance.',
+            {
+              humanActionRequired: true,
+              recovery: 'Check the assistance request and wait for an operator decision.',
+            },
+          ),
+        ];
       else if (
         this.db
           .prepare("SELECT count(*) AS n FROM action WHERE agent=? AND outcome='running'")
           .get(agent).n >= 8
       )
-        refusal = ['capacity limit', 'Runtime in-flight limit reached.'];
+        refusal = ['capacity limit', runtimeCapacityRefusal()];
       this.db.exec(
         "DELETE FROM action WHERE id IN (SELECT id FROM action WHERE outcome!='running' ORDER BY id DESC LIMIT -1 OFFSET 1023)",
       );
@@ -381,7 +419,7 @@ export class ControlRegistry {
       this.db.exec('ROLLBACK');
       throw e;
     }
-    if (refusal) throw Error(refusal[1]);
+    if (refusal) throw refusal[1];
     return id;
   }
   attentionSummary() {
