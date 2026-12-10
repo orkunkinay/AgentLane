@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,6 +17,7 @@ const source = await reservationOverlay(process.cwd(), {
   queueInput: true,
   queueProbeMs: 350,
   durablePause,
+  markerOnly: rapidPause && !durablePause,
 });
 let rig,
   peer,
@@ -108,11 +109,6 @@ try {
       assert(Number.isSafeInteger(brokerPid) && brokerPid > 1 && brokerPid !== process.pid);
       process.kill(brokerPid, 'SIGSTOP');
       try {
-        if (durablePause) {
-          const writing = join(rig.bridgeState, 'fixture-pause-generation.new');
-          await writeFile(writing, 'fixture-paused-once', { mode: 0o600 });
-          await rename(writing, join(rig.bridgeState, 'fixture-pause-generation'));
-        }
         attentionControl('pause', rig.bridgeState);
         attentionControl('resume', rig.bridgeState);
       } finally {

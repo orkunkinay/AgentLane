@@ -4,6 +4,7 @@ import { availableMemory, minimumAvailable } from './memory-budget.js';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { stateDir } from './paths.js';
+import { pauseMarker, readPauseGeneration } from './attention-control.js';
 
 import { resourcePolicy } from './resource-policy.js';
 const burst = 48;
@@ -78,6 +79,10 @@ const policies = {
     pty_close: 0,
   },
 };
+export function browserPauseRequired(operation) {
+  return policies.browser[operation] > 0;
+}
+
 export class AttentionFirewall {
   constructor(
     adapter,
@@ -90,7 +95,8 @@ export class AttentionFirewall {
   ) {
     if (!Object.hasOwn(policies, adapter)) throw Error('Unsupported adapter');
     this.rules = policies[adapter];
-    this.marker = join(directory, 'attention-paused');
+    this.directory = directory;
+    this.marker = join(directory, pauseMarker);
     this.free = free;
     this.clock = clock;
     this.policy = policy;
@@ -107,6 +113,28 @@ export class AttentionFirewall {
     } catch (error) {
       if (error.code !== 'ENOENT') return 'unavailable';
     }
+  }
+  pauseGeneration() {
+    try {
+      return readPauseGeneration(this.directory);
+    } catch {
+      return undefined;
+    }
+  }
+  admissionFence(generation) {
+    const suspension = this.suspension();
+    if (suspension) return suspension;
+    const current = this.pauseGeneration();
+    if (generation === undefined || current === undefined) return 'unavailable';
+    if (current !== generation) return 'paused during admission';
+  }
+  requireAdmissionFence(generation) {
+    const reason = this.admissionFence(generation);
+    if (reason)
+      throw new CoordinationError(
+        'OPERATION_CANCELLED',
+        'Attention Firewall: ' + reason + '. Operation was not dispatched.',
+      );
   }
   inspect(operation, ownerContext) {
     return this.#assess(operation, ownerContext).decision;

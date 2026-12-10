@@ -56,7 +56,7 @@ export class AppKitEditor {
       height: 760,
     };
   }
-  input({ frame, action, x, y, text }) {
+  input({ frame, action, x, y, text }, generation) {
     if (!this.frame || frame !== this.frame) throw Error('Capture a fresh editor frame.');
     this.frame = null;
     this.workspace.requireAgentControl();
@@ -73,7 +73,7 @@ export class AppKitEditor {
     }
     if (action !== 'insert' || typeof text !== 'string') throw Error('Invalid editor action.');
     const result = this.render({ ...request, action: 'insert', insert: text });
-    const { version } = this.edit(this.name, doc.version, result.body, this.epoch);
+    const { version } = this.edit(this.name, doc.version, result.body, this.epoch, generation);
     this.version = version;
     this.anchor = result.offset;
     this.selection = { offset: result.offset, length: 0 };

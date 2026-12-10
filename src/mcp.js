@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { BrowserClient } from './client.js';
+import { BrowserClient, browserPauseGeneration } from './client.js';
 import { CoordinationError, describeFailure, interventionReasons } from '../extension/errors.js';
 const instructions = [
   "AgentLane drives one tab in the user's real, signed-in Chrome profile.",
@@ -34,17 +34,18 @@ function serial(fn) {
       ).details,
     });
   queued++;
-  const run = queue.then(fn).finally(() => queued--);
+  const generation = browserPauseGeneration();
+  const run = queue.then(() => fn(generation)).finally(() => queued--);
   queue = run.catch(() => {});
   return run;
 }
 const text = (r) => ({
   content: [{ type: 'text', text: JSON.stringify(r) }],
 });
-async function dispatch(operation, args, signal) {
+async function dispatch(operation, args, signal, pauseGeneration) {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await client.call(operation, args, { signal });
+      return await client.call(operation, args, { signal, pauseGeneration });
     } catch (error) {
       if (
         !['screenshot', 'structure'].includes(operation) ||
@@ -59,7 +60,7 @@ async function dispatch(operation, args, signal) {
 }
 function tool(name, description, schema, op) {
   server.registerTool(name, { description, inputSchema: schema }, (args, extra) =>
-    serial(async () => {
+    serial(async (generation) => {
       try {
         if (extra.signal.aborted)
           throw new CoordinationError(
@@ -95,7 +96,7 @@ function tool(name, description, schema, op) {
         if (op === 'click' && args.gesture === 'drag') operation = 'drag';
         if (op === 'type' && args.file)
           operation = args.file.base64 === undefined ? 'attachText' : 'attachBytes';
-        const r = await dispatch(operation, args, extra.signal);
+        const r = await dispatch(operation, args, extra.signal, generation);
         if (operation === 'screenshot')
           return {
             content: [

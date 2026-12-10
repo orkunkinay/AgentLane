@@ -88,6 +88,15 @@ test('session markers and their operation receipts commit together', async () =>
     assert.deepEqual(store.list(), []);
 
     diagnostic.exec('DROP TRIGGER fixture_failure');
+    assert.throws(
+      () =>
+        store.start(session, 'open', 'open', true, () => {
+          throw Error('fixture admission fence');
+        }),
+      /fixture admission fence/,
+    );
+    assert.deepEqual(store.list(), []);
+    assert.equal(store.resolveSession('fixture-session', 'browser').opened, 0);
     const opened = store.start(session, 'open', 'open', true);
     store.finish(opened, 'COMPLETED');
     assert.equal(store.resolveSession('fixture-session', 'browser').opened, 1);

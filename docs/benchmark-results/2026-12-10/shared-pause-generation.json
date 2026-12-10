@@ -1,0 +1,98 @@
+{
+  "baseline": "ff1526e",
+  "sourceHashes": {
+    "src/attention-control.js": "c3e7a33487a6fa277d6f8e4faa037b060537984ca3ffd9e400bfdece79bacd82",
+    "src/attention-firewall.js": "4efcb032bf239482fb311a30e1b694190c22f489e9619074f1fa8078f71f0b2d",
+    "src/mcp.js": "178083f322fa51f426526f3c719490adf1dd61acf997ceb9e88a634465e6534d",
+    "src/native-host.js": "323288a788c1cdc47655610759ad8c79e0f7aeefa36632db7fdd41d64c7f4cf7",
+    "experiments/browser-pause-fence.mjs": "7591d5fbe46bd1297a21eacc6880887c328b67c7439795f53246242d2c9a38f9"
+  },
+  "baselineFailures": [
+    "terminal claim dispatched",
+    "browser claim dispatched",
+    "workspace MCP edit committed",
+    "AppKit MCP insertion committed"
+  ],
+  "claims": [
+    {
+      "adapter": "terminal",
+      "fencedMs": 9.50241700000015,
+      "dispatchedMs": 513.153667
+    },
+    {
+      "adapter": "browser",
+      "fencedMs": 4.9621250000000146,
+      "dispatchedMs": 508.30499999999984
+    },
+    {
+      "fencedMs": 6.698999999999614,
+      "committedMs": 509.14712499999996
+    }
+  ],
+  "browserWire": [
+    {
+      "refusedMs": 0.9547919999999976,
+      "staleClickWrites": 0,
+      "freshClickWrites": 1,
+      "freshReceipt": "COMPLETED",
+      "queuedRefusedMs": 1.9319169999998849,
+      "inFlightWritePreserved": true
+    },
+    {
+      "refusedMs": 1.1462079999998878,
+      "staleClickWrites": 0,
+      "freshClickWrites": 1,
+      "freshReceipt": "COMPLETED",
+      "queuedRefusedMs": 1.789166000000023,
+      "inFlightWritePreserved": true
+    },
+    {
+      "refusedMs": 1.116708000000017,
+      "staleClickWrites": 0,
+      "freshClickWrites": 1,
+      "freshReceipt": "COMPLETED",
+      "queuedRefusedMs": 2.3372089999998025,
+      "inFlightWritePreserved": true
+    }
+  ],
+  "browserWorkflow": {
+    "disconnectedWorkflow": "completed",
+    "steps": 3,
+    "mismatch": "needs_review",
+    "interruptedWorkflow": "outcome_unknown",
+    "interruptedProgress": 2,
+    "submissions": 2
+  },
+  "mixedAdapters": {
+    "clients": 2,
+    "pausedRefusals": 2,
+    "pausedEffects": 0,
+    "resumedEffects": 2,
+    "twoRefusalsMs": 9,
+    "resumedEffectsMs": 326,
+    "sameSurface": true,
+    "syntheticHumanFieldPreserved": true
+  },
+  "queuedBrowser": {
+    "admittedMs": 372.001542,
+    "pauseMs": 47.48524999999972,
+    "rapidPauseFenced": true,
+    "cancellationMs": 18.152042000000165,
+    "clicks": 2,
+    "events": [
+      "inputQueued",
+      "inputAdmitted",
+      "inputQueued",
+      "inputPaused",
+      "inputQueued",
+      "inputPauseGeneration",
+      "inputQueued",
+      "inputAdmitted",
+      "inputQueued",
+      "inputStale",
+      "inputQueued",
+      "inputDisconnected"
+    ]
+  },
+  "dockerQueueResult": "Verified disconnected execution, exact duplicate, pause, cancellation during emergency suspension and no replay after worker SIGKILL."
+}

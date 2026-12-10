@@ -18,21 +18,25 @@ const workspace = new Workspace(directory);
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
-function editWhileActive(name, version, body, epoch = null) {
+function editWhileActive(name, version, body, epoch, generation) {
   return workspace.transaction(() => {
-    const suspension = firewall.suspension();
+    const suspension = firewall.admissionFence(generation);
     if (suspension) throw Error('Attention Firewall: ' + suspension);
     return workspace.edit(name, version, body, false, epoch);
   });
 }
 function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
+    const generation =
+      tool === 'workspace_edit' || tool === 'workspace_editor_input'
+        ? firewall.pauseGeneration()
+        : undefined;
     if (tool === 'workspace_diff' || tool === 'workspace_language')
       await firewall.admitObservation(tool, context.signal);
     else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
     else firewall.require(tool);
     return {
-      content: [{ type: 'text', text: JSON.stringify(run(args)) }],
+      content: [{ type: 'text', text: JSON.stringify(run(args, generation)) }],
     };
   });
 }
@@ -46,7 +50,7 @@ register(
   'workspace_edit',
   'Replace staged text if the supplied version still matches.',
   { name, version: z.number().int().positive(), body: z.string().max(65536) },
-  (args) => editWhileActive(args.name, args.version, args.body),
+  (args, generation) => editWhileActive(args.name, args.version, args.body, null, generation),
 );
 register('workspace_changes', 'Compare the imported and current text.', { name }, (args) =>
   workspace.changes(args.name),
@@ -152,7 +156,7 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
       y: z.number().int().min(0).max(759).optional(),
       text: z.string().max(65536).optional(),
     },
-    (args) => editor.input(args),
+    (args, generation) => editor.input(args, generation),
   );
 }
 if (process.platform === 'darwin' && existsSync(renderer)) {

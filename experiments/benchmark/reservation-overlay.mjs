@@ -23,6 +23,7 @@ export async function reservationOverlay(
     queueInput = false,
     queueProbeMs = 0,
     durablePause = false,
+    markerOnly = false,
   } = {},
 ) {
   if (maxHeldCredits !== Infinity && (!Number.isSafeInteger(maxHeldCredits) || maxHeldCredits < 1))
@@ -77,7 +78,7 @@ export async function reservationOverlay(
     await patch(root, 'src/native-host.js', [
       [
         "import net from 'node:net';",
-        "import net from 'node:net';\nimport { appendFileSync, readFileSync, watch } from 'node:fs';\nimport { join } from 'node:path';\nimport { frameReservations } from './frame-reservations.mjs';\nimport { inputQueue } from './input-queue.mjs';",
+        "import net from 'node:net';\nimport { appendFileSync, watch } from 'node:fs';\nimport { join } from 'node:path';\nimport { pauseGenerationFile } from './attention-control.js';\nimport { frameReservations } from './frame-reservations.mjs';\nimport { inputQueue } from './input-queue.mjs';",
       ],
       [
         'const pending = new Map();',
@@ -85,8 +86,8 @@ export async function reservationOverlay(
 const reservations = frameReservations(firewall, recordFixture, { selective: ${selective}, maxHeldCredits: ${maxHeldCredits} });
 const pauseGeneration = () => {
   if (!${durablePause}) return null;
-  try { return readFileSync(join(stateDir, 'fixture-pause-generation'), 'utf8'); }
-  catch (error) { return error.code === 'ENOENT' ? null : Symbol(); }
+  const generation = firewall.pauseGeneration();
+  return generation === undefined ? Symbol() : generation;
 };
 const inputAdmissions = ${queueInput} ? inputQueue({ paused: () => firewall.suspension(), pauseGeneration, record: recordFixture }) : null;
 firewall.hasReservation = reservations.has;
@@ -95,7 +96,7 @@ watch(stateDir, { persistent: false }, (_, file) => {
     reservations.pause();
     inputAdmissions?.pause();
   }
-  if (${durablePause} && (!file || file === 'fixture-pause-generation')) inputAdmissions?.syncPause();
+  if (${durablePause} && (!file || file === pauseGenerationFile)) inputAdmissions?.syncPause();
 });
 const pending = new Map();`,
       ],
@@ -135,6 +136,7 @@ const pending = new Map();`,
           "        if (pending.size >= 64) throw Error('Broker request capacity exceeded');",
           `        const queueable = ['click', 'type', 'key', 'scroll'].includes(m.op)
           && !m.args?.gesture && typeof m.args?.frame === 'string';
+        if (${markerOnly}) delete m.pauseGeneration;
         const probeUntil = queueable && ${queueProbeMs} ? performance.now() + ${queueProbeMs} : 0;
         const dispatch = () => {
         if (socket.destroyed) throw new CoordinationError('OPERATION_CANCELLED', 'Connection closed before dispatch.');

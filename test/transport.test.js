@@ -9,6 +9,7 @@ import { on, once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
 import { NativeDecoder, nativeFrame } from '../src/framing.js';
+import { attentionControl } from '../src/attention-control.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -105,7 +106,16 @@ test(
     assert.equal(uncertainty.operationIdSource, 'journal');
     journal.exec('ROLLBACK');
 
-    peer.write(JSON.stringify({ id: 'observation', op: 'status' }) + '\n');
+    attentionControl('pause', dir);
+    attentionControl('resume', dir);
+    const before = journal.prepare('SELECT COUNT(*) AS count FROM operations').get().count;
+    peer.write(JSON.stringify({ id: 'stale-input', op: 'click', pauseGeneration: null }) + '\n');
+    const stale = JSON.parse((await replies.next()).value);
+    assert.equal(stale.details.code, 'OPERATION_CANCELLED');
+    assert.equal(stale.details.mayHaveExecuted, false);
+    assert.equal(journal.prepare('SELECT COUNT(*) AS count FROM operations').get().count, before);
+
+    peer.write(JSON.stringify({ id: 'observation', op: 'status', pauseGeneration: null }) + '\n');
     const [observation] = (await messages.next()).value;
     assert.equal(observation.op, 'status');
     host.stdin.write(nativeFrame({ id: observation.id, result: { ready: true } }));

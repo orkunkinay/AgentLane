@@ -111,7 +111,7 @@ export async function openBrokerStore(directory) {
           );
         return row;
       },
-      start(session, request, op, markOpened = false) {
+      start(session, request, op, markOpened = false, beforeCommit) {
         const dedupe = createHash('sha256')
           .update(session + '\0' + request)
           .digest('hex');
@@ -138,6 +138,7 @@ export async function openBrokerStore(directory) {
             Date.now(),
           );
           if (markOpened) setOpened(session, true);
+          beforeCommit?.();
           return id;
         });
       },

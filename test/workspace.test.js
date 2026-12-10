@@ -157,6 +157,11 @@ async function assertBlockedEdit(t, editor, applyControl) {
 }
 
 const editControls = {
+  'rapid pause and resume': (_, root) => {
+    attentionControl('pause', root);
+    attentionControl('resume', root);
+    return { reason: /Attention Firewall: paused during admission/, release() {} };
+  },
   'emergency pause': (_, root) => {
     attentionControl('pause', root);
     return {

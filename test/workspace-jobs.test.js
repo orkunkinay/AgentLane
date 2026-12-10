@@ -114,17 +114,18 @@ test('killing a worker between its document update and checkpoint rolls both bac
   assert.equal(jobs.tick(), false);
 });
 
-test('an emergency pause during a workspace claim preserves the staged revision', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'workspace-pause-'));
-  const dir = join(root, 'workspace');
-  const workspace = new Workspace(dir, [{ name: 'note', body: 'before' }]);
-  const jobs = new WorkspaceJobs(workspace);
-  jobs.submit('edit', [{ name: 'note', version: 1, body: 'after' }]);
-  const gate = join(root, 'writer-held');
-  const preload = join(root, 'preload.mjs');
-  writeFileSync(
-    preload,
-    `
+for (const rapid of [false, true])
+  test(`${rapid ? 'A completed pause and resume' : 'An active pause'} during a workspace claim preserves the staged revision`, async (t) => {
+    const root = mkdtempSync(join(tmpdir(), 'workspace-pause-'));
+    const dir = join(root, 'workspace');
+    const workspace = new Workspace(dir, [{ name: 'note', body: 'before' }]);
+    const jobs = new WorkspaceJobs(workspace);
+    jobs.submit('edit', [{ name: 'note', version: 1, body: 'after' }]);
+    const gate = join(root, 'writer-held');
+    const preload = join(root, 'preload.mjs');
+    writeFileSync(
+      preload,
+      `
       import { existsSync } from 'node:fs';
       import { WorkspaceJobs } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace-jobs.js')).href)};
       const gate = ${JSON.stringify(gate)};
@@ -147,43 +148,49 @@ test('an emergency pause during a workspace claim preserves the staged revision'
         return changed;
       };
     `,
-  );
-  const worker = spawn(
-    process.execPath,
-    ['--import', preload, 'scripts/workspace-worker.mjs', dir],
-    {
-      env: { ...process.env, AGENTLANE_STATE_DIR: root },
-      stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
-    },
-  );
-  const exit = once(worker, 'exit');
-  t.after(async () => {
-    worker.kill('SIGTERM');
-    await exit;
-    workspace.close();
-    rmSync(root, { recursive: true, force: true });
+    );
+    const worker = spawn(
+      process.execPath,
+      ['--import', preload, 'scripts/workspace-worker.mjs', dir],
+      {
+        env: { ...process.env, AGENTLANE_STATE_DIR: root },
+        stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+      },
+    );
+    const exit = once(worker, 'exit');
+    t.after(async () => {
+      worker.kill('SIGTERM');
+      await exit;
+      workspace.close();
+      rmSync(root, { recursive: true, force: true });
+    });
+    const next = async () =>
+      (await once(worker, 'message', { signal: AbortSignal.timeout(7000) }))[0];
+    assert.equal(await next(), 'admitted');
+    let interruptedAt;
+    workspace.db.exec('BEGIN IMMEDIATE');
+    try {
+      const claiming = next();
+      writeFileSync(gate, '');
+      assert.equal(await claiming, 'claiming');
+      attentionControl('pause', root);
+      if (rapid) attentionControl('resume', root);
+      interruptedAt = performance.now();
+    } finally {
+      workspace.db.exec('COMMIT');
+    }
+    assert.deepEqual(await next(), { changed: false });
+    const fencedMs = performance.now() - interruptedAt;
+    assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
+    assert.equal(jobs.get('edit').progress, 0);
+    const resumed = next();
+    if (!rapid) attentionControl('resume', root);
+    assert.deepEqual(await resumed, { changed: true });
+    if (rapid)
+      t.diagnostic(JSON.stringify({ fencedMs, committedMs: performance.now() - interruptedAt }));
+    assert.deepEqual({ ...workspace.read('note') }, { body: 'after', version: 2 });
+    assert.equal(jobs.get('edit').state, 'completed');
   });
-  const next = async () =>
-    (await once(worker, 'message', { signal: AbortSignal.timeout(7000) }))[0];
-  assert.equal(await next(), 'admitted');
-  workspace.db.exec('BEGIN IMMEDIATE');
-  try {
-    const claiming = next();
-    writeFileSync(gate, '');
-    assert.equal(await claiming, 'claiming');
-    attentionControl('pause', root);
-  } finally {
-    workspace.db.exec('COMMIT');
-  }
-  assert.deepEqual(await next(), { changed: false });
-  assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
-  assert.equal(jobs.get('edit').progress, 0);
-  const resumed = next();
-  attentionControl('resume', root);
-  assert.deepEqual(await resumed, { changed: true });
-  assert.deepEqual({ ...workspace.read('note') }, { body: 'after', version: 2 });
-  assert.equal(jobs.get('edit').state, 'completed');
-});
 
 test('human review binds to a single job step and document version', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'review-'));

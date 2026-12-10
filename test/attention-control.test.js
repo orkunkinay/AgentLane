@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  attentionControl,
+  pauseGenerationFile,
+  pauseMarker,
+  readPauseGeneration,
+} from '../src/attention-control.js';
+import { AttentionFirewall } from '../src/attention-firewall.js';
+
+test('resume retires a pause atomically and fresh work can use the new generation', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-pause-generation-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const firewall = new AttentionFirewall('browser', { directory });
+  assert.equal(readPauseGeneration(directory), null);
+  assert.equal(attentionControl('pause', directory), true);
+  assert.equal(attentionControl('pause', directory), true);
+  assert.equal(firewall.admissionFence(null), 'suspended');
+  assert.equal(attentionControl('resume', directory), false);
+  const first = readPauseGeneration(directory);
+  assert.match(first, /^[0-9a-f-]{36}$/);
+  assert.equal(firewall.admissionFence(null), 'paused during admission');
+  assert.equal(firewall.admissionFence(first), undefined);
+  assert.equal(attentionControl('resume', directory), false);
+  assert.equal(readPauseGeneration(directory), first);
+  attentionControl('pause', directory);
+  attentionControl('resume', directory);
+  assert.notEqual(readPauseGeneration(directory), first);
+  assert.equal(firewall.admissionFence(first), 'paused during admission');
+});
+
+test('an older empty marker is retired and unsafe generation paths fail closed', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-legacy-pause-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, pauseMarker), '', { mode: 0o600 });
+  assert.equal(attentionControl('status', directory), true);
+  assert.equal(attentionControl('resume', directory), false);
+  const generation = readPauseGeneration(directory);
+  assert.match(generation, /^legacy:/);
+  const name = join(directory, pauseGenerationFile);
+  rmSync(name);
+  const target = join(directory, 'outside-marker');
+  writeFileSync(target, 'fixture', { mode: 0o600 });
+  symlinkSync(target, name);
+  assert.equal(
+    new AttentionFirewall('terminal', { directory }).admissionFence(generation),
+    'unavailable',
+  );
+});

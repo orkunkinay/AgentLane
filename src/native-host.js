@@ -6,7 +6,7 @@ import { NativeDecoder, nativeFrame } from './framing.js';
 import { stateDir, socketPath } from './paths.js';
 import { BrokerAlreadyRunningError, openBrokerStore } from './broker-store.js';
 import { CoordinationError } from '../extension/errors.js';
-import { AttentionFirewall } from './attention-firewall.js';
+import { AttentionFirewall, browserPauseRequired } from './attention-firewall.js';
 const firewall = new AttentionFirewall('browser');
 process.umask(0o077);
 if (process.platform === 'darwin' && Buffer.byteLength(socketPath) > 103)
@@ -39,9 +39,9 @@ function journalUnavailable(message) {
     recovery: 'Wait for the browser journal before submitting a new action.',
   });
 }
-function recordAdmission(session, requestId, operation, markOpened) {
+function recordAdmission(session, requestId, operation, markOpened, beforeCommit) {
   try {
-    return store.start(session, requestId, operation, markOpened);
+    return store.start(session, requestId, operation, markOpened, beforeCommit);
   } catch (error) {
     if (error instanceof CoordinationError) throw error;
     throw journalUnavailable('Browser journal could not record this request before dispatch.');
@@ -242,12 +242,19 @@ const server = net.createServer((socket) => {
           );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
         if (journalEnabled && deferredReceipts.size) restoreReceipts();
+        const fence =
+          Object.hasOwn(m, 'pauseGeneration') && browserPauseRequired(m.op)
+            ? () => firewall.requireAdmissionFence(m.pauseGeneration)
+            : undefined;
+        fence?.();
         firewall.require(m.op, { owner: client, competing: clients.size > 1 });
         const journaled = journalEnabled;
         const priorOpened = client.opened;
         const markOpened =
           client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
-        const id = journaled ? recordAdmission(session, m.id, m.op, markOpened) : randomUUID();
+        const id = journaled
+          ? recordAdmission(session, m.id, m.op, markOpened, fence)
+          : randomUUID();
         if (markOpened) client.opened = true;
         client.busy = true;
         client.requestId = m.id;

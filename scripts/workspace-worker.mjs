@@ -27,16 +27,17 @@ try {
     if (sample) nextSample = performance.now() + 2500;
     for (let i = 0; i < queues.length; i++) {
       const queue = queues[(cursor + i) % queues.length];
-      let decision = pressure
-        ? 'memory pressure'
-        : queue.hasWork()
-          ? firewall.inspect('job_step')
-          : 'idle';
+      let decision = pressure ? 'memory pressure' : 'idle';
+      let generation;
+      if (!pressure && queue.hasWork()) {
+        generation = firewall.pauseGeneration();
+        decision = generation === undefined ? 'unavailable' : firewall.inspect('job_step');
+      }
       if (decision === 'allowed') {
         // Recheck after SQLite grants the writer lock, without charging admission twice.
         worked =
           queue.tick(() => {
-            decision = firewall.suspension() || 'allowed';
+            decision = firewall.admissionFence(generation) || 'allowed';
             return decision === 'allowed';
           }) || worked;
       }

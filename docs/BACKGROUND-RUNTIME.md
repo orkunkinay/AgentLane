@@ -123,12 +123,17 @@ tabs, pausing queued jobs and requesting job cancellation remain available.
 Workspace takeover adds a database fence to direct and
 queued edits. An already committed step or dispatched browser input may finish.
 Browser and terminal workers recheck the pause marker after claiming a job.
-If a pause arrived during the claim, a never-started job stays queued or records
-cancellation if a stop was requested.
+Resume atomically retires the marker as the last pause generation. If a pause
+arrived during a claim, even when resume has already completed, a never-started
+job returns to the queue for fresh admission or records cancellation if a stop
+was requested.
 The staged workspace worker rechecks after acquiring the database writer lock
-and leaves the revision and job checkpoint intact if paused.
+and leaves the revision and job checkpoint intact if the pause generation changed.
 Direct MCP edits and managed AppKit inserts also recheck after acquiring the lock.
 An AppKit insert that was refused after rendering requires a fresh editor frame.
+Browser MCP work checks the generation when it leaves its local queue and at
+the native broker before forwarding to Chrome. Native hosts and operator
+controls should be updated together to cover rapid pause and resume.
 For a running shell request, use MCP cancellation.
 
 Each adapter has an allowlist and applies the shared policy before dispatch.

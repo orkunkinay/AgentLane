@@ -3,9 +3,12 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
+import { AttentionFirewall, browserPauseRequired } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
 
 const bridgeRecoveryMs = 5000;
+const attention = new AttentionFirewall('browser');
+export const browserPauseGeneration = () => attention.pauseGeneration();
 
 function bridgeUnavailable(retrySafe = false) {
   return new CoordinationError(
@@ -191,10 +194,17 @@ export class BrowserClient {
       interval = Math.min(interval * 2, 1000);
     }
   }
-  async call(op, args = {}, { signal } = {}) {
+  async call(op, args = {}, options = {}) {
+    const { signal } = options;
     if (signal?.aborted)
       throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
+    const guarded = browserPauseRequired(op);
+    const pauseGeneration = guarded
+      ? Object.hasOwn(options, 'pauseGeneration')
+        ? options.pauseGeneration
+        : browserPauseGeneration()
+      : undefined;
     this.callInProgress = true;
     try {
       if (op === 'open' || op === 'status' || op === 'adopt') await this.connectForOpen(signal);
@@ -208,6 +218,7 @@ export class BrowserClient {
           'BROWSER_BRIDGE_UPGRADE_REQUIRED',
           'Workspace collaboration requires the updated extension and native bridge.',
         );
+      if (guarded) attention.requireAdmissionFence(pauseGeneration);
       const abort = () => socket.destroy();
       signal?.addEventListener('abort', abort, { once: true });
       const claimsTab = op === 'adopt' || (op === 'open' && !args.resumeOnly);
@@ -225,7 +236,7 @@ export class BrowserClient {
             id,
             readOnly: ['screenshot', 'structure', 'status'].includes(op),
           };
-          socket.write(JSON.stringify({ id, op, args, protocol: 2 }) + '\n');
+          socket.write(JSON.stringify({ id, op, args, protocol: 2, pauseGeneration }) + '\n');
         });
         if (op === 'close') this.mayOwnTab = false;
         return result;

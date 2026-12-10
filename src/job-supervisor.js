@@ -18,7 +18,8 @@ export async function supervise(queue, firewall, operation, execute) {
         await delay(350);
         continue;
       }
-      if (firewall.inspect(operation) !== 'allowed') {
+      const generation = firewall.pauseGeneration();
+      if (generation === undefined || firewall.inspect(operation) !== 'allowed') {
         await delay(500);
         continue;
       }
@@ -28,7 +29,7 @@ export async function supervise(queue, firewall, operation, execute) {
         continue;
       }
       // SQLite may block the claim behind another queue writer after admission.
-      if (firewall.suspension()) {
+      if (firewall.admissionFence(generation)) {
         queue.returnUnstarted(job);
         await delay(500);
         continue;
