@@ -1,0 +1,123 @@
+{
+  "comparison": "experiments/companion-launch-cost.mjs",
+  "baselineRevision": "c316da5",
+  "candidateRevision": "2524c80",
+  "browser": "Chrome/159.0.8154.6",
+  "design": "Two blocks per revision on one disposable headless browser. Baseline, candidate, candidate, baseline. Discard the first launch in each block. Measure the runtime MCP request through its reply, excluding companion close. Count browser status calls separately.",
+  "physicalFocusMeasured": false,
+  "cpuAndMemoryMeasured": false,
+  "runs": {
+    "serial": {
+      "baseline": {
+        "statusCallsPerLaunch": 1,
+        "medianMs": 144.711,
+        "p90Ms": 151.299,
+        "samplesMs": [
+          130.614,
+          144.99,
+          142.059,
+          150.969,
+          151.067,
+          244.563,
+          138.503,
+          135.772,
+          145.578,
+          146.732,
+          133.977,
+          144.431,
+          151.299,
+          145.657,
+          143.228,
+          136.321,
+          133.385,
+          133.099,
+          153.88,
+          149.831
+        ]
+      },
+      "candidate": {
+        "statusCallsPerLaunch": 2,
+        "medianMs": 147.418,
+        "p90Ms": 154.012,
+        "samplesMs": [
+          139.156,
+          147.634,
+          159.475,
+          147.806,
+          138.108,
+          147.203,
+          140.0,
+          135.958,
+          154.012,
+          149.149,
+          149.188,
+          153.513,
+          155.537,
+          148.566,
+          139.119,
+          133.515,
+          133.39,
+          138.388,
+          153.202,
+          143.772
+        ]
+      }
+    },
+    "overlappingValidation": {
+      "baseline": {
+        "statusCallsPerLaunch": 1,
+        "medianMs": 146.555,
+        "p90Ms": 172.156,
+        "samplesMs": [
+          159.409,
+          157.078,
+          140.995,
+          139.544,
+          134.198,
+          139.144,
+          151.601,
+          354.187,
+          172.156,
+          148.372,
+          205.25,
+          136.048,
+          141.233,
+          152.626,
+          155.846,
+          138.36,
+          145.579,
+          142.038,
+          147.531,
+          141.668
+        ]
+      },
+      "candidate": {
+        "statusCallsPerLaunch": 2,
+        "medianMs": 150.784,
+        "p90Ms": 274.129,
+        "samplesMs": [
+          280.049,
+          207.154,
+          406.898,
+          269.219,
+          142.376,
+          147.986,
+          151.208,
+          200.75,
+          142.105,
+          147.897,
+          186.652,
+          150.36,
+          154.953,
+          144.009,
+          189.053,
+          144.3,
+          148.517,
+          274.129,
+          148.098,
+          138.395
+        ]
+      }
+    }
+  }
+}
