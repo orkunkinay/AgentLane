@@ -37,13 +37,42 @@ function pinResource(directory, database) {
   };
 }
 
-exports.openSelection = function openSelection(
-  directory,
-  database,
-  open,
-  isBusy,
-  { retainIdentity = false } = {},
-) {
+function bindResource(value, pin, label) {
+  function close() {
+    if (!pin) return;
+    try {
+      value.close();
+    } finally {
+      pin.close();
+      pin = undefined;
+    }
+  }
+  return {
+    current() {
+      if (pin) {
+        try {
+          pin.check();
+          return value;
+        } catch {
+          close();
+        }
+      }
+      throw Error('The selected ' + label + ' was replaced. Select it again.');
+    },
+    close,
+  };
+}
+
+exports.bindCreatedResource = function bindCreatedResource(directory, database, value, label) {
+  try {
+    return bindResource(value, pinResource(directory, database), label);
+  } catch (error) {
+    value.close();
+    throw error;
+  }
+};
+
+exports.openSelection = function openSelection(directory, database, open, isBusy, label) {
   let pin = pinResource(directory, database);
   function close() {
     pin?.close();
@@ -56,34 +85,9 @@ exports.openSelection = function openSelection(
       pin.check();
       value = open(directory);
       pin.check();
-      if (retainIdentity) {
-        function release() {
-          if (!pin) return;
-          try {
-            value.close();
-          } finally {
-            close();
-          }
-        }
-        return {
-          current() {
-            if (pin) {
-              try {
-                pin.check();
-                return value;
-              } catch {
-                release();
-              }
-            }
-            throw Error(
-              'The selected control directory or registry was replaced. Select it again.',
-            );
-          },
-          close: release,
-        };
-      }
-      close();
-      return value;
+      const selected = bindResource(value, pin, label);
+      pin = undefined;
+      return selected;
     } catch (error) {
       value?.close();
       if (isBusy(error)) return;

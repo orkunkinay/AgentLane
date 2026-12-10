@@ -1,0 +1,63 @@
+{
+  "baselineRevision": "8ecdf47",
+  "fixture": "experiments/vscode-active-resource-replacement.mjs",
+  "candidateFlag": "--require-identity",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "editorChanged": true,
+        "ownershipAvailableAfterConfirmation": true,
+        "workspaceRetained": true,
+        "departedQueueResultOpened": true,
+        "queueRetainedAfterConfirmation": true,
+        "queueRetained": true,
+        "publishedAfterDocumentOpened": true,
+        "explicitReselectionVerified": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "editorChanged": false,
+        "ownershipAvailableAfterConfirmation": false,
+        "workspaceRetained": false,
+        "workspaceError": "The selected staged workspace was replaced. Select it again.",
+        "departedQueueResultOpened": false,
+        "queueRetainedAfterConfirmation": false,
+        "queueRetained": false,
+        "queueError": "The selected background queue was replaced. Select it again.",
+        "publishedAfterDocumentOpened": false,
+        "explicitReselectionVerified": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "editorChanged": false,
+        "ownershipAvailableAfterConfirmation": false,
+        "workspaceRetained": false,
+        "workspaceError": "The selected staged workspace was replaced. Select it again.",
+        "departedQueueResultOpened": false,
+        "queueRetainedAfterConfirmation": false,
+        "queueRetained": false,
+        "queueError": "The selected background queue was replaced. Select it again.",
+        "publishedAfterDocumentOpened": false,
+        "explicitReselectionVerified": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "editorChanged": true,
+        "ownershipAvailableAfterConfirmation": true,
+        "workspaceRetained": true,
+        "departedQueueResultOpened": true,
+        "queueRetainedAfterConfirmation": true,
+        "queueRetained": true,
+        "publishedAfterDocumentOpened": true,
+        "explicitReselectionVerified": true
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 const vscode = require('vscode');
 const { pathToFileURL } = require('node:url');
 const { captureBuffer, reviewBuffer, applyReview } = require('./buffer.cjs');
-const { openSelection } = require('./resource-selection.cjs');
+const { bindCreatedResource, openSelection } = require('./resource-selection.cjs');
 const { join } = require('node:path');
 
 exports.activate = async function (context) {
@@ -24,7 +24,7 @@ exports.activate = async function (context) {
       'control.sqlite',
       (path) => new ControlRegistry(path, false, noWait),
       resourceBusy,
-      { retainIdentity: true },
+      'control directory or registry',
     );
     pendingRegistry?.close();
     registry?.close();
@@ -38,6 +38,7 @@ exports.activate = async function (context) {
       'queue.sqlite',
       (path) => ShellQueue.openForOperator(path, noWait),
       sqliteBusy,
+      'background queue',
     );
     pendingQueue?.close();
     shellQueue?.close();
@@ -65,9 +66,9 @@ exports.activate = async function (context) {
       return connection.readSnapshot(() => read(connection));
     });
   }
-  function operatorRegistry() {
+  function operatorResource(current) {
     try {
-      return registry.current();
+      return current();
     } catch (error) {
       refresh();
       throw error;
@@ -93,8 +94,7 @@ exports.activate = async function (context) {
       'Attention Firewall for the state directory configured for this VS Code instance.';
     return item;
   }
-  let workspace,
-    jobs,
+  let workspaceSelection,
     pendingWorkspace,
     generation = 0,
     sourceGrant;
@@ -105,10 +105,21 @@ exports.activate = async function (context) {
     if (pendingWorkspace) {
       const value = pendingWorkspace.load();
       if (!value) return { message: 'Staged workspace ' + pendingWorkspace.state };
-      ({ workspace, jobs } = value);
+      workspaceSelection = value;
       pendingWorkspace = undefined;
     }
-    return readResource(workspace, 'Staged workspace', read);
+    return readResource(workspaceSelection, 'Staged workspace', () => {
+      const { workspace, jobs } = currentWorkspace();
+      return read(workspace, jobs);
+    });
+  }
+  function currentWorkspace() {
+    try {
+      return workspaceSelection.current();
+    } catch (error) {
+      sourceGrant = undefined;
+      throw error;
+    }
   }
   function readQueue() {
     if (pendingQueue) {
@@ -117,18 +128,22 @@ exports.activate = async function (context) {
       shellQueue = value;
       pendingQueue = undefined;
     }
-    return readResource(shellQueue, 'Background queue', () => shellQueue.list());
+    return readResource(shellQueue, 'Background queue', () => {
+      const queue = shellQueue.current();
+      return { kind: queue.kind, jobs: queue.list() };
+    });
   }
   const changed = new vscode.EventEmitter();
   const active = () => {
     if (pendingWorkspace)
       throw Error('Staged workspace ' + pendingWorkspace.state + '. Refresh the Control Center.');
-    if (!workspace) throw Error('Select an initialized AgentLane workspace first.');
+    if (!workspaceSelection) throw Error('Select an initialized AgentLane workspace first.');
+    return operatorResource(currentWorkspace);
   };
   const check = (item) => {
     if (item?.generation !== generation)
       throw Error('Workspace selection changed. Refresh and select again.');
-    active();
+    return active();
   };
   const view = vscode.window.createTreeView('agentlane.work', {
     treeDataProvider: {
@@ -151,7 +166,7 @@ exports.activate = async function (context) {
           requests: connection.pendingHandoffs(),
         }));
         const queued = readQueue();
-        const staged = readWorkspace(() => ({
+        const staged = readWorkspace((workspace, jobs) => ({
           documents: workspace.list(),
           tasks: jobs.list(),
           worker: jobs.workerStatus(),
@@ -198,9 +213,9 @@ exports.activate = async function (context) {
           };
           return item;
         });
-        const commands = (queued.data ?? []).map((job) => {
+        const commands = (queued.data?.jobs ?? []).map((job) => {
           const item = new vscode.TreeItem(
-            (shellQueue.kind === 'browser' ? 'Chrome · ' : 'Shell · ') + job.id.slice(0, 8),
+            (queued.data.kind === 'browser' ? 'Chrome · ' : 'Shell · ') + job.id.slice(0, 8),
           );
           item.description = job.state + ' · priority ' + job.priority;
           item.tooltip = job.id;
@@ -277,7 +292,7 @@ exports.activate = async function (context) {
       });
       const { agents = [], requests = [], attention, recent = [] } = data ?? {};
       const queued = readQueue();
-      const staged = readWorkspace(() => {
+      const staged = readWorkspace((workspace, jobs) => {
         const documents = workspace.list();
         let preview = null;
         if (selected?.generation === generation && documents.some(({ name }) => name === selected.name)) {
@@ -328,8 +343,8 @@ exports.activate = async function (context) {
               binding: [generation, j.id],
               action: { command: 'control', item: { jobId: j.id, generation } },
             })),
-            ...(queued.data ?? []).slice(0, 32).map((j) => ({
-              label: shellQueue.kind + ' · ' + j.id.slice(0, 8),
+            ...(queued.data?.jobs ?? []).slice(0, 32).map((j) => ({
+              label: queued.data.kind + ' · ' + j.id.slice(0, 8),
               detail: j.state,
               button: 'Inspect',
               binding: [queueGeneration, j.id],
@@ -388,9 +403,9 @@ exports.activate = async function (context) {
   context.subscriptions.push(dashboard);
   function refresh() {
     dashboard.refresh();
-    const ownership = readWorkspace(() => workspace.isHeld());
+    const ownership = readWorkspace((workspace) => workspace.isHeld());
     view.message = ownership.message ?? (
-      workspace
+      workspaceSelection
         ? ownership.data ? 'Human control · staged edits paused' : 'Agent control · staging enabled'
         : shellQueue
           ? 'Background jobs'
@@ -446,7 +461,7 @@ exports.activate = async function (context) {
   register('shellJob', async (item) => {
     if (!shellQueue || item?.queue !== shellQueue)
       throw Error('Select a job from the current queue.');
-    const { state } = shellQueue.status(item.jobId);
+    const { state } = operatorResource(shellQueue.current).status(item.jobId);
     const choices = [
       'Inspect result',
       ...({
@@ -461,7 +476,7 @@ exports.activate = async function (context) {
     if (!action) return;
     if (item.queue !== shellQueue) throw Error('Queue selection changed.');
     if (action === 'Inspect result') {
-      const { state: latestState, result } = shellQueue.status(item.jobId);
+      const { state: latestState, result } = operatorResource(shellQueue.current).status(item.jobId);
       const content = JSON.stringify({ id: item.jobId, state: latestState, result }, null, 2);
       if (snapshots.size >= 32) throw Error('Close a review before opening another.');
       const uri = vscode.Uri.from({
@@ -470,9 +485,10 @@ exports.activate = async function (context) {
       });
       snapshots.set(uri.toString(), content);
       try {
-        await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri), {
-          preview: true,
-        });
+        const document = await vscode.workspace.openTextDocument(uri);
+        if (item.queue !== shellQueue) throw Error('Queue selection changed.');
+        operatorResource(shellQueue.current);
+        await vscode.window.showTextDocument(document, { preview: true });
       } catch (error) {
         snapshots.delete(uri.toString());
         throw error;
@@ -485,7 +501,7 @@ exports.activate = async function (context) {
         : undefined;
     if (action === 'priority' && priority === undefined) return;
     if (item.queue !== shellQueue) throw Error('Queue selection changed.');
-    shellQueue.control(item.jobId, action, Number(priority));
+    operatorResource(shellQueue.current).control(item.jobId, action, Number(priority));
     refresh();
   });
   register('registry', async () => {
@@ -502,7 +518,7 @@ exports.activate = async function (context) {
   register('handoff', async (item) => {
     if (!registry || item?.registry !== registry)
       throw Error('Select a current assistance request.');
-    operatorRegistry();
+    operatorResource(registry.current);
     const { agent, request, state, adapter } = item.request;
     const choices =
       state === 'waiting'
@@ -516,20 +532,20 @@ exports.activate = async function (context) {
     });
     if (!choice) return;
     if (item.registry !== registry) throw Error('Control directory changed.');
-    operatorRegistry().decideHandoff(agent, request, choice.value, { wait: false });
+    operatorResource(registry.current).decideHandoff(agent, request, choice.value, { wait: false });
     refresh();
   });
   register('agent', async (item) => {
     if (!registry || registry !== item?.registry)
       throw Error('Select an active runtime connection.');
-    operatorRegistry();
+    operatorResource(registry.current);
     const action = await vscode.window.showQuickPick(
       ['Pause new operations', 'Resume operations', 'Cancel connection'],
       { placeHolder: item.agentId },
     );
     if (!action) return;
     if (registry !== item.registry) throw Error('Control directory changed.');
-    operatorRegistry().set(
+    operatorResource(registry.current).set(
       item.agentId,
       {
         'Pause new operations': 'paused',
@@ -562,15 +578,21 @@ exports.activate = async function (context) {
   }
   function replaceWorkspace(value, pending) {
     pendingWorkspace?.close();
-    workspace?.close();
-    ({ workspace, jobs } = value ?? {});
+    workspaceSelection?.close();
+    workspaceSelection = value;
     pendingWorkspace = pending;
     generation++;
     sourceGrant = undefined;
     refresh();
   }
-  function select(next) {
-    replaceWorkspace(prepareWorkspace(next));
+  function selectCreatedWorkspace(directory, next) {
+    const value = bindCreatedResource(
+      directory,
+      'workspace.sqlite',
+      prepareWorkspace(next),
+      'staged workspace',
+    );
+    replaceWorkspace(value);
   }
   function selectWorkspace(directory) {
     const { value, pending } = openSelection(
@@ -578,6 +600,7 @@ exports.activate = async function (context) {
       'workspace.sqlite',
       (path) => prepareWorkspace(openWorkspace(path)),
       sqliteBusy,
+      'staged workspace',
     );
     replaceWorkspace(value, pending);
   }
@@ -595,7 +618,8 @@ exports.activate = async function (context) {
     const stack = await debugObservation.snapshot(session);
     if (vscode.debug.activeDebugSession !== session) throw Error('Selected debug session changed.');
     const destination = join(parent[0].fsPath, 'agentlane-' + require('node:crypto').randomUUID());
-    select(
+    selectCreatedWorkspace(
+      destination,
       openWorkspace(destination, [
         { name: 'debug-stack.json', body: JSON.stringify(stack, null, 2) },
       ]),
@@ -617,7 +641,7 @@ exports.activate = async function (context) {
       throw Error('Active document changed. Select the document again.');
     const grant = captureBuffer(document);
     const destination = join(parent[0].fsPath, 'agentlane-' + require('node:crypto').randomUUID());
-    select(openWorkspace(destination, grant.sources));
+    selectCreatedWorkspace(destination, openWorkspace(destination, grant.sources));
     sourceGrant = { document, name: grant.name, version: grant.version };
     await vscode.window.showInformationMessage('Staged workspace created in ' + destination);
   });
@@ -632,7 +656,7 @@ exports.activate = async function (context) {
     });
     if (!parent?.length) return;
     const {mergeText}=await load('workspace-merge.js');
-    check({generation:selected});
+    const { workspace } = check({generation:selected});
     const current=captureBuffer(originalGrant.document);
     const staged=workspace.changes(originalGrant.name);
     const merged=mergeText(current.sources[0].body,staged.original,staged.body);
@@ -642,12 +666,12 @@ exports.activate = async function (context) {
     try {
       if(merged!==current.sources[0].body) next.edit(current.name,1,merged);
     } catch(error) {next.close();throw error;}
-    select(next);
+    selectCreatedWorkspace(destination, next);
     sourceGrant={document:current.document,name:current.name,version:current.version};
     await showReview(current.name,current.sources[0].body,merged);
   });
   register('applyBuffer', async () => {
-    active();
+    const { workspace } = active();
     const selected = generation;
     const review = reviewBuffer(sourceGrant, workspace);
     const { captured, name } = review;
@@ -664,8 +688,7 @@ exports.activate = async function (context) {
   });
   register('refresh', refresh);
   register('ownership', async (item) => {
-    if (item) check(item);
-    else active();
+    const { workspace } = item ? check(item) : active();
     const selected = generation;
     const { held, epoch } = workspace.ownership();
     const choice = held ? 'Return control to agent' : 'Take over workspace';
@@ -680,7 +703,7 @@ exports.activate = async function (context) {
     refresh();
   });
   register('control', async (item) => {
-    check(item);
+    const { jobs } = check(item);
     const choices =
       jobs.get(item.jobId).state === 'waiting_for_approval'
         ? ['review', 'cancel']
@@ -730,7 +753,7 @@ exports.activate = async function (context) {
     vscode.workspace.onDidCloseTextDocument((doc) => snapshots.delete(doc.uri.toString())),
   );
   register('preview', async (item) => {
-    check(item);
+    const { workspace } = check(item);
     const { original, body } = workspace.changes(item.name);
     await showReview(item.name, original, body);
   });
@@ -765,7 +788,7 @@ exports.activate = async function (context) {
       pendingWorkspace?.close();
       pendingQueue?.close();
       pendingRegistry?.close();
-      workspace?.close();
+      workspaceSelection?.close();
       registry?.close();
       shellQueue?.close();
     },

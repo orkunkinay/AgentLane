@@ -268,8 +268,9 @@ A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it
 explicitly before taking action.
-If the active runtime registry moves or is replaced, the Control Center
-withdraws its connection controls and asks you to select it again.
+If an active registry, workspace or queue moves or is replaced, the Control
+Center withdraws its controls and asks you to select it again. To start a new
+review of an editor buffer, use **AgentLane: Stage Active Buffer and Diagnostics**.
 [Dashboard screenshot](images/control-center.png).
 
 ## Optional native preview and window observation

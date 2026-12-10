@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
-export async function openControlFixture(root, source, { staged = false } = {}) {
+export async function openControlFixture(root, source, { staged = false, editor } = {}) {
   const extensionPath = join(root, 'control-center');
   if (staged) {
     execFileSync(process.execPath, [join(source, 'scripts/stage-vscode.mjs'), extensionPath], {
@@ -21,8 +21,10 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
   const commands = new Map();
   const errors = [];
   const models = [];
-  let tree, onMessage, selectedPath;
+  const documents = [];
+  let tree, onMessage, selectedPath, provider;
   let pick = (choices) => choices[0];
+  let beforeDocumentOpen = () => {};
   const execute = (name, ...args) => commands.get(name)(...args);
   const vscode = {
     debug: { registerDebugAdapterTrackerFactory: () => disposable },
@@ -36,11 +38,25 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
       }
     },
     ThemeIcon: class {},
+    Range: class {
+      constructor(start, end) {
+        this.start = start;
+        this.end = end;
+      }
+    },
     Uri: { from: ({ scheme, path }) => scheme + ':' + path },
     TreeItemCollapsibleState: { Collapsed: 1 },
     ViewColumn: { Active: 1 },
+    languages: { getDiagnostics: () => [] },
     workspace: {
-      registerTextDocumentContentProvider: () => disposable,
+      registerTextDocumentContentProvider(_, registered) {
+        provider = registered;
+        return disposable;
+      },
+      async openTextDocument(uri) {
+        await beforeDocumentOpen();
+        return { uri, body: provider.provideTextDocumentContent(uri) };
+      },
       onDidCloseTextDocument: () => disposable,
     },
     commands: {
@@ -52,6 +68,11 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
         name === 'vscode.diff' ? undefined : execute(name, ...args),
     },
     window: {
+      activeTextEditor: editor,
+      async showInformationMessage() {},
+      async showTextDocument(document) {
+        documents.push(document);
+      },
       createTreeView(_, options) {
         tree = options.treeDataProvider;
         return { ...disposable, visible: false };
@@ -98,6 +119,7 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
     throw error;
   }
   return {
+    documents,
     errors,
     models,
     tree,
@@ -109,6 +131,9 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
     },
     setPicker(fn) {
       pick = fn;
+    },
+    setBeforeDocumentOpen(fn) {
+      beforeDocumentOpen = fn;
     },
     send: (message) => onMessage(message),
     async showDashboard() {

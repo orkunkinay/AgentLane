@@ -52,6 +52,15 @@ test('moving an active registry during confirmation retires the displayed connec
   assert.equal(JSON.parse(output).freshExplicitCancellationWorks, true);
 });
 
+test('moving active workspace and queue files revokes pending editor and result actions', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-active-resource-replacement.mjs', '--require-identity'],
+    { encoding: 'utf8', timeout: 10000 },
+  );
+  assert.equal(JSON.parse(output).explicitReselectionVerified, true);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,
