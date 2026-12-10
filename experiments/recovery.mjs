@@ -109,7 +109,10 @@ try {
         WHEN NEW.opened=1 BEGIN SELECT RAISE(ABORT, 'Fixture could not mark open'); END;`);
       const refused = await raw(client, 'open', { url: origin + '/agent' });
       assert(refused.isError);
+      assert.equal(refused.structuredContent.code, 'BROWSER_JOURNAL_UNAVAILABLE');
       assert.equal(refused.structuredContent.mayHaveExecuted, false);
+      assert.equal(refused.structuredContent.retrySafe, true);
+      assert(!refused.content[0].text.includes('Fixture could not mark open'));
       assert.equal(await rig.worker.evaluate(() => globalThis.benchLane.sessions.size), 0);
       assert.equal(active.get().count, before, 'Pre-dispatch refusal stranded an active receipt');
       journal.exec('DROP TRIGGER fixture_open_failure');

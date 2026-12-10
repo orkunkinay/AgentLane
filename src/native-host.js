@@ -24,6 +24,20 @@ const pending = new Map();
 const deferredReceipts = new Map();
 const clients = new Set();
 const leases = new Map();
+function journalUnavailable(message) {
+  return new CoordinationError('BROWSER_JOURNAL_UNAVAILABLE', message, {
+    retrySafe: true,
+    recovery: 'Wait for the browser journal before submitting a new action.',
+  });
+}
+function recordAdmission(session, requestId, operation, markOpened) {
+  try {
+    return store.start(session, requestId, operation, markOpened);
+  } catch (error) {
+    if (error instanceof CoordinationError) throw error;
+    throw journalUnavailable('Browser journal could not record this request before dispatch.');
+  }
+}
 function interruptedState(operation) {
   return ['screenshot', 'structure', 'status'].includes(operation) ? 'FAILED' : 'OUTCOME_UNKNOWN';
 }
@@ -43,13 +57,8 @@ function restoreReceipts() {
       store.finish(id, state);
       deferredReceipts.delete(id);
     } catch {
-      throw new CoordinationError(
-        'BROWSER_JOURNAL_UNAVAILABLE',
+      throw journalUnavailable(
         'Browser journal could not record an interrupted operation. This request was not dispatched.',
-        {
-          retrySafe: true,
-          recovery: 'Wait for the browser journal before submitting a new action.',
-        },
       );
     }
   }
@@ -229,7 +238,7 @@ const server = net.createServer((socket) => {
         const priorOpened = client.opened;
         const markOpened =
           client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
-        const id = journaled ? store.start(session, m.id, m.op, markOpened) : randomUUID();
+        const id = journaled ? recordAdmission(session, m.id, m.op, markOpened) : randomUUID();
         if (markOpened) client.opened = true;
         client.busy = true;
         client.requestId = m.id;
