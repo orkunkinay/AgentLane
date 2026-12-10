@@ -627,6 +627,10 @@ history. The operator CLI also exposes them with `attention DIRECTORY`.
 The CLI offers `list DIRECTORY`, `history DIRECTORY ID`, and `pause`, `resume`
 or `cancel` with the same directory and connection ID. Cancellation closes
 the registered connection and its child adapters on the next heartbeat.
+For a registered runtime, orderly shutdown closes the control record before
+waiting for adapters. A workspace edit that reaches its commit check after
+that fence is refused. Earlier commits can still need independent verification
+when their acknowledgement is lost.
 An acknowledged application call can still require separate effect verification.
 No argument text, screenshots, window titles or commands are retained in this
 registry. It bounds action history, limits concurrent dispatches, and fences
@@ -664,6 +668,12 @@ destination in the current owned tab. Workflows depending on JavaScript opener
 relationships or a fresh passkey ceremony still require human handoff.
 
 ## Companion Chrome tabs
+
+For the runtime's primary browser connection, use `runtime_execute` with
+adapter `browser`, intent `open` and `arguments: {"action":"release"}` to
+release its browser slot while preserving the tab and keeping other adapters
+connected. The operator history records this action as `release`. Use
+`status` and `resume` before returning to the tab.
 
 Enable `"browser":{"companions":true}` to open a primary tab and up to two
 independent companion tabs in the same authenticated profile. The operator must

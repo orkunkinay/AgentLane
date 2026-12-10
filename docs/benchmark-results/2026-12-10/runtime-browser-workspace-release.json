@@ -1,0 +1,89 @@
+{
+  "baselineRevision": "6f71822",
+  "fixture": "experiments/runtime-browser-workspace-release.mjs",
+  "physicalFocusMeasured": false,
+  "shutdownRuns": [
+    {
+      "variant": "before-a",
+      "mode": "shutdown",
+      "sameMcpConnection": false,
+      "controlLock": false,
+      "controlBeforeCommit": "enabled",
+      "workspaceVersion": 2,
+      "workspaceAcknowledged": false,
+      "workspaceHistory": "unknown",
+      "releaseRecordedSeparately": false,
+      "exactBrowserDraftPreserved": true,
+      "syntheticHumanDraftAndSelectionPreserved": true,
+      "fixtureGateMs": 37.14
+    },
+    {
+      "variant": "after-a",
+      "mode": "shutdown",
+      "sameMcpConnection": false,
+      "controlLock": false,
+      "controlBeforeCommit": "closed",
+      "workspaceVersion": 1,
+      "workspaceAcknowledged": false,
+      "workspaceHistory": "unknown",
+      "releaseRecordedSeparately": false,
+      "exactBrowserDraftPreserved": true,
+      "syntheticHumanDraftAndSelectionPreserved": true,
+      "fixtureGateMs": 37.302
+    },
+    {
+      "variant": "after-b",
+      "mode": "shutdown",
+      "sameMcpConnection": false,
+      "controlLock": false,
+      "controlBeforeCommit": "closed",
+      "workspaceVersion": 1,
+      "workspaceAcknowledged": false,
+      "workspaceHistory": "unknown",
+      "releaseRecordedSeparately": false,
+      "exactBrowserDraftPreserved": true,
+      "syntheticHumanDraftAndSelectionPreserved": true,
+      "fixtureGateMs": 39.18
+    },
+    {
+      "variant": "before-b",
+      "mode": "shutdown",
+      "sameMcpConnection": false,
+      "controlLock": false,
+      "controlBeforeCommit": "enabled",
+      "workspaceVersion": 2,
+      "workspaceAcknowledged": false,
+      "workspaceHistory": "unknown",
+      "releaseRecordedSeparately": false,
+      "exactBrowserDraftPreserved": true,
+      "syntheticHumanDraftAndSelectionPreserved": true,
+      "fixtureGateMs": 37.686
+    }
+  ],
+  "releaseWithWorkspaceWritePending": {
+    "mode": "release",
+    "sameMcpConnection": true,
+    "controlLock": false,
+    "controlBeforeCommit": "enabled",
+    "workspaceVersion": 2,
+    "workspaceAcknowledged": true,
+    "workspaceHistory": "acknowledged",
+    "releaseRecordedSeparately": true,
+    "exactBrowserDraftPreserved": true,
+    "syntheticHumanDraftAndSelectionPreserved": true,
+    "fixtureGateMs": 2.555
+  },
+  "shutdownWithControlWriteLock": {
+    "mode": "shutdown",
+    "sameMcpConnection": false,
+    "controlLock": true,
+    "controlBeforeCommit": "closed",
+    "workspaceVersion": 1,
+    "workspaceAcknowledged": false,
+    "workspaceHistory": "unknown",
+    "releaseRecordedSeparately": false,
+    "exactBrowserDraftPreserved": true,
+    "syntheticHumanDraftAndSelectionPreserved": true,
+    "fixtureGateMs": 242.674
+  }
+}

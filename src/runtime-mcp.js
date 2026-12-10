@@ -472,7 +472,9 @@ try {
       !capabilities.some((c) => c.adapter === adapter && c.intent === intent)
     )
       throw Error('Capability is unavailable for this connection.');
-    return admitted(adapter, intent, async () => {
+    const recordedIntent =
+      adapter === 'browser' && intent === 'open' && args.action === 'release' ? 'release' : intent;
+    return admitted(adapter, recordedIntent, async () => {
       if (target) {
         if (adapter !== 'browser' || !browserTargets) throw Error('This target is unavailable.');
         return browserTargets.call(
@@ -677,14 +679,26 @@ try {
     cancellationWatcher?.close();
     clearInterval(heartbeat);
     clearInterval(cancellationPoll);
+    try {
+      // A workspace writer can unblock before its adapter has finished shutting down.
+      registry?.fenceClosedConnection(identity);
+    } catch {
+      // Continue closing the adapters and retry the durable update at teardown.
+      console.error('Could not fence the runtime control registry before adapter shutdown.');
+    }
     await browserTargets?.close();
     await Promise.allSettled([...clients.values()].map((c) => c.close()));
     browserJobs?.close();
     await server.close();
     if (registry) {
       registryClosed = true;
-      registry.end(identity);
-      registry.close();
+      try {
+        registry.end(identity);
+      } catch {
+        console.error('Could not finalize the runtime control registry after adapter shutdown.');
+      } finally {
+        registry.close();
+      }
     }
   }
   process.stdin.once('end', shutdown);

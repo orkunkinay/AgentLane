@@ -86,11 +86,23 @@ test('operator cancellation and a staged commit reservation have one order', (t)
   assert.throws(() => adapter.begin(id, 'workspace', 'edit'), /suspended by operator cancellation/);
   assert.equal(operator.history(id)[0].outcome, 'operator cancellation');
   const peer = operator.start(['workspace']);
+  const acknowledged = operator.begin(peer, 'workspace', 'edit');
+  operator.begin(peer, 'workspace', 'editorInput');
   operator.set(peer, 'paused');
   adapter.lockActiveConnection(peer)();
-  operator.end(peer);
+  operator.fenceClosedConnection(peer);
   assert.throws(
     () => adapter.lockActiveConnection(peer),
     (error) => error.details?.code === 'RUNTIME_CONNECTION_ENDED',
+  );
+  assert.deepEqual(
+    operator.history(peer).map(({ outcome }) => outcome),
+    ['running', 'running'],
+  );
+  operator.finish(acknowledged, performance.now(), 'acknowledged');
+  operator.end(peer);
+  assert.deepEqual(
+    operator.history(peer).map(({ outcome }) => outcome),
+    ['unknown', 'acknowledged'],
   );
 });

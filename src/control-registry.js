@@ -276,12 +276,15 @@ export class ControlRegistry {
       .prepare("UPDATE action SET elapsed=?,outcome=? WHERE id=? AND outcome='running'")
       .run(Math.round(performance.now() - started), outcome, id);
   }
-  end(agent) {
+  fenceClosedConnection(agent) {
     this.db
       .prepare(
         "UPDATE agent SET control=CASE WHEN control='cancelled' THEN control ELSE 'closed' END,seen=? WHERE id=?",
       )
       .run(Date.now(), agent);
+  }
+  end(agent) {
+    this.fenceClosedConnection(agent);
     this.db
       .prepare("UPDATE action SET outcome='unknown' WHERE agent=? AND outcome='running'")
       .run(agent);
