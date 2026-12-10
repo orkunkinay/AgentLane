@@ -675,6 +675,9 @@ The runtime checks the same primary again after the child adapter connects and
 before it asks Chrome to open the companion tab. When Chrome reports a control
 epoch, a takeover, handback or access change between the two checks requires a
 fresh companion request, even if the original access has been restored.
+Current extensions also verify the primary before allocating the companion
+tab and before sending its first navigation to Chrome. The companion keeps
+its separate ownership after its first navigation is dispatched.
 Use the returned opaque `id` as the optional `target` on subsequent browser
 `runtime_execute` calls. Omit it to use the primary tab. List these handles
 with `runtime_browser_targets`. Let pending companion opens finish and close

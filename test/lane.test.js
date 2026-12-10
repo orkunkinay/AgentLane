@@ -1149,6 +1149,24 @@ test('status distinguishes a completed handback on the same owned tab', async ()
   assert.equal((await f.run('other', 'status')).surface, null);
 });
 
+test('companion open refuses to allocate a tab when the parent stopped authorizing it', async () => {
+  const f = fixture();
+  await f.run('primary', 'open', { url: 'https://example.com' });
+  const { surface } = await f.run('primary', 'status');
+  assert.equal((await f.run('primary', 'status')).companionOpenFence, true);
+  f.lane.setAccess('primary', 'observe');
+  await assert.rejects(
+    f.run('companion', 'open', {
+      url: 'https://example.com/companion',
+      companionParent: { id: surface.id, controlEpoch: surface.controlEpoch },
+    }),
+    (error) => error.details.code === 'OBSERVATION_REQUIRED' && !error.details.mayHaveExecuted,
+  );
+  assert.deepEqual([...f.tabs.keys()], [1]);
+  assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+  assert.equal((await f.run('companion', 'status')).surface, null);
+});
+
 test('a restricted owner can adopt an operator-prepared tab after closing', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

@@ -22,6 +22,9 @@ const client = new BrowserClient({
   environment: process.env.AGENTLANE_EXPECT_BROWSER_ENVIRONMENT,
   transient: true,
 });
+const companionParent = process.env.AGENTLANE_COMPANION_PARENT
+  ? JSON.parse(process.env.AGENTLANE_COMPANION_PARENT)
+  : undefined;
 let queue = Promise.resolve();
 let queued = 0;
 function serial(fn) {
@@ -87,7 +90,7 @@ function tool(name, description, schema, op) {
                   'Supply the exact offer ID from lane_open status.',
                 );
               operation = 'adopt';
-            }
+            } else if (companionParent) args = { ...args, companionParent };
           }
         }
         if (op === 'screenshot' && args.format === 'structure') operation = 'structure';

@@ -183,6 +183,21 @@ export class Lane {
       );
     return owner;
   }
+  assertCompanionParent(expected) {
+    const parent = [...this.sessions.values()].find((owner) => owner.surfaceId === expected.id);
+    if (
+      !parent ||
+      parent.controlEpoch !== expected.controlEpoch ||
+      parent.control !== 'AGENT_CONTROL' ||
+      parent.access !== 'interact' ||
+      parent.suspended ||
+      parent.failed
+    )
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'The parent tab changed before the companion opened. Check the current tab before trying again.',
+      );
+  }
   async assertLane() {
     if (this.windowId === null) throw Error('Prepare a lane in the extension first');
     const windowId = this.windowId;
@@ -415,6 +430,8 @@ export class Lane {
         );
     }
     const operation = owner.operation;
+    if (method === 'Page.navigate' && operation?.companionParent)
+      this.assertCompanionParent(operation.companionParent);
     const trackedNavigation =
       method === 'Page.navigate' && ['navigate', 'followHere'].includes(operation?.op);
     let timer;
@@ -721,6 +738,7 @@ export class Lane {
         : null;
     return {
       workspaceId: window ? this.workspaceId : null,
+      companionOpenFence: true,
       workspaceState: !window
         ? 'UNAVAILABLE'
         : window.focused
@@ -896,15 +914,15 @@ export class Lane {
           'AgentLane tab capacity reached. Finish or release a tab first.',
         );
       const url = this.url(args.url);
-      const tab = await this.tabEdit(
-        () =>
-          this.api.tabs.create({
-            windowId: this.windowId,
-            url: 'about:blank',
-            active: false,
-          }),
-        session,
-      );
+      context.companionParent = args.companionParent;
+      const tab = await this.tabEdit(() => {
+        if (context.companionParent) this.assertCompanionParent(context.companionParent);
+        return this.api.tabs.create({
+          windowId: this.windowId,
+          url: 'about:blank',
+          active: false,
+        });
+      }, session);
       if (generation !== this.generation)
         throw Error(
           'Lane changed while opening the tab; call lane_open again in the prepared window.',

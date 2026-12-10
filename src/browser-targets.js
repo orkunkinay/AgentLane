@@ -19,7 +19,7 @@ export class BrowserTargets {
   list() {
     return [...this.targets].map(([id, target]) => describeTarget(id, target));
   }
-  async open(url, signal, checkPrimary) {
+  async open(url, signal, { checkPrimary, parent }) {
     if (this.closed || this.targets.size >= 2)
       throw Error('Background companion target limit reached.');
     const id = randomUUID();
@@ -32,7 +32,9 @@ export class BrowserTargets {
         new StdioClientTransport({
           command: process.execPath,
           args: [fileURLToPath(new URL('mcp.js', import.meta.url))],
-          env: this.env,
+          env: parent
+            ? { ...this.env, AGENTLANE_COMPANION_PARENT: JSON.stringify(parent) }
+            : this.env,
         }),
       );
       signal.throwIfAborted();

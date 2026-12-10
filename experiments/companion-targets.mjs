@@ -511,6 +511,45 @@ try {
   assert.equal(completedHandback.structuredContent?.code, 'OBSERVATION_REQUIRED');
   assert.equal(completedHandback.structuredContent?.mayHaveExecuted, false);
 
+  const managedTabsBeforeDispatch = await rig.worker.evaluate(
+    () => globalThis.benchLane.sessions.size,
+  );
+  await rig.worker.evaluate((destination) => {
+    const lane = globalThis.benchLane;
+    const command = lane.command.bind(lane);
+    const gate = Promise.withResolvers();
+    globalThis.releaseCompanionNavigation = gate.resolve;
+    lane.command = async (...args) => {
+      if (args[1] === 'Page.navigate' && args[2]?.url === destination) {
+        lane.command = command;
+        globalThis.companionNavigationWaiting = true;
+        await gate.promise;
+      }
+      return command(...args);
+    };
+  }, deniedDestination);
+  const pendingDispatch = companion(deniedDestination);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (await rig.worker.evaluate(() => Boolean(globalThis.companionNavigationWaiting))) break;
+      assert(attempt < 150, 'The prepared child did not reach its first navigation.');
+      await delay(20);
+    }
+    await takeControl.click();
+    await handBack.click();
+    await takeControl.waitFor();
+  } finally {
+    await rig.worker.evaluate(() => globalThis.releaseCompanionNavigation());
+  }
+  const preventedDispatch = await pendingDispatch;
+  assert.equal(preventedDispatch.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(preventedDispatch.structuredContent?.mayHaveExecuted, false);
+  assert.equal(deniedDestinationRequests, 0);
+  assert.equal(
+    await rig.worker.evaluate(() => globalThis.benchLane.sessions.size),
+    managedTabsBeforeDispatch,
+  );
+
   const changedOwner = await changePrimaryDuringChildStartup(async () => {
     await takeControl.click();
     await primaryRow.getByRole('button', { name: 'Release tab to me', exact: true }).click();
@@ -573,6 +612,7 @@ try {
       takeoverDuringStartupRefusedPendingCompanion: true,
       restoredAccessDidNotReuseAnEarlierStartupCheck: true,
       completedHandbackInvalidatedStartup: true,
+      completedHandbackInvalidatedPreparedChildNavigation: true,
       releasedPrimarySurvivedReplacement: true,
       crashedAdapterReleasedCompanionHandle: true,
       crashedHandleReleaseMs,
