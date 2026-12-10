@@ -12,6 +12,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { CoordinationError } from '../extension/errors.js';
+const busyTimeoutMs = 1500;
 export class ControlRegistry {
   constructor(directory, create = false) {
     if (create) mkdirSync(directory, { mode: 0o700 });
@@ -25,7 +26,7 @@ export class ControlRegistry {
     if (!file.isFile() || file.nlink !== 1 || file.uid !== process.getuid() || file.mode & 0o077)
       throw Error('Unsafe control registry.');
     this.db = new DatabaseSync(path);
-    this.db.exec('PRAGMA busy_timeout=1500');
+    this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
     if (create)
       this.db.exec(`BEGIN IMMEDIATE;
    CREATE TABLE agent(id TEXT PRIMARY KEY,adapters TEXT,seen INTEGER,rss INTEGER,control TEXT);
@@ -71,8 +72,23 @@ export class ControlRegistry {
   controlState(id) {
     return this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
   }
-  lockActiveConnection(id) {
-    this.db.exec('BEGIN IMMEDIATE');
+  lockActiveConnection(id, { wait = true } = {}) {
+    if (wait) this.db.exec('BEGIN IMMEDIATE');
+    else {
+      this.db.exec('PRAGMA busy_timeout=0');
+      try {
+        this.db.exec('BEGIN IMMEDIATE');
+      } catch (error) {
+        if ([5, 6].includes(error.errcode & 0xff))
+          throw new CoordinationError('RESOURCE_BUSY', 'The runtime control registry is busy.', {
+            retrySafe: true,
+            recovery: 'Read the current document before retrying the staged edit.',
+          });
+        throw error;
+      } finally {
+        this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
+      }
+    }
     const unlock = () => this.db.exec('ROLLBACK');
     try {
       const state = this.controlState(id);

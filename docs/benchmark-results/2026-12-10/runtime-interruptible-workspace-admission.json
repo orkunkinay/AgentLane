@@ -1,0 +1,162 @@
+{
+  "baselineRevision": "3864c3a",
+  "fixture": "experiments/runtime-browser-workspace-release.mjs",
+  "physicalFocusMeasured": false,
+  "shutdownRuns": {
+    "control": {
+      "before": [
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": true,
+          "noControl": false,
+          "controlBeforeCommit": "enabled",
+          "fixtureGateMs": 1688.6577500000003,
+          "workspaceVersion": 2,
+          "workspaceAcknowledged": false,
+          "workspaceHistory": "unknown",
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        },
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": true,
+          "noControl": false,
+          "controlBeforeCommit": "enabled",
+          "fixtureGateMs": 1690.616208,
+          "workspaceVersion": 1,
+          "workspaceAcknowledged": false,
+          "workspaceHistory": "unknown",
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        }
+      ],
+      "after": [
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": true,
+          "noControl": false,
+          "controlBeforeCommit": "enabled",
+          "fixtureGateMs": 1691.617709,
+          "workspaceVersion": 1,
+          "workspaceAcknowledged": false,
+          "workspaceHistory": "unknown",
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        },
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": true,
+          "noControl": false,
+          "controlBeforeCommit": "enabled",
+          "fixtureGateMs": 1687.868625,
+          "workspaceVersion": 1,
+          "workspaceAcknowledged": false,
+          "workspaceHistory": "unknown",
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        }
+      ]
+    },
+    "unregistered": {
+      "before": [
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": false,
+          "noControl": true,
+          "controlBeforeCommit": null,
+          "fixtureGateMs": 36.307374999999865,
+          "workspaceVersion": 2,
+          "workspaceAcknowledged": false,
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        },
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": false,
+          "noControl": true,
+          "controlBeforeCommit": null,
+          "fixtureGateMs": 35.801749999999856,
+          "workspaceVersion": 2,
+          "workspaceAcknowledged": false,
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        }
+      ],
+      "after": [
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": false,
+          "noControl": true,
+          "controlBeforeCommit": null,
+          "fixtureGateMs": 36.95754100000022,
+          "workspaceVersion": 1,
+          "workspaceAcknowledged": false,
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        },
+        {
+          "mode": "shutdown",
+          "sameMcpConnection": false,
+          "controlLock": false,
+          "controlTimeout": false,
+          "noControl": true,
+          "controlBeforeCommit": null,
+          "fixtureGateMs": 39.065458000000035,
+          "workspaceVersion": 1,
+          "workspaceAcknowledged": false,
+          "releaseRecordedSeparately": false,
+          "exactBrowserDraftPreserved": true,
+          "syntheticHumanDraftAndSelectionPreserved": true
+        }
+      ]
+    }
+  },
+  "releaseWithWorkspaceWriterWaiting": {
+    "mode": "release",
+    "sameMcpConnection": true,
+    "controlLock": false,
+    "controlTimeout": false,
+    "noControl": false,
+    "controlBeforeCommit": "enabled",
+    "fixtureGateMs": 6.976583000000119,
+    "workspaceVersion": 2,
+    "workspaceAcknowledged": true,
+    "readUnderWriteLockMs": 2.3666250000001128,
+    "competingEditRefusedWhileWaiting": true,
+    "workspaceHistory": "acknowledged",
+    "releaseRecordedSeparately": true,
+    "exactBrowserDraftPreserved": true,
+    "syntheticHumanDraftAndSelectionPreserved": true
+  },
+  "committedBeforeLostAcknowledgement": {
+    "mode": "lost-ack",
+    "committed": true,
+    "acknowledged": false,
+    "outcome": "unknown",
+    "control": "cancelled",
+    "adapterEofMs": 3,
+    "abortMs": 2,
+    "peerEdited": true
+  }
+}

@@ -77,8 +77,10 @@ registry promptly. If notification is unavailable, active runtimes recheck
 every 250 ms and idle runtimes use the ordinary heartbeat. The router checks
 again when its last active request settles. Direct staged edits and
 AppKit inserts serialize their commit with the operator's cancellation in the
-registry. A competing workspace reader can cause a retryable resource refusal
-at that boundary. The history records `operator cancellation` when the
+registry. Waiting for a workspace writer is interruptible and bounded to two
+seconds. A competing edit, reader or control-registry writer can cause a
+retryable resource refusal. An edit that reached the commit boundary is never
+replayed automatically. The history records `operator cancellation` when the
 registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.
@@ -631,6 +633,8 @@ For a registered runtime, orderly shutdown closes the control record before
 waiting for adapters. A workspace edit that reaches its commit check after
 that fence is refused. Earlier commits can still need independent verification
 when their acknowledgement is lost.
+Adapter shutdown also cancels staged edits still waiting for a writer, including
+within runtimes that have no control registry.
 An acknowledged application call can still require separate effect verification.
 No argument text, screenshots, window titles or commands are retained in this
 registry. It bounds action history, limits concurrent dispatches, and fences

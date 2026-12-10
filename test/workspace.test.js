@@ -34,6 +34,50 @@ test('concurrent workspace connections fence stale edits and recover committed v
   assert.throws(() => new Workspace(join(root, 'second'), [join(root, 'link')]));
 });
 
+test('workspace writer admission can be cancelled and a busy commit is not replayed', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lane-writer-admission-'));
+  const directory = join(root, 'stage');
+  const reader = new Workspace(directory, [{ name: 'note', body: 'initial' }]);
+  const writer = new Workspace(directory);
+  t.after(() => {
+    writer.close();
+    reader.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  let calls = 0;
+  const edit = () => {
+    calls++;
+    return writer.edit('note', 1, 'updated');
+  };
+  const cancellation = new AbortController();
+  reader.db.exec('BEGIN IMMEDIATE');
+  try {
+    const pending = writer.transactionWhenAvailable(edit, cancellation.signal);
+    assert.equal(calls, 0);
+    cancellation.abort();
+    await assert.rejects(pending, (error) => error.details?.code === 'OPERATION_CANCELLED');
+    assert.equal(reader.read('note').version, 1);
+  } finally {
+    reader.db.exec('ROLLBACK');
+  }
+  assert.equal(calls, 0);
+
+  reader.db.exec('BEGIN');
+  try {
+    reader.read('note');
+    await assert.rejects(
+      writer.transactionWhenAvailable(edit),
+      (error) => error.details?.code === 'RESOURCE_BUSY' && error.details.retrySafe === true,
+    );
+    assert.equal(calls, 1);
+    assert.equal(reader.read('note').version, 1);
+  } finally {
+    reader.db.exec('ROLLBACK');
+  }
+  assert.equal((await writer.transactionWhenAvailable(edit)).version, 2);
+  assert.equal(calls, 2);
+});
+
 test('stdio MCP edits are durable across a server restart', async (t) => {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');

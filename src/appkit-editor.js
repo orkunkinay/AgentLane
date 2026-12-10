@@ -111,7 +111,14 @@ export class AppKitEditor {
     const result = await this.render({ ...request, action: 'insert', insert: text }, signal);
     signal?.throwIfAborted();
     this.attention.requireAdmissionFence(generation);
-    const { version } = this.edit(this.name, doc.version, result.body, this.epoch, generation);
+    const { version } = await this.edit(
+      this.name,
+      doc.version,
+      result.body,
+      this.epoch,
+      generation,
+      signal,
+    );
     this.version = version;
     this.anchor = result.offset;
     this.selection = { offset: result.offset, length: 0 };

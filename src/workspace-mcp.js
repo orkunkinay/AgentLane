@@ -22,21 +22,30 @@ const workspace = new Workspace(directory);
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
-function editWhileActive(name, version, body, epoch, generation) {
+const lifetime = new AbortController();
+let editActive = false;
+async function editWhileActive(name, version, body, epoch, generation, requestSignal) {
+  if (editActive)
+    throw new CoordinationError('RESOURCE_BUSY', 'Another staged edit is waiting or committing.', {
+      retrySafe: true,
+      recovery: 'Wait for the current edit, then read the current version.',
+    });
+  editActive = true;
   let unlock;
   try {
-    return workspace.transaction(
-      () => {
-        firewall.requireAdmissionFence(generation);
-        const edit = workspace.edit(name, version, body, false, epoch);
-        // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
-        unlock = registry?.lockActiveConnection(identity);
-        firewall.requireAdmissionFence(generation);
-        return edit;
-      },
-      { waitForCommit: !registry },
-    );
+    const signal = requestSignal
+      ? AbortSignal.any([requestSignal, lifetime.signal])
+      : lifetime.signal;
+    return await workspace.transactionWhenAvailable(() => {
+      firewall.requireAdmissionFence(generation);
+      const edit = workspace.edit(name, version, body, false, epoch);
+      // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
+      unlock = registry?.lockActiveConnection(identity, { wait: false });
+      firewall.requireAdmissionFence(generation);
+      return edit;
+    }, signal);
   } finally {
+    editActive = false;
     unlock?.();
   }
 }
@@ -75,10 +84,9 @@ function register(tool, description, inputSchema, run) {
         firewall.requireAdmissionFence(generation);
       } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
       else firewall.require(tool);
-      const result =
-        queuedObservation || tool === 'workspace_editor_input'
-          ? await withWorkspaceHelper(() => run(args, generation, context.signal))
-          : run(args, generation);
+      const result = await (queuedObservation || tool === 'workspace_editor_input'
+        ? withWorkspaceHelper(() => run(args, generation, context.signal))
+        : run(args, generation, context.signal));
       if (queuedObservation) firewall.requireAdmissionFence(generation);
       return { content: [{ type: 'text', text: JSON.stringify(result) }] };
     } catch (error) {
@@ -96,7 +104,8 @@ register(
   'workspace_edit',
   'Replace staged text if the supplied version still matches.',
   { name, version: z.number().int().positive(), body: z.string().max(65536) },
-  (args, generation) => editWhileActive(args.name, args.version, args.body, null, generation),
+  (args, generation, signal) =>
+    editWhileActive(args.name, args.version, args.body, null, generation, signal),
 );
 register('workspace_changes', 'Compare the imported and current text.', { name }, (args) =>
   workspace.changes(args.name),
@@ -254,6 +263,7 @@ server.registerTool(
 );
 function stop() {
   // Closing the MCP transport aborts outstanding request signals before they can commit.
+  lifetime.abort();
   void server.close();
 }
 process.stdin.once('end', stop);

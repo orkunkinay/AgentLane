@@ -1,11 +1,22 @@
 import { DatabaseSync } from 'node:sqlite';
 import { constants, openSync, closeSync, fstatSync, readSync, mkdirSync, lstatSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { CoordinationError } from '../extension/errors.js';
 
 const maxBytes = 64 * 1024;
 const maxDocuments = 32;
 const busyTimeoutMs = 2000;
+const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
+
+class WorkspaceWriterBusy extends CoordinationError {
+  constructor() {
+    super('RESOURCE_BUSY', 'Another writer is holding the staged workspace.', {
+      retrySafe: true,
+      recovery: 'Read the current version when the workspace is available.',
+    });
+  }
+}
 
 // Only the human-side launcher supplies filesystem paths. MCP calls use document names.
 function importText(path) {
@@ -160,8 +171,45 @@ export class Workspace {
   setReview(required) {
     this.db.prepare('UPDATE permission SET review=? WHERE id=1').run(required ? 1 : 0);
   }
-  transaction(run, { waitForCommit = true } = {}) {
-    this.db.exec('BEGIN IMMEDIATE');
+  async transactionWhenAvailable(run, signal) {
+    const deadline = performance.now() + busyTimeoutMs;
+    let retryDelay = 20;
+    let writerBusy;
+    for (;;) {
+      if (signal?.aborted)
+        throw new CoordinationError(
+          'OPERATION_CANCELLED',
+          'The staged edit was cancelled before writing.',
+        );
+      if (writerBusy && performance.now() >= deadline) throw writerBusy;
+      try {
+        return this.transaction(run, { waitForWriter: false, waitForCommit: false });
+      } catch (error) {
+        const remaining = deadline - performance.now();
+        if (!(error instanceof WorkspaceWriterBusy) || remaining <= 0) throw error;
+        writerBusy = error;
+        try {
+          await delay(Math.min(retryDelay, remaining), undefined, { signal });
+        } catch (waitError) {
+          if (!signal?.aborted) throw waitError;
+        }
+        retryDelay = Math.min(retryDelay * 2, 100);
+      }
+    }
+  }
+  transaction(run, { waitForCommit = true, waitForWriter = true } = {}) {
+    if (waitForWriter) this.db.exec('BEGIN IMMEDIATE');
+    else {
+      this.db.exec('PRAGMA busy_timeout=0');
+      try {
+        this.db.exec('BEGIN IMMEDIATE');
+      } catch (error) {
+        if (sqliteBusy(error)) throw new WorkspaceWriterBusy();
+        throw error;
+      } finally {
+        this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
+      }
+    }
     let nonblockingCommit = false;
     try {
       const result = run();
@@ -173,7 +221,7 @@ export class Workspace {
       return result;
     } catch (error) {
       this.db.exec('ROLLBACK');
-      if (nonblockingCommit && [5, 6].includes(error.errcode & 0xff))
+      if (nonblockingCommit && sqliteBusy(error))
         throw new CoordinationError(
           'RESOURCE_BUSY',
           'A workspace reader delayed the staged commit.',

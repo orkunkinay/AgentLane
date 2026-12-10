@@ -94,8 +94,8 @@ const write = (path) => writeFileSync(path, String(Date.now()));
 process.stdin.once('end', () => write(${JSON.stringify(adapterEof)}));
 if (${JSON.stringify(mode)} === 'contention') {
   const lock = ControlRegistry.prototype.lockActiveConnection;
-  ControlRegistry.prototype.lockActiveConnection = function (identity) {
-    const unlock = lock.call(this, identity);
+  ControlRegistry.prototype.lockActiveConnection = function (...args) {
+    const unlock = lock.apply(this, args);
     write(${JSON.stringify(commitLocked)});
     return unlock;
   };

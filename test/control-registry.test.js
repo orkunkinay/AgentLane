@@ -74,6 +74,10 @@ test('operator cancellation and a staged commit reservation have one order', (t)
   const unlock = adapter.lockActiveConnection(id);
   try {
     assert.throws(() => operator.set(id, 'cancelled'), /database is locked/);
+    assert.throws(
+      () => operator.lockActiveConnection(id, { wait: false }),
+      (error) => error.details?.code === 'RESOURCE_BUSY' && error.details?.retrySafe === true,
+    );
     assert.equal(operator.controlState(id), 'enabled');
   } finally {
     unlock();

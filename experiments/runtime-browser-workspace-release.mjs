@@ -17,8 +17,14 @@ const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const teardown = process.argv.includes('--shutdown');
 const requireShutdownFence = process.argv.includes('--require-shutdown-fence');
 const controlLock = process.argv.includes('--control-lock');
+const controlTimeout = process.argv.includes('--control-timeout');
+const noControl = process.argv.includes('--no-control');
+const requireNoLateEdit = process.argv.includes('--require-no-late-edit');
 assert(teardown || !requireShutdownFence);
 assert(!controlLock || requireShutdownFence);
+assert(teardown || (!controlTimeout && !noControl && !requireNoLateEdit));
+assert(!controlTimeout || (!noControl && !controlLock && !requireShutdownFence));
+assert(!noControl || !requireShutdownFence);
 const root = await mkdtemp(join(tmpdir(), 'al-runtime-release-'));
 const directory = join(root, 'workspace');
 const control = join(root, 'control');
@@ -29,7 +35,7 @@ const sessionFile = join(root, 'browser-owner.json');
 const reached = join(root, 'before-transaction');
 const eof = join(root, 'runtime-eof');
 const workspace = new Workspace(directory, [{ name: 'draft.txt', body: 'first revision' }]);
-const registry = new ControlRegistry(control, true);
+const registry = noControl ? null : new ControlRegistry(control, true);
 const fixture = createServer((request, response) => {
   if (request.url === '/agent') fixture.emit('agent-page');
   response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
@@ -102,9 +108,13 @@ try {
   const humanTab = await selection();
   assert(Number.isInteger(humanTab));
   await createSessionKey(sessionFile);
-  await writeFile(configuration, JSON.stringify({ browser: true, workspace: directory, control }), {
-    mode: 0o600,
-  });
+  await writeFile(
+    configuration,
+    JSON.stringify({ browser: true, workspace: directory, ...(registry ? { control } : {}) }),
+    {
+      mode: 0o600,
+    },
+  );
   await writeFile(
     router,
     `
@@ -134,7 +144,7 @@ Workspace.prototype.transaction = function (...args) {
   const { client, transport } = await connect(true);
   const originalPid = transport.pid;
   assert(Number.isInteger(originalPid));
-  const [{ id: owner }] = registry.list();
+  const owner = registry?.list()[0].id;
   const navigation = once(fixture, 'agent-page', { signal: AbortSignal.timeout(5000) });
   const opened = ok(await execute(client, 'browser', 'open', { url: origin + '/agent' }));
   assert(opened.id);
@@ -153,31 +163,38 @@ Workspace.prototype.transaction = function (...args) {
     (error) => ({ error }),
   );
   await marker(reached);
+  const editId = registry?.db
+    .prepare(
+      "SELECT max(id) AS id FROM action WHERE agent=? AND adapter='workspace' AND intent='edit'",
+    )
+    .get(owner).id;
   const editOutcome = () =>
-    registry
-      .history(owner)
-      .find(({ adapter, intent }) => adapter === 'workspace' && intent === 'edit')?.outcome;
-  assert.equal(editOutcome(), 'running');
+    registry?.db.prepare('SELECT outcome FROM action WHERE id=?').get(editId)?.outcome;
+  if (registry) assert.equal(editOutcome(), 'running');
   assert.equal(workspace.read('draft.txt').version, 1);
 
   const started = performance.now();
   let closing,
-    active = client;
+    active = client,
+    readUnderWriteLockMs,
+    competingEditRefusedWhileWaiting;
   if (teardown) {
-    if (controlLock) {
+    if (controlLock || controlTimeout) {
       registry.db.exec('BEGIN IMMEDIATE');
       controlLocked = true;
     }
     closing = client.close();
     await marker(eof);
     if (controlLocked) {
-      await delay(100);
+      await delay(controlTimeout ? 1650 : 100);
       assert.equal(registry.controlState(owner), 'enabled');
       registry.db.exec('ROLLBACK');
       controlLocked = false;
-      const deadline = performance.now() + 800;
-      while (registry.controlState(owner) === 'enabled' && performance.now() < deadline)
-        await delay(5);
+      if (controlLock) {
+        const deadline = performance.now() + 800;
+        while (registry.controlState(owner) === 'enabled' && performance.now() < deadline)
+          await delay(5);
+      }
     }
     await delay(30);
   } else {
@@ -187,9 +204,30 @@ Workspace.prototype.transaction = function (...args) {
     );
     assert.equal(editOutcome(), 'running');
     assert.equal(registry.controlState(owner), 'enabled');
+    const readStarted = performance.now();
+    const read = await client.callTool(
+      {
+        name: 'runtime_execute',
+        arguments: { adapter: 'workspace', intent: 'observe', arguments: { name: 'draft.txt' } },
+      },
+      undefined,
+      { signal: AbortSignal.timeout(500) },
+    );
+    assert.equal(ok(read).version, 1);
+    assert.equal(editOutcome(), 'running');
+    readUnderWriteLockMs = performance.now() - readStarted;
+    const competingEdit = await execute(client, 'workspace', 'edit', {
+      name: 'draft.txt',
+      version: 1,
+      body: 'competing revision',
+    });
+    assert.equal(competingEdit.structuredContent?.code, 'RESOURCE_BUSY');
+    assert.equal(competingEdit.structuredContent?.mayHaveExecuted, false);
+    assert.match(competingEdit.content[0].text, /Another staged edit/);
+    competingEditRefusedWhileWaiting = true;
   }
   const fixtureGateMs = performance.now() - started;
-  const controlBeforeCommit = registry.controlState(owner);
+  const controlBeforeCommit = registry?.controlState(owner) ?? null;
   if (requireShutdownFence) assert.equal(controlBeforeCommit, 'closed');
   assert.equal(workspace.read('draft.txt').version, 1);
   workspace.db.exec('ROLLBACK');
@@ -197,7 +235,7 @@ Workspace.prototype.transaction = function (...args) {
   const { reply } = await running;
   if (closing) {
     await closing;
-    assert.equal(registry.controlState(owner), 'closed');
+    if (registry) assert.equal(registry.controlState(owner), 'closed');
     assert.equal(await page.locator('input').inputValue(), 'exact agent draft');
     active = (await connect()).client;
   } else assert.equal(ok(reply).version, 2);
@@ -206,7 +244,7 @@ Workspace.prototype.transaction = function (...args) {
   const acknowledged = Boolean(reply && !reply.isError);
   if (teardown) {
     assert.equal(acknowledged, false);
-    if (requireShutdownFence)
+    if (requireShutdownFence || requireNoLateEdit)
       assert.deepEqual({ version, body }, { version: 1, body: 'first revision' });
   } else {
     assert.deepEqual({ version, body }, { version: 2, body: 'second revision' });
@@ -228,10 +266,14 @@ Workspace.prototype.transaction = function (...args) {
       mode: teardown ? 'shutdown' : 'release',
       sameMcpConnection: active === client && transport.pid === originalPid,
       controlLock,
+      controlTimeout,
+      noControl,
       controlBeforeCommit,
       fixtureGateMs,
       workspaceVersion: version,
       workspaceAcknowledged: acknowledged,
+      readUnderWriteLockMs,
+      competingEditRefusedWhileWaiting,
       workspaceHistory: editOutcome(),
       releaseRecordedSeparately: !teardown,
       exactBrowserDraftPreserved: true,
@@ -242,7 +284,7 @@ Workspace.prototype.transaction = function (...args) {
   if (controlLocked) registry.db.exec('ROLLBACK');
   if (locked) workspace.db.exec('ROLLBACK');
   await Promise.allSettled(clients.map((client) => client.close()));
-  registry.close();
+  registry?.close();
   workspace.close();
   await rig?.close();
   await new Promise((resolve) => fixture.close(resolve));
