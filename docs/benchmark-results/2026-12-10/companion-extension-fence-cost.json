@@ -1,0 +1,65 @@
+{
+  "fixture": "experiments/companion-launch-cost.mjs",
+  "baselineRevision": "ffd8f41",
+  "candidateRevision": "a00695a",
+  "browser": "Chrome/159.0.8154.6",
+  "design": "Baseline and candidate use the same candidate extension and native bridge in one disposable browser. Two blocks each in baseline, candidate, candidate, baseline order. Discard one warm-up per block. Measure MCP open through reply. Close is outside the measured interval.",
+  "distribution": {
+    "baseline": {
+      "statusCallsPerLaunch": 2,
+      "medianMs": 143.337,
+      "p90Ms": 156.514,
+      "samplesMs": [
+        182.362,
+        139.538,
+        165.39,
+        156.514,
+        140.631,
+        140.234,
+        130.33,
+        137.119,
+        155.201,
+        144.01,
+        135.374,
+        152.403,
+        147.245,
+        146.564,
+        141.303,
+        132.774,
+        138.08,
+        142.665,
+        148.222,
+        146.758
+      ]
+    },
+    "candidate": {
+      "statusCallsPerLaunch": 2,
+      "medianMs": 144.038,
+      "p90Ms": 154.666,
+      "samplesMs": [
+        149.552,
+        151.423,
+        162.042,
+        148.185,
+        144.431,
+        137.935,
+        133.795,
+        142.894,
+        162.307,
+        138.842,
+        137.463,
+        154.666,
+        154.589,
+        135.492,
+        134.028,
+        136.18,
+        134.872,
+        149.954,
+        150.517,
+        143.645
+      ]
+    }
+  },
+  "cpuAndMemoryMeasured": false,
+  "physicalFocusMeasured": false
+}
