@@ -25,6 +25,7 @@ const fixture = createServer((req, res) => {
     held = res;
     res.once('close', () => {
       heldClosedAt = performance.now();
+      events.emit('held-request-closed', heldClosedAt);
     });
     events.emit('navigation-started');
     return;
@@ -173,11 +174,23 @@ try {
     if (navigation) {
       const [[closedAt], outcome] = await Promise.all([disconnected, navigation]);
       assert.equal(outcome.accepted, false);
+      const observationStarted = performance.now();
+      if (heldClosedAt === undefined) {
+        try {
+          await once(events, 'held-request-closed', { signal: AbortSignal.timeout(1000) });
+        } catch (error) {
+          if (error.name !== 'AbortError') throw error;
+        }
+      }
       inFlight = {
         runtimeDisconnectMs: Math.round(closedAt - cancelAt),
         browserRequestClosedAtDisconnect: heldClosedAt !== undefined && heldClosedAt <= closedAt,
+        browserRequestCloseMs:
+          heldClosedAt === undefined ? null : Math.round(heldClosedAt - cancelAt),
+        observationAfterDisconnectMs: Math.round(performance.now() - observationStarted),
       };
-      held.destroy();
+      assert.equal(await rig.human2.locator('input').inputValue(), 'human fixture');
+      if (heldClosedAt === undefined) held.destroy();
     }
 
     // Keep the real browser operation and effect, then lose its acknowledgement at the bridge.

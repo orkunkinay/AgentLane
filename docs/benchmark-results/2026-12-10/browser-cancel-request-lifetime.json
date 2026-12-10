@@ -1,0 +1,22 @@
+{
+  "revision": "e880b81",
+  "fixtureSha256": "5fd8f4703b5444e59bdb6cef2c7d0b16bc70c6b66118e07fd20de61fe888ec0b",
+  "command": "env -u AGENTLANE_ACCEPTANCE_OBSERVER node experiments/mixed-pause.mjs --in-flight",
+  "repeats": [
+    {
+      "runtimeDisconnectMs": 17,
+      "browserRequestCloseMs": null,
+      "observationAfterDisconnectMs": 1002,
+      "peerEffects": 2,
+      "syntheticHumanFieldPreserved": true
+    },
+    {
+      "runtimeDisconnectMs": 182,
+      "browserRequestCloseMs": null,
+      "observationAfterDisconnectMs": 1001,
+      "peerEffects": 2,
+      "syntheticHumanFieldPreserved": true
+    }
+  ],
+  "physicalFocusMeasured": false
+}
