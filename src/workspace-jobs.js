@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ensureWorkspaceJobTables, validateBody } from './workspace.js';
+import { CoordinationError } from '../extension/errors.js';
 
 export class WorkspaceJobs {
   constructor(workspace) {
@@ -65,9 +66,19 @@ export class WorkspaceJobs {
       )
       .all();
   }
-  control(id, action, value) {
+  control(id, action, value, { expected } = {}) {
     return this.workspace.transaction(() => {
       const row = this.get(id);
+      if (
+        expected &&
+        (row.state !== expected.state ||
+          row.progress !== expected.progress ||
+          row.priority !== expected.priority)
+      )
+        throw new CoordinationError(
+          'JOB_CHANGED',
+          'The job changed while the picker was open. Review its current state and try again.',
+        );
       if (!['queued', 'running', 'suspended', 'waiting_for_approval'].includes(row.state))
         throw Error('Job is terminal.');
       if (action === 'priority' && Number.isInteger(value) && Math.abs(value) <= 5)

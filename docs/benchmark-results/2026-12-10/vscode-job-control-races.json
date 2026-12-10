@@ -1,0 +1,59 @@
+{
+  "baselineRevision": "73fe3cd",
+  "fixture": "experiments/vscode-job-control-races.mjs",
+  "candidateFlag": "--require-observation",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "stagedStateAfterPause": "suspended",
+        "reviewVisibleImmediately": false,
+        "stagedStateAfterProgress": "suspended",
+        "priorityAfterStateChange": 4,
+        "priorityAfterSecondOperator": 4,
+        "freshReviewVerified": true,
+        "freshPriorityVerified": true,
+        "cancellationAfterClaimVerified": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "stagedStateAfterPause": "waiting_for_approval",
+        "reviewVisibleImmediately": true,
+        "stagedStateAfterProgress": "running",
+        "priorityAfterStateChange": 0,
+        "priorityAfterSecondOperator": 3,
+        "freshReviewVerified": true,
+        "freshPriorityVerified": true,
+        "cancellationAfterClaimVerified": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "stagedStateAfterPause": "waiting_for_approval",
+        "reviewVisibleImmediately": true,
+        "stagedStateAfterProgress": "running",
+        "priorityAfterStateChange": 0,
+        "priorityAfterSecondOperator": 3,
+        "freshReviewVerified": true,
+        "freshPriorityVerified": true,
+        "cancellationAfterClaimVerified": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "stagedStateAfterPause": "suspended",
+        "reviewVisibleImmediately": false,
+        "stagedStateAfterProgress": "suspended",
+        "priorityAfterStateChange": 4,
+        "priorityAfterSecondOperator": 4,
+        "freshReviewVerified": true,
+        "freshPriorityVerified": true,
+        "cancellationAfterClaimVerified": true
+      }
+    }
+  ]
+}

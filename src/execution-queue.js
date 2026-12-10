@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import { CoordinationError } from '../extension/errors.js';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 function database(directory, name, create) {
   const path = join(directory, name);
@@ -140,9 +141,14 @@ export class ExecutionQueue {
     const progress = this.db.prepare('SELECT progress FROM checkpoint WHERE id=?').get(id);
     return { ...row, ...progress, result: row.result ? JSON.parse(row.result) : null };
   }
-  control(id, op, priority) {
+  control(id, op, priority, { expected } = {}) {
     return this.transaction(() => {
-      const { state } = this.status(id);
+      const { state, priority: currentPriority } = this.status(id);
+      if (expected && (state !== expected.state || currentPriority !== expected.priority))
+        throw new CoordinationError(
+          'JOB_CHANGED',
+          'The job changed while the picker was open. Review its current state and try again.',
+        );
       if (
         op === 'priority' &&
         ['queued', 'suspended'].includes(state) &&

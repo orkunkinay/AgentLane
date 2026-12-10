@@ -456,6 +456,7 @@ exports.activate = async function (context) {
         try {
           await fn(...args);
         } catch (error) {
+          if (error.details?.code === 'JOB_CHANGED') refresh();
           await vscode.window.showErrorMessage(
             sqliteBusy(error) ? 'The selected resource is busy. Refresh and try again.' : error.message,
           );
@@ -492,7 +493,8 @@ exports.activate = async function (context) {
   register('shellJob', async (item) => {
     if (!shellQueue || item?.queue !== shellQueue)
       throw Error('Select a job from the current queue.');
-    const { state } = operatorResource(shellQueue.current).status(item.jobId);
+    const observed = operatorResource(shellQueue.current).status(item.jobId);
+    const { state } = observed;
     const choices = [
       'Inspect result',
       ...({
@@ -532,7 +534,10 @@ exports.activate = async function (context) {
         : undefined;
     if (action === 'priority' && priority === undefined) return;
     if (item.queue !== shellQueue) throw Error('Queue selection changed.');
-    operatorResource(shellQueue.current).control(item.jobId, action, Number(priority));
+    const options = action === 'cancel' ? undefined : { expected: observed };
+    operatorResource(shellQueue.current).control(
+      item.jobId, action, Number(priority), options,
+    );
     refresh();
   });
   register('registry', async () => {
@@ -735,12 +740,16 @@ exports.activate = async function (context) {
   });
   register('control', async (item) => {
     const { jobs } = check(item);
-    const choices =
-      jobs.get(item.jobId).state === 'waiting_for_approval'
-        ? ['review', 'cancel']
-        : ['pause', 'resume', 'cancel', 'priority'];
+    const observed = jobs.get(item.jobId);
+    const choices = {
+      waiting_for_approval: ['review', 'cancel'],
+      queued: ['pause', 'cancel', 'priority'],
+      running: ['pause', 'cancel', 'priority'],
+      suspended: ['resume', 'cancel', 'priority'],
+    }[observed.state];
+    if (!choices) throw Error('Job is terminal.');
     const action = await vscode.window.showQuickPick(choices, {
-      placeHolder: item.jobId,
+      placeHolder: item.jobId + ' · ' + observed.state,
     });
     if (!action) return;
     check(item);
@@ -770,7 +779,8 @@ exports.activate = async function (context) {
         : undefined;
     if (action === 'priority' && priority === undefined) return;
     check(item);
-    jobs.control(item.jobId, action, Number(priority));
+    const options = action === 'cancel' ? undefined : { expected: observed };
+    jobs.control(item.jobId, action, Number(priority), options);
     refresh();
   });
   const snapshots = new Map();

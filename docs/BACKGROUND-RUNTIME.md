@@ -267,6 +267,10 @@ actions even if the displayed labels are identical.
 The dashboard shows up to 32 jobs per resource, with staged approvals and
 active or unresolved queue jobs ahead of finished history. It reports how
 many additional jobs are in the Control Center tree.
+Pause, resume and priority choices apply to the job state shown when the
+picker opened. If the worker or another operator changes it, inspect the
+refreshed job before deciding again. Cancellation still works if that same
+job starts while the picker is open.
 A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it

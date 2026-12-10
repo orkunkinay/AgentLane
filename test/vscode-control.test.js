@@ -72,6 +72,15 @@ test('full job histories keep older pending decisions visible and advance after 
   assert.equal(report.nextPausedJobAdvanced, true);
 });
 
+test('job decisions preserve worker progress and competing operator changes', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-job-control-races.mjs', '--require-observation'],
+    { encoding: 'utf8', timeout: 10000 },
+  );
+  assert.equal(JSON.parse(output).cancellationAfterClaimVerified, true);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,
