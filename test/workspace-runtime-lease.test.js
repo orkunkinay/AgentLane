@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, renameSync, rmdirSync, symlinkSync, unlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, rmdirSync, symlinkSync, unlinkSync } from 'node:fs';
 import test from 'node:test';
 import {
   createWorkspaceRuntimeLease,
@@ -20,8 +20,11 @@ test('workspace lease revocation is connection scoped and replacing its director
 
   observer.requireActive();
   peerObserver.requireActive();
+  assert.equal(existsSync(original.directory), false);
+  assert.equal(existsSync(peer.directory), false);
   original.revoke();
   mkdirSync(original.directory, { mode: 0o700 });
+  t.after(() => rmdirSync(original.directory));
   assert.throws(
     () => observer.requireActive(),
     (error) => error.details?.code === 'RUNTIME_CONNECTION_ENDED',
@@ -31,15 +34,21 @@ test('workspace lease revocation is connection scoped and replacing its director
 
 test('workspace lease discovery refuses a symlink even to a private directory', (t) => {
   const lease = createWorkspaceRuntimeLease();
-  const target = `${lease.directory}-target`;
-  renameSync(lease.directory, target);
-  symlinkSync(target, lease.directory);
+  const link = `${lease.directory}-link`;
+  symlinkSync(lease.directory, link);
   t.after(() => {
-    unlinkSync(lease.directory);
-    rmdirSync(target);
+    unlinkSync(link);
+    lease.revoke();
   });
   assert.throws(
-    () => observeWorkspaceRuntimeLease(lease.directory),
+    () => observeWorkspaceRuntimeLease(link),
     (error) => error.details?.code === 'RUNTIME_CONNECTION_ENDED',
   );
+});
+
+test('closing an unattached workspace lease cleans up its endpoint', () => {
+  const lease = createWorkspaceRuntimeLease();
+  assert(existsSync(lease.directory));
+  lease.revoke();
+  assert.equal(existsSync(lease.directory), false);
 });

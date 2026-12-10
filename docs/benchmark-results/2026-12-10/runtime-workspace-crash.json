@@ -1,0 +1,223 @@
+{
+  "baselineRevision": "7318f9a",
+  "fixture": "experiments/runtime-workspace-crash.mjs",
+  "candidateFlag": "--require-crash-fence",
+  "cohorts": [
+    {
+      "mode": "normal",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "delayEof": false,
+            "outcome": "OPERATION_CANCELLED",
+            "eofDelivered": true,
+            "finalVersion": 1,
+            "pathBeforeCrash": true,
+            "pathAfterCrash": true,
+            "pipeEofMs": 3,
+            "startupMs": 252.41312499999998
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "delayEof": false,
+            "outcome": "OPERATION_CANCELLED",
+            "eofDelivered": true,
+            "finalVersion": 1,
+            "pathBeforeCrash": false,
+            "pathAfterCrash": false,
+            "pipeEofMs": 3,
+            "startupMs": 275.677958
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "delayEof": false,
+            "outcome": "OPERATION_CANCELLED",
+            "eofDelivered": true,
+            "finalVersion": 1,
+            "pathBeforeCrash": false,
+            "pathAfterCrash": false,
+            "pipeEofMs": 2,
+            "startupMs": 248.70779100000001
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "delayEof": false,
+            "outcome": "OPERATION_CANCELLED",
+            "eofDelivered": true,
+            "finalVersion": 1,
+            "pathBeforeCrash": true,
+            "pathAfterCrash": true,
+            "pipeEofMs": 2,
+            "startupMs": 243.16449999999998
+          }
+        }
+      ]
+    },
+    {
+      "mode": "delayed",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "delayEof": true,
+            "outcome": "committed",
+            "eofDelivered": false,
+            "finalVersion": 2,
+            "pathBeforeCrash": true,
+            "pathAfterCrash": true,
+            "pipeEofMs": 2,
+            "startupMs": 290.349333
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "delayEof": true,
+            "outcome": "RUNTIME_CONNECTION_ENDED",
+            "eofDelivered": false,
+            "finalVersion": 1,
+            "pathBeforeCrash": false,
+            "pathAfterCrash": false,
+            "pipeEofMs": 3,
+            "startupMs": 261.713208
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "delayEof": true,
+            "outcome": "RUNTIME_CONNECTION_ENDED",
+            "eofDelivered": false,
+            "finalVersion": 1,
+            "pathBeforeCrash": false,
+            "pathAfterCrash": false,
+            "pipeEofMs": 2,
+            "startupMs": 254.249958
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "delayEof": true,
+            "outcome": "committed",
+            "eofDelivered": false,
+            "finalVersion": 2,
+            "pathBeforeCrash": true,
+            "pathAfterCrash": true,
+            "pipeEofMs": 2,
+            "startupMs": 242.26495799999998
+          }
+        }
+      ]
+    }
+  ],
+  "stress": [
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 2,
+      "startupMs": 269.128834
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 3,
+      "startupMs": 274.106
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 3,
+      "startupMs": 245.02129099999996
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 3,
+      "startupMs": 349.700625
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 3,
+      "startupMs": 288.23254199999997
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 4,
+      "startupMs": 333.794042
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 5,
+      "startupMs": 276.446458
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 2,
+      "startupMs": 304.702542
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 3,
+      "startupMs": 285.42216599999995
+    },
+    {
+      "delayEof": true,
+      "outcome": "RUNTIME_CONNECTION_ENDED",
+      "eofDelivered": false,
+      "finalVersion": 1,
+      "pathBeforeCrash": false,
+      "pathAfterCrash": false,
+      "pipeEofMs": 5,
+      "startupMs": 285.268083
+    }
+  ]
+}

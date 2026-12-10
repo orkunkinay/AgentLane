@@ -102,11 +102,11 @@ classifying unsettled records as unknown.
 Cancellation checks and shutdown fence attempts do not wait synchronously
 for registry locks. Shutdown closes adapters while retrying the durable fence.
 A prolonged lock can still delay or prevent the final history update.
-When the runtime begins shutdown, it revokes the private lease supplied to its
-workspace adapter. Direct and AppKit edits verify that lease at the commit
-boundary alongside their existing authority checks. A hard runtime exit can
-leave the lease directory on disk. In that case transport cancellation and
-registry recovery still govern the adapter.
+Direct and AppKit edits check a private pipe lease at the commit boundary
+alongside their existing authority checks. The runtime closes its writer when
+shutdown begins, and the kernel closes it if the process dies abruptly. The
+adapter removes the temporary endpoint once it attaches. A hard exit before
+attachment can leave the temporary endpoint behind.
 
 A workspace with its current control records and job tables can reopen and
 serve reads while another connection holds a reserved writer lock. New workspaces
