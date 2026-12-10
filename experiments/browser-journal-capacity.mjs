@@ -73,7 +73,7 @@ try {
   const source = await readFile(storePath, 'utf8');
   const anchor = '    const generation = randomUUID();';
   const admission = '          beforeCommit?.();';
-  const completion = '        const update = db.prepare(';
+  const completion = '      const update = db.prepare(';
   const registration = "          db.prepare('INSERT INTO sessions VALUES (?,?,?,0,?)').run(";
   for (const token of [anchor, admission, completion, registration])
     assert.equal(source.split(token).length, 2);
@@ -107,7 +107,7 @@ ${anchor}`,
           registration,
           (probeNegotiation ? '          exhaustCapacity();\n' : '') + registration,
         )
-        .replace(completion, '        exhaustCapacity();\n' + completion),
+        .replace(completion, '      exhaustCapacity();\n' + completion),
   );
 
   rig = await createRig(origin, {

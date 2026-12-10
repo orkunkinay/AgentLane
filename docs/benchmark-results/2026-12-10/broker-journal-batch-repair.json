@@ -1,0 +1,41 @@
+{
+  "fixture": "experiments/broker-journal-batch-repair.mjs",
+  "measurementBoundary": "SQLite repair only, after all receipts are recorded and before verifying results. ABBA order with one discarded warmup per block. Separate private database per block. Both paths use synchronous=FULL.",
+  "receiptsPerTrial": 68,
+  "pairedClosures": 4,
+  "physicalFocusMeasured": false,
+  "cohorts": {
+    "individual": {
+      "medianMs": 19.385,
+      "p90Ms": 34.009,
+      "sampleMs": [
+        19.278,
+        34.009,
+        19.492,
+        29.163,
+        18.226,
+        18.8,
+        19.838,
+        18.959,
+        18.216,
+        34.343
+      ]
+    },
+    "batch": {
+      "medianMs": 0.728,
+      "p90Ms": 0.841,
+      "sampleMs": [
+        0.785,
+        0.67,
+        0.778,
+        11.867,
+        0.555,
+        0.661,
+        0.841,
+        0.761,
+        0.638,
+        0.695
+      ]
+    }
+  }
+}

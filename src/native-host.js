@@ -110,15 +110,9 @@ function finishInterrupted(id, request) {
 }
 function restoreReceipts() {
   try {
-    for (const [id, { state, sessionToClose }] of deferredReceipts) {
-      store.finish(id, state, sessionToClose);
-      deferredReceipts.delete(id);
-      if (sessionToClose) deferredClosures.delete(sessionToClose);
-    }
-    for (const session of deferredClosures) {
-      store.clearOpened(session);
-      deferredClosures.delete(session);
-    }
+    store.reconcile(deferredReceipts, deferredClosures);
+    deferredReceipts.clear();
+    deferredClosures.clear();
   } catch {
     throw journalUnavailable(
       'Browser journal could not reconcile earlier operations. This request was not dispatched.',

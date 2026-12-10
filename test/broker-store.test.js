@@ -119,6 +119,49 @@ test('session markers and their operation receipts commit together', async () =>
   }
 });
 
+test('deferred receipts and session closures reconcile atomically after a write fault', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-store-reconcile-'));
+  let store, diagnostic;
+  try {
+    store = await openBrokerStore(dir);
+    const first = store.resolveSession('first', 'browser').session;
+    const second = store.resolveSession('second', 'browser').session;
+    const openFirst = store.start(first, 'open-first', 'open', true);
+    const openSecond = store.start(second, 'open-second', 'open', true);
+    store.finish(openFirst, 'COMPLETED');
+    store.finish(openSecond, 'COMPLETED');
+    const click = store.start(first, 'click', 'click');
+    const close = store.start(first, 'close', 'close');
+    const receipts = new Map([
+      [click, { state: 'OUTCOME_UNKNOWN' }],
+      [close, { state: 'OUTCOME_UNKNOWN', sessionToClose: first }],
+    ]);
+    const closures = new Set([first, second]);
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    diagnostic.exec(`CREATE TRIGGER fixture_failure BEFORE UPDATE OF opened ON sessions
+      WHEN old.credential='second' AND new.opened=0
+      BEGIN SELECT RAISE(ABORT, 'fixture refused the last closure'); END;`);
+    assert.throws(() => store.reconcile(receipts, closures), /fixture refused the last closure/);
+    const states = () =>
+      store
+        .list()
+        .filter(({ id }) => receipts.has(id))
+        .map(({ state }) => state);
+    assert.deepEqual(states(), ['RUNNING', 'RUNNING']);
+    assert.equal(store.resolveSession('first', 'browser').opened, 1);
+    assert.equal(store.resolveSession('second', 'browser').opened, 1);
+    diagnostic.exec('DROP TRIGGER fixture_failure');
+    store.reconcile(receipts, closures);
+    assert.deepEqual(states(), ['OUTCOME_UNKNOWN', 'OUTCOME_UNKNOWN']);
+    assert.equal(store.resolveSession('first', 'browser').opened, 0);
+    assert.equal(store.resolveSession('second', 'browser').opened, 0);
+  } finally {
+    diagnostic?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('kernel lock prevents a second broker and journal restart preserves uncertain effects', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'al-store-'));
   let first, second;

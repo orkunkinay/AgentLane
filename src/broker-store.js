@@ -86,6 +86,14 @@ export async function openBrokerStore(directory) {
     }
     const setOpened = (session, opened) =>
       db.prepare('UPDATE sessions SET opened=? WHERE session=?').run(opened ? 1 : 0, session);
+    function finishReceipt(id, state, sessionToClose) {
+      if (!['COMPLETED', 'FAILED', 'CANCELLED', 'OUTCOME_UNKNOWN'].includes(state))
+        throw Error('Invalid journal transition');
+      const update = db.prepare(
+        "UPDATE operations SET state=? WHERE id=? AND state IN ('QUEUED','RUNNING')",
+      );
+      if (update.run(state, id).changes && sessionToClose) setOpened(sessionToClose, false);
+    }
     const generation = randomUUID();
     return {
       generation,
@@ -160,19 +168,18 @@ export async function openBrokerStore(directory) {
         });
       },
       finish(id, state, sessionToClose) {
-        if (!['COMPLETED', 'FAILED', 'CANCELLED', 'OUTCOME_UNKNOWN'].includes(state))
-          throw Error('Invalid journal transition');
-        const update = db.prepare(
-          "UPDATE operations SET state=? WHERE id=? AND state IN ('QUEUED','RUNNING')",
-        );
-        if (sessionToClose) {
-          transaction(() => {
-            if (update.run(state, id).changes) setOpened(sessionToClose, false);
-          });
-        } else update.run(state, id);
+        if (sessionToClose) transaction(() => finishReceipt(id, state, sessionToClose));
+        else finishReceipt(id, state);
       },
-      clearOpened(session) {
-        setOpened(session, false);
+      reconcile(receipts, closedSessions) {
+        transaction(() => {
+          const unpairedClosures = new Set(closedSessions);
+          for (const [id, { state, sessionToClose }] of receipts) {
+            finishReceipt(id, state, sessionToClose);
+            if (sessionToClose) unpairedClosures.delete(sessionToClose);
+          }
+          for (const session of unpairedClosures) setOpened(session, false);
+        });
       },
       list() {
         return db
