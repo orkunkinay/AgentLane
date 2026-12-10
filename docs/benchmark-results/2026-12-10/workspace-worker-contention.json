@@ -1,0 +1,81 @@
+{
+  "baselineRevision": "1878aaa",
+  "fixture": "experiments/workspace-worker-contention.mjs",
+  "candidateFlag": "--require-isolation",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "survivedBusyWriter": false,
+        "peerProgressWhileLocked": 0,
+        "workerExit": {
+          "code": 1,
+          "signal": null,
+          "sqliteLockReported": true
+        },
+        "interactiveEditCommitted": false,
+        "checkpointAfterDisconnect": 1,
+        "heldEpochPreserved": true,
+        "staleReviewRefused": true,
+        "finalWorkspaceVersion": 4,
+        "finalPeerVersion": 2
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "survivedBusyWriter": true,
+        "peerProgressWhileLocked": 1,
+        "peerProgressMs": 33.28887499999996,
+        "workerExit": {
+          "code": 0,
+          "signal": null,
+          "sqliteLockReported": false
+        },
+        "interactiveEditCommitted": false,
+        "checkpointAfterDisconnect": 1,
+        "heldEpochPreserved": true,
+        "staleReviewRefused": true,
+        "finalWorkspaceVersion": 4,
+        "finalPeerVersion": 2
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "survivedBusyWriter": true,
+        "peerProgressWhileLocked": 1,
+        "peerProgressMs": 14.599916999999948,
+        "workerExit": {
+          "code": 0,
+          "signal": null,
+          "sqliteLockReported": false
+        },
+        "interactiveEditCommitted": false,
+        "checkpointAfterDisconnect": 1,
+        "heldEpochPreserved": true,
+        "staleReviewRefused": true,
+        "finalWorkspaceVersion": 4,
+        "finalPeerVersion": 2
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "survivedBusyWriter": false,
+        "peerProgressWhileLocked": 0,
+        "workerExit": {
+          "code": 1,
+          "signal": null,
+          "sqliteLockReported": true
+        },
+        "interactiveEditCommitted": false,
+        "checkpointAfterDisconnect": 1,
+        "heldEpochPreserved": true,
+        "staleReviewRefused": true,
+        "finalWorkspaceVersion": 4,
+        "finalPeerVersion": 2
+      }
+    }
+  ]
+}

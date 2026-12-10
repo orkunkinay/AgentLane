@@ -7,7 +7,7 @@ import { CoordinationError } from '../extension/errors.js';
 const maxBytes = 64 * 1024;
 const maxDocuments = 32;
 const busyTimeoutMs = 2000;
-const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
+export const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
 
 class WorkspaceWriterBusy extends CoordinationError {
   constructor() {
@@ -54,6 +54,7 @@ export function validateBody(body) {
 
 export class Workspace {
   constructor(directory, sources = []) {
+    this.lockTimeoutMs = busyTimeoutMs;
     if (sources.length > maxDocuments) throw Error('Document limit exceeded.');
     if (sources.length) mkdirSync(directory, { mode: 0o700 });
     const stat = lstatSync(directory);
@@ -197,6 +198,10 @@ export class Workspace {
       }
     }
   }
+  stopWaitingForLocks() {
+    this.db.exec('PRAGMA busy_timeout=0');
+    this.lockTimeoutMs = 0;
+  }
   transaction(run, { waitForCommit = true, waitForWriter = true } = {}) {
     if (waitForWriter) this.db.exec('BEGIN IMMEDIATE');
     else {
@@ -207,7 +212,7 @@ export class Workspace {
         if (sqliteBusy(error)) throw new WorkspaceWriterBusy();
         throw error;
       } finally {
-        this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
+        this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}`);
       }
     }
     let nonblockingCommit = false;
@@ -232,7 +237,7 @@ export class Workspace {
         );
       throw error;
     } finally {
-      if (nonblockingCommit) this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
+      if (nonblockingCommit) this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}`);
     }
   }
   edit(name, version, body, reviewed = false, epoch = null) {

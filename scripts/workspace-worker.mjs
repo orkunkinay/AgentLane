@@ -1,4 +1,4 @@
-import { Workspace } from '../src/workspace.js';
+import { Workspace, sqliteBusy } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import { setPriority, constants } from 'node:os';
@@ -18,6 +18,7 @@ for (const signal of ['SIGINT', 'SIGTERM'])
   });
 try {
   const queues = workspaces.map((workspace) => new WorkspaceJobs(workspace));
+  for (const workspace of workspaces) workspace.stopWaitingForLocks();
   let cursor = 0,
     nextSample = 0;
   while (!stopping) {
@@ -27,21 +28,26 @@ try {
     if (sample) nextSample = performance.now() + 2500;
     for (let i = 0; i < queues.length; i++) {
       const queue = queues[(cursor + i) % queues.length];
-      let decision = pressure ? 'memory pressure' : 'idle';
-      let generation;
-      if (!pressure && queue.hasWork()) {
-        generation = firewall.pauseGeneration();
-        decision = generation === undefined ? 'unavailable' : firewall.inspect('job_step');
+      try {
+        let decision = pressure ? 'memory pressure' : 'idle';
+        let generation;
+        if (!pressure && queue.hasWork()) {
+          generation = firewall.pauseGeneration();
+          decision = generation === undefined ? 'unavailable' : firewall.inspect('job_step');
+        }
+        if (decision === 'allowed') {
+          // Recheck after SQLite grants the writer lock, without charging admission twice.
+          worked =
+            queue.tick(() => {
+              decision = firewall.admissionFence(generation) || 'allowed';
+              return decision === 'allowed';
+            }) || worked;
+        }
+        if (sample) queue.sample(decision);
+      } catch (error) {
+        // A locked workspace, including a locked sample write, must leave peers runnable.
+        if (!sqliteBusy(error)) throw error;
       }
-      if (decision === 'allowed') {
-        // Recheck after SQLite grants the writer lock, without charging admission twice.
-        worked =
-          queue.tick(() => {
-            decision = firewall.admissionFence(generation) || 'allowed';
-            return decision === 'allowed';
-          }) || worked;
-      }
-      if (sample) queue.sample(decision);
     }
     cursor = (cursor + 1) % queues.length;
     await delay(worked ? resourcePolicy().workerDelayMs : 500);

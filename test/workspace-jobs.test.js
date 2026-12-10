@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { Workspace } from '../src/workspace.js';
+import { Workspace, sqliteBusy } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { attentionControl } from '../src/attention-control.js';
 
@@ -114,14 +114,42 @@ test('killing a worker between its document update and checkpoint rolls both bac
   assert.equal(jobs.tick(), false);
 });
 
+test('a busy worker commit leaves both the revision and checkpoint ready for a later turn', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lane-busy-worker-'));
+  const directory = join(root, 'stage');
+  const reader = new Workspace(directory, [{ name: 'note', body: 'original' }]);
+  const worker = new Workspace(directory);
+  const jobs = new WorkspaceJobs(worker);
+  t.after(() => {
+    worker.close();
+    reader.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  jobs.submit('update', [{ name: 'note', version: 1, body: 'updated' }]);
+  worker.stopWaitingForLocks();
+  reader.db.exec('BEGIN');
+  try {
+    assert.equal(reader.read('note').version, 1);
+    assert.throws(() => jobs.tick(), sqliteBusy);
+    assert.equal(jobs.get('update').progress, 0);
+    assert.equal(worker.read('note').version, 1);
+  } finally {
+    reader.db.exec('ROLLBACK');
+  }
+  assert.equal(jobs.tick(), true);
+  assert.equal(jobs.get('update').progress, 1);
+  assert.equal(worker.read('note').version, 2);
+});
+
 for (const rapid of [false, true])
-  test(`${rapid ? 'A completed pause and resume' : 'An active pause'} during a workspace claim preserves the staged revision`, async (t) => {
+  test(`${rapid ? 'A completed pause and resume' : 'An active pause'} after workspace admission preserves the staged revision`, async (t) => {
     const root = mkdtempSync(join(tmpdir(), 'workspace-pause-'));
     const dir = join(root, 'workspace');
     const workspace = new Workspace(dir, [{ name: 'note', body: 'before' }]);
     const jobs = new WorkspaceJobs(workspace);
     jobs.submit('edit', [{ name: 'note', version: 1, body: 'after' }]);
     const gate = join(root, 'writer-held');
+    const dispatch = join(root, 'dispatch');
     const preload = join(root, 'preload.mjs');
     writeFileSync(
       preload,
@@ -142,6 +170,10 @@ for (const rapid of [false, true])
             Atomics.wait(sleep, 0, 0, 5);
           }
           process.send('claiming');
+          while (!existsSync(${JSON.stringify(dispatch)})) {
+            if (performance.now() >= deadline) throw Error('The dispatch gate did not release');
+            Atomics.wait(sleep, 0, 0, 5);
+          }
         }
         const changed = tick.apply(this, args);
         process.send({ changed });
@@ -179,7 +211,9 @@ for (const rapid of [false, true])
     } finally {
       workspace.db.exec('COMMIT');
     }
-    assert.deepEqual(await next(), { changed: false });
+    const fenced = next();
+    writeFileSync(dispatch, '');
+    assert.deepEqual(await fenced, { changed: false });
     const fencedMs = performance.now() - interruptedAt;
     assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
     assert.equal(jobs.get('edit').progress, 0);
