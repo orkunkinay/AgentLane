@@ -61,7 +61,10 @@ application's revision or conflict checks when available. A save confirmation
 describes what that tab last saw. For a consequential edit, verify the current
 record in the application's read view. If the record changed, stop the stale
 write and preserve the competing edit. Use `manual_review` when resolving it
-requires a decision from the human. Observe the record again after handback.
+requires a decision from the human. After handback, the tab can still show the
+human's saved revision even if another writer has since edited the record.
+Reopen the application's read view without resubmitting the old form before
+acting on the record again.
 
 | Tool | Arguments | Use |
 |---|---|---|

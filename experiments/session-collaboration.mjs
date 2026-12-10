@@ -12,6 +12,7 @@ import { createSessionKey } from '../src/session-key.js';
 let logins = 0;
 let reviews = 0;
 let forbiddenRequests = 0;
+const concurrentHandback = process.argv.includes('--concurrent-handback');
 const sharedRecords = new Map(
   ['blind', 'checked'].map((mode) => [mode, { revision: 0, value: 'initial', requests: [] }]),
 );
@@ -31,7 +32,7 @@ const fixture = createServer(async (req, res) => {
   }
   if (req.url === '/agent')
     return res.end('<h1>' + (auth ? 'Cookie recognized' : 'Sign in') + '</h1>');
-  const recordPath = /^\/record\/(blind|checked)\/(left|right)$/.exec(req.url);
+  const recordPath = /^\/record\/(blind|checked)\/(left|right|third)$/.exec(req.url);
   if (recordPath) {
     const [, mode, actor] = recordPath;
     const record = sharedRecords.get(mode);
@@ -331,27 +332,70 @@ try {
       const page = pages[conflictIndex];
       await page.getByText('Revision conflict', { exact: true }).waitFor();
       const oldFrame = (await call(client, 'screenshot')).frame;
+      const handoffAt = performance.now();
       await handoff(client, 'manual_review');
       await expectCode(client, 'HUMAN_CONTROL', 'click', { frame: oldFrame, x: 100, y: 160 });
+      const handoffToRefusalMs = performance.now() - handoffAt;
       assert.equal(record.requests.length, 2);
       await page.reload();
       await page.getByRole('button', { name: 'Save resolution' }).click();
       await page.getByText('Saved human', { exact: true }).waitFor();
       assert.equal(record.revision, 2);
       assert.equal(record.value, 'human');
+      if (concurrentHandback) {
+        const third = await connect();
+        const url = origin + '/record/checked/third';
+        await call(third, 'open', { url });
+        const thirdPage = await pageAt('/record/checked/third');
+        assert.equal(await heading(thirdPage), 'human at revision 2');
+        const thirdFrame = (await call(third, 'screenshot')).frame;
+        const saved = await clickProposal(third, thirdFrame);
+        assert(!saved.isError, saved.content[0].text);
+        await thirdPage.getByText('Saved third', { exact: true }).waitFor();
+        assert.equal(record.revision, 3);
+        assert.equal(record.value, 'third');
+        await expectCode(client, 'HUMAN_CONTROL', 'click', {
+          frame: oldFrame,
+          x: 100,
+          y: 160,
+        });
+        await call(third, 'close');
+        await third.close();
+        clients.delete(third);
+      }
+      const returnAt = performance.now();
       await returnTab();
       await expectCode(client, 'OBSERVATION_REQUIRED', 'click', {
         frame: oldFrame,
         x: 100,
         y: 160,
       });
-      assert.equal(record.requests.length, 3);
+      const expectedRequests = concurrentHandback ? 4 : 3;
+      assert.equal(record.requests.length, expectedRequests);
       const freshFrame = (await call(client, 'screenshot')).frame;
+      const handbackToObservationMs = performance.now() - returnAt;
       // A fresh, observation-only handback confirms the human's revision
       // without immediately replacing the human resolution with the old proposal.
       assert.notEqual(freshFrame, oldFrame);
       assert.equal(await heading(page), 'human at revision 2');
       observed.handback = { heldInputRefused: true, oldFrameRefused: true, freshFrame: true };
+      if (concurrentHandback) {
+        await call(client, 'navigate', { url: origin + paths[conflictIndex] });
+        await page.getByRole('heading', { name: 'third at revision 3' }).waitFor();
+        await expectCode(client, 'OBSERVATION_REQUIRED', 'click', {
+          frame: freshFrame,
+          x: 100,
+          y: 160,
+        });
+        assert.equal(record.requests.length, expectedRequests);
+        observed.concurrentHandback = {
+          visibleBeforeRefresh: 'human at revision 2',
+          visibleAfterRefresh: await heading(page),
+          refreshedFrameRejected: true,
+          handoffToRefusalMs,
+          handbackToObservationMs,
+        };
+      }
     }
     results.sharedRecord[mode] = observed;
     await Promise.all(writers.map((client) => call(client, 'close')));
