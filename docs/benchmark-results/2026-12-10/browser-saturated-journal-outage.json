@@ -1,0 +1,199 @@
+{
+  "fixture": "experiments/browser-reconnect-capacity.mjs --reserve-limit --commands --wait-order --require-wait-order [--journal-lock]",
+  "runtimeRevision": "7ecdc7d",
+  "physicalFocusMeasured": false,
+  "alternatingTrials": [
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 64,
+      "journalLock": false,
+      "exactReadAfterJournalRecovery": null,
+      "transient": false,
+      "reserveBoundVerified": true,
+      "recoveryWaitOrder": {
+        "earlierBeforeRelease": "waiting",
+        "laterBeforeRelease": "waiting",
+        "duplicateCode": "SESSION_IN_USE",
+        "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+        "cancelledWait": "closed",
+        "earlierAccepted": true,
+        "laterAccepted": true,
+        "order": [
+          "earlier",
+          "later"
+        ]
+      },
+      "reclaimedUnacknowledgedStatus": true,
+      "undecidedExpiryMs": 502.687,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 5.976,
+      "secondRefusal": null,
+      "recoveryMs": 255.434,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    },
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 64,
+      "journalLock": true,
+      "exactReadAfterJournalRecovery": true,
+      "transient": false,
+      "reserveBoundVerified": true,
+      "recoveryWaitOrder": {
+        "earlierBeforeRelease": "waiting",
+        "laterBeforeRelease": "waiting",
+        "duplicateCode": "SESSION_IN_USE",
+        "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+        "cancelledWait": "closed",
+        "earlierAccepted": true,
+        "laterAccepted": true,
+        "order": [
+          "earlier",
+          "later"
+        ]
+      },
+      "reclaimedUnacknowledgedStatus": true,
+      "undecidedExpiryMs": 501.558,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 6.047,
+      "secondRefusal": null,
+      "recoveryMs": 248.169,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    },
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 64,
+      "journalLock": false,
+      "exactReadAfterJournalRecovery": null,
+      "transient": false,
+      "reserveBoundVerified": true,
+      "recoveryWaitOrder": {
+        "earlierBeforeRelease": "waiting",
+        "laterBeforeRelease": "waiting",
+        "duplicateCode": "SESSION_IN_USE",
+        "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+        "cancelledWait": "closed",
+        "earlierAccepted": true,
+        "laterAccepted": true,
+        "order": [
+          "earlier",
+          "later"
+        ]
+      },
+      "reclaimedUnacknowledgedStatus": true,
+      "undecidedExpiryMs": 501.654,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 6.121,
+      "secondRefusal": null,
+      "recoveryMs": 265.645,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    },
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 64,
+      "journalLock": true,
+      "exactReadAfterJournalRecovery": true,
+      "transient": false,
+      "reserveBoundVerified": true,
+      "recoveryWaitOrder": {
+        "earlierBeforeRelease": "waiting",
+        "laterBeforeRelease": "waiting",
+        "duplicateCode": "SESSION_IN_USE",
+        "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+        "cancelledWait": "closed",
+        "earlierAccepted": true,
+        "laterAccepted": true,
+        "order": [
+          "earlier",
+          "later"
+        ]
+      },
+      "reclaimedUnacknowledgedStatus": true,
+      "undecidedExpiryMs": 502.384,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 5.794,
+      "secondRefusal": null,
+      "recoveryMs": 247.669,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    },
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 64,
+      "journalLock": false,
+      "exactReadAfterJournalRecovery": null,
+      "transient": false,
+      "reserveBoundVerified": true,
+      "recoveryWaitOrder": {
+        "earlierBeforeRelease": "waiting",
+        "laterBeforeRelease": "waiting",
+        "duplicateCode": "SESSION_IN_USE",
+        "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+        "cancelledWait": "closed",
+        "earlierAccepted": true,
+        "laterAccepted": true,
+        "order": [
+          "earlier",
+          "later"
+        ]
+      },
+      "reclaimedUnacknowledgedStatus": true,
+      "undecidedExpiryMs": 501.654,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 7.547,
+      "secondRefusal": null,
+      "recoveryMs": 256.777,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    },
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 64,
+      "journalLock": true,
+      "exactReadAfterJournalRecovery": true,
+      "transient": false,
+      "reserveBoundVerified": true,
+      "recoveryWaitOrder": {
+        "earlierBeforeRelease": "waiting",
+        "laterBeforeRelease": "waiting",
+        "duplicateCode": "SESSION_IN_USE",
+        "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+        "cancelledWait": "closed",
+        "earlierAccepted": true,
+        "laterAccepted": true,
+        "order": [
+          "earlier",
+          "later"
+        ]
+      },
+      "reclaimedUnacknowledgedStatus": true,
+      "undecidedExpiryMs": 501.03,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 5.681,
+      "secondRefusal": null,
+      "recoveryMs": 245.823,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    }
+  ]
+}

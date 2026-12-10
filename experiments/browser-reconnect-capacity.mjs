@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import net from 'node:net';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -22,6 +23,8 @@ const handshakeDeparture = process.argv.includes('--handshake-departure');
 const handshakeBaseline = process.argv.includes('--handshake-baseline');
 const waitOrder = process.argv.includes('--wait-order');
 const requireWaitOrder = process.argv.includes('--require-wait-order');
+const journalLock = process.argv.includes('--journal-lock');
+assert(!journalLock || (commands && waitOrder));
 assert(!requireWaitOrder || waitOrder);
 assert(!waitOrder || (commands && stressReserve && !baseline));
 assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
@@ -30,7 +33,7 @@ assert(!ordinaryChurn || (stressReserve && !commands));
 assert(!churnBaseline || ordinaryChurn);
 assert(!transient || !stressReserve);
 assert(!baseline || (commands && !stressReserve && !transient));
-let rig, held;
+let rig, held, writer;
 const fixture = createServer((request, response) => {
   if (request.url === '/held') {
     held = response;
@@ -127,6 +130,10 @@ try {
   }
 
   if (commands) {
+    if (journalLock) {
+      writer = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'));
+      writer.exec('BEGIN IMMEDIATE');
+    }
     await rig.worker.evaluate((returningSurfaceToHold) => {
       const lane = globalThis.benchLane;
       const run = lane.run.bind(lane);
@@ -214,6 +221,7 @@ try {
   const start = performance.now();
   const saturated = await returning.open({ action: 'status' });
   const saturatedMs = performance.now() - start;
+  if (journalLock) assert.equal(saturated.structuredContent?.coordination.journal, false);
   let recovery = saturated;
   let secondRefusal = null;
   if (commands && baseline) {
@@ -477,11 +485,23 @@ try {
   assert.equal(recovery.structuredContent.surface.id, surface);
   if (transient) assert(held && !held.destroyed && !held.writableEnded);
   else assert.equal(await page.locator('input').inputValue(), 'recoverable draft');
+  let exactReadAfterJournalRecovery = null;
+  if (journalLock) {
+    writer.exec('ROLLBACK');
+    writer.close();
+    writer = undefined;
+    const recovered = await returning.open({ action: 'status' });
+    assert.equal(recovered.structuredContent?.surface?.id, surface);
+    assert.equal(recovered.structuredContent?.coordination.journal, true);
+    exactReadAfterJournalRecovery = true;
+  }
   assert.equal(await rig.human.locator('input').inputValue(), 'synthetic human draft');
   console.log(
     JSON.stringify({
       occupiedSlots: 64,
       heldCommands: commands ? 64 : 0,
+      journalLock,
+      exactReadAfterJournalRecovery,
       transient,
       reserveBoundVerified,
       ordinaryChurn: ordinaryChurnResults,
@@ -501,6 +521,7 @@ try {
     }),
   );
 } finally {
+  writer?.close();
   if (commands)
     await rig?.worker.evaluate(() => globalThis.releaseCapacityCommands?.()).catch(() => {});
   held?.destroy();
