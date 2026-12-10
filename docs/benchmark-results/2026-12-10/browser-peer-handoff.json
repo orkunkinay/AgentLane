@@ -1,0 +1,231 @@
+{
+  "baseline": "360247e",
+  "current": "bf47cff",
+  "scenario": "Two MCP browser connections in a shared disposable headless Chromium profile, with structured and outage-only reads after handback and a concurrent scripted human draft",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "independentTargets": true,
+      "emptyStatusKeepsPrimaryUnavailable": true,
+      "observeOnlyStatusAndScreenshotPreserved": true,
+      "observeOnlyNavigationAndCompanionRefused": true,
+      "deniedDestinationRequests": 0,
+      "primaryCloseFencedDuringCompanionStatus": true,
+      "assistanceWaitedForOutstandingObservation": true,
+      "popupTakeoverScopedToExactTab": true,
+      "takeoverDuringStartupRefusedPendingCompanion": true,
+      "restoredAccessDidNotReuseAnEarlierStartupCheck": true,
+      "completedHandbackInvalidatedStartup": true,
+      "completedHandbackInvalidatedPreparedChildNavigation": true,
+      "humanTakeoverPreservedPreparingChild": true,
+      "pendingTakeoverVisibleAcrossPopupViews": true,
+      "releasedPrimarySurvivedReplacement": true,
+      "crashedAdapterReleasedCompanionHandle": true,
+      "targetLimitReportedResourceRefusal": true,
+      "startupCancellationReleaseMs": 2.6819999999988795,
+      "cancelledAdapterExitMs": 170.47679199999948,
+      "crashedHandleReleaseMs": 22.057167000000845,
+      "disconnectedCompanionDraftPreserved": true,
+      "companionIdentifierMatchedPopupRow": true,
+      "postHandoffNavigationNeedsObservationPerTarget": true,
+      "outageObservationFenceVerified": true,
+      "recentHandoffOutcomes": [
+        "observation required",
+        "acknowledged",
+        "observation required",
+        "observation required",
+        "observation required"
+      ],
+      "foreignHandleRefused": true,
+      "foreignFrameRefused": true,
+      "syntheticAuthenticatedRedirect": true,
+      "oneTimeRedemption": true,
+      "separateProviderOrigin": true,
+      "primaryVerifiedServerState": true,
+      "callbackWithoutOpenerOrMessaging": true,
+      "openerFlowViaOperatorHandoff": true,
+      "peerHandoffWrites": 2,
+      "peerWork": {
+        "waiting": {
+          "effectMs": 13.075792000000547,
+          "receiptMs": 15.55120799999986
+        },
+        "humanControl": {
+          "effectMs": 22.85387499999979,
+          "receiptMs": 23.854999999999563
+        }
+      },
+      "syntheticInputMs": 19.30695899999955,
+      "humanTabAndDraftPreservedDuringPeerWork": true,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    },
+    {
+      "variant": "current-a",
+      "independentTargets": true,
+      "emptyStatusKeepsPrimaryUnavailable": true,
+      "observeOnlyStatusAndScreenshotPreserved": true,
+      "observeOnlyNavigationAndCompanionRefused": true,
+      "deniedDestinationRequests": 0,
+      "primaryCloseFencedDuringCompanionStatus": true,
+      "assistanceWaitedForOutstandingObservation": true,
+      "popupTakeoverScopedToExactTab": true,
+      "takeoverDuringStartupRefusedPendingCompanion": true,
+      "restoredAccessDidNotReuseAnEarlierStartupCheck": true,
+      "completedHandbackInvalidatedStartup": true,
+      "completedHandbackInvalidatedPreparedChildNavigation": true,
+      "humanTakeoverPreservedPreparingChild": true,
+      "pendingTakeoverVisibleAcrossPopupViews": true,
+      "releasedPrimarySurvivedReplacement": true,
+      "crashedAdapterReleasedCompanionHandle": true,
+      "targetLimitReportedResourceRefusal": true,
+      "startupCancellationReleaseMs": 1.6662910000004558,
+      "cancelledAdapterExitMs": 128.62941599999976,
+      "crashedHandleReleaseMs": 21.878457999999227,
+      "disconnectedCompanionDraftPreserved": true,
+      "companionIdentifierMatchedPopupRow": true,
+      "postHandoffNavigationNeedsObservationPerTarget": true,
+      "outageObservationFenceVerified": true,
+      "recentHandoffOutcomes": [
+        "observation required",
+        "acknowledged",
+        "observation required",
+        "observation required",
+        "observation required"
+      ],
+      "foreignHandleRefused": true,
+      "foreignFrameRefused": true,
+      "syntheticAuthenticatedRedirect": true,
+      "oneTimeRedemption": true,
+      "separateProviderOrigin": true,
+      "primaryVerifiedServerState": true,
+      "callbackWithoutOpenerOrMessaging": true,
+      "openerFlowViaOperatorHandoff": true,
+      "peerHandoffWrites": 2,
+      "peerWork": {
+        "waiting": {
+          "effectMs": 7.7245419999999285,
+          "receiptMs": 8.573709000000235
+        },
+        "humanControl": {
+          "effectMs": 5.14745800000037,
+          "receiptMs": 5.912124999999833
+        }
+      },
+      "syntheticInputMs": 3.3293750000002547,
+      "humanTabAndDraftPreservedDuringPeerWork": true,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    },
+    {
+      "variant": "current-b",
+      "independentTargets": true,
+      "emptyStatusKeepsPrimaryUnavailable": true,
+      "observeOnlyStatusAndScreenshotPreserved": true,
+      "observeOnlyNavigationAndCompanionRefused": true,
+      "deniedDestinationRequests": 0,
+      "primaryCloseFencedDuringCompanionStatus": true,
+      "assistanceWaitedForOutstandingObservation": true,
+      "popupTakeoverScopedToExactTab": true,
+      "takeoverDuringStartupRefusedPendingCompanion": true,
+      "restoredAccessDidNotReuseAnEarlierStartupCheck": true,
+      "completedHandbackInvalidatedStartup": true,
+      "completedHandbackInvalidatedPreparedChildNavigation": true,
+      "humanTakeoverPreservedPreparingChild": true,
+      "pendingTakeoverVisibleAcrossPopupViews": true,
+      "releasedPrimarySurvivedReplacement": true,
+      "crashedAdapterReleasedCompanionHandle": true,
+      "targetLimitReportedResourceRefusal": true,
+      "startupCancellationReleaseMs": 1.934041000000434,
+      "cancelledAdapterExitMs": 147.77529099999992,
+      "crashedHandleReleaseMs": 21.89879099999962,
+      "disconnectedCompanionDraftPreserved": true,
+      "companionIdentifierMatchedPopupRow": true,
+      "postHandoffNavigationNeedsObservationPerTarget": true,
+      "outageObservationFenceVerified": true,
+      "recentHandoffOutcomes": [
+        "observation required",
+        "acknowledged",
+        "observation required",
+        "observation required",
+        "observation required"
+      ],
+      "foreignHandleRefused": true,
+      "foreignFrameRefused": true,
+      "syntheticAuthenticatedRedirect": true,
+      "oneTimeRedemption": true,
+      "separateProviderOrigin": true,
+      "primaryVerifiedServerState": true,
+      "callbackWithoutOpenerOrMessaging": true,
+      "openerFlowViaOperatorHandoff": true,
+      "peerHandoffWrites": 2,
+      "peerWork": {
+        "waiting": {
+          "effectMs": 6.889917000000423,
+          "receiptMs": 7.567542000000685
+        },
+        "humanControl": {
+          "effectMs": 4.682708000000275,
+          "receiptMs": 5.4242080000003625
+        }
+      },
+      "syntheticInputMs": 2.939292000000023,
+      "humanTabAndDraftPreservedDuringPeerWork": true,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    },
+    {
+      "variant": "baseline-b",
+      "independentTargets": true,
+      "emptyStatusKeepsPrimaryUnavailable": true,
+      "observeOnlyStatusAndScreenshotPreserved": true,
+      "observeOnlyNavigationAndCompanionRefused": true,
+      "deniedDestinationRequests": 0,
+      "primaryCloseFencedDuringCompanionStatus": true,
+      "assistanceWaitedForOutstandingObservation": true,
+      "popupTakeoverScopedToExactTab": true,
+      "takeoverDuringStartupRefusedPendingCompanion": true,
+      "restoredAccessDidNotReuseAnEarlierStartupCheck": true,
+      "completedHandbackInvalidatedStartup": true,
+      "completedHandbackInvalidatedPreparedChildNavigation": true,
+      "humanTakeoverPreservedPreparingChild": true,
+      "pendingTakeoverVisibleAcrossPopupViews": true,
+      "releasedPrimarySurvivedReplacement": true,
+      "crashedAdapterReleasedCompanionHandle": true,
+      "targetLimitReportedResourceRefusal": true,
+      "startupCancellationReleaseMs": 1.7560419999999795,
+      "cancelledAdapterExitMs": 126.66670900000008,
+      "crashedHandleReleaseMs": 21.30804199999966,
+      "disconnectedCompanionDraftPreserved": true,
+      "companionIdentifierMatchedPopupRow": true,
+      "postHandoffNavigationNeedsObservationPerTarget": true,
+      "outageObservationFenceVerified": true,
+      "recentHandoffOutcomes": [
+        "observation required",
+        "acknowledged",
+        "observation required",
+        "observation required",
+        "observation required"
+      ],
+      "foreignHandleRefused": true,
+      "foreignFrameRefused": true,
+      "syntheticAuthenticatedRedirect": true,
+      "oneTimeRedemption": true,
+      "separateProviderOrigin": true,
+      "primaryVerifiedServerState": true,
+      "callbackWithoutOpenerOrMessaging": true,
+      "openerFlowViaOperatorHandoff": true,
+      "peerHandoffWrites": 2,
+      "peerWork": {
+        "waiting": {
+          "effectMs": 9.381749999999556,
+          "receiptMs": 10.02599999999984
+        },
+        "humanControl": {
+          "effectMs": 4.983791999999994,
+          "receiptMs": 6.004791999999725
+        }
+      },
+      "syntheticInputMs": 2.980416999999761,
+      "humanTabAndDraftPreservedDuringPeerWork": true,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    }
+  ]
+}

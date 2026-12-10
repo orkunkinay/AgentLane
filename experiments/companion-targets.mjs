@@ -23,7 +23,8 @@ let issued = false,
   redeemed = false,
   callback = false,
   deniedDestinationRequests = 0,
-  postLimitVisits = 0;
+  postLimitVisits = 0,
+  peerHandoffWrites = 0;
 let nextAdapterStart;
 let observeNextAdapterPid;
 let holdNextAdapterInitialize = false;
@@ -102,6 +103,23 @@ const app = createServer((req, res) => {
   if (path.pathname === '/manual-status') {
     res.setHeader('Content-Type', 'text/plain');
     res.end(req.headers.cookie?.includes('manual=fixture') ? 'complete' : 'pending');
+    return;
+  }
+  if (path.pathname === '/peer-handoff' && req.method === 'GET') {
+    res.setHeader('Content-Type', 'text/html');
+    res.end(
+      '<button style="position:absolute;left:0;top:0;width:150px;height:80px" onclick="fetch(location.pathname,{method:\'POST\'})">Record peer work</button>',
+    );
+    return;
+  }
+  if (path.pathname === '/peer-handoff' && req.method === 'POST') {
+    if (!req.headers.cookie?.includes('session=fixture')) {
+      res.writeHead(403).end();
+      return;
+    }
+    peerHandoffWrites++;
+    app.emit('peer-handoff-write');
+    res.writeHead(204).end();
     return;
   }
   if (path.pathname === '/seed') {
@@ -191,6 +209,7 @@ let rig, registry;
 const clients = [];
 const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 const outageObservation = process.argv.includes('--outage-observation');
+const peerHandoff = process.argv.includes('--peer-handoff');
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
@@ -199,10 +218,18 @@ try {
     headed: !!process.env.AGENTLANE_HEADED,
   });
   await rig.call('close');
-  await rig.worker.evaluate(
-    ({ windowId, origins }) => globalThis.benchLane.configure(windowId, origins),
-    { windowId: rig.metadata.windowId, origins: [origin, providerOrigin] },
-  );
+  if (peerHandoff) {
+    await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
+    await rig.human2.locator('#origins').fill([origin, providerOrigin].join('\n'));
+    await rig.human2.locator('#consent').check();
+    await rig.human2.locator('#prepare').click();
+    await rig.human2.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
+  } else {
+    await rig.worker.evaluate(
+      ({ windowId, origins }) => globalThis.benchLane.configure(windowId, origins),
+      { windowId: rig.metadata.windowId, origins: [origin, providerOrigin] },
+    );
+  }
   const control = join(root, 'control');
   registry = new ControlRegistry(control, true);
   await writeFile(config, JSON.stringify({ browser: { companions: true }, control }));
@@ -434,6 +461,44 @@ try {
   assert.equal(afterAccessCycle.access, 'interact');
   assert(afterAccessCycle.controlEpoch > beforeAccessCycle.controlEpoch);
   assert.equal(deniedDestinationRequests, 0);
+  const readFrame = (reply) => JSON.parse(ok(reply).content[1].text).frame;
+  const activeHumanTab = () =>
+    rig.worker.evaluate(async (windowId) => {
+      const [active] = await chrome.tabs.query({ active: true, windowId });
+      return active && { id: active.id, url: active.url };
+    }, rig.metadata.humanWindow);
+  let childBeforeHandoff, peerFrame, humanTab, syntheticInputMs;
+  const peerWork = {};
+  if (peerHandoff) {
+    const peerUrl = origin + '/peer-handoff';
+    const appeared = rig.context.waitForEvent('page');
+    ok(await exec(b, 'open', { url: peerUrl }));
+    const peerPage = await appeared;
+    await peerPage.getByRole('button', { name: 'Record peer work' }).waitFor();
+    peerFrame = readFrame(await exec(b, 'observe'));
+    assert(peerFrame);
+    childBeforeHandoff = readFrame(await exec(a, 'observe', {}, child));
+    assert(childBeforeHandoff);
+    await rig.human.bringToFront();
+    await rig.human.locator('input').fill('synthetic human draft');
+    await rig.human.locator('input').press('Home');
+    humanTab = await activeHumanTab();
+    assert.equal(humanTab?.url, origin + '/seed');
+  }
+  async function recordPeerWork(phase) {
+    const before = peerHandoffWrites;
+    const started = performance.now();
+    const authored = once(app, 'peer-handoff-write', {
+      signal: AbortSignal.timeout(4000),
+    }).then(() => performance.now() - started);
+    authored.catch(() => {});
+    const result = await exec(b, 'point', { x: 60, y: 30, frame: peerFrame });
+    const receiptMs = performance.now() - started;
+    ok(result);
+    peerWork[phase] = { effectMs: await authored, receiptMs };
+    assert.equal(peerHandoffWrites, before + 1);
+    assert.deepEqual(await activeHumanTab(), humanTab);
+  }
   await rig.worker.evaluate(() => {
     const lane = globalThis.benchLane;
     const execute = lane.execute.bind(lane);
@@ -468,7 +533,7 @@ try {
   } finally {
     await rig.worker.evaluate(() => globalThis.releaseOldObservation());
   }
-  ok(await oldObservation);
+  const oldView = ok(await oldObservation);
   const request = JSON.parse(ok(await requestBrowserAssistance()).content[0].text);
   const preHandoffHistory = registry.history(request.agent);
   assert.equal(
@@ -476,9 +541,27 @@ try {
     5,
   );
   assert.equal(preHandoffHistory.filter((entry) => entry.outcome === 'resource refusal').length, 2);
+  if (peerHandoff) {
+    await recordPeerWork('waiting');
+    peerFrame = readFrame(await exec(b, 'observe'));
+    assert(peerFrame);
+  }
   registry.decideHandoff(request.agent, request.request, 'take');
   assert.ok((await exec(a, 'observe')).isError);
   assert.ok((await exec(a, 'observe', {}, child)).isError);
+  if (peerHandoff) {
+    const inputStarted = performance.now();
+    const input = rig.human
+      .locator('input')
+      .press('X')
+      .then(() => {
+        syntheticInputMs = performance.now() - inputStarted;
+      });
+    await Promise.all([recordPeerWork('humanControl'), input]);
+    assert.equal(await rig.human.locator('input').inputValue(), 'Xsynthetic human draft');
+    assert.equal(await rig.human.locator('input').evaluate((input) => input.selectionStart), 1);
+    ok(await exec(b, 'close'));
+  }
   await rig.human2.goto(origin + '/manual');
   const popupWaiting = rig.human2.waitForEvent('popup');
   await rig.human2.getByRole('button').click();
@@ -489,6 +572,23 @@ try {
   );
   await popup.close();
   registry.decideHandoff(request.agent, request.request, 'handback');
+  if (peerHandoff) {
+    for (const [target, outdated] of [
+      [undefined, readFrame(oldView)],
+      [child, childBeforeHandoff],
+    ]) {
+      assert(outdated);
+      const assertStalePoint = async () => {
+        const reply = await exec(a, 'point', { x: 60, y: 30, frame: outdated }, target);
+        assert.equal(reply.structuredContent?.code, 'OBSERVATION_REQUIRED');
+        assert.equal(reply.structuredContent?.mayHaveExecuted, false);
+        assert.match(reply.content[0].text, /after handback/);
+      };
+      await assertStalePoint();
+      ok(await exec(a, 'observe', { format: 'structure' }, target));
+      await assertStalePoint();
+    }
+  }
   if (outageObservation) {
     const writer = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'));
     try {
@@ -756,6 +856,15 @@ try {
       primaryVerifiedServerState: true,
       callbackWithoutOpenerOrMessaging: true,
       openerFlowViaOperatorHandoff: true,
+      ...(peerHandoff
+        ? {
+            peerHandoffWrites,
+            peerWork,
+            syntheticInputMs,
+            humanTabAndDraftPreservedDuringPeerWork: true,
+            preHandoffFramesRejectedAfterStructuredObservation: true,
+          }
+        : {}),
     }),
   );
 } finally {

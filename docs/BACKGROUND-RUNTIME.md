@@ -846,6 +846,13 @@ node experiments/shell-queue.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"
 node experiments/shell-stream.mjs "$ENGINE_SOCKET" "$NODE_IMAGE_ID"
 ```
 
+Run `node experiments/companion-targets.mjs --peer-handoff --outage-observation`
+to check that a second runtime can complete work while the first is waiting
+for assistance and while its adapter is in human control. The test measures
+loopback effects and records the selected synthetic human tab. It also
+checks that structured and journal-outage observations require a fresh
+pixel frame after handback.
+
 ### Debugging a staged test in the isolated Node image
 
 With both a workspace and a terminal grant, `runtime_test` accepts an optional

@@ -50,6 +50,11 @@ For a mixed workload, time the control command, refusal, result and
 independent effect separately for each adapter. Check input delivery and
 the selected human tab in every measured cycle. Label scripted browser
 input separately from physical participation.
+For browser handoff, exercise a second owned connection during both the
+waiting and human-control states. Check the peer's server effect, the
+caller's receipt and the synthetic human tab independently. Exercise
+post-handback structure and observation-only pixels before requesting a
+fresh input frame.
 
 ## Human attention measures
 
