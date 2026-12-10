@@ -1,0 +1,52 @@
+{
+  "fixture": "experiments/navigation-start-identity.mjs",
+  "browser": "Chrome/159.0.8154.6",
+  "baselineRevision": "dcf78fe",
+  "takeoverWindowMs": 150,
+  "scenarios": [
+    {
+      "entryPoint": "navigate",
+      "redirect": true,
+      "takeoverMs": 0.4,
+      "acknowledgedBeforeReplacement": true
+    },
+    {
+      "entryPoint": "navigate",
+      "redirect": false,
+      "takeoverMs": 0.3,
+      "acknowledgedBeforeReplacement": true
+    },
+    {
+      "entryPoint": "followHere",
+      "redirect": true,
+      "takeoverMs": 197.4,
+      "acknowledgedBeforeReplacement": false,
+      "revision": "baseline"
+    },
+    {
+      "entryPoint": "followHere",
+      "redirect": true,
+      "takeoverMs": 0.3,
+      "acknowledgedBeforeReplacement": true,
+      "revision": "candidate"
+    }
+  ],
+  "commonObservations": {
+    "earlyStartsBeforeFirstResponseHeaders": 1,
+    "commandRepliesBeforeFirstResponseHeaders": 0,
+    "sameAddressStarts": 2,
+    "distinctLoaderIds": 2,
+    "sameFrame": true,
+    "startsBeforeNetworkEvent": 2,
+    "earlyLoadersMatchedNetworkAndFetchByJoin": 2,
+    "earlyStartKinds": ["differentDocument", "differentDocument"],
+    "networkInitiators": ["other", "other"],
+    "commandReplyAfterSupersession": "net::ERR_ABORTED",
+    "supersededReplyMatchedFirstLoader": true,
+    "agentResult": "OPERATION_OUTCOME_UNKNOWN",
+    "originalWireRequestClosedByReplacement": true,
+    "humanReplacementRendered": true,
+    "separateSyntheticHumanFieldPreserved": true,
+    "physicalFocusMeasured": false
+  }
+}

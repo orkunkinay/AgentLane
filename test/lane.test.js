@@ -764,51 +764,64 @@ test('human handoff fences running input, blocks closing, and handback requires 
   );
 });
 
-test('takeover of direct navigation does not wait for its response or inherit its timeout', async () => {
-  const f = fixture();
-  await f.run('a', 'open', { url: 'https://example.com/' });
-  const shot = await f.run('a', 'screenshot');
-  const send = f.lane.api.debugger.sendCommand;
-  let entered, settle;
-  let detachments = 0;
-  const started = new Promise((resolve) => {
-    entered = resolve;
+for (const operation of ['navigate', 'followHere']) {
+  test(`Takeover during ${operation} does not wait for Chrome or inherit its timeout`, async () => {
+    const f = fixture();
+    await f.run('a', 'open', { url: 'https://example.com/' });
+    const shot = await f.run('a', 'screenshot');
+    f.lane.documentConsent = true;
+    const send = f.lane.api.debugger.sendCommand;
+    let entered, settle;
+    let detachments = 0;
+    const started = new Promise((resolve) => {
+      entered = resolve;
+    });
+    f.lane.commandTimeoutMs = 60;
+    f.lane.api.debugger.detach = async () => detachments++;
+    f.lane.api.debugger.sendCommand = async (target, method, args) => {
+      if (method === 'Page.navigate') {
+        entered();
+        return new Promise((resolve) => {
+          settle = resolve;
+        });
+      }
+      if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main-frame' } } };
+      if (method === 'Page.createIsolatedWorld') return { executionContextId: 3 };
+      if (method === 'Runtime.callFunctionOn')
+        return { result: { value: 'https://example.com/held' } };
+      return send(target, method, args);
+    };
+
+    const navigation = f.run(
+      'a',
+      operation,
+      operation === 'navigate'
+        ? { url: 'https://example.com/held' }
+        : { frame: shot.frame, x: 5, y: 5, origin: 'https://example.com' },
+    );
+    await started;
+    const outcome = assert.rejects(
+      navigation,
+      (error) => error.details.code === 'OPERATION_OUTCOME_UNKNOWN',
+    );
+    const queued = assert.rejects(f.run('a', 'type', { frame: shot.frame, text: 'stale' }));
+    const handoff = f.lane.pause('a');
+    assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');
+    assert.deepEqual(await handoff, { control: 'HUMAN_CONTROL', mayHaveExecuted: true });
+    await f.lane.resume('a');
+    await Promise.all([outcome, queued]);
+
+    assert.equal(detachments, 0);
+    assert(!f.lane.sessions.get('a').failed);
+    assert(!f.calls.some(([method]) => method.startsWith('Input.')));
+    await assert.rejects(
+      f.run('a', 'screenshot'),
+      (error) => error.details.code === 'OBSERVATION_REQUIRED',
+    );
+    settle({});
+    assert.notEqual((await f.run('a', 'screenshot')).frame, shot.frame);
   });
-  f.lane.commandTimeoutMs = 60;
-  f.lane.api.debugger.detach = async () => detachments++;
-  f.lane.api.debugger.sendCommand = async (target, method, args) => {
-    if (method === 'Page.navigate') {
-      entered();
-      return new Promise((resolve) => {
-        settle = resolve;
-      });
-    }
-    return send(target, method, args);
-  };
-
-  const navigation = f.run('a', 'navigate', { url: 'https://example.com/held' });
-  await started;
-  const outcome = assert.rejects(
-    navigation,
-    (error) => error.details.code === 'OPERATION_OUTCOME_UNKNOWN',
-  );
-  const queued = assert.rejects(f.run('a', 'type', { frame: shot.frame, text: 'stale' }));
-  const handoff = f.lane.pause('a');
-  assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');
-  assert.deepEqual(await handoff, { control: 'HUMAN_CONTROL', mayHaveExecuted: true });
-  await f.lane.resume('a');
-  await Promise.all([outcome, queued]);
-
-  assert.equal(detachments, 0);
-  assert(!f.lane.sessions.get('a').failed);
-  assert(!f.calls.some(([method]) => method.startsWith('Input.')));
-  await assert.rejects(
-    f.run('a', 'screenshot'),
-    (error) => error.details.code === 'OBSERVATION_REQUIRED',
-  );
-  settle({});
-  assert.notEqual((await f.run('a', 'screenshot')).frame, shot.frame);
-});
+}
 
 test('a suspended owner can read status while its old navigation is still pending', async () => {
   const f = fixture();

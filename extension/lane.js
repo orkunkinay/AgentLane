@@ -401,7 +401,8 @@ export class Lane {
         'The tab navigated before the guarded click. Take a fresh screenshot.',
       );
     const operation = owner.operation;
-    const directNavigation = method === 'Page.navigate' && operation?.op === 'navigate';
+    const trackedNavigation =
+      method === 'Page.navigate' && ['navigate', 'followHere'].includes(operation?.op);
     let timer;
     try {
       if (/^(Input\.|Page\.navigate$)/.test(method) && operation) operation.dispatched = true;
@@ -410,7 +411,7 @@ export class Lane {
         method,
         params,
       );
-      if (directNavigation) {
+      if (trackedNavigation) {
         owner.navigation = operation;
         const settled = () => {
           if (owner.navigation === operation) owner.navigation = null;
@@ -425,7 +426,7 @@ export class Lane {
             const failure =
               'Renderer command timed out (a covered, minimized or other-Space agent window is a common cause); keep the agent window visible, then close this owned session and open a fresh tab; ask the human to release/reset it if cleanup fails. Interrupted input was not replayed';
             const navigationStillOwned =
-              !directNavigation ||
+              !trackedNavigation ||
               (operation.epoch === owner.controlEpoch &&
                 owner.control === 'AGENT_CONTROL' &&
                 operation.focusEpoch === this.focusEpoch);
@@ -514,7 +515,7 @@ export class Lane {
     // A guarded readback has yet to dispatch input. The control epoch fences
     // its continuation even if the operator hands back before it settles.
     const readingClickWitness = s.operation?.active && s.operation.readingClickWitness;
-    // Direct navigation has no remaining input phases. Its response can outlive takeover.
+    // The dispatched browser navigation has no remaining input phases.
     if (!readingClickWitness && (!s.navigation || s.navigation !== s.operation))
       await this.sessionTails.get(session);
     if (this.sessions.get(session) !== s) throw Error('Ownership changed during handoff');
