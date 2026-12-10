@@ -136,6 +136,10 @@ the native broker before forwarding to Chrome. Browser input also requires a
 screenshot admitted after the last pause. If a pause invalidated a frame, call
 `lane_screenshot` and decide the next action from the new image. Update the
 extension, native host, and operator controls together for this check.
+Offline shell commands also recheck before starting the prepared container.
+If the pause changed and cleanup succeeds, a queued command can be admitted
+again. Direct callers receive a pre-start refusal. If cleanup is uncertain,
+the result requires review before another attempt.
 For a running shell request, use MCP cancellation.
 
 Each adapter has an allowlist and applies the shared policy before dispatch.

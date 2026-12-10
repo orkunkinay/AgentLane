@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { ShellCancelledError, ShellOutcomeUnknownError } from './isolated-shell.js';
+import {
+  ShellAdmissionInterruptedError,
+  ShellCancelledError,
+  ShellOutcomeUnknownError,
+} from './isolated-shell.js';
 
 export class ShellProcess {
   constructor(execute, shutdown) {
@@ -27,14 +31,17 @@ export class ShellProcess {
       AbortSignal.any([this.shutdown, proc.controller.signal]),
       undefined,
       options,
-      chunk,
+      { onChunk: chunk },
     ).then(
       (result) => {
         proc.exit = result.exit;
         proc.state = result.exit === 0 ? 'completed' : 'failed';
       },
       (error) => {
-        if (error instanceof ShellOutcomeUnknownError) proc.state = 'outcome_unknown';
+        if (error instanceof ShellAdmissionInterruptedError) {
+          proc.state = 'failed';
+          proc.failure = error.details;
+        } else if (error instanceof ShellOutcomeUnknownError) proc.state = 'outcome_unknown';
         else if (!proc.controller.signal.aborted) proc.state = 'failed';
         else if (error instanceof ShellCancelledError) proc.state = 'cancelled';
         else proc.state = 'outcome_unknown';
@@ -63,6 +70,7 @@ export class ShellProcess {
       exit: proc.exit ?? null,
       stdout: chunk('stdout', stdout),
       stderr: chunk('stderr', stderr),
+      ...(proc.failure ? { failure: proc.failure } : {}),
     };
   }
   async cancel(id) {

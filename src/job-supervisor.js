@@ -43,8 +43,12 @@ export async function supervise(queue, firewall, operation, execute) {
         }
       }, 150);
       try {
-        const { result, state } = await execute(job, active.signal);
-        queue.finish(job, result, state);
+        const { result, state } = await execute(job, active.signal, generation);
+        if (state === 'unstarted') {
+          // The adapter confirmed that execution never began and cleanup succeeded.
+          queue.returnUnstarted(job);
+          await delay(500);
+        } else queue.finish(job, result, state);
       } catch {
         queue.finish(job, null, 'outcome_unknown');
       } finally {

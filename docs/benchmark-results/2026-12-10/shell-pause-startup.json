@@ -1,0 +1,86 @@
+{
+  "baselineRevision": "8866f7b",
+  "baseline": {
+    "staleStarted": true,
+    "completionMs": 148.784583,
+    "events": [
+      "created",
+      "started"
+    ]
+  },
+  "fixedSourceHashes": {
+    "src/isolated-shell.js": "f362dfa25dda8ab6381657ecb0f45e1aab5d2d1a7ca0cb11291bce125353fab2",
+    "src/job-supervisor.js": "c54064162b1b381161b0b7ddda2c242a0c65f5d8cc8ead8183fcb5e4ff5c203a",
+    "scripts/shell-worker.mjs": "12c231ef98dea3c96770d56b359aa85d1b5ef7edd2f192817559fdadcc2d2a01",
+    "experiments/shell-pause-startup.mjs": "ecd798b02d39081efd58548e044ef68871078d2a06035f48701c02a962851eb9"
+  },
+  "queued": [
+    {
+      "mode": "queued",
+      "staleStarted": false,
+      "completionMs": 926.5365830000005,
+      "events": [
+        "created",
+        "removed",
+        "created",
+        "started"
+      ]
+    },
+    {
+      "mode": "queued",
+      "staleStarted": false,
+      "completionMs": 806.370667,
+      "events": [
+        "created",
+        "removed",
+        "created",
+        "started"
+      ]
+    }
+  ],
+  "direct": [
+    {
+      "mode": "--direct",
+      "staleStarted": false,
+      "completionMs": 257.90800000000013,
+      "events": [
+        "created",
+        "removed",
+        "created",
+        "started"
+      ]
+    },
+    {
+      "mode": "--direct",
+      "staleStarted": false,
+      "completionMs": 312.01349999999996,
+      "events": [
+        "created",
+        "removed",
+        "created",
+        "started"
+      ]
+    }
+  ],
+  "fault": [
+    {
+      "mode": "--uncertain-cleanup",
+      "staleStarted": false,
+      "completionMs": 51.235374999999976,
+      "events": [
+        "created",
+        "removed"
+      ]
+    },
+    {
+      "mode": "--uncertain-cleanup",
+      "staleStarted": false,
+      "completionMs": 50.779875000000004,
+      "events": [
+        "created",
+        "removed"
+      ]
+    }
+  ],
+  "finalFaultObservedAdditionalWorkerCycle": true
+}

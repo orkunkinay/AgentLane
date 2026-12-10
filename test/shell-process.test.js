@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ShellCancelledError, ShellOutcomeUnknownError } from '../src/isolated-shell.js';
+import {
+  ShellAdmissionInterruptedError,
+  ShellCancelledError,
+  ShellOutcomeUnknownError,
+} from '../src/isolated-shell.js';
 import { ShellProcess } from '../src/shell-process.js';
 
 test('streaming cancellation keeps an unconfirmed container outcome visible', async () => {
@@ -43,4 +47,18 @@ test('losing the command exit stays uncertain without an operator stop request',
   await process.get(id).done;
   assert.equal(process.read(id).state, 'outcome_unknown');
   assert.equal(process.read(id).exit, null);
+});
+
+test('streaming failure reports confirmed interruption before shell startup', async () => {
+  const execute = async () => {
+    throw new ShellAdmissionInterruptedError('paused during admission');
+  };
+  const process = new ShellProcess(execute, new AbortController().signal);
+  const { id } = process.start('fixture');
+  await process.get(id).done;
+  const outcome = process.read(id);
+  assert.equal(outcome.state, 'failed');
+  assert.equal(outcome.exit, null);
+  assert.equal(outcome.failure.code, 'OPERATION_CANCELLED');
+  assert.equal(outcome.failure.mayHaveExecuted, false);
 });

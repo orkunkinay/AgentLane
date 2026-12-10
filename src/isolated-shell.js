@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { CoordinationError } from '../extension/errors.js';
+import { AttentionFirewall } from './attention-firewall.js';
 
 const run = promisify(execFile);
 const cli = '/usr/local/bin/docker';
@@ -82,10 +83,25 @@ export class ShellOutcomeUnknownError extends CoordinationError {
   }
 }
 
+export class ShellAdmissionInterruptedError extends CoordinationError {
+  constructor(reason) {
+    super('OPERATION_CANCELLED', 'Attention Firewall: ' + reason + '. Command did not start.', {
+      recovery: 'Check operator pause status before submitting a fresh command.',
+    });
+  }
+}
+
 export async function openShell(socket, image) {
   const { control, prefix } = await openEngine(socket, image);
+  const attention = new AttentionFirewall('terminal');
   let active = false;
-  return async function execute(script, signal, bundle, options, onChunk) {
+  return async function execute(
+    script,
+    signal,
+    bundle,
+    options,
+    { onChunk, generation = attention.pauseGeneration() } = {},
+  ) {
     if (active) throw Error('Shell worker busy.');
     if (
       !bundle &&
@@ -114,6 +130,8 @@ export async function openShell(socket, image) {
           ]
         : shellCommand('-s', options);
     if (signal?.aborted) throw new ShellCancelledError();
+    const suspension = attention.admissionFence(generation);
+    if (suspension) throw new ShellAdmissionInterruptedError(suspension);
     active = true;
     const owner = randomUUID(),
       name = 'agentlane-' + randomUUID();
@@ -138,6 +156,8 @@ export async function openShell(socket, image) {
       ]);
       id = containerId(created.stdout);
       if (signal?.aborted) throw new ShellCancelledError();
+      const interruption = attention.admissionFence(generation);
+      if (interruption) throw new ShellAdmissionInterruptedError(interruption);
       const child = spawn(cli, [...prefix, 'start', '-ai', id], {
         env: controlOptions.env,
         stdio: 'pipe',

@@ -3,7 +3,12 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { ShellProcess } from './shell-process.js';
 import { ContainerPty } from './container-pty.js';
-import { openEngine, openShell, ShellOutcomeUnknownError } from './isolated-shell.js';
+import {
+  openEngine,
+  openShell,
+  ShellAdmissionInterruptedError,
+  ShellOutcomeUnknownError,
+} from './isolated-shell.js';
 import { ShellQueue } from './shell-queue.js';
 import { recoverPtyLease } from './pty-lease.js';
 const [socket, image, queueDirectory, ptyLease, ...extra] = process.argv.slice(2);
@@ -24,7 +29,11 @@ function commandTool(name, definition, run) {
     try {
       return await run(args, context);
     } catch (error) {
-      if (!(error instanceof ShellOutcomeUnknownError)) throw error;
+      if (
+        !(error instanceof ShellOutcomeUnknownError) &&
+        !(error instanceof ShellAdmissionInterruptedError)
+      )
+        throw error;
       return {
         isError: true,
         content: [{ type: 'text', text: error.message }],
