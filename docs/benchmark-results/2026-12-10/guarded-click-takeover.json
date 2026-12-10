@@ -1,0 +1,33 @@
+{
+  "fixture": "experiments/browser-click-witness.mjs",
+  "environment": "Disposable Chrome for Testing 159.0.8154.6 with stdio MCP and a local synthetic HTTP page",
+  "baselineRevision": "636896d",
+  "readbackGateMs": 120,
+  "measurement": "Milliseconds from invoking worker pause until it resolves. The fixture holds the recapture result for up to 120 ms while takeover is pending. One trial per revision.",
+  "baseline": {
+    "takeoverAcknowledgedMs": 131,
+    "takeoverAcknowledgedBeforeReadback": false,
+    "clickedDuringTakeover": false,
+    "pointerDowns": 0,
+    "httpReads": 0
+  },
+  "candidate": {
+    "takeoverAcknowledgedMs": 0.5,
+    "takeoverAcknowledgedBeforeReadback": true,
+    "handedBackBeforeReadback": true,
+    "clickedDuringTakeover": false,
+    "pointerDowns": 0,
+    "httpReads": 0,
+    "successfulNewClicksAfterHandback": 1
+  },
+  "adjacentFaults": {
+    "navigationInvalidation": "OBSERVATION_REQUIRED",
+    "ownershipRevocation": "SESSION_RECOVERY_REQUIRED",
+    "pointerDowns": 0,
+    "httpReads": 0,
+    "releasePendingAfterFaults": false
+  },
+  "fixtureWrites": 0,
+  "humanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}

@@ -343,18 +343,25 @@ export class Lane {
   }
   async pairedInput(s, method, down, up, witness) {
     if (witness) {
-      const image = await this.stage(() =>
-        this.command(s, 'Page.captureScreenshot', {
-          format: 'png',
-          fromSurface: true,
-          captureBeyondViewport: false,
-        }),
-      );
-      if ((await frameWitness(image.data, witness.point)) !== witness.digest)
-        throw new CoordinationError(
-          'OBSERVATION_REQUIRED',
-          'Pixels around the click point changed. Take a fresh guarded screenshot.',
+      const operation = s.operation;
+      operation.readingClickWitness = true;
+      try {
+        const image = await this.stage(() =>
+          this.command(s, 'Page.captureScreenshot', {
+            format: 'png',
+            fromSurface: true,
+            captureBeyondViewport: false,
+          }),
         );
+        if ((await frameWitness(image.data, witness.point)) !== witness.digest)
+          throw new CoordinationError(
+            'OBSERVATION_REQUIRED',
+            'Pixels around the click point changed. Take a fresh guarded screenshot.',
+          );
+      } finally {
+        operation.readingClickWitness = false;
+      }
+      this.assertOwner(s);
     }
     // A crash between down and up can leave renderer state ambiguous. Never inject a
     // compensating release after takeover, movement, or reconnection.
@@ -504,8 +511,12 @@ export class Lane {
     if (reason) s.intervention = { id: crypto.randomUUID(), reason, state: 'REQUESTED' };
     s.frame = null;
     const mayHaveExecuted = Boolean(s.operation?.active && s.operation.dispatched);
+    // A guarded readback has yet to dispatch input. The control epoch fences
+    // its continuation even if the operator hands back before it settles.
+    const readingClickWitness = s.operation?.active && s.operation.readingClickWitness;
     // Direct navigation has no remaining input phases. Its response can outlive takeover.
-    if (!s.navigation || s.navigation !== s.operation) await this.sessionTails.get(session);
+    if (!readingClickWitness && (!s.navigation || s.navigation !== s.operation))
+      await this.sessionTails.get(session);
     if (this.sessions.get(session) !== s) throw Error('Ownership changed during handoff');
     s.control = 'HUMAN_CONTROL';
     await this.checkpoint();
