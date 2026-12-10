@@ -78,11 +78,11 @@ async function verifyControllerLock(paused) {
     const start = performance.now();
     assert.throws(() => terminal('resume'), /dispatch controls are busy/i);
     const blockedResumeMs = performance.now() - start;
-    assert.throws(() => terminal('pause'), /dispatch controls are busy/i);
+    assert.equal(terminal('pause'), 'Background dispatch paused');
     if (paused) assert.equal(readFileSync(marker, 'utf8'), selected);
-    else assert(!existsSync(marker));
-    assert.equal(firewall.suspension(), paused ? 'suspended' : undefined);
-    return { blockedResumeMs, initiallyPaused: paused, dispatchStatePreserved: true };
+    else assert(existsSync(marker));
+    assert.equal(firewall.suspension(), 'suspended');
+    return { blockedResumeMs, initiallyPaused: paused, fallbackPauseVerified: true };
   } finally {
     clearTimeout(timeout);
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');

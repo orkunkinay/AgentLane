@@ -2,6 +2,7 @@ import {
   closeSync,
   constants,
   fstatSync,
+  linkSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -18,6 +19,9 @@ import { stateDir } from './paths.js';
 
 export const pauseMarker = 'attention-paused';
 export const pauseGenerationFile = 'attention-last-pause';
+const emergencyMarker = 'attention-emergency-pause';
+const emergencyReceipt = 'attention-last-emergency-pause';
+const controlBusy = 'ATTENTION_CONTROL_BUSY';
 
 function readPauseToken(path) {
   let fd;
@@ -50,6 +54,32 @@ export function readPauseGeneration(directory = stateDir) {
   return readPauseToken(join(directory, pauseGenerationFile));
 }
 
+function emergencyPause(directory) {
+  const path = join(directory, emergencyMarker);
+  const active = lstatSync(path, { throwIfNoEntry: false, bigint: true });
+  if (!active) return null;
+  const receipt = lstatSync(join(directory, emergencyReceipt), {
+    throwIfNoEntry: false,
+    bigint: true,
+  });
+  if (
+    !active.isFile() ||
+    active.uid !== BigInt(process.getuid()) ||
+    active.mode & 0o077n ||
+    active.size !== 36n
+  )
+    throw Error('Unsafe emergency pause.');
+  // The receipt pins the acknowledged inode, even after a later Pause replaces the marker.
+  if (receipt?.isFile() && active.dev === receipt.dev && active.ino === receipt.ino) return null;
+  return readPauseToken(path);
+}
+
+export function isAttentionPaused(directory, marker = join(directory, pauseMarker)) {
+  return (
+    Boolean(lstatSync(marker, { throwIfNoEntry: false })) || emergencyPause(directory) !== null
+  );
+}
+
 function privateDirectory(directory) {
   const stat = lstatSync(directory, { throwIfNoEntry: false });
   if (!stat) return false;
@@ -59,7 +89,12 @@ function privateDirectory(directory) {
 }
 
 export function readActivePause(directory = stateDir) {
-  return privateDirectory(directory) ? readPauseToken(join(directory, pauseMarker)) : null;
+  if (!privateDirectory(directory)) return null;
+  return pauseObservation(readPauseToken(join(directory, pauseMarker)), emergencyPause(directory));
+}
+
+function pauseObservation(regular, emergency) {
+  return emergency === null ? regular : JSON.stringify([regular, emergency]);
 }
 
 function pauseChanged() {
@@ -69,7 +104,7 @@ function pauseChanged() {
   );
 }
 
-function withControlLock(directory, update) {
+function withControlLock(directory, timeout, update) {
   const path = join(directory, 'attention-control.sqlite');
   try {
     closeSync(openSync(path, 'wx', 0o600));
@@ -81,18 +116,61 @@ function withControlLock(directory, update) {
     throw Error('Unsafe attention control lock.');
   const lock = new DatabaseSync(path);
   try {
-    lock.exec('PRAGMA busy_timeout=75; BEGIN IMMEDIATE');
+    lock.exec(`PRAGMA busy_timeout=${timeout}; BEGIN IMMEDIATE`);
     return update();
   } catch (error) {
     if ([5, 6].includes(error.errcode & 0xff))
       throw new CoordinationError(
-        'ATTENTION_CONTROL_BUSY',
+        controlBusy,
         'Background dispatch controls are busy. Try the current decision again.',
         { retrySafe: true },
       );
     throw error;
   } finally {
     lock.close();
+  }
+}
+
+function draftPath(directory) {
+  return join(directory, '.attention-' + randomUUID());
+}
+
+function linkIfAbsent(source, target) {
+  try {
+    linkSync(source, target);
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+}
+
+function publishToken(directory, path, mirror) {
+  const draft = draftPath(directory);
+  const fd = openSync(draft, 'wx', 0o600);
+  try {
+    writeFileSync(fd, randomUUID());
+    // Mirror before publication so a delayed publisher cannot re-pause an acknowledged emergency.
+    if (mirror) linkIfAbsent(draft, mirror);
+    renameSync(draft, path);
+  } catch (error) {
+    unlinkSync(draft);
+    throw error;
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function retireEmergencyPause(directory, observed, generationPath) {
+  const draft = draftPath(directory);
+  linkSync(join(directory, emergencyMarker), draft);
+  let published = false;
+  try {
+    if (readPauseToken(draft) !== observed) return;
+    // Publish the dispatch fence before retiring the exact emergency inode observed.
+    publishToken(directory, generationPath);
+    renameSync(draft, join(directory, emergencyReceipt));
+    published = true;
+  } finally {
+    if (!published) unlinkSync(draft);
   }
 }
 
@@ -104,33 +182,34 @@ export function attentionControl(action, directory = stateDir, { expectedPause }
     return false;
   }
   const marker = join(directory, pauseMarker);
-  if (action === 'status') return Boolean(lstatSync(marker, { throwIfNoEntry: false }));
-  return withControlLock(directory, () => {
-    if (action === 'pause') {
-      const token = randomUUID();
-      const draft = join(directory, '.attention-' + token);
-      const fd = openSync(draft, 'wx', 0o600);
-      try {
-        writeFileSync(fd, token);
-        // Reasserting Pause supersedes open confirmations, without clearing the active marker.
-        renameSync(draft, marker);
-      } catch (error) {
-        unlinkSync(draft);
-        throw error;
-      } finally {
-        closeSync(fd);
-      }
-    } else {
-      if (expectedPause !== undefined && readPauseToken(marker) !== expectedPause)
-        throw pauseChanged();
+  if (action === 'status') return isAttentionPaused(directory, marker);
+  if (action === 'pause') {
+    try {
+      // Reasserting Pause also supersedes confirmations against the old marker.
+      withControlLock(directory, 5, () => publishToken(directory, marker));
+    } catch (error) {
+      if (error.details?.code !== controlBusy) throw error;
+      publishToken(directory, join(directory, emergencyMarker), marker);
+    }
+    return true;
+  }
+  return withControlLock(directory, 75, () => {
+    const regular = readPauseToken(marker);
+    const emergency = emergencyPause(directory);
+    if (expectedPause !== undefined && pauseObservation(regular, emergency) !== expectedPause)
+      throw pauseChanged();
+    const generationPath = join(directory, pauseGenerationFile);
+    if (regular !== null) {
       try {
         // Clearing the active pause and publishing its generation are one operation.
-        renameSync(marker, join(directory, pauseGenerationFile));
+        renameSync(marker, generationPath);
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
         if (expectedPause !== undefined) throw pauseChanged();
       }
     }
-    return Boolean(lstatSync(marker, { throwIfNoEntry: false }));
+    if (emergency !== null) retireEmergencyPause(directory, emergency, generationPath);
+    if (emergencyPause(directory) !== null) linkIfAbsent(join(directory, emergencyMarker), marker);
+    return isAttentionPaused(directory, marker);
   });
 }

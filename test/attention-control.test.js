@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -67,4 +68,16 @@ test('a symlink cannot substitute the attention controller lock', (t) => {
   symlinkSync(path, join(directory, 'attention-control.sqlite'));
   assert.throws(() => attentionControl('pause', directory), /unsafe attention control lock/i);
   assert.equal(readActivePause(directory), null);
+});
+
+test('emergency pause survives a stuck controller and competing resume', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/emergency-pause-lockout.mjs', '--require-pause'],
+    { encoding: 'utf8', timeout: 15000 },
+  );
+  const report = JSON.parse(output);
+  assert.equal(report.pausedWhileLockHeld, true);
+  assert.equal(report.pauseSurvivedControllerDeath, true);
+  assert.equal(report.duringReceipt.newerPauseSurvived, true);
 });

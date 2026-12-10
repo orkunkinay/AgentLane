@@ -1,0 +1,185 @@
+{
+  "baselineRevision": "39c10fc",
+  "fixture": "experiments/emergency-pause-lockout.mjs",
+  "candidateFlag": "--require-pause",
+  "measurementFlag": "--measure",
+  "legacySourceRevision": "39c10fc",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "pauseMs": 435.24625,
+        "pausedWhileLockHeld": false,
+        "pauseSurvivedControllerDeath": false,
+        "prePauseFenceRejectedAfterResume": false,
+        "healthyFence2000Ms": [
+          31.940167000000002,
+          34.399958,
+          29.957750000000033,
+          29.798292000000004,
+          34.091958999999974,
+          29.955749999999966,
+          29.698541999999975
+        ],
+        "recoveredFence2000Ms": [
+          31.648124999999936,
+          30.64949999999999,
+          35.112458999999944,
+          34.16912500000012,
+          34.35520799999995,
+          35.16083299999991,
+          31.714666999999963
+        ],
+        "interleavings": [
+          {
+            "crash": false,
+            "newerPauseSurvived": false,
+            "freshResumeVerified": true
+          },
+          {
+            "crash": true,
+            "newerPauseSurvived": false,
+            "freshResumeVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "pauseMs": 73.39895899999993,
+        "pausedWhileLockHeld": true,
+        "pauseSurvivedControllerDeath": true,
+        "prePauseFenceRejectedAfterResume": true,
+        "healthyFence2000Ms": [
+          30.70399999999998,
+          27.736415999999963,
+          29.826374999999985,
+          30.040624999999977,
+          24.87879099999998,
+          24.303832999999997,
+          24.210375
+        ],
+        "recoveredFence2000Ms": [
+          38.92037499999992,
+          38.97654199999988,
+          36.35820899999999,
+          37.200000000000045,
+          38.6411250000001,
+          36.921749999999975,
+          39.52474999999981
+        ],
+        "interleavings": [
+          {
+            "crash": false,
+            "newerPauseSurvived": true,
+            "freshResumeVerified": true
+          },
+          {
+            "crash": true,
+            "newerPauseSurvived": true,
+            "legacyReaderAfterCrash": "enabled",
+            "freshResumeVerified": true
+          }
+        ],
+        "duringReceipt": {
+          "newerPauseSurvived": true,
+          "freshResumeVerified": true
+        },
+        "mixedVersion": {
+          "mirroredPauseVisible": true,
+          "currentReaderStillPaused": true,
+          "legacyReaderAfterLegacyResume": "enabled"
+        }
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "pauseMs": 79.36641700000001,
+        "pausedWhileLockHeld": true,
+        "pauseSurvivedControllerDeath": true,
+        "prePauseFenceRejectedAfterResume": true,
+        "healthyFence2000Ms": [
+          31.537542000000002,
+          27.664499999999975,
+          27.606792000000013,
+          26.875333000000012,
+          27.08579199999997,
+          24.661084000000017,
+          26.895999999999958
+        ],
+        "recoveredFence2000Ms": [
+          40.71012500000006,
+          40.51541700000007,
+          40.189124999999876,
+          38.54899999999998,
+          36.29054099999985,
+          36.25808300000017,
+          34.405708000000004
+        ],
+        "interleavings": [
+          {
+            "crash": false,
+            "newerPauseSurvived": true,
+            "freshResumeVerified": true
+          },
+          {
+            "crash": true,
+            "newerPauseSurvived": true,
+            "legacyReaderAfterCrash": "enabled",
+            "freshResumeVerified": true
+          }
+        ],
+        "duringReceipt": {
+          "newerPauseSurvived": true,
+          "freshResumeVerified": true
+        },
+        "mixedVersion": {
+          "mirroredPauseVisible": true,
+          "currentReaderStillPaused": true,
+          "legacyReaderAfterLegacyResume": "enabled"
+        }
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "pauseMs": 472.264667,
+        "pausedWhileLockHeld": false,
+        "pauseSurvivedControllerDeath": false,
+        "prePauseFenceRejectedAfterResume": false,
+        "healthyFence2000Ms": [
+          32.055958000000004,
+          31.723667000000034,
+          30.547082999999986,
+          29.46404100000001,
+          28.424916999999994,
+          28.279582999999946,
+          27.204499999999996
+        ],
+        "recoveredFence2000Ms": [
+          28.881624999999985,
+          28.802249999999958,
+          31.99500000000012,
+          31.6072079999999,
+          29.847999999999956,
+          29.08033300000011,
+          30.586291999999958
+        ],
+        "interleavings": [
+          {
+            "crash": false,
+            "newerPauseSurvived": false,
+            "freshResumeVerified": true
+          },
+          {
+            "crash": true,
+            "newerPauseSurvived": false,
+            "freshResumeVerified": true
+          }
+        ]
+      }
+    }
+  ]
+}

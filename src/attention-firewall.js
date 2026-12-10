@@ -1,10 +1,9 @@
 import { CoordinationError } from '../extension/errors.js';
-import { lstatSync } from 'node:fs';
 import { availableMemory, minimumAvailable } from './memory-budget.js';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { stateDir } from './paths.js';
-import { pauseMarker, readPauseGeneration } from './attention-control.js';
+import { isAttentionPaused, pauseMarker, readPauseGeneration } from './attention-control.js';
 
 import { resourcePolicy } from './resource-policy.js';
 const burst = 48;
@@ -108,10 +107,9 @@ export class AttentionFirewall {
   }
   suspension() {
     try {
-      lstatSync(this.marker);
-      return 'suspended';
-    } catch (error) {
-      if (error.code !== 'ENOENT') return 'unavailable';
+      if (isAttentionPaused(this.directory, this.marker)) return 'suspended';
+    } catch {
+      return 'unavailable';
     }
   }
   pauseGeneration() {

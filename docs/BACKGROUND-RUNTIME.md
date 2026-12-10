@@ -276,8 +276,10 @@ older open confirmation. Review the current connection to decide again.
 Routine heartbeats leave an open confirmation valid.
 Global **Resume dispatch** applies to the active pause shown when its
 confirmation opened. A later Pause requires a new confirmation. If a
-controller reports that the controls are busy, check the displayed
-dispatch state before issuing a fresh command.
+controller is busy, **Pause background dispatch** records an emergency
+pause and upgraded runtimes suspend work. **Resume dispatch** still
+requires the controller lock. Use matching runtime and controller versions
+to get emergency protection throughout a controller failure.
 A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it
