@@ -79,5 +79,104 @@
       "createMs": 271.04341699999986,
       "destroyMs": 169.80483300000014
     }
-  ]
+  ],
+  "submission": {
+    "baselineRevision": "c72ca7f",
+    "baseline": {
+      "cleanupExit": 1,
+      "mode": "--before-submission",
+      "reservedBytes": 12288,
+      "containerRemoved": null,
+      "reservationReleased": false,
+      "concurrentToolRefused": true,
+      "cleanupMs": 122.80379199999999
+    },
+    "sourceHashes": {
+      "src/container-ownership.js": "6e8997e93bec650364d486bbd67347fb835599b331ef4e4bb3f6c6f98fa43b70",
+      "src/container-pty.js": "aa1c9916e06f08abc59cf92a190c614ca691fbd309d0915e912d4a7c4d9519c8",
+      "src/pty-lease.js": "bd1a70057b6d845ad1edbe8b4653583db3f14bcf0a640b3fc2ecac36bd359c40",
+      "test/pty-lease.test.js": "4730ac9f4fcbdc159e02082a93ac064802f1e6c048f967b162111e1540a89d3c",
+      "experiments/pty-lease-crash.mjs": "9424c3c2ea3b333ae392c0417ea704400a0ea768a49ac578999f40b2e5046f22",
+      "test/container-ownership.test.js": "057c97110b2564d20778e3dca033f618a1fd34727c84ff2891ed98744175cec3"
+    },
+    "beforeSubmission": [
+      {
+        "cleanupExit": 0,
+        "mode": "--before-submission",
+        "reservedBytes": 12288,
+        "containerRemoved": null,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 115.58504200000004,
+        "samePathReused": true
+      },
+      {
+        "cleanupExit": 0,
+        "mode": "--before-submission",
+        "reservedBytes": 12288,
+        "containerRemoved": null,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 506.13958400000024,
+        "samePathReused": true
+      }
+    ],
+    "delayedCreate": [
+      {
+        "cleanupExit": 0,
+        "mode": "--delayed-create",
+        "reservedBytes": 12288,
+        "containerRemoved": true,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 169.964833,
+        "delayedCleanupRefused": true,
+        "samePathReused": true
+      },
+      {
+        "cleanupExit": 0,
+        "mode": "--delayed-create",
+        "reservedBytes": 12288,
+        "containerRemoved": true,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 317.8968339999999,
+        "delayedCleanupRefused": true,
+        "samePathReused": true
+      }
+    ],
+    "earlierCrashBoundaries": [
+      {
+        "cleanupExit": 0,
+        "mode": "--before-start",
+        "reservedBytes": 12288,
+        "containerRemoved": true,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 255.16604100000006,
+        "samePathReused": true
+      },
+      {
+        "cleanupExit": 0,
+        "mode": "--after-start",
+        "reservedBytes": 12288,
+        "containerRemoved": true,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 223.245,
+        "samePathReused": true
+      },
+      {
+        "cleanupExit": 0,
+        "mode": "--lost-cleanup",
+        "reservedBytes": 12288,
+        "containerRemoved": true,
+        "reservationReleased": true,
+        "concurrentToolRefused": true,
+        "cleanupMs": 134.26079099999993,
+        "samePathReused": true
+      }
+    ],
+    "finalRepeatOverlappedNodeSuite": true
+  }
 }

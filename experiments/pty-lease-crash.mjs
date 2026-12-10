@@ -11,19 +11,29 @@ import { createPtyLease, destroyPtyLease } from '../src/pty-lease.js';
 
 const run = promisify(execFile);
 const [socket, image, mode = '--after-start', workerPath] = process.argv.slice(2);
-assert(['--before-start', '--after-start', '--lost-cleanup', '--after-remove'].includes(mode));
+assert(
+  [
+    '--before-submission',
+    '--delayed-create',
+    '--before-start',
+    '--after-start',
+    '--lost-cleanup',
+    '--after-remove',
+  ].includes(mode),
+);
 const engine = await openEngine(socket, image);
 if (workerPath) {
-  const witness = async (id) => {
+  const witness = async (id, command) => {
     // Hold the IPC channel open even before Docker attach creates a live socket.
     const released = once(process, 'message');
-    process.send({ id });
+    process.send({ id, command });
     await released;
   };
   const pty = new ContainerPty(
     {
       ...engine,
       control: async (args) => {
+        if (mode === '--delayed-create' && args[0] === 'create') await witness(null, args);
         const result = await engine.control(args);
         if (mode === '--before-start' && args[0] === 'create') await witness(result.stdout.trim());
         if (mode === '--after-remove' && args[0] === 'rm') await witness(args.at(-1));
@@ -33,7 +43,8 @@ if (workerPath) {
     socket,
     image,
   );
-  if (mode === '--after-start') {
+  if (mode === '--before-submission') pty.open = async () => witness(null);
+  else if (mode === '--after-start') {
     const open = pty.open.bind(pty);
     pty.open = async (...args) => {
       await open(...args);
@@ -64,8 +75,8 @@ async function startWorker(stage) {
       throw Error('Disposable worker exited before the expected boundary: ' + code);
     }),
   ]);
-  assert.match(started.id, /^[a-f0-9]{64}$/);
-  return started.id;
+  if (started.id !== null) assert.match(started.id, /^[a-f0-9]{64}$/);
+  return started;
 }
 async function killWorker() {
   child.kill('SIGKILL');
@@ -73,29 +84,46 @@ async function killWorker() {
   assert.equal(signal, 'SIGKILL');
 }
 try {
-  const running = mode !== '--before-start';
-  originalId = await startWorker(running ? '--after-start' : '--before-start');
-  assert.equal(JSON.parse((await inspect(originalId)).stdout)[0].State.Running, running);
+  const running = mode === '--after-start' || mode === '--lost-cleanup';
+  const stage = running ? '--after-start' : mode;
+  const started = await startWorker(stage);
+  originalId = started.id;
+  if (originalId)
+    assert.equal(JSON.parse((await inspect(originalId)).stdout)[0].State.Running, running);
   const concurrent = await operate('destroy').catch((error) => error);
   assert.match(concurrent.stderr, /database is locked/i);
-  assert.equal(JSON.parse((await inspect(originalId)).stdout)[0].State.Running, running);
+  if (originalId)
+    assert.equal(JSON.parse((await inspect(originalId)).stdout)[0].State.Running, running);
   await killWorker();
   if (mode === '--lost-cleanup') {
-    assert.equal(await startWorker('--after-remove'), originalId);
+    assert.equal((await startWorker('--after-remove')).id, originalId);
     await killWorker();
     await assert.rejects(inspect(originalId), { stderr: /No such (container|object)/i });
+  }
+  let delayedCleanupRefused;
+  if (mode === '--delayed-create') {
+    const absent = await operate('destroy').catch((error) => error);
+    assert.match(absent.stderr, /creation is unconfirmed/);
+    assert((await stat(path)).isFile());
+    // Complete the single withheld Engine request, then run the operator cleanup again.
+    const delayed = await engine.control(started.command);
+    originalId = delayed.stdout.trim();
+    assert.match(originalId, /^[a-f0-9]{64}$/);
+    delayedCleanupRefused = true;
   }
   const before = await stat(path);
   const began = performance.now();
   const cleanup = await operate('destroy').catch((error) => error);
   const cleanupMs = performance.now() - began;
-  const containerRemoved = await inspect(originalId).then(
-    () => false,
-    (error) => {
-      assert.match(error.stderr, /No such (container|object)/i);
-      return true;
-    },
-  );
+  const containerRemoved = originalId
+    ? await inspect(originalId).then(
+        () => false,
+        (error) => {
+          assert.match(error.stderr, /No such (container|object)/i);
+          return true;
+        },
+      )
+    : null;
   const released = await stat(path).then(
     () => false,
     (error) => {
@@ -112,10 +140,11 @@ try {
       reservationReleased: released,
       concurrentToolRefused: true,
       cleanupMs,
+      ...(delayedCleanupRefused ? { delayedCleanupRefused } : {}),
     }),
   );
   assert.equal(cleanup.code ?? 0, 0, cleanup.stderr);
-  assert(containerRemoved);
+  if (originalId) assert(containerRemoved);
   assert(released);
 
   await operate('create');

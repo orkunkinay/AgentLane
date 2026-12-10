@@ -47,7 +47,7 @@ export class ContainerPty {
   }
   async open(
     options,
-    { lease, debug, generation = this.attention.pauseGeneration(), onCreated } = {},
+    { lease, debug, generation = this.attention.pauseGeneration(), onSubmitting, onCreated } = {},
   ) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
     this.attention.requireAdmissionFence(generation);
@@ -60,36 +60,42 @@ export class ContainerPty {
       revision: 0,
       frame: null,
       ready: false,
+      lease,
+      onCreated,
     };
+    const createArgs = [
+      'create',
+      '--rm',
+      '--pull=never',
+      '--name',
+      s.name,
+      '--label',
+      'org.agentlane.ephemeral=true',
+      '--label',
+      'org.agentlane.owner=' + s.owner,
+      ...(lease ? ['--label', 'org.agentlane.pty-lease=' + lease] : []),
+      '--tty',
+      ...isolationOptions,
+      this.image,
+      '-k',
+      '1',
+      '300',
+      ...(debug
+        ? [
+            '/bin/sh',
+            '-c',
+            'while [ ! -f .debug-ready ]; do sleep 0.1; done; exec node inspect "./$1"',
+            'agentlane',
+            debug.entry,
+          ]
+        : shellCommand('-i', options)),
+    ];
     this.session = s;
     try {
-      const { stdout } = await this.engine.control([
-        'create',
-        '--rm',
-        '--pull=never',
-        '--name',
-        s.name,
-        '--label',
-        'org.agentlane.ephemeral=true',
-        '--label',
-        'org.agentlane.owner=' + s.owner,
-        ...(lease ? ['--label', 'org.agentlane.pty-lease=' + lease] : []),
-        '--tty',
-        ...isolationOptions,
-        this.image,
-        '-k',
-        '1',
-        '300',
-        ...(debug
-          ? [
-              '/bin/sh',
-              '-c',
-              'while [ ! -f .debug-ready ]; do sleep 0.1; done; exec node inspect "./$1"',
-              'agentlane',
-              debug.entry,
-            ]
-          : shellCommand('-i', options)),
-      ]);
+      onSubmitting?.();
+      this.attention.requireAdmissionFence(generation);
+      s.createSubmitted = true;
+      const { stdout } = await this.engine.control(createArgs);
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
       s.id = id;
@@ -228,6 +234,10 @@ export class ContainerPty {
   async close() {
     const s = this.session;
     if (!s) return { closed: false };
+    if (!s.createSubmitted && !s.id) {
+      this.detach();
+      return { closed: true };
+    }
     if (s.closing) return s.closing;
     s.frame = null;
     s.socket?.destroy();
@@ -236,10 +246,11 @@ export class ContainerPty {
       name: s.name,
       owner: s.owner,
       image: this.image,
+      requireWitness: Boolean(s.lease),
+      onVerified: s.onCreated,
     })
-      .catch((e) => {
-        if (!e.stderr?.includes('No such container'))
-          throw Error('Container cleanup uncertain for ' + s.name);
+      .catch(() => {
+        throw Error('Container cleanup uncertain for ' + s.name);
       })
       .then(() => {
         if (this.session === s) this.session = null;

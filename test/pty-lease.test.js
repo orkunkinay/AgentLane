@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { attentionControl } from '../src/attention-control.js';
 import { AttentionFirewall } from '../src/attention-firewall.js';
+import { ContainerPty } from '../src/container-pty.js';
 import { createPtyLease, destroyPtyLease, recoverPtyLease } from '../src/pty-lease.js';
 
 async function fixture(t) {
@@ -21,8 +22,10 @@ async function fixture(t) {
     attention,
     image: 'fixture-image',
     socketPath: '/fixture/docker.sock',
-    async open() {
+    async open(_, { onSubmitting, onCreated } = {}) {
+      onSubmitting?.();
       this.session = { id: 'a'.repeat(64) };
+      onCreated?.(this.session.id);
     },
     async close() {
       this.session = null;
@@ -86,7 +89,8 @@ test('abandoned PTY cleanup verifies its lease label and reconciles a lost delet
     witness,
     deleteCalls = 0;
   const id = 'a'.repeat(64);
-  pty.open = async (_, { lease }) => {
+  pty.open = async (_, { lease, onSubmitting }) => {
+    onSubmitting();
     tag = lease;
     throw Error('fixture launch interrupted');
   };
@@ -127,7 +131,8 @@ test('abandoned PTY cleanup verifies its lease label and reconciles a lost delet
 test('an acknowledged PTY container that has expired releases only its own reservation', async (t) => {
   const { path, pty } = await fixture(t);
   const id = 'a'.repeat(64);
-  pty.open = async (_, { onCreated }) => {
+  pty.open = async (_, { onSubmitting, onCreated }) => {
+    onSubmitting();
     onCreated(id);
     throw Error('fixture startup interrupted');
   };
@@ -144,4 +149,63 @@ test('an acknowledged PTY container that has expired releases only its own reser
   };
   await destroyPtyLease(path, pty);
   await assert.rejects(stat(path), { code: 'ENOENT' });
+});
+
+test('a leased PTY keeps its preparation if Docker does not acknowledge create and inspect finds nothing', async (t) => {
+  const { path, pty: environment } = await fixture(t);
+  const calls = [];
+  const engine = {
+    control: async ([command]) => {
+      calls.push(command);
+      if (command === 'create') throw Error('fixture lost create acknowledgement');
+      assert.equal(command, 'inspect');
+      throw Object.assign(Error('fixture container absent'), { stderr: 'No such object' });
+    },
+  };
+  const pty = new ContainerPty(engine, environment.socketPath, environment.image);
+  pty.attention = environment.attention;
+  await assert.rejects(createPtyLease(path, pty), /cleanup uncertain/);
+  assert((await stat(path)).isFile());
+  await assert.rejects(destroyPtyLease(path, pty), /creation is unconfirmed/);
+  assert.equal(calls.filter((command) => command === 'create').length, 1);
+});
+
+test('cleanup releases a reservation that never began submission without consulting the engine', async (t) => {
+  const { path, pty } = await fixture(t);
+  pty.open = async () => {
+    throw Error('fixture creator interrupted before submission');
+  };
+  pty.close = async () => {
+    throw Error('fixture lost the creator before releasing the file');
+  };
+  await assert.rejects(createPtyLease(path, pty), /lost the creator/);
+  pty.engine = { control: async () => assert.fail('No container was submitted.') };
+  await destroyPtyLease(path, pty);
+  await assert.rejects(stat(path), { code: 'ENOENT' });
+});
+
+test('an older preparation without a submission witness still needs confirmation', async (t) => {
+  const { path, pty } = await fixture(t);
+  const db = new DatabaseSync(path);
+  try {
+    db.exec(
+      'CREATE TABLE pty_preparation(tag TEXT, image TEXT, socket TEXT, id TEXT, cleanup_count INTEGER)',
+    );
+    db.prepare('INSERT INTO pty_preparation VALUES(?,?,?,NULL,0)').run(
+      '82e7ad1c-3436-4f62-8f72-112cf9ba2d34',
+      pty.image,
+      pty.socketPath,
+    );
+  } finally {
+    db.close();
+  }
+  await chmod(path, 0o600);
+  pty.engine = {
+    control: async ([command]) => {
+      assert.equal(command, 'inspect');
+      throw Object.assign(Error('fixture container absent'), { stderr: 'No such object' });
+    },
+  };
+  await assert.rejects(destroyPtyLease(path, pty), /creation is unconfirmed/);
+  assert((await stat(path)).isFile());
 });

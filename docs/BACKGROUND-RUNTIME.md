@@ -315,9 +315,11 @@ and can run while admission is paused, without reattaching to its input stream.
 If a pause interrupts creation before publication, successful cleanup makes
 the same path available for a new lease. A retained reservation after an
 interrupted creation can be checked with the same `destroy` command. The
-command removes a matching prepared container or confirms that its recorded
-container is already gone before releasing the path. A legacy empty file,
-an unconfirmed container, or an ownership mismatch requires operator review.
+command can release a reservation that never reached container submission.
+Otherwise it removes a matching prepared container or confirms that its
+recorded container is already gone before releasing the path. A legacy empty
+file, an unconfirmed submission, or an ownership mismatch requires operator
+review.
 `node experiments/pty-recovery.mjs "$ENGINE_SOCKET" "$IMAGE_ID"` exercises the
 real runtime reconnect path. A lost or expired container requires a fresh grant.
 

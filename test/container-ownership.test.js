@@ -7,12 +7,16 @@ const spec = { name: 'fixture', owner: 'lease-a', image: 'sha256:abc' };
 
 test('uncertain creation cleans only the immutable ID of the witnessed owner and image', async () => {
   const calls = [];
-  await removeOwned(async (args) => {
-    calls.push(args);
-    return { stdout: id + ' sha256:abc lease-a\n' };
-  }, spec);
+  await removeOwned(
+    async (args) => {
+      calls.push(args);
+      return { stdout: id + ' sha256:abc lease-a\n' };
+    },
+    { ...spec, onVerified: (verified) => calls.push(['witness', verified]) },
+  );
   assert.equal(calls[0].at(-1), spec.name);
-  assert.deepEqual(calls[1], ['rm', '--force', '--volumes', id]);
+  assert.deepEqual(calls[1], ['witness', id]);
+  assert.deepEqual(calls[2], ['rm', '--force', '--volumes', id]);
 });
 
 test('a replacement container survives cleanup even if it uses the same name', async () => {

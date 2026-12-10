@@ -42,7 +42,7 @@ export async function createPtyLease(path, pty) {
     db.exec(
       `CREATE TABLE pty_preparation (
         tag TEXT PRIMARY KEY, image TEXT NOT NULL, socket TEXT NOT NULL, id TEXT,
-        cleanup_count INTEGER NOT NULL DEFAULT 0
+        submitted INTEGER NOT NULL DEFAULT 0, cleanup_count INTEGER NOT NULL DEFAULT 0
       )`,
     );
     db.prepare('INSERT INTO pty_preparation (tag,image,socket) VALUES (?,?,?)').run(
@@ -56,6 +56,10 @@ export async function createPtyLease(path, pty) {
       {
         lease: tag,
         generation,
+        onSubmitting: () => {
+          if (!isReservedLease(path, created)) throw Error('PTY lease reservation changed.');
+          db.prepare('UPDATE pty_preparation SET submitted=1 WHERE tag=?').run(tag);
+        },
         onCreated: (id) => {
           if (!isReservedLease(path, created)) throw Error('PTY lease reservation changed.');
           db.prepare('UPDATE pty_preparation SET id=? WHERE tag=?').run(id, tag);
@@ -142,6 +146,8 @@ async function confirmPreparation(record, pty) {
     record.socket !== pty.socketPath
   )
     throw Error('PTY preparation belongs to another environment.');
+  // Older preparation records have no submission witness and remain unconfirmed.
+  if (record.submitted === 0 && record.id === null) return null;
   let stdout;
   try {
     ({ stdout } = await pty.engine.control([
