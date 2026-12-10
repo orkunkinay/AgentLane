@@ -17,6 +17,7 @@ const sharedRefill = (error) => {
 
 export function inputQueue({
   paused,
+  pauseGeneration = () => null,
   record,
   clock = () => performance.now(),
   schedule = setTimeout,
@@ -60,6 +61,17 @@ export function inputQueue({
     if (paused()) return pause();
     for (const [owner, entry] of pending) {
       const now = clock();
+      if (entry.generation !== pauseGeneration()) {
+        discard(
+          owner,
+          'inputPauseGeneration',
+          new CoordinationError(
+            'OPERATION_CANCELLED',
+            'Input cancelled before dispatch by a newer emergency pause.',
+          ),
+        );
+        continue;
+      }
       if (now >= entry.deadline) {
         discard(owner, 'inputExpired', entry.error);
         continue;
@@ -94,6 +106,7 @@ export function inputQueue({
         error,
         session,
         frame,
+        generation: pauseGeneration(),
         deadline: now + maximumWaitMs,
         readyAt: now + ms,
       });
@@ -102,6 +115,7 @@ export function inputQueue({
       return true;
     },
     pause,
+    syncPause: drain,
     disconnect(owner) {
       discard(owner, 'inputDisconnected');
       arm();

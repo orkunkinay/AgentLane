@@ -1,0 +1,77 @@
+{
+  "source": "c512fca",
+  "sourceHashes": {
+    "experiments/benchmark/input-queue.mjs": "3e0ed249cd84ab907b3437eb21bfa88ede56595b9c1f536634aa6b06e50784c7",
+    "experiments/benchmark/reservation-overlay.mjs": "c8062fa9e2092abffd39443d0d7326a958a451d2debe0c82ae8610fb450728fb",
+    "experiments/input-queue-boundaries.mjs": "fc9dfe38c3886ba9d411f0e36d9ec588f791d5d35a3a4461cf719f3375fa2066"
+  },
+  "baseline": {
+    "pauseAndResumeWhileBrokerSuspended": true,
+    "priorClickReturnedDispatchSuccess": true
+  },
+  "runs": [
+    {
+      "admittedMs": 525.7553340000013,
+      "pauseMs": 46.83495799999946,
+      "rapidPauseFenced": true,
+      "cancellationMs": 18.352333999999246,
+      "clicks": 2,
+      "events": [
+        "inputQueued",
+        "inputAdmitted",
+        "inputQueued",
+        "inputPaused",
+        "inputQueued",
+        "inputPauseGeneration",
+        "inputQueued",
+        "inputAdmitted",
+        "inputQueued",
+        "inputStale",
+        "inputQueued",
+        "inputDisconnected"
+      ]
+    },
+    {
+      "admittedMs": 358.36083299999973,
+      "pauseMs": 48.782416999999896,
+      "rapidPauseFenced": true,
+      "cancellationMs": 18.05987499999992,
+      "clicks": 2,
+      "events": [
+        "inputQueued",
+        "inputAdmitted",
+        "inputQueued",
+        "inputPaused",
+        "inputQueued",
+        "inputPauseGeneration",
+        "inputQueued",
+        "inputAdmitted",
+        "inputQueued",
+        "inputStale",
+        "inputQueued",
+        "inputDisconnected"
+      ]
+    },
+    {
+      "admittedMs": 360.2793750000001,
+      "pauseMs": 45.508792000000085,
+      "rapidPauseFenced": true,
+      "cancellationMs": 17.740582999999788,
+      "clicks": 2,
+      "events": [
+        "inputQueued",
+        "inputAdmitted",
+        "inputQueued",
+        "inputPaused",
+        "inputQueued",
+        "inputPauseGeneration",
+        "inputQueued",
+        "inputAdmitted",
+        "inputQueued",
+        "inputStale",
+        "inputQueued",
+        "inputDisconnected"
+      ]
+    }
+  ]
+}

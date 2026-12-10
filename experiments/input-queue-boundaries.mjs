@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, rm } from 'node:fs/promises';
+import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -10,10 +10,13 @@ import { attentionControl } from '../src/attention-control.js';
 import { createRig } from './benchmark/rig.mjs';
 import { reservationOverlay } from './benchmark/reservation-overlay.mjs';
 
+const rapidPause = process.argv.includes('--rapid-pause');
+const durablePause = rapidPause && !process.argv.includes('--marker-only');
 const source = await reservationOverlay(process.cwd(), {
   selective: true,
   queueInput: true,
   queueProbeMs: 350,
+  durablePause,
 });
 let rig,
   peer,
@@ -98,6 +101,37 @@ try {
     results.pauseMs = performance.now() - pausedAt;
     attentionControl('resume', rig.bridgeState);
 
+    let expectedClicks = 1;
+    if (rapidPause) {
+      pending = await startClick();
+      const brokerPid = Number(await readFile(rig.nativePidFile, 'utf8'));
+      assert(Number.isSafeInteger(brokerPid) && brokerPid > 1 && brokerPid !== process.pid);
+      process.kill(brokerPid, 'SIGSTOP');
+      try {
+        if (durablePause) {
+          const writing = join(rig.bridgeState, 'fixture-pause-generation.new');
+          await writeFile(writing, 'fixture-paused-once', { mode: 0o600 });
+          await rename(writing, join(rig.bridgeState, 'fixture-pause-generation'));
+        }
+        attentionControl('pause', rig.bridgeState);
+        attentionControl('resume', rig.bridgeState);
+      } finally {
+        process.kill(brokerPid, 'SIGCONT');
+      }
+      assert.equal(
+        (await pending.result)?.name,
+        'OPERATION_CANCELLED',
+        'Queued input crossed a pause and resume',
+      );
+      assert.equal(clicks, 1);
+      await expectEvent(pending.offset, 'inputPauseGeneration');
+      const fresh = await startClick();
+      assert.equal(await fresh.result, null);
+      await until(() => clicks === 2, 'new save after resume');
+      expectedClicks = 2;
+      results.rapidPauseFenced = true;
+    }
+
     pending = await startClick();
     await rig.worker.evaluate((frame) => {
       const lane = globalThis.benchLane;
@@ -138,10 +172,10 @@ try {
     await expectEvent(offset, 'inputDisconnected');
     results.cancellationMs = performance.now() - cancelledAt;
     await delay(350);
-    assert.equal(clicks, 1);
+    assert.equal(clicks, expectedClicks);
     assert.deepEqual(
       inputRows.all().map(({ state }) => state),
-      ['COMPLETED'],
+      Array(expectedClicks).fill('COMPLETED'),
     );
     console.log(JSON.stringify({ ...results, clicks, events: await events() }));
   } finally {

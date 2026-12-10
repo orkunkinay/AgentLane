@@ -13,10 +13,12 @@ function fixture() {
   let now = 0;
   let scheduled;
   let suspended = false;
+  let generation = 0;
   const events = [];
   const queue = inputQueue({
     record: (event) => events.push(event),
     paused: () => suspended,
+    pauseGeneration: () => generation,
     clock: () => now,
     schedule: (callback, duration) => {
       scheduled = { callback, due: now + duration };
@@ -30,6 +32,7 @@ function fixture() {
     queue,
     events,
     suspend: () => (suspended = true),
+    advancePause: () => generation++,
     jump(to) {
       now = to;
       if (scheduled?.due <= now) scheduled.callback();
@@ -67,6 +70,35 @@ test('queued shared refusals preserve order and dispatch a successful request on
   assert.deepEqual(order, ['first', 'second']);
   assert.equal(attempts, 2);
   assert.deepEqual(events, ['inputQueued', 'inputQueued', 'inputAdmitted', 'inputAdmitted']);
+});
+
+test('an observed pause generation cancels old work after resume and preserves fresh work', () => {
+  const { queue, events, advancePause, jump } = fixture();
+  const rejected = [];
+  assert(
+    queue.add('old', {
+      error: refill(100),
+      dispatch: assert.fail,
+      reject: (error) => rejected.push(error.details),
+    }),
+  );
+  advancePause();
+  queue.syncPause();
+  assert.deepEqual(
+    rejected.map(({ code, mayHaveExecuted }) => [code, mayHaveExecuted]),
+    [['OPERATION_CANCELLED', false]],
+  );
+  let dispatches = 0;
+  assert(
+    queue.add('fresh', {
+      error: refill(100),
+      dispatch: () => dispatches++,
+      reject: assert.fail,
+    }),
+  );
+  jump(100);
+  assert.equal(dispatches, 1);
+  assert.deepEqual(events, ['inputQueued', 'inputPauseGeneration', 'inputQueued', 'inputAdmitted']);
 });
 
 test('paused, invalidated, disconnected, and expired entries stay pre-dispatch', () => {

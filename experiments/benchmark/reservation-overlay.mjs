@@ -17,7 +17,13 @@ async function patch(root, file, changes) {
 
 export async function reservationOverlay(
   source,
-  { selective = false, maxHeldCredits = Infinity, queueInput = false, queueProbeMs = 0 } = {},
+  {
+    selective = false,
+    maxHeldCredits = Infinity,
+    queueInput = false,
+    queueProbeMs = 0,
+    durablePause = false,
+  } = {},
 ) {
   if (maxHeldCredits !== Infinity && (!Number.isSafeInteger(maxHeldCredits) || maxHeldCredits < 1))
     throw Error('Reservation capacity must be a positive whole number.');
@@ -71,19 +77,25 @@ export async function reservationOverlay(
     await patch(root, 'src/native-host.js', [
       [
         "import net from 'node:net';",
-        "import net from 'node:net';\nimport { appendFileSync, watch } from 'node:fs';\nimport { join } from 'node:path';\nimport { frameReservations } from './frame-reservations.mjs';\nimport { inputQueue } from './input-queue.mjs';",
+        "import net from 'node:net';\nimport { appendFileSync, readFileSync, watch } from 'node:fs';\nimport { join } from 'node:path';\nimport { frameReservations } from './frame-reservations.mjs';\nimport { inputQueue } from './input-queue.mjs';",
       ],
       [
         'const pending = new Map();',
         `const recordFixture = (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n');
 const reservations = frameReservations(firewall, recordFixture, { selective: ${selective}, maxHeldCredits: ${maxHeldCredits} });
-const inputAdmissions = ${queueInput} ? inputQueue({ paused: () => firewall.suspension(), record: recordFixture }) : null;
+const pauseGeneration = () => {
+  if (!${durablePause}) return null;
+  try { return readFileSync(join(stateDir, 'fixture-pause-generation'), 'utf8'); }
+  catch (error) { return error.code === 'ENOENT' ? null : Symbol(); }
+};
+const inputAdmissions = ${queueInput} ? inputQueue({ paused: () => firewall.suspension(), pauseGeneration, record: recordFixture }) : null;
 firewall.hasReservation = reservations.has;
 watch(stateDir, { persistent: false }, (_, file) => {
   if ((!file || file === 'attention-paused') && firewall.suspension()) {
     reservations.pause();
     inputAdmissions?.pause();
   }
+  if (${durablePause} && (!file || file === 'fixture-pause-generation')) inputAdmissions?.syncPause();
 });
 const pending = new Map();`,
       ],
