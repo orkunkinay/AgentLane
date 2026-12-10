@@ -484,6 +484,7 @@ try {
     }
   }
   const needsFrame = new Set();
+  const unregisteredBrowserHandoffs = new Map();
   const persistentBrowser = (adapter) =>
     adapter === 'browser' && Boolean(process.env.AGENTLANE_SESSION_FILE);
   function assistanceReceipt(status) {
@@ -495,9 +496,17 @@ try {
       };
     return status;
   }
-  async function holdPersistentBrowser(reason, signal) {
+  function uncertainBrowserHandoff(message) {
+    return new CoordinationError('OPERATION_OUTCOME_UNKNOWN', message, {
+      mayHaveExecuted: true,
+      recovery: 'Inspect the owned tab in Chrome setup.',
+    });
+  }
+  async function holdPersistentBrowser(id, reason, signal) {
     const browser = clients.get('browser');
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
+    const previous = unregisteredBrowserHandoffs.get(id);
+    if (previous && previous.reason !== reason) throw Error('Request ID already used.');
     const open = async (args) => {
       bounded.throwIfAborted();
       let reply;
@@ -507,31 +516,67 @@ try {
         });
       } catch (error) {
         if (args.action !== 'handoff') throw error;
-        throw new CoordinationError(
-          'OPERATION_OUTCOME_UNKNOWN',
-          'Chrome did not acknowledge the browser handoff.',
-          { mayHaveExecuted: true, recovery: 'Inspect the owned tab in Chrome setup.' },
-        );
+        throw uncertainBrowserHandoff('Chrome did not acknowledge the browser handoff.');
       }
-      if (reply.isError)
+      if (reply.isError) {
+        if (args.action === 'handoff' && reply.structuredContent?.mayHaveExecuted === undefined)
+          throw uncertainBrowserHandoff(
+            'Chrome did not confirm the outcome of the browser handoff.',
+          );
         throw new CoordinationError(
           reply.structuredContent?.code ?? 'BROWSER_HANDOFF_UNAVAILABLE',
           reply.content[0]?.text ?? 'Chrome could not confirm the browser hold.',
           reply.structuredContent,
         );
+      }
       return reply.structuredContent;
     };
+    if (previous && !previous.interventionId)
+      throw uncertainBrowserHandoff('The previous browser handoff was not acknowledged.');
     const { surface } = await open({ action: 'status' });
+    if (previous) {
+      if (
+        surface?.id !== previous.surfaceId ||
+        surface.control !== 'HUMAN_CONTROL' ||
+        surface.intervention?.id !== previous.interventionId ||
+        surface.intervention.state !== 'REQUESTED'
+      )
+        throw new CoordinationError(
+          'BROWSER_HANDOFF_STATE_CHANGED',
+          'Chrome no longer holds the tab for this assistance request.',
+          { recovery: 'Inspect the tab and use a new request ID if assistance is still needed.' },
+        );
+      return true;
+    }
     if (!surface) return false;
+    if (unregisteredBrowserHandoffs.size >= 64)
+      throw new CoordinationError(
+        'BROWSER_HANDOFF_LIMIT',
+        'Too many incomplete browser handoffs on this runtime connection.',
+        { recovery: 'Resolve outstanding Chrome holds and reconnect the runtime.' },
+      );
+    bounded.throwIfAborted();
     needsFrame.add('browser');
     browserTargets?.fence();
-    const held = await open({ action: 'handoff', reason });
-    if (held?.id !== surface.id || held.control !== 'HUMAN_CONTROL' || !held.handoffRequested)
-      throw new CoordinationError(
-        'OPERATION_OUTCOME_UNKNOWN',
-        'Chrome did not confirm the hold on the expected tab.',
-        { mayHaveExecuted: true, recovery: 'Inspect the owned tab in Chrome setup.' },
-      );
+    // Remember the attempt before dispatch. A lost reply never authorizes sending it again.
+    const witness = { reason, surfaceId: surface.id, interventionId: undefined };
+    unregisteredBrowserHandoffs.set(id, witness);
+    let held;
+    try {
+      held = await open({ action: 'handoff', reason });
+    } catch (error) {
+      if (error.details?.mayHaveExecuted === false) unregisteredBrowserHandoffs.delete(id);
+      throw error;
+    }
+    if (
+      held?.id !== surface.id ||
+      held.control !== 'HUMAN_CONTROL' ||
+      !held.handoffRequested ||
+      !held.intervention?.id ||
+      held.intervention.state !== 'REQUESTED'
+    )
+      throw uncertainBrowserHandoff('Chrome did not confirm the hold on the expected tab.');
+    witness.interventionId = held.intervention.id;
     return true;
   }
   async function controlReply(run) {
@@ -585,7 +630,7 @@ try {
             if (persistentBrowser(adapter)) {
               const prior = await admit(() => registry.checkHandoff(identity, adapter, id, reason));
               // A runtime exit can retire the registry request, but only Chrome can return its tab.
-              if (!prior) tabHeld = await holdPersistentBrowser(reason, signal);
+              if (!prior) tabHeld = await holdPersistentBrowser(id, reason, signal);
             }
             let status;
             try {
@@ -608,6 +653,7 @@ try {
               needsFrame.add(adapter);
               if (adapter === 'browser') browserTargets?.fence();
             }
+            if (persistentBrowser(adapter)) unregisteredBrowserHandoffs.delete(id);
             return assistanceReceipt(status);
           } finally {
             requestingAssistance.delete(adapter);

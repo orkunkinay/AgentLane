@@ -97,8 +97,12 @@ After replacement, return the surviving tab in Chrome setup before
 resuming the original tab. A runtime reply of
 `BROWSER_HANDOFF_REGISTRATION_INCOMPLETE` means Chrome has the tab on hold
 and the registry request could not be recorded. Inspect the tab in
-Chrome setup. Assistance requested before a tab is owned has no Chrome tab
-to hold.
+Chrome setup. A retry on the same runtime can publish while the original
+Chrome hold is still active. If the operator has returned or changed that
+hold, `BROWSER_HANDOFF_STATE_CHANGED` reports the change without opening
+a new hold. A lost Chrome acknowledgement leaves the result unknown and
+the runtime does not send the same handoff again. Assistance requested
+before a tab is owned has no Chrome tab to hold.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.

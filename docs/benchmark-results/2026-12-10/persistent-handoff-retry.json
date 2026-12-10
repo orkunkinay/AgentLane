@@ -1,0 +1,52 @@
+{
+  "baseline": "cc7b7f6",
+  "scenario": "Failed registry publication, retry during the same hold and after explicit Chrome handback, plus injected stalled Chrome acknowledgement in candidate",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "publication": {
+        "chromeHoldSurvivedFailedPublication": true,
+        "reopenedAfterExplicitReturn": true,
+        "heldRetryPreservedChromeEpoch": true,
+        "returnedRequestDidNotReopenHold": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "publication": {
+        "chromeHoldSurvivedFailedPublication": true,
+        "reopenedAfterExplicitReturn": false,
+        "heldRetryPreservedChromeEpoch": true,
+        "returnedRequestDidNotReopenHold": true
+      },
+      "lostAcknowledgement": {
+        "timeoutMs": 5002.757,
+        "reopenedAfterLostAcknowledgement": false,
+        "localStatusAvailable": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "publication": {
+        "chromeHoldSurvivedFailedPublication": true,
+        "reopenedAfterExplicitReturn": false,
+        "heldRetryPreservedChromeEpoch": true,
+        "returnedRequestDidNotReopenHold": true
+      },
+      "lostAcknowledgement": {
+        "timeoutMs": 5002.0791659999995,
+        "reopenedAfterLostAcknowledgement": false,
+        "localStatusAvailable": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "publication": {
+        "chromeHoldSurvivedFailedPublication": true,
+        "reopenedAfterExplicitReturn": true,
+        "heldRetryPreservedChromeEpoch": true,
+        "returnedRequestDidNotReopenHold": true
+      }
+    }
+  ]
+}

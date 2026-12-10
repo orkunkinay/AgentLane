@@ -13,6 +13,10 @@ import { createRig } from './benchmark/rig.mjs';
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const requireGuidance = process.argv.includes('--require-restart-guidance');
 const requireDurableHandoff = process.argv.includes('--require-durable-handoff');
+const requireRetryFence = process.argv.includes('--require-retry-fence');
+const verifyHandoffStall = process.argv.includes('--verify-handoff-stall');
+assert(!requireRetryFence || requireDurableHandoff);
+assert(!verifyHandoffStall || requireRetryFence);
 const root = await mkdtemp(join(tmpdir(), 'al-runtime-browser-restart-'));
 const control = join(root, 'control');
 const config = join(root, 'runtime.json');
@@ -224,16 +228,115 @@ async function exercisePublicationFailure() {
   });
   assert.equal(staleNavigation.structuredContent?.code, 'OBSERVATION_REQUIRED');
   assert.equal(visits.get('/document/must-not-navigate'), undefined);
-  const completed = JSON.parse(ok(await assistance('completed')).content[0].text);
+  const retry = await assistance('partial');
+  const reopenedAfterExplicitReturn = !retry.isError;
+  if (requireRetryFence) {
+    assert.equal(retry.structuredContent?.code, 'BROWSER_HANDOFF_STATE_CHANGED');
+    assert.equal(retry.structuredContent.mayHaveExecuted, false);
+    assert(!registry.pendingHandoffs().some((request) => request.request === 'partial'));
+    assert.equal(
+      ok(await browser(client, 'open', { action: 'status' })).structuredContent.surface.control,
+      'AGENT_CONTROL',
+    );
+  } else {
+    const reopened = JSON.parse(ok(retry).content[0].text);
+    assert.equal(reopened.state, 'waiting');
+    registry.decideHandoff(reopened.agent, reopened.request, 'decline');
+    await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+    await row.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  }
+  registry.db.exec(`CREATE TRIGGER fixture_reject_held_handoff BEFORE INSERT ON handoff
+    WHEN NEW.request='still-held' BEGIN SELECT RAISE(ABORT, 'Fixture cannot publish'); END;`);
+  try {
+    const blocked = await assistance('still-held');
+    assert.equal(blocked.structuredContent?.code, 'BROWSER_HANDOFF_REGISTRATION_INCOMPLETE');
+  } finally {
+    registry.db.exec('DROP TRIGGER fixture_reject_held_handoff');
+  }
+  const statusBefore = ok(await browser(client, 'open', { action: 'status' })).structuredContent
+    .surface;
+  const completed = JSON.parse(ok(await assistance('still-held')).content[0].text);
+  const epoch = await rig.worker.evaluate(
+    (id) =>
+      [...globalThis.benchLane.sessions.values()].find((entry) => entry.surfaceId === id)
+        .controlEpoch,
+    surface,
+  );
+  assert.equal(epoch, statusBefore.controlEpoch);
   registry.decideHandoff(completed.agent, completed.request, 'take');
   registry.decideHandoff(completed.agent, completed.request, 'handback');
   await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
   await row.getByRole('button', { name: 'Take control', exact: true }).waitFor();
-  assert.equal(JSON.parse(ok(await assistance('completed')).content[0].text).state, 'returned');
+  assert.equal(JSON.parse(ok(await assistance('still-held')).content[0].text).state, 'returned');
   const status = ok(await browser(client, 'open', { action: 'status' })).structuredContent.surface;
   assert.equal(status.control, 'AGENT_CONTROL');
   await client.close();
-  return { chromeHoldSurvivedFailedPublication: true, returnedRequestDidNotReopenHold: true };
+  return {
+    chromeHoldSurvivedFailedPublication: true,
+    reopenedAfterExplicitReturn,
+    heldRetryPreservedChromeEpoch: true,
+    returnedRequestDidNotReopenHold: true,
+  };
+}
+
+async function exerciseLostAcknowledgement() {
+  const key = join(root, 'acknowledgement.json');
+  await createSessionKey(key);
+  const { client } = await connect(key);
+  const { id: surface } = ok(
+    await browser(client, 'open', { url: origin + '/document/acknowledgement' }),
+  ).structuredContent;
+  const row = rig.human2.locator('.session-row').filter({ hasText: surface.slice(0, 8) });
+  await rig.worker.evaluate(() => {
+    const lane = globalThis.benchLane;
+    const previous = lane.run.bind(lane);
+    const gate = Promise.withResolvers();
+    globalThis.releaseAssistanceAck = gate.resolve;
+    globalThis.assistanceAckHeld = false;
+    lane.run = async (message) => {
+      if (message.op !== 'handoff') return previous(message);
+      lane.run = previous;
+      const result = await previous(message);
+      globalThis.assistanceAckHeld = true;
+      await gate.promise;
+      return result;
+    };
+  });
+  const assist = () =>
+    call(client, 'runtime_request_assistance', {
+      adapter: 'browser',
+      id: 'lost-ack',
+      reason: 'manual_review',
+    });
+  const started = performance.now();
+  const pending = assist();
+  pending.catch(() => {});
+  let timeoutMs;
+  try {
+    await eventually(
+      () => rig.worker.evaluate(() => globalThis.assistanceAckHeld),
+      'the interrupted handoff acknowledgement',
+    );
+    const status = ok(await call(client, 'runtime_status', {}));
+    assert.equal(JSON.parse(status.content[0].text).browser, 'connected');
+    const fault = await pending;
+    timeoutMs = performance.now() - started;
+    assert.equal(fault.structuredContent?.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert.equal(fault.structuredContent?.mayHaveExecuted, true);
+    assert.equal(fault.structuredContent.retrySafe, false);
+    assert(!registry.pendingHandoffs().some((request) => request.request === 'lost-ack'));
+  } finally {
+    await rig.worker.evaluate(() => globalThis.releaseAssistanceAck());
+  }
+  await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+  await row.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  const retry = await assist();
+  assert.equal(retry.structuredContent?.code, 'OPERATION_OUTCOME_UNKNOWN');
+  assert.equal(retry.structuredContent.retrySafe, false);
+  await row.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  assert(!registry.pendingHandoffs().some((request) => request.request === 'lost-ack'));
+  await client.close();
+  return { timeoutMs, reopenedAfterLostAcknowledgement: false, localStatusAvailable: true };
 }
 
 try {
@@ -251,7 +354,8 @@ try {
   cases.push(await exercise('abruptRegistryOnly', { abrupt: true }));
   cases.push(await exercise('expiredRegistryOnly', { abrupt: true, expire: true }));
   const publication = requireDurableHandoff ? await exercisePublicationFailure() : undefined;
-  console.log(JSON.stringify({ cases, publication }));
+  const lostAcknowledgement = verifyHandoffStall ? await exerciseLostAcknowledgement() : undefined;
+  console.log(JSON.stringify({ cases, publication, lostAcknowledgement }));
   if (requireDurableHandoff) {
     const earlyReturns = cases.filter((row) => row.resumedBeforeHandback).map((row) => row.mode);
     assert.deepEqual(earlyReturns, [], 'A replacement resumed before operator handback.');
