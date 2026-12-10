@@ -29,12 +29,19 @@ const requireJournalRollover = process.argv.includes('--require-journal-rollover
 const missingWitness = process.argv.includes('--missing-witness');
 const requireWitnessRelease = process.argv.includes('--require-witness-release');
 const witnessJournalLock = process.argv.includes('--witness-journal-lock');
+const idleReservations = process.argv.includes('--idle-reservations');
+const requireIdleExpiry = process.argv.includes('--require-idle-expiry');
 assert(!journalLock || (commands && waitOrder));
 assert(!journalRollover || (!transient && !commands && !stressReserve));
 assert(!requireJournalRollover || journalRollover);
 assert(!missingWitness || (!transient && !commands && !stressReserve && !journalRollover));
 assert(!requireWitnessRelease || missingWitness);
 assert(!witnessJournalLock || missingWitness);
+assert(
+  !idleReservations ||
+    (!transient && !commands && !stressReserve && !journalRollover && !missingWitness),
+);
+assert(!requireIdleExpiry || idleReservations);
 assert(!requireWaitOrder || waitOrder);
 assert(!waitOrder || (commands && stressReserve && !baseline));
 assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
@@ -72,6 +79,36 @@ async function connect(tokenFile) {
     client,
     open: (arguments_) => client.callTool({ name: 'lane_open', arguments: arguments_ }),
   };
+}
+async function queueOwner(owner) {
+  const socket = net.createConnection(join(rig.bridgeState, 'browser.sock'));
+  socket.on('error', () => {});
+  const closed = once(socket, 'close');
+  peers.push({ socket, closed });
+  await once(socket, 'connect');
+  const token = await readSessionKey(owner.token);
+  const response = once(socket, 'data', { signal: AbortSignal.timeout(2000) });
+  socket.write(JSON.stringify({ id: 'hello', op: '__hello', waitForRecovery: true }) + '\n');
+  const hello = JSON.parse((await response)[0].toString());
+  if (hello.event === 'capacity') {
+    await closed;
+    return { response: Promise.resolve({ result: null, code: 'BROWSER_BROKER_CAPACITY' }) };
+  }
+  assert.equal(hello.result?.protocol, 2);
+  const admitted = Promise.race([
+    once(socket, 'data', { signal: AbortSignal.timeout(2000) }).then(([row]) =>
+      JSON.parse(row.toString()),
+    ),
+    closed.then(() => ({ code: 'closed' })),
+  ]);
+  socket.write(JSON.stringify({ id: 'resume', op: '__resume', args: { token } }) + '\n');
+  return { response: admitted, socket, closed };
+}
+
+function rawCall({ socket }, op) {
+  const result = once(socket, 'data', { signal: AbortSignal.timeout(3000) });
+  socket.write(JSON.stringify({ id: op, op }) + '\n');
+  return result.then(([row]) => JSON.parse(row.toString()));
 }
 try {
   rig = await createRig(origin, {
@@ -134,8 +171,8 @@ try {
     }
   }
   const otherOwners = [];
-  if (stressReserve) {
-    for (let index = 0; index < (waitOrder ? 3 : 2); index++) {
+  if (stressReserve || idleReservations) {
+    for (let index = 0; index < (waitOrder || idleReservations ? 3 : 2); index++) {
       const token = join(rig.bridgeState, 'additional-owner-' + index + '.json');
       await createSessionKey(token);
       const peer = await connect(token);
@@ -235,6 +272,90 @@ try {
     assert.equal(JSON.parse((await denial)[0].toString()).details?.code, 'BROWSER_BROKER_CAPACITY');
   } else assert.equal(greeting.event, 'capacity');
   impostor.destroy();
+
+  let idleReservationResult;
+  if (idleReservations) {
+    const idleOwnerSurfaces = otherOwners.slice(0, 2).map((owner) => owner.surface);
+    const epochs = () =>
+      rig.worker.evaluate((surfaces) => {
+        const owners = [...globalThis.benchLane.sessions.values()];
+        return surfaces.map(
+          (surface) => owners.find(({ surfaceId }) => surfaceId === surface)?.controlEpoch,
+        );
+      }, idleOwnerSurfaces);
+    const beforeEpochs = await epochs();
+    assert(beforeEpochs.every(Number.isInteger));
+    const holders = [];
+    for (const owner of otherOwners.slice(0, 2)) {
+      const holder = await queueOwner(owner);
+      assert.equal((await holder.response).result?.recoveryRequired, true);
+      holders.push(holder);
+    }
+    assert.equal((await rawCall(holders[0], 'click')).details?.code, 'SESSION_RECOVERY_REQUIRED');
+    const order = [];
+    const queuedOwners = [{ token: ownerToken, surface }, otherOwners[2]];
+    const startWait = performance.now();
+    const queued = [];
+    for (const [index, owner] of queuedOwners.entries()) {
+      const waiter = await queueOwner(owner);
+      const admitted = waiter.response.then((reply) => {
+        if (reply.result) order.push(index);
+        return reply;
+      });
+      queued.push({ waiter, admitted });
+    }
+    assert.deepEqual(
+      await Promise.race([
+        Promise.all(queued.map(({ admitted }) => admitted)),
+        delay(25, 'waiting'),
+      ]),
+      'waiting',
+    );
+    const decisions = await Promise.all(queued.map(({ admitted }) => admitted));
+    const waiterElapsedMs = performance.now() - startWait;
+    const automatic = decisions.every((reply) => reply.result?.recoveryRequired);
+    const retired = [];
+    for (const holder of holders) {
+      const verdict = await Promise.race([holder.closed.then(() => 'expired'), delay(25, 'held')]);
+      retired.push(verdict);
+      if (verdict === 'held') {
+        holder.socket.end();
+        await holder.closed;
+      }
+    }
+    if (requireIdleExpiry) {
+      assert(automatic);
+      assert.deepEqual(retired, ['expired', 'expired']);
+      assert.deepEqual(order, [0, 1]);
+      assert.deepEqual(await epochs(), beforeEpochs);
+    } else {
+      assert(decisions.every((reply) => reply.details?.code === 'BROWSER_BROKER_CAPACITY'));
+      assert.deepEqual(retired, ['held', 'held']);
+    }
+    for (const [index, { waiter }] of queued.entries()) {
+      if (!decisions[index].result) continue;
+      assert.equal(
+        (await rawCall(waiter, 'status')).result?.surface?.id,
+        queuedOwners[index].surface,
+      );
+      waiter.socket.end();
+      await waiter.closed;
+    }
+    const retry = await connect(otherOwners[0].token);
+    const resumed = await retry.open({ action: 'resume' });
+    assert(!resumed.isError, resumed.content[0]?.text);
+    assert.equal(resumed.structuredContent?.id, otherOwners[0].surface);
+    await retry.client.close();
+    assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
+    idleReservationResult = {
+      automatic,
+      retired,
+      order,
+      waiterElapsedMs,
+      idleExpiryPreservedControl: requireIdleExpiry,
+      savedTabResumedExactly: true,
+    };
+  }
 
   let undecidedExpiryMs = null;
   if (stressReserve) {
@@ -390,6 +511,8 @@ try {
       if (handshakeBaseline) assert.equal(handshakeResult.code, 'BROWSER_BROKER_CAPACITY');
       else {
         assert.equal(resumed.result?.recoveryRequired, true);
+        // Promotion into ordinary capacity keeps the established connection after the reserve deadline.
+        await delay(550);
         const status = once(negotiating, 'data', { signal: AbortSignal.timeout(1000) });
         negotiating.write(JSON.stringify({ id: 'waiting-status', op: 'status' }) + '\n');
         assert.equal(
@@ -397,6 +520,7 @@ try {
           otherOwners[1].surface,
         );
         // Even this previously verified connection must use an ordinary slot after promotion.
+        handshakeResult.promotedConnectionSurvivedIdleWindow = true;
         const newcomer = await connect(newToken);
         assert.equal(
           (await newcomer.open({ action: 'status' })).structuredContent?.code,
@@ -412,30 +536,11 @@ try {
       assert(!occupied.isError, occupied.content[0].text);
     }
     if (waitOrder) {
-      const queueOwner = async (owner) => {
-        const socket = net.createConnection(join(rig.bridgeState, 'browser.sock'));
-        socket.on('error', () => {});
-        const closed = once(socket, 'close');
-        peers.push({ socket, closed });
-        await once(socket, 'connect');
-        const token = await readSessionKey(owner.token);
-        const response = once(socket, 'data', { signal: AbortSignal.timeout(2000) });
-        socket.write(JSON.stringify({ id: 'hello', op: '__hello', waitForRecovery: true }) + '\n');
-        const hello = JSON.parse((await response)[0].toString());
-        if (hello.event === 'capacity') {
-          await closed;
-          return { response: Promise.resolve({ result: null, code: 'BROWSER_BROKER_CAPACITY' }) };
-        }
-        assert.equal(hello.result?.protocol, 2);
-        const admitted = Promise.race([
-          once(socket, 'data', { signal: AbortSignal.timeout(2000) }).then(([row]) =>
-            JSON.parse(row.toString()),
-          ),
-          closed.then(() => ({ code: 'closed' })),
-        ]);
-        socket.write(JSON.stringify({ id: 'resume', op: '__resume', args: { token } }) + '\n');
-        return { response: admitted, socket, closed };
-      };
+      // Both operations already reached Chrome. The idle reservation deadline must leave them pending.
+      assert.equal(
+        await Promise.race([firstStatus, secondStatus, delay(550, 'still pending')]),
+        'still pending',
+      );
       const beforeVacancy = (attempt) =>
         Promise.race([
           attempt.response.then((reply) => reply.code ?? reply.details?.code ?? 'accepted'),
@@ -495,6 +600,7 @@ try {
       }
       assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
       recoveryWaitOrder = {
+        admittedStatusesHeldPastIdleWindow: true,
         earlierBeforeRelease: beforeRelease,
         laterBeforeRelease,
         duplicateCode,
@@ -640,6 +746,7 @@ try {
       journalLock,
       rolloverWitness,
       missingWitnessResult,
+      idleReservationResult,
       exactReadAfterJournalRecovery,
       transient,
       reserveBoundVerified,

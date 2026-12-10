@@ -45,7 +45,11 @@ additional connections and up to two additional pending status reads while
 recovering their tabs. An ordinary connection can negotiate successfully while
 its first operation is refused because the request pool is full. Ordinary
 connections have five seconds to bind an identity or dispatch their first
-operation. Established connections keep their slots until disconnect.
+operation. A newly admitted reserved connection has 400 ms to submit its
+first accepted browser request. If the slot expires unused, the connection
+closes and the owner can reconnect. An accepted request uses the normal
+operation timeout. Ordinary connections and reserved connections with
+accepted work keep their slots until disconnect.
 If status confirms that the current workspace has lost the session's ownership
 witness, the broker returns that status and releases its reserved connection.
 The session can acknowledge the lost tab with `lane_close` on an ordinary

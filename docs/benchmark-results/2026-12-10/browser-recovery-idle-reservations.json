@@ -1,0 +1,156 @@
+{
+  "baselineRevision": "e554060",
+  "fixture": "experiments/browser-reconnect-capacity.mjs --idle-reservations",
+  "candidateFlag": "--require-idle-expiry",
+  "physicalFocusMeasured": false,
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "occupiedSlots": 64,
+        "heldCommands": 0,
+        "journalLock": false,
+        "idleReservationResult": {
+          "automatic": false,
+          "retired": [
+            "held",
+            "held"
+          ],
+          "order": [],
+          "waiterElapsedMs": 501.22554200000013,
+          "idleExpiryPreservedControl": false,
+          "savedTabResumedExactly": true
+        },
+        "exactReadAfterJournalRecovery": null,
+        "transient": false,
+        "reserveBoundVerified": false,
+        "reclaimedUnacknowledgedStatus": false,
+        "undecidedExpiryMs": null,
+        "falseRecoveryClaimRefused": true,
+        "newClientCode": "BROWSER_BROKER_CAPACITY",
+        "returningAcceptedAtCapacity": true,
+        "returningCode": null,
+        "saturatedMs": 5.329333000000588,
+        "secondRefusal": null,
+        "recoveryMs": 7.272958000000472,
+        "sameSurface": true,
+        "neighbourUnaffected": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "occupiedSlots": 64,
+        "heldCommands": 0,
+        "journalLock": false,
+        "idleReservationResult": {
+          "automatic": true,
+          "retired": [
+            "expired",
+            "expired"
+          ],
+          "order": [
+            0,
+            1
+          ],
+          "waiterElapsedMs": 402.46979199999987,
+          "idleExpiryPreservedControl": true,
+          "savedTabResumedExactly": true
+        },
+        "exactReadAfterJournalRecovery": null,
+        "transient": false,
+        "reserveBoundVerified": false,
+        "reclaimedUnacknowledgedStatus": false,
+        "undecidedExpiryMs": null,
+        "falseRecoveryClaimRefused": true,
+        "newClientCode": "BROWSER_BROKER_CAPACITY",
+        "returningAcceptedAtCapacity": true,
+        "returningCode": null,
+        "saturatedMs": 7.975290999999743,
+        "secondRefusal": null,
+        "recoveryMs": 10.612082999999984,
+        "sameSurface": true,
+        "neighbourUnaffected": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "occupiedSlots": 64,
+        "heldCommands": 0,
+        "journalLock": false,
+        "idleReservationResult": {
+          "automatic": true,
+          "retired": [
+            "expired",
+            "expired"
+          ],
+          "order": [
+            0,
+            1
+          ],
+          "waiterElapsedMs": 401.66558299999997,
+          "idleExpiryPreservedControl": true,
+          "savedTabResumedExactly": true
+        },
+        "exactReadAfterJournalRecovery": null,
+        "transient": false,
+        "reserveBoundVerified": false,
+        "reclaimedUnacknowledgedStatus": false,
+        "undecidedExpiryMs": null,
+        "falseRecoveryClaimRefused": true,
+        "newClientCode": "BROWSER_BROKER_CAPACITY",
+        "returningAcceptedAtCapacity": true,
+        "returningCode": null,
+        "saturatedMs": 5.771333000000141,
+        "secondRefusal": null,
+        "recoveryMs": 7.807542000000012,
+        "sameSurface": true,
+        "neighbourUnaffected": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "occupiedSlots": 64,
+        "heldCommands": 0,
+        "journalLock": false,
+        "idleReservationResult": {
+          "automatic": false,
+          "retired": [
+            "held",
+            "held"
+          ],
+          "order": [],
+          "waiterElapsedMs": 501.78991700000006,
+          "idleExpiryPreservedControl": false,
+          "savedTabResumedExactly": true
+        },
+        "exactReadAfterJournalRecovery": null,
+        "transient": false,
+        "reserveBoundVerified": false,
+        "reclaimedUnacknowledgedStatus": false,
+        "undecidedExpiryMs": null,
+        "falseRecoveryClaimRefused": true,
+        "newClientCode": "BROWSER_BROKER_CAPACITY",
+        "returningAcceptedAtCapacity": true,
+        "returningCode": null,
+        "saturatedMs": 6.959125000000313,
+        "secondRefusal": null,
+        "recoveryMs": 9.153042000000369,
+        "sameSurface": true,
+        "neighbourUnaffected": true
+      }
+    }
+  ],
+  "regressions": {
+    "reservedRequestsHeldMillis": 550,
+    "heldRequestsSurvivedUnderJournalWriteLock": true,
+    "verifiedWaitersAfterHeldRequest": [
+      "earlier",
+      "later"
+    ],
+    "ordinaryPromotionIdleMillis": 550,
+    "ordinaryPromotionSurvivedIdleWindow": true
+  }
+}

@@ -41,6 +41,7 @@ const negotiationMs = 5000;
 const recoveryLimit = 2;
 const recoveryNegotiationLimit = 16;
 const recoveryNegotiationMs = 500;
+const recoveryFirstRequestMs = 400;
 const transientRecoveryMs = 60000;
 let recoveryNegotiations = 0;
 let recoveryConnections = 0;
@@ -241,6 +242,7 @@ const server = net.createServer((socket) => {
     if (waiting) refuseCapacity(waiting.id);
     else socket.destroy();
   }, negotiationTimeout).unref();
+  let firstRecoveryTimer, firstRecoveryDeadline;
   let greeted = false;
   let waitForRecovery = false;
   let refusing = false;
@@ -275,6 +277,9 @@ const server = net.createServer((socket) => {
       recoveryNegotiations--;
       recoveryConnections++;
       clients.add(socket);
+      // Verification reserves a slot briefly while the caller submits its first operation.
+      firstRecoveryDeadline = performance.now() + recoveryFirstRequestMs;
+      firstRecoveryTimer = setTimeout(() => socket.destroy(), recoveryFirstRequestMs).unref();
     }
     establishedClients++;
   }
@@ -392,6 +397,8 @@ const server = net.createServer((socket) => {
             { mayHaveExecuted: m.id === client.requestId },
           );
         if (typeof m.id !== 'string' || m.id.length > 100) throw Error('Invalid request ID');
+        if (firstRecoveryTimer && performance.now() >= firstRecoveryDeadline)
+          return refuseCapacity(requestId);
         if (recoveryOnly && provisional) {
           if (m.op === '__hello') {
             if (greeted || !journalEnabled) return refuseCapacity();
@@ -519,6 +526,8 @@ const server = net.createServer((socket) => {
         }
         id ??= randomUUID();
         establish();
+        clearTimeout(firstRecoveryTimer);
+        firstRecoveryTimer = undefined;
         if (markOpened) client.opened = true;
         client.busy = true;
         client.requestId = m.id;
@@ -562,6 +571,8 @@ const server = net.createServer((socket) => {
   });
   socket.on('close', () => {
     clearWait();
+    const unusedRecovery = firstRecoveryTimer !== undefined;
+    clearTimeout(firstRecoveryTimer);
     clients.delete(socket);
     if (provisional) {
       clearTimeout(provisional);
@@ -586,11 +597,12 @@ const server = net.createServer((socket) => {
         finishInterrupted(id, p);
       }
     if (leases.get(session) === socket) leases.delete(session);
-    send({
-      id: randomUUID(),
-      session,
-      op: client.persistent || client.transient ? 'suspend' : 'disconnect',
-    });
+    if (!unusedRecovery)
+      send({
+        id: randomUUID(),
+        session,
+        op: client.persistent || client.transient ? 'suspend' : 'disconnect',
+      });
     admitRecoveryWaiters();
   });
 });
