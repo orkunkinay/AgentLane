@@ -16,6 +16,7 @@ export class Lane {
   constructor(api, commandTimeoutMs = 10000) {
     this.api = api;
     this.checkpoint = async () => {};
+    this.saveAccessPolicies = async () => {};
     this.safety = new BrowserSafety(this);
     this.commandTimeoutMs = commandTimeoutMs;
     this.failed = null;
@@ -573,14 +574,17 @@ export class Lane {
     if (!['observe', 'interact'].includes(access)) throw Error('Unknown access policy');
     const s = this.sessions.get(session);
     if (!s) throw Error('No owned tab');
+    this.recordAccessPolicy(session, access);
     s.controlEpoch++;
     s.frame = null;
+    s.access = access;
+  }
+  recordAccessPolicy(session, access) {
     if (access === 'observe') {
       if (!this.policies.has(session) && this.policies.size >= 256)
         throw Error('Access policy capacity exceeded');
       this.policies.set(session, 'observe');
     } else this.policies.delete(session);
-    s.access = access;
   }
   async release(session) {
     const s = this.sessions.get(session);
@@ -956,17 +960,37 @@ export class Lane {
           'TAB_OFFER_UNAVAILABLE',
           'The tab offer is no longer available for the requested origin. Check lane_open status.',
         );
-      if (
-        !(await this.shareable(s)) ||
-        !s.offered ||
-        s.locating ||
-        this.cancelled.has(session) ||
-        context.focusEpoch !== this.focusEpoch
-      )
-        throw new CoordinationError(
-          'TAB_OFFER_UNAVAILABLE',
-          'The tab or workspace changed before adoption. Check lane_open status.',
-        );
+      const offerEpoch = s.controlEpoch;
+      const confirmOffer = (shareable) => {
+        if (
+          !shareable ||
+          this.sessions.get(s.session) !== s ||
+          s.generation !== this.generation ||
+          !s.offered ||
+          s.offerId !== args.offerId ||
+          s.controlEpoch !== offerEpoch ||
+          s.locating ||
+          this.cancelled.has(session) ||
+          context.focusEpoch !== this.focusEpoch
+        )
+          throw new CoordinationError(
+            'TAB_OFFER_UNAVAILABLE',
+            'The tab or workspace changed before adoption. Check lane_open status.',
+          );
+      };
+      confirmOffer(await this.shareable(s));
+      if (s.access === 'observe' && !this.policies.has(session)) {
+        this.recordAccessPolicy(session, 'observe');
+        try {
+          // Keep the tab staged until the receiver's restriction is durable.
+          await this.saveAccessPolicies();
+          confirmOffer(await this.shareable(s));
+        } catch (error) {
+          this.recordAccessPolicy(session, 'interact');
+          await this.saveAccessPolicies().catch(() => {});
+          throw error;
+        }
+      }
       this.sessions.delete(s.session);
       s.session = session;
       s.staged = false;

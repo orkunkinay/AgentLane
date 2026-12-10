@@ -7,6 +7,13 @@ import {
   restoreAccessPolicies,
 } from './starting-websites.js';
 export const lane = new Lane(chrome);
+let accessPolicyWrites = Promise.resolve();
+lane.saveAccessPolicies = () => {
+  const accessPolicies = Object.fromEntries(lane.policies);
+  const write = accessPolicyWrites.then(() => chrome.storage.local.set({ accessPolicies }));
+  accessPolicyWrites = write.catch(() => {});
+  return write;
+};
 let settings = { mode: 'selected', websites: [] };
 let accessConsent = false;
 let environmentId;
@@ -190,9 +197,7 @@ function connect() {
       if (m.op === 'disconnect') {
         lane.cancel(m.session).finally(() => {
           lane.policies.delete(m.session);
-          chrome.storage.local
-            .set({ accessPolicies: Object.fromEntries(lane.policies) })
-            .catch(() => {});
+          lane.saveAccessPolicies().catch(() => {});
           notifySetup();
         });
         return;
@@ -385,7 +390,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         await lane.resume(m.session, { surfaceId: m.surfaceId, controlEpoch: m.controlEpoch });
       } else if (m.op === 'access') {
         lane.setAccess(m.session, m.access);
-        await chrome.storage.local.set({ accessPolicies: Object.fromEntries(lane.policies) });
+        await lane.saveAccessPolicies();
         await lane.checkpoint();
       } else if (m.op === 'openSignIn') await openSignIn(m);
       else if (m.op === 'showTab') await showTab(m);

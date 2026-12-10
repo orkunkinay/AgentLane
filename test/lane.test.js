@@ -69,6 +69,75 @@ test('explicit offers transfer one exact guarded tab to one agent without naviga
   assert.deepEqual((await f.run('b', 'status')).offers, []);
 });
 
+async function offerWithAccess(f, stagedAccess) {
+  await f.lane.run({
+    session: 'human-staged',
+    op: 'open',
+    staged: true,
+    args: { url: 'https://example.com/start' },
+  });
+  if (stagedAccess === 'observe') f.lane.setAccess('human-staged', stagedAccess);
+  await f.lane.offer('human-staged');
+  const [offer] = (await f.run('receiver', 'status')).offers;
+  return { offerId: offer.id, url: offer.origin };
+}
+
+test('adoption keeps the stricter access of the staged tab and receiving owner', async () => {
+  for (const stagedAccess of ['observe', 'interact']) {
+    for (const receiverAccess of ['observe', 'interact']) {
+      const f = fixture();
+      const args = await offerWithAccess(f, stagedAccess);
+      if (receiverAccess === 'observe') f.lane.policies.set('receiver', receiverAccess);
+      const adopted = await f.run('receiver', 'adopt', args);
+      const expected =
+        stagedAccess === 'observe' || receiverAccess === 'observe' ? 'observe' : 'interact';
+      assert.equal(adopted.access, expected);
+      await f.run('receiver', 'close');
+      const reopened = await f.run('receiver', 'open', { url: args.url });
+      assert.equal(reopened.access, expected);
+    }
+  }
+});
+
+test('a failed inherited policy write leaves a restricted offer available', async () => {
+  const f = fixture();
+  const args = await offerWithAccess(f, 'observe');
+  f.lane.saveAccessPolicies = async () => {
+    throw Error('Policy write failed');
+  };
+  await assert.rejects(f.run('receiver', 'adopt', args), /Policy write failed/);
+  assert.equal(f.lane.policies.has('receiver'), false);
+  assert.equal(f.lane.sessions.has('receiver'), false);
+  assert.equal((await f.run('receiver', 'status')).offers[0].id, args.offerId);
+  assert.equal(f.lane.sessions.get('human-staged').access, 'observe');
+});
+
+test('release during inherited policy persistence prevents adoption and preserves the tab', async () => {
+  const f = fixture();
+  const args = await offerWithAccess(f, 'observe');
+  const entered = Promise.withResolvers();
+  const unlock = Promise.withResolvers();
+  const savedPolicies = [];
+  f.lane.saveAccessPolicies = async () => {
+    savedPolicies.push(f.lane.policies.get('receiver'));
+    if (savedPolicies.length === 1) {
+      entered.resolve();
+      await unlock.promise;
+    }
+  };
+  const rejected = assert.rejects(
+    f.run('receiver', 'adopt', args),
+    (error) => error.details?.code === 'TAB_OFFER_UNAVAILABLE' && !error.details.mayHaveExecuted,
+  );
+  await entered.promise;
+  await f.lane.release('human-staged');
+  unlock.resolve();
+  await rejected;
+  assert.deepEqual(savedPolicies, ['observe', undefined]);
+  assert.equal(f.lane.sessions.size, 0);
+  assert.equal(f.tabs.has(1), true);
+});
+
 test('an offer cannot publish a capability released during its checkpoint', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com/' });

@@ -1,0 +1,23 @@
+{
+  "fixture": "experiments/browser-adoption-access.mjs",
+  "baselineRevision": "ef8a48c",
+  "environment": "Chrome/159.0.8154.6 headless, disposable profile and two persistent MCP owners",
+  "beforeOffer": "CAPABILITY_DENIED",
+  "baseline": {
+    "afterAdoption": { "access": "interact", "input": "accepted" },
+    "afterWorkerRestartAndHandback": { "access": "interact", "input": "accepted" },
+    "afterCloseAndReopen": { "access": "interact", "input": "accepted" }
+  },
+  "candidate": {
+    "afterAdoption": { "access": "observe", "input": "CAPABILITY_DENIED" },
+    "afterWorkerRestartAndHandback": { "access": "observe", "input": "CAPABILITY_DENIED" },
+    "afterCloseAndReopen": { "access": "observe", "input": "CAPABILITY_DENIED" },
+    "inputAfterExplicitHumanGrant": "accepted",
+    "failedRestrictionWritePreservedOffer": true,
+    "releaseDuringRestrictionWritePreventedAdoption": true
+  },
+  "adoptedExactSurface": true,
+  "adoptedDraftPreserved": true,
+  "separateSyntheticHumanDraftPreserved": true,
+  "physicalFocusMeasured": false
+}
