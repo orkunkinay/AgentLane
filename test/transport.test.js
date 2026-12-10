@@ -127,12 +127,13 @@ test(
       journal.prepare('SELECT state FROM operations WHERE id=?').get(acknowledged.id)?.state,
       'OUTCOME_UNKNOWN',
     );
-    peer.write(JSON.stringify({ id: 'legacy-screenshot', op: 'screenshot' }) + '\n');
+    // A click exercises generation stamping without depending on the memory gate for captures.
+    peer.write(JSON.stringify({ id: 'legacy-input', op: 'click' }) + '\n');
     const [legacy] = (await messages.next()).value;
-    assert.equal(legacy.op, 'screenshot');
+    assert.equal(legacy.op, 'click');
     assert.equal(legacy.pauseGeneration, readPauseGeneration(dir));
-    host.stdin.write(nativeFrame({ id: legacy.id, result: { frame: 'synthetic-fixture' } }));
-    assert.equal(JSON.parse((await replies.next()).value).result?.frame, 'synthetic-fixture');
+    host.stdin.write(nativeFrame({ id: legacy.id, result: { clicked: true } }));
+    assert.equal(JSON.parse((await replies.next()).value).result?.clicked, true);
     t.diagnostic(JSON.stringify({ cleanupMs, peerRecoveryMs, uncertaintyMs }));
   },
 );
