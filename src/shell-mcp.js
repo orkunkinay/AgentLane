@@ -1,17 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 import { ShellProcess } from './shell-process.js';
 import { ContainerPty } from './container-pty.js';
-import {
-  openEngine,
-  openShell,
-  ShellAdmissionInterruptedError,
-  ShellOutcomeUnknownError,
-} from './isolated-shell.js';
+import { openEngine, openShell } from './isolated-shell.js';
 import { ShellQueue } from './shell-queue.js';
 import { recoverPtyLease } from './pty-lease.js';
-import { CoordinationError } from '../extension/errors.js';
 const [socket, image, queueDirectory, ptyLease, ...extra] = process.argv.slice(2);
 if (!socket || !image || extra.length)
   throw Error('Supply a local engine socket path and pinned image ID.');
@@ -30,20 +24,11 @@ function commandTool(name, definition, run) {
     try {
       return await run(args, context);
     } catch (error) {
-      if (
-        !(error instanceof ShellOutcomeUnknownError) &&
-        !(error instanceof ShellAdmissionInterruptedError)
-      )
-        throw error;
-      return {
-        isError: true,
-        content: [{ type: 'text', text: error.message }],
-        structuredContent: error.details,
-      };
+      return coordinationFailure(error);
     }
   });
 }
-server.registerTool(
+commandTool(
   'shell_start',
   {
     description: 'Start a bounded command and read its independent stdout/stderr as it runs.',
@@ -54,7 +39,7 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(processes.start(script, opts)) }] };
   },
 );
-server.registerTool(
+commandTool(
   'shell_output',
   {
     description: 'Read bounded base64 chunks from independent byte offsets.',
@@ -71,7 +56,7 @@ server.registerTool(
     };
   },
 );
-server.registerTool(
+commandTool(
   'shell_cancel',
   {
     description: 'Cancel the selected connection-owned command.',
@@ -160,7 +145,7 @@ const queue =
   queueDirectory && queueDirectory !== '-' ? new ShellQueue(queueDirectory, socket, image) : null;
 if (queue) {
   const jobTool = (name, schema, fn) =>
-    server.registerTool(
+    commandTool(
       name,
       {
         description: {
@@ -195,18 +180,13 @@ function terminalTool(name, description, inputSchema, run) {
   server.registerTool(name, { description, inputSchema }, async (args) => {
     if (shutdown.signal.aborted) throw Error('Shell adapter disconnected.');
     if (pending) throw Error('PTY operation in progress.');
-    const generation = name === 'pty_close' ? undefined : firewall.pauseGeneration();
-    firewall.require(name);
-    pending = Promise.resolve().then(() => run(args, generation));
     try {
+      const generation = name === 'pty_close' ? undefined : firewall.pauseGeneration();
+      firewall.require(name);
+      pending = Promise.resolve().then(() => run(args, generation));
       return { content: [{ type: 'text', text: JSON.stringify(await pending) }] };
     } catch (error) {
-      if (!(error instanceof CoordinationError)) throw error;
-      return {
-        isError: true,
-        content: [{ type: 'text', text: error.message }],
-        structuredContent: error.details,
-      };
+      return coordinationFailure(error);
     } finally {
       pending = undefined;
     }

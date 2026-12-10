@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 import { compiler, queryLanguage } from './staged-language.js';
 import { workspaceDiff } from './workspace-diff.js';
@@ -88,14 +88,6 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
     unlock?.();
   }
 }
-function toolFailure(error) {
-  if (!(error instanceof CoordinationError)) throw error;
-  return {
-    isError: true,
-    content: [{ type: 'text', text: error.message }],
-    structuredContent: error.details,
-  };
-}
 let helperActive = false;
 async function withWorkspaceHelper(run) {
   if (helperActive)
@@ -129,7 +121,7 @@ function register(tool, description, inputSchema, run) {
       if (queuedObservation) firewall.requireAdmissionFence(generation);
       return { content: [{ type: 'text', text: JSON.stringify(result) }] };
     } catch (error) {
-      return toolFailure(error);
+      return coordinationFailure(error);
     }
   });
 }
@@ -246,7 +238,7 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
           ],
         };
       } catch (error) {
-        return toolFailure(error);
+        return coordinationFailure(error);
       }
     },
   );
@@ -290,7 +282,7 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
           ],
         };
       } catch (error) {
-        return toolFailure(error);
+        return coordinationFailure(error);
       }
     },
   );

@@ -1,4 +1,14 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { CoordinationError } from '../extension/errors.js';
+
+export function coordinationFailure(error) {
+  if (!(error instanceof CoordinationError)) throw error;
+  return {
+    isError: true,
+    content: [{ type: 'text', text: error.message }],
+    structuredContent: error.details,
+  };
+}
 
 export class ProcessStdioTransport extends StdioServerTransport {
   #output;

@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { CoordinationError } from '../extension/errors.js';
-import { AttentionFirewall } from './attention-firewall.js';
+import { AttentionFirewall, attentionPauseReason } from './attention-firewall.js';
 
 const run = promisify(execFile);
 const cli = '/usr/local/bin/docker';
@@ -87,6 +87,7 @@ export class ShellAdmissionInterruptedError extends CoordinationError {
   constructor(reason) {
     super('OPERATION_CANCELLED', 'Attention Firewall: ' + reason + '. Command did not start.', {
       recovery: 'Check operator pause status before submitting a fresh command.',
+      pauseReason: attentionPauseReason(reason),
     });
   }
 }

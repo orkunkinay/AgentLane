@@ -4,7 +4,7 @@ import { shellCommand } from './shell-options.js';
 import { request } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { isolationOptions } from './isolated-shell.js';
-import { AttentionFirewall } from './attention-firewall.js';
+import { AttentionFirewall, attentionPauseReason } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
 
 // A raw PTY stream never goes to the operator's terminal. MCP serializes output as text.
@@ -129,7 +129,7 @@ export class ContainerPty {
         throw new CoordinationError(
           'OPERATION_CANCELLED',
           'Attention Firewall: ' + interruption + '. PTY startup was interrupted.',
-          { mayHaveExecuted: true },
+          { mayHaveExecuted: true, pauseReason: attentionPauseReason(interruption) },
         );
       s.ready = true;
       return { opened: true, lifetimeSeconds: 300 };

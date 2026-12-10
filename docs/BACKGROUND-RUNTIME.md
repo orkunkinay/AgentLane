@@ -99,6 +99,13 @@ automatically sending another write. The history records `operator cancellation`
 registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.
+When the global attention firewall confirms a refusal before dispatch, the
+runtime records `global pause`. The structured `OPERATION_CANCELLED` reply
+provides `mayHaveExecuted: false` and a `pauseReason` of `active` or
+`generation_changed`. The latter means a pause invalidated the original
+admission even though work may now resume. An uncertain dispatch stays
+`unknown`, including when the reply identifies the pause. Unavailable
+firewall state fails closed without claiming a pause.
 If the client's response pipe breaks, the runtime closes the connection and
 retains the recorded adapter outcome. A recorded `acknowledged` outcome means
 the adapter replied to the runtime. The client may still have lost its reply.

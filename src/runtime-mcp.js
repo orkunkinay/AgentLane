@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 
 import { CoordinationError } from '../extension/errors.js';
@@ -298,14 +298,6 @@ try {
   }
   let inFlight = 0;
   let cancellationPoll;
-  function coordinationFailure(error) {
-    if (!(error instanceof CoordinationError)) throw error;
-    return {
-      isError: true,
-      content: [{ type: 'text', text: error.message }],
-      structuredContent: error.details,
-    };
-  }
   function controlRefusal() {
     if (closing)
       return coordinationFailure(
@@ -369,8 +361,14 @@ try {
   }
   function historyOutcome(result) {
     if (!result?.isError) return result ? 'acknowledged' : 'unknown';
-    const { code, mayHaveExecuted } = result.structuredContent ?? {};
+    const { code, mayHaveExecuted, pauseReason } = result.structuredContent ?? {};
     if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) return 'unknown';
+    if (
+      code === 'OPERATION_CANCELLED' &&
+      mayHaveExecuted === false &&
+      (pauseReason === 'active' || pauseReason === 'generation_changed')
+    )
+      return 'global pause';
     if (code === 'RUNTIME_CANCELLED') return 'operator cancellation';
     if (code === 'RUNTIME_CONNECTION_ENDED') return 'connection ended';
     if (code === 'RESOURCE_BUSY' || code === 'BROWSER_BROKER_CAPACITY') return 'resource refusal';

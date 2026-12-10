@@ -1,10 +1,9 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 import { VirtualDisplay } from './virtual-display.js';
 import { openEngine } from './isolated-shell.js';
 import { attachDisplay } from './display-lease.js';
-import { CoordinationError } from '../extension/errors.js';
 let leaseLock;
 const [socket, image, lease] = process.argv.slice(2);
 if (!socket || !image) throw Error('Supply a local engine socket and pinned display image.');
@@ -32,12 +31,7 @@ function register(name, description, inputSchema, run) {
         };
       return { content: [{ type: 'text', text: JSON.stringify(r) }] };
     } catch (error) {
-      if (!(error instanceof CoordinationError)) throw error;
-      return {
-        isError: true,
-        content: [{ type: 'text', text: error.message }],
-        structuredContent: error.details,
-      };
+      return coordinationFailure(error);
     } finally {
       pending = null;
     }

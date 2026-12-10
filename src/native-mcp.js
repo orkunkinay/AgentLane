@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
 import { AttentionFirewall } from './attention-firewall.js';
 import { consumeCapture } from './native-grant.js';
 const args = process.argv.slice(2, 5);
@@ -32,7 +32,16 @@ const observe = () =>
   );
 observe();
 const server = new McpServer({ name: 'agentlane-native-window', version: '0.1.0' });
-server.registerTool(
+function register(name, definition, run) {
+  server.registerTool(name, definition, () => {
+    try {
+      return run();
+    } catch (error) {
+      return coordinationFailure(error);
+    }
+  });
+}
+register(
   'native_permissions',
   {
     description:
@@ -44,7 +53,7 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(permissions()) }] };
   },
 );
-server.registerTool(
+register(
   'native_window_state',
   {
     description: 'Inspect the dimensions and on-screen state of the operator-selected window.',
@@ -56,7 +65,7 @@ server.registerTool(
   },
 );
 if (grant && grant !== '-')
-  server.registerTool(
+  register(
     'native_window_capture',
     {
       description:
@@ -82,7 +91,7 @@ if (grant && grant !== '-')
     },
   );
 if (inspectRoles)
-  server.registerTool(
+  register(
     'native_window_roles',
     {
       description:

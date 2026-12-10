@@ -2,7 +2,7 @@ import { removeOwned } from './container-ownership.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isolationOptions } from './isolated-shell.js';
-import { AttentionFirewall } from './attention-firewall.js';
+import { AttentionFirewall, attentionPauseReason } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
 const environment = [
   '-e',
@@ -23,6 +23,7 @@ export class VirtualDisplay {
     if (reason)
       throw new CoordinationError('OPERATION_CANCELLED', 'Attention Firewall: ' + reason + '.', {
         mayHaveExecuted,
+        pauseReason: attentionPauseReason(reason),
       });
   }
   async open({

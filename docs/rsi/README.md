@@ -16,6 +16,11 @@ is available to future sessions working in this checkout.
 4. Record successful and failed trials with raw counts, timing boundaries and missing measurements. Compare matched conditions when claiming a change. Keep resource refusals and observer failures visible.
 5. Update the checkpoint with the limitation that matters most, a command that can reproduce it and an observation that would justify accepting or rejecting a change. Update the fixture when the previous method missed a class of failures.
 
+For cancellation experiments, compare the public reply, durable history and
+side-effect witness for the same call. Inject both a pre-dispatch refusal and
+an interruption after dispatch. Include unavailable control state to verify
+that the measured pause count excludes failures with an unverified cause.
+
 For an admission or scheduling change, hold the client cadence constant in at
 least one comparison. Report reader completion and verified writer effects
 separately. Include slow decisions and observation-only calls so an

@@ -9,6 +9,7 @@ export class CoordinationError extends Error {
       retrySafe: options.retrySafe ?? false,
       humanActionRequired: options.humanActionRequired ?? false,
       recovery: options.recovery ?? 'Observe current state before deciding the next operation.',
+      ...(options.pauseReason ? { pauseReason: options.pauseReason } : {}),
       ...(options.operationId ? { operationId: options.operationId } : {}),
     };
   }

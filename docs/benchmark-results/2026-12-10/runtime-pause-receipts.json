@@ -1,0 +1,304 @@
+{
+  "baseline": "2bc0dc9",
+  "scenario": "Headless Chromium/MCP/SQLite with disposable workspace and synthetic Docker and native observer endpoints",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "refused": [
+        {
+          "adapter": "browser",
+          "intent": "point",
+          "code": "OPERATION_CANCELLED",
+          "mayHaveExecuted": false,
+          "history": "failed"
+        },
+        {
+          "adapter": "workspace",
+          "intent": "edit",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "run",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "start",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "submit",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "open",
+          "history": "failed"
+        },
+        {
+          "adapter": "display",
+          "intent": "open",
+          "code": "OPERATION_CANCELLED",
+          "mayHaveExecuted": false,
+          "history": "failed"
+        },
+        {
+          "adapter": "native",
+          "intent": "observe",
+          "history": "failed"
+        }
+      ],
+      "ambiguous": {
+        "adapter": "display",
+        "intent": "open",
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "history": "unknown"
+      },
+      "unavailable": {
+        "adapter": "workspace",
+        "intent": "edit",
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "history": "failed"
+      },
+      "noRefusedEffects": true
+    },
+    {
+      "variant": "candidate-a",
+      "refused": [
+        {
+          "adapter": "browser",
+          "intent": "point",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "workspace",
+          "intent": "edit",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "run",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "start",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "submit",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "open",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "display",
+          "intent": "open",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "native",
+          "intent": "observe",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        }
+      ],
+      "ambiguous": {
+        "adapter": "display",
+        "intent": "open",
+        "code": "OPERATION_CANCELLED",
+        "pauseReason": "active",
+        "mayHaveExecuted": true,
+        "history": "unknown"
+      },
+      "unavailable": {
+        "adapter": "workspace",
+        "intent": "edit",
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "history": "failed"
+      },
+      "noRefusedEffects": true
+    },
+    {
+      "variant": "candidate-b",
+      "refused": [
+        {
+          "adapter": "browser",
+          "intent": "point",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "workspace",
+          "intent": "edit",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "run",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "start",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "submit",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "open",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "display",
+          "intent": "open",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        },
+        {
+          "adapter": "native",
+          "intent": "observe",
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "active",
+          "mayHaveExecuted": false,
+          "history": "global pause"
+        }
+      ],
+      "ambiguous": {
+        "adapter": "display",
+        "intent": "open",
+        "code": "OPERATION_CANCELLED",
+        "pauseReason": "active",
+        "mayHaveExecuted": true,
+        "history": "unknown"
+      },
+      "unavailable": {
+        "adapter": "workspace",
+        "intent": "edit",
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "history": "failed"
+      },
+      "noRefusedEffects": true
+    },
+    {
+      "variant": "baseline-b",
+      "refused": [
+        {
+          "adapter": "browser",
+          "intent": "point",
+          "code": "OPERATION_CANCELLED",
+          "mayHaveExecuted": false,
+          "history": "failed"
+        },
+        {
+          "adapter": "workspace",
+          "intent": "edit",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "run",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "start",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "submit",
+          "history": "failed"
+        },
+        {
+          "adapter": "terminal",
+          "intent": "open",
+          "history": "failed"
+        },
+        {
+          "adapter": "display",
+          "intent": "open",
+          "code": "OPERATION_CANCELLED",
+          "mayHaveExecuted": false,
+          "history": "failed"
+        },
+        {
+          "adapter": "native",
+          "intent": "observe",
+          "history": "failed"
+        }
+      ],
+      "ambiguous": {
+        "adapter": "display",
+        "intent": "open",
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "history": "unknown"
+      },
+      "unavailable": {
+        "adapter": "workspace",
+        "intent": "edit",
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "history": "failed"
+      },
+      "noRefusedEffects": true
+    }
+  ]
+}

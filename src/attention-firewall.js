@@ -82,6 +82,11 @@ export function browserPauseRequired(operation) {
   return policies.browser[operation] > 0;
 }
 
+export function attentionPauseReason(reason) {
+  if (reason === 'suspended') return 'active';
+  if (reason === 'paused during admission') return 'generation_changed';
+}
+
 export class AttentionFirewall {
   constructor(
     adapter,
@@ -132,6 +137,7 @@ export class AttentionFirewall {
       throw new CoordinationError(
         'OPERATION_CANCELLED',
         'Attention Firewall: ' + reason + '. Operation was not dispatched.',
+        { pauseReason: attentionPauseReason(reason) },
       );
   }
   inspect(operation, ownerContext) {
@@ -223,6 +229,10 @@ export class AttentionFirewall {
       error.details.resource = resource;
       throw error;
     }
+    if (decision === 'suspended')
+      throw new CoordinationError('OPERATION_CANCELLED', 'Attention Firewall: suspended', {
+        pauseReason: attentionPauseReason(decision),
+      });
     if (decision !== 'allowed')
       throw Error(
         decision === 'unsupported' ? 'Unsupported operation' : 'Attention Firewall: ' + decision,

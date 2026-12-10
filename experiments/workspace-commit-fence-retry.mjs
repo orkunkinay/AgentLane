@@ -155,7 +155,9 @@ async function exercise(mode) {
       assert.equal(history[0].outcome, 'acknowledged');
     } else if (mode === 'global-pause') {
       assert.equal(answer.structuredContent?.code, 'OPERATION_CANCELLED', answer.content[0].text);
+      assert.equal(answer.structuredContent?.pauseReason, 'generation_changed');
       assert.match(answer.content[0].text, /paused during admission/i);
+      assert.equal(history[0].outcome, 'global pause');
     } else if (mode === 'workspace-takeover') {
       assert.equal(answer.structuredContent?.code, 'OPERATION_CANCELLED', answer.content[0].text);
       assert.match(answer.content[0].text, /ownership changed/i);

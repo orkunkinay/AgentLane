@@ -221,7 +221,9 @@ test('a completed pause cycle invalidates read-only admission despite restored r
   await assert.rejects(
     original,
     (error) =>
-      error.details?.code === 'OPERATION_CANCELLED' && error.details.mayHaveExecuted === false,
+      error.details?.code === 'OPERATION_CANCELLED' &&
+      error.details.mayHaveExecuted === false &&
+      error.details.pauseReason === 'generation_changed',
   );
   assert.equal(gate.observations, 0);
   assert.equal(await gate.admitObservation('workspace_diff'), gate.pauseGeneration());
