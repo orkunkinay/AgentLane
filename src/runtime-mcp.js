@@ -231,8 +231,10 @@ try {
   const registry = config.control ? new ControlRegistry(config.control) : null;
   registry?.start([...clients.keys()], identity);
   const ending = new AbortController();
+  const settlements = new Set();
+  let settlementDeadline = Infinity;
   let closing = false,
-    registryClosed = false;
+    registryFinalizing = false;
   function checkCancellation(readControl) {
     if (closing) return;
     try {
@@ -274,6 +276,42 @@ try {
       }
     }
   }
+  async function writeSettlement(id, started, outcome, completed) {
+    let backoff = 10;
+    for (;;) {
+      try {
+        if (!registry.finish(id, started, outcome, completed))
+          throw Error('Runtime action is no longer pending.');
+        return;
+      } catch (error) {
+        const remaining = settlementDeadline - performance.now();
+        if (error.details?.code !== 'RESOURCE_BUSY' || remaining <= 0) throw error;
+        await delay(Math.min(backoff, remaining));
+        backoff = Math.min(250, backoff * 2);
+      }
+    }
+  }
+  async function settleAction(id, started, outcome) {
+    const pending = writeSettlement(id, started, outcome, performance.now());
+    settlements.add(pending);
+    try {
+      await pending;
+    } finally {
+      settlements.delete(pending);
+    }
+  }
+  function historyOutcome(result) {
+    if (!result?.isError) return result ? 'acknowledged' : 'unknown';
+    const { code, mayHaveExecuted } = result.structuredContent ?? {};
+    if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) return 'unknown';
+    if (code === 'RUNTIME_CANCELLED') return 'operator cancellation';
+    if (code === 'RUNTIME_CONNECTION_ENDED') return 'connection ended';
+    if (code === 'RESOURCE_BUSY' || code === 'BROWSER_BROKER_CAPACITY') return 'resource refusal';
+    if (code === 'FOCUS_ISOLATION_UNSUPPORTED') return 'focus guard';
+    if (code === 'OBSERVATION_REQUIRED') return 'observation required';
+    if (code === 'CAPABILITY_DENIED') return 'capability refusal';
+    return 'failed';
+  }
   async function admitted(adapter, intent, requestSignal, act) {
     if (inFlight >= 8) throw Error('Runtime in-flight limit reached.');
     const started = performance.now();
@@ -290,33 +328,31 @@ try {
         cancellationPoll = setInterval(readCancellation, 250);
         cancellationPoll.unref();
       }
-      let result;
+      let result, actionFailure;
       try {
         signal.throwIfAborted();
         result = await act();
       } catch (error) {
-        result = coordinationFailure(error);
+        if (error instanceof CoordinationError) result = coordinationFailure(error);
+        else actionFailure = { error };
       }
-      if (registry && !registryClosed) {
-        const { code, mayHaveExecuted } = result.structuredContent ?? {};
-        let outcome = 'acknowledged';
-        if (result.isError) {
-          if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) outcome = 'unknown';
-          else if (code === 'RUNTIME_CANCELLED') outcome = 'operator cancellation';
-          else if (code === 'RUNTIME_CONNECTION_ENDED') outcome = 'connection ended';
-          else if (code === 'RESOURCE_BUSY' || code === 'BROWSER_BROKER_CAPACITY')
-            outcome = 'resource refusal';
-          else if (code === 'FOCUS_ISOLATION_UNSUPPORTED') outcome = 'focus guard';
-          else if (code === 'OBSERVATION_REQUIRED') outcome = 'observation required';
-          else if (code === 'CAPABILITY_DENIED') outcome = 'capability refusal';
-          else outcome = 'failed';
+      if (id !== undefined && !registryFinalizing) {
+        try {
+          await settleAction(id, started, historyOutcome(result));
+        } catch {
+          console.error('Could not persist a runtime action outcome.');
+          void shutdown();
+          return coordinationFailure(
+            new CoordinationError(
+              'OPERATION_OUTCOME_UNKNOWN',
+              'The runtime could not persist the action outcome.',
+              { mayHaveExecuted: true },
+            ),
+          );
         }
-        registry.finish(id, started, outcome);
       }
+      if (actionFailure) throw actionFailure.error;
       return result;
-    } catch (error) {
-      if (id !== undefined && !registryClosed) registry.finish(id, started, 'unknown');
-      throw error;
     } finally {
       inFlight--;
       if (!inFlight && cancellationPoll) {
@@ -719,7 +755,9 @@ try {
     browserJobs?.close();
     await server.close();
     if (registry) {
-      registryClosed = true;
+      registryFinalizing = true;
+      settlementDeadline = performance.now() + 1500;
+      await Promise.allSettled(settlements);
       try {
         registry.end(identity);
       } catch {

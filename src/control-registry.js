@@ -304,10 +304,13 @@ export class ControlRegistry {
       requests: counts('SELECT state AS category,count(*) AS n FROM handoff GROUP BY state'),
     };
   }
-  finish(id, started, outcome) {
-    this.db
-      .prepare("UPDATE action SET elapsed=?,outcome=? WHERE id=? AND outcome='running'")
-      .run(Math.round(performance.now() - started), outcome, id);
+  finish(id, started, outcome, completed = performance.now()) {
+    return this.#withoutWaiting(
+      () =>
+        this.db
+          .prepare("UPDATE action SET elapsed=?,outcome=? WHERE id=? AND outcome='running'")
+          .run(Math.round(completed - started), outcome, id).changes === 1,
+    );
   }
   fenceClosedConnection(agent) {
     this.db

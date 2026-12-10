@@ -88,6 +88,13 @@ registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.
 
+A registered runtime records the adapter's outcome before replying. If a
+registry lock delays the write, it retries bookkeeping while serving local
+status calls. The pending result occupies one of the connection's eight request
+slots, and recorded execution time excludes the history write wait. On normal
+shutdown the runtime gives pending history writes a bounded drain before
+classifying unsettled records as unknown.
+
 A workspace with its current control records and job tables can reopen and
 serve reads while another connection holds a reserved writer lock. New workspaces
 create these tables in the import transaction. Startup of older workspaces that

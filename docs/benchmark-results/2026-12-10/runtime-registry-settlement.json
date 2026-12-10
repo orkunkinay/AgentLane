@@ -1,0 +1,74 @@
+{
+  "baselineRevision": "d08a1fd",
+  "fixture": "experiments/runtime-registry-settlement.mjs",
+  "candidateFlag": "--require-settlement",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "elapsedUntilReplyMs": 6335.310708,
+        "replyRelativeToUnlockMs": -1672.5452919999998,
+        "statusMs": 6328.728292,
+        "replyBeforeUnlock": true,
+        "historyOutcome": "running",
+        "recordedExecutionMs": null,
+        "handoffAccepted": false,
+        "eof": false,
+        "finalVersion": 2
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "elapsedUntilReplyMs": 8140.1445,
+        "replyRelativeToUnlockMs": 131.05795899999976,
+        "statusMs": 1.001542000000029,
+        "replyBeforeUnlock": false,
+        "historyOutcome": "acknowledged",
+        "recordedExecutionMs": 24,
+        "handoffAccepted": true,
+        "eof": false,
+        "finalVersion": 2
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "elapsedUntilReplyMs": 8132.543041,
+        "replyRelativeToUnlockMs": 123.81999999999971,
+        "statusMs": 1.2657910000000356,
+        "replyBeforeUnlock": false,
+        "historyOutcome": "acknowledged",
+        "recordedExecutionMs": 20,
+        "handoffAccepted": true,
+        "eof": false,
+        "finalVersion": 2
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "elapsedUntilReplyMs": 7451.685084,
+        "replyRelativeToUnlockMs": -555.6200410000001,
+        "statusMs": 7445.808917,
+        "replyBeforeUnlock": true,
+        "historyOutcome": "running",
+        "recordedExecutionMs": null,
+        "handoffAccepted": false,
+        "eof": false,
+        "finalVersion": 2
+      }
+    }
+  ],
+  "eof": {
+    "elapsedUntilReplyMs": 356.5038339999999,
+    "replyRelativeToUnlockMs": 45.956666999999925,
+    "statusMs": 1.0398339999999848,
+    "replyBeforeUnlock": false,
+    "historyOutcome": "acknowledged",
+    "recordedExecutionMs": 28,
+    "handoffAccepted": false,
+    "eof": true,
+    "finalVersion": 2
+  }
+}

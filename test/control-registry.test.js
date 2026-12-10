@@ -136,7 +136,12 @@ test('operator cancellation and a staged commit reservation have one order', (t)
     operator.history(peer).map(({ outcome }) => outcome),
     ['running', 'running'],
   );
-  operator.finish(acknowledged, performance.now(), 'acknowledged');
+  assert.equal(operator.finish(acknowledged, 10, 'acknowledged', 25), true);
+  assert.equal(operator.finish(acknowledged, 10, 'unknown', 40), false);
+  assert.equal(
+    operator.history(peer).find(({ outcome }) => outcome === 'acknowledged').elapsed,
+    15,
+  );
   operator.end(peer);
   assert.deepEqual(
     operator.history(peer).map(({ outcome }) => outcome),
