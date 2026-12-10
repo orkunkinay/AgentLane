@@ -1,0 +1,204 @@
+{
+  "baselineRuntime": "8baddc0",
+  "candidateRuntime": "129cae4",
+  "browserBridge": "129cae4",
+  "fixture": "experiments/companion-launch-cost.mjs --parallel",
+  "warmupExcludedPerBlock": 1,
+  "runtimesPerBatch": 4,
+  "blockOrder": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline"
+  ],
+  "physicalFocusMeasured": false,
+  "scenarios": [
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "childSlots": null,
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true,
+      "idleSocketResidents": 0,
+      "baseline": {
+        "attempts": 80,
+        "verifiedNavigations": 80,
+        "refusals": {},
+        "uncertainOutcomes": 0,
+        "successfulByLaunchIndex": [
+          20,
+          20,
+          20,
+          20
+        ],
+        "successMedianMs": 196.48,
+        "refusalMedianMs": null,
+        "journalReceipts": [
+          {
+            "operation": "open",
+            "state": "COMPLETED",
+            "count": 80
+          },
+          {
+            "operation": "status",
+            "state": "COMPLETED",
+            "count": 160
+          }
+        ],
+        "extensionStatusCalls": 160
+      },
+      "candidate": {
+        "attempts": 80,
+        "verifiedNavigations": 80,
+        "refusals": {},
+        "uncertainOutcomes": 0,
+        "successfulByLaunchIndex": [
+          20,
+          20,
+          20,
+          20
+        ],
+        "successMedianMs": 196.68,
+        "refusalMedianMs": null,
+        "journalReceipts": [
+          {
+            "operation": "open",
+            "state": "COMPLETED",
+            "count": 80
+          },
+          {
+            "operation": "status",
+            "state": "COMPLETED",
+            "count": 80
+          }
+        ],
+        "extensionStatusCalls": 80
+      }
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "childSlots": 4,
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true,
+      "idleSocketResidents": 56,
+      "baseline": {
+        "attempts": 80,
+        "verifiedNavigations": 80,
+        "refusals": {},
+        "uncertainOutcomes": 0,
+        "successfulByLaunchIndex": [
+          20,
+          20,
+          20,
+          20
+        ],
+        "successMedianMs": 202.837,
+        "refusalMedianMs": null,
+        "journalReceipts": [
+          {
+            "operation": "open",
+            "state": "COMPLETED",
+            "count": 80
+          },
+          {
+            "operation": "status",
+            "state": "COMPLETED",
+            "count": 160
+          }
+        ],
+        "extensionStatusCalls": 160
+      },
+      "candidate": {
+        "attempts": 80,
+        "verifiedNavigations": 80,
+        "refusals": {},
+        "uncertainOutcomes": 0,
+        "successfulByLaunchIndex": [
+          20,
+          20,
+          20,
+          20
+        ],
+        "successMedianMs": 198.026,
+        "refusalMedianMs": null,
+        "journalReceipts": [
+          {
+            "operation": "open",
+            "state": "COMPLETED",
+            "count": 80
+          },
+          {
+            "operation": "status",
+            "state": "COMPLETED",
+            "count": 80
+          }
+        ],
+        "extensionStatusCalls": 80
+      }
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "childSlots": 2,
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true,
+      "idleSocketResidents": 58,
+      "baseline": {
+        "attempts": 80,
+        "verifiedNavigations": 40,
+        "refusals": {
+          "BROWSER_BROKER_CAPACITY": 40
+        },
+        "uncertainOutcomes": 0,
+        "successfulByLaunchIndex": [
+          14,
+          8,
+          7,
+          11
+        ],
+        "successMedianMs": 173.926,
+        "refusalMedianMs": 144.831,
+        "journalReceipts": [
+          {
+            "operation": "open",
+            "state": "COMPLETED",
+            "count": 40
+          },
+          {
+            "operation": "status",
+            "state": "COMPLETED",
+            "count": 160
+          }
+        ],
+        "extensionStatusCalls": 160
+      },
+      "candidate": {
+        "attempts": 80,
+        "verifiedNavigations": 40,
+        "refusals": {
+          "BROWSER_BROKER_CAPACITY": 40
+        },
+        "uncertainOutcomes": 0,
+        "successfulByLaunchIndex": [
+          10,
+          9,
+          7,
+          14
+        ],
+        "successMedianMs": 168.813,
+        "refusalMedianMs": 141.677,
+        "journalReceipts": [
+          {
+            "operation": "open",
+            "state": "COMPLETED",
+            "count": 40
+          },
+          {
+            "operation": "status",
+            "state": "COMPLETED",
+            "count": 80
+          }
+        ],
+        "extensionStatusCalls": 80
+      }
+    }
+  ]
+}
