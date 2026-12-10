@@ -1,0 +1,67 @@
+{
+  "source": "4d995618ede8cd1ccbc8318a385187114a3adb9c",
+  "fixture": "experiments/broker-journal-crash.mjs",
+  "fixtureSha256": "a2e602d0d880d47c40fc506fd88c39d37cfcd5ebb0a03f07291b175b9e34a57b",
+  "runs": [
+    [
+      {
+        "operation": "open",
+        "childTerminated": "SIGKILL",
+        "durable": {
+          "opened": 0,
+          "receipt": null
+        },
+        "reconciled": null
+      },
+      {
+        "operation": "close",
+        "childTerminated": "SIGKILL",
+        "durable": {
+          "opened": 1,
+          "receipt": "RUNNING"
+        },
+        "reconciled": "OUTCOME_UNKNOWN"
+      }
+    ],
+    [
+      {
+        "operation": "open",
+        "childTerminated": "SIGKILL",
+        "durable": {
+          "opened": 0,
+          "receipt": null
+        },
+        "reconciled": null
+      },
+      {
+        "operation": "close",
+        "childTerminated": "SIGKILL",
+        "durable": {
+          "opened": 1,
+          "receipt": "RUNNING"
+        },
+        "reconciled": "OUTCOME_UNKNOWN"
+      }
+    ],
+    [
+      {
+        "operation": "open",
+        "childTerminated": "SIGKILL",
+        "durable": {
+          "opened": 0,
+          "receipt": null
+        },
+        "reconciled": null
+      },
+      {
+        "operation": "close",
+        "childTerminated": "SIGKILL",
+        "durable": {
+          "opened": 1,
+          "receipt": "RUNNING"
+        },
+        "reconciled": "OUTCOME_UNKNOWN"
+      }
+    ]
+  ]
+}
