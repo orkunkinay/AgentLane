@@ -6,12 +6,14 @@ import net from 'node:net';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createSessionKey, readSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 
 const required = process.argv.includes('--require-cancel-safe');
+const afterAdmission = process.argv.includes('--after-admission');
 const clients = [];
 const sockets = [];
 const server = createServer((_, reply) => {
@@ -21,6 +23,7 @@ const server = createServer((_, reply) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
 let rig;
+let journal;
 
 async function clientFor(key) {
   const client = new Client({ name: 'recovery-cancellation-fixture', version: '1' });
@@ -108,6 +111,22 @@ try {
   }
 
   const cancelledClient = await clientFor(owners[2].key);
+  if (afterAdmission)
+    await rig.worker.evaluate((surfaceId) => {
+      const lane = globalThis.benchLane;
+      const run = lane.run.bind(lane);
+      const gate = Promise.withResolvers();
+      globalThis.releaseCancellingStatus = gate.resolve;
+      lane.run = async (message) => {
+        const result = await run(message);
+        if (message.op === 'status' && result.surface?.id === surfaceId) {
+          globalThis.cancellingStatusHeld = message.id;
+          lane.run = run;
+          await gate.promise;
+        }
+        return result;
+      };
+    }, owners[2].surface);
   const controller = new AbortController();
   const cancelled = assert.rejects(cancelledClient.open({ action: 'status' }, controller.signal));
   await delay(45);
@@ -119,14 +138,38 @@ try {
     'queued',
   );
 
+  let heldReceipt;
+  let receiptState;
+  if (afterAdmission) {
+    await residents[0].close();
+    heldReceipt = await rig.worker.evaluate(async () => {
+      const deadline = performance.now() + 1000;
+      while (!globalThis.cancellingStatusHeld && performance.now() < deadline)
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      if (!globalThis.cancellingStatusHeld)
+        throw Error('The cancelled owner did not reach status.');
+      return globalThis.cancellingStatusHeld;
+    });
+    journal = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'), { readOnly: true });
+    receiptState = journal.prepare('SELECT state FROM operations WHERE id=?');
+    assert.equal(receiptState.get(heldReceipt)?.state, 'RUNNING');
+  }
+  const cancellationStarted = performance.now();
   controller.abort();
   await cancelled;
-  await residents[0].close();
+  if (!afterAdmission) await residents[0].close();
   const admitted = await next.admission;
+  const nextAcknowledgedAfterCancelMs = performance.now() - cancellationStarted;
   const nextOwnerAdmitted = Boolean(admitted.reply.result);
   let exactSurface = false;
   if (nextOwnerAdmitted)
     exactSurface = (await next.call('status')).result?.surface?.id === owners[3].surface;
+  if (afterAdmission) {
+    assert.equal(receiptState.get(heldReceipt)?.state, 'FAILED');
+    await rig.worker.evaluate(() => globalThis.releaseCancellingStatus());
+    assert.equal((await next.call('status')).result?.surface?.id, owners[3].surface);
+    assert.equal(receiptState.get(heldReceipt)?.state, 'FAILED');
+  }
 
   const retry = await returning(owners[2]);
   const retryResult = await retry.admission;
@@ -151,10 +194,15 @@ try {
       browser: rig.metadata.browserVersion.product,
       ordinaryConnectionsAtStart: 64,
       recoveryConnectionsAtStart: 2,
+      cancellationPhase: afterAdmission ? 'awaiting-status-reply' : 'awaiting-admission',
       cancelledOwnerLeftLease,
       nextOwnerAdmitted,
       nextOwnerCode: admitted.reply.details?.code ?? null,
       nextOwnerWaitMs: admitted.waitMs,
+      nextAcknowledgedAfterCancelMs,
+      interruptedStatusReceiptAfterLateReply: heldReceipt
+        ? receiptState.get(heldReceipt)?.state
+        : null,
       nextOwnerInspectedExactSurface: exactSurface,
       retryCode: retryResult.reply.details?.code ?? null,
       retryWaitMs: retryResult.waitMs,
@@ -166,6 +214,9 @@ try {
     }),
   );
 } finally {
+  journal?.close();
+  if (afterAdmission)
+    await rig?.worker.evaluate(() => globalThis.releaseCancellingStatus?.()).catch(() => {});
   for (const socket of sockets) socket.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));
   await rig?.close();
