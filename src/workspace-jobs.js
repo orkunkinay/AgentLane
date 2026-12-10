@@ -1,20 +1,11 @@
 import { createHash } from 'node:crypto';
-import { validateBody } from './workspace.js';
+import { ensureWorkspaceJobTables, validateBody } from './workspace.js';
 
 export class WorkspaceJobs {
   constructor(workspace) {
     this.workspace = workspace;
     this.db = workspace.db;
-    this.db.exec(`CREATE TABLE IF NOT EXISTS job (
-      id TEXT PRIMARY KEY, digest TEXT NOT NULL, steps TEXT, total INTEGER NOT NULL,
-      progress INTEGER DEFAULT 0, priority INTEGER NOT NULL, state TEXT NOT NULL,
-      submitted INTEGER NOT NULL, updated INTEGER NOT NULL, error TEXT
-    );
-    CREATE TABLE IF NOT EXISTS reviewed_step(id TEXT PRIMARY KEY, step INTEGER NOT NULL, approved INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS worker_sample(
-      id INTEGER PRIMARY KEY CHECK(id=1), seen INTEGER NOT NULL, rss INTEGER NOT NULL,
-      admission TEXT NOT NULL
-    )`);
+    ensureWorkspaceJobTables(this.db);
   }
 
   submit(id, steps, priority = 0) {

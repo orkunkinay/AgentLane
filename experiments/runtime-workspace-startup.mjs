@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,18 +12,17 @@ import { createRig } from './benchmark/rig.mjs';
 
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const requireReadiness = process.argv.includes('--require-readiness');
+const fresh = process.argv.includes('--fresh');
 const root = await mkdtemp(join(tmpdir(), 'al-runtime-startup-'));
 const directory = join(root, 'workspace');
 const config = join(root, 'runtime.json');
-const workspace = new Workspace(directory, [{ name: 'note', body: 'original' }]);
-new WorkspaceJobs(workspace);
 const fixture = createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
   response.end('<input aria-label="Draft">');
 });
 await new Promise((resolve) => fixture.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + fixture.address().port;
-let rig, client, locked;
+let rig, client, workspace, locked;
 
 async function connect() {
   client = new Client({ name: 'workspace-startup-fixture', version: '1' });
@@ -48,6 +48,26 @@ async function execute(adapter, intent, args = {}) {
 }
 
 try {
+  if (fresh) {
+    const document = join(root, 'note');
+    await writeFile(document, 'original', { mode: 0o600 });
+    execFileSync(process.execPath, [
+      join(source, 'scripts/workspace.mjs'),
+      'init',
+      directory,
+      document,
+    ]);
+    workspace = new Workspace(directory);
+  } else {
+    workspace = new Workspace(directory, [{ name: 'note', body: 'original' }]);
+    new WorkspaceJobs(workspace);
+  }
+  const jobTablesBeforeStartup = workspace.db
+    .prepare(
+      "SELECT count(*) AS count FROM sqlite_schema WHERE type='table' AND name IN ('job', 'reviewed_step', 'worker_sample')",
+    )
+    .get().count;
+  assert.equal(jobTablesBeforeStartup, fresh && !requireReadiness ? 0 : 3);
   rig = await createRig(origin, {
     backend: 'agentlane',
     sourceRoot: source,
@@ -99,6 +119,7 @@ try {
       workspaceStatusUnderLock: status.workspace,
       observedVersionUnderLock: observedVersion,
       sameConnectionAfterUnlock: status.workspace === 'connected',
+      jobTablesBeforeStartup,
       finalVersion: 2,
       syntheticHumanDraftPreserved: true,
     }),
@@ -108,6 +129,6 @@ try {
   await client?.close();
   await rig?.close();
   await new Promise((resolve) => fixture.close(resolve));
-  workspace.close();
+  workspace?.close();
   await rm(root, { recursive: true, force: true });
 }

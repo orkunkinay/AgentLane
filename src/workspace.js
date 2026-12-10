@@ -52,6 +52,19 @@ export function validateBody(body) {
     throw Error('Expected up to 65536 bytes of UTF-8 text.');
 }
 
+export function ensureWorkspaceJobTables(db) {
+  db.exec(`CREATE TABLE IF NOT EXISTS job (
+    id TEXT PRIMARY KEY, digest TEXT NOT NULL, steps TEXT, total INTEGER NOT NULL,
+    progress INTEGER DEFAULT 0, priority INTEGER NOT NULL, state TEXT NOT NULL,
+    submitted INTEGER NOT NULL, updated INTEGER NOT NULL, error TEXT
+  );
+  CREATE TABLE IF NOT EXISTS reviewed_step(id TEXT PRIMARY KEY, step INTEGER NOT NULL, approved INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS worker_sample(
+    id INTEGER PRIMARY KEY CHECK(id=1), seen INTEGER NOT NULL, rss INTEGER NOT NULL,
+    admission TEXT NOT NULL
+  )`);
+}
+
 export class Workspace {
   constructor(directory, sources = [], { waitForLocks = true } = {}) {
     this.lockTimeoutMs = waitForLocks ? busyTimeoutMs : 0;
@@ -94,6 +107,7 @@ export class Workspace {
           validateBody(body);
           add.run(name, body, body);
         }
+        ensureWorkspaceJobTables(this.db);
       }
       this.db.exec(
         'CREATE TABLE IF NOT EXISTS ownership(id INTEGER PRIMARY KEY CHECK(id=1), held INTEGER NOT NULL); INSERT OR IGNORE INTO ownership(id,held) VALUES(1,0)',

@@ -11,6 +11,29 @@ import { Workspace, sqliteBusy } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { attentionControl } from '../src/attention-control.js';
 
+test('workspace creation provisions empty queues and older workspaces can add missing tables', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'agentlane-queue-schema-'));
+  const dir = join(root, 'workspace');
+  const workspace = new Workspace(dir, [{ name: 'note', body: 'original' }]);
+  t.after(() => {
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  for (const table of ['job', 'reviewed_step', 'worker_sample'])
+    assert(
+      workspace.db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table),
+    );
+  workspace.db.exec('DROP TABLE job; DROP TABLE reviewed_step; DROP TABLE worker_sample');
+  const jobs = new WorkspaceJobs(workspace);
+  assert.deepEqual(jobs.list(), []);
+  assert.equal(
+    jobs.submit('first', [{ name: 'note', version: 1, body: 'updated' }]).state,
+    'queued',
+  );
+  assert.equal(new WorkspaceJobs(workspace).get('first').progress, 0);
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'original', version: 1 });
+});
+
 test('worker checkpoints survive termination, duplicate submission and human takeover', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-queue-')),
     dir = join(root, 'workspace'),
