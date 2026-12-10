@@ -5,7 +5,43 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { openBrokerStore } from '../src/broker-store.js';
+
+test('session markers and their operation receipts commit together', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-store-session-'));
+  let store, diagnostic;
+  try {
+    store = await openBrokerStore(dir);
+    const { session } = store.resolveSession('fixture-session', 'browser');
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    diagnostic.exec(`CREATE TRIGGER fixture_failure BEFORE UPDATE OF opened ON sessions
+      BEGIN SELECT RAISE(ABORT, 'fixture rejected marker change'); END;`);
+    assert.throws(() => store.start(session, 'open', 'open', true), /fixture rejected/);
+    assert.deepEqual(store.list(), []);
+
+    diagnostic.exec('DROP TRIGGER fixture_failure');
+    const opened = store.start(session, 'open', 'open', true);
+    store.finish(opened, 'COMPLETED');
+    assert.equal(store.resolveSession('fixture-session', 'browser').opened, 1);
+
+    const closed = store.start(session, 'close', 'close');
+    diagnostic.exec(`CREATE TRIGGER fixture_failure BEFORE UPDATE OF opened ON sessions
+      BEGIN SELECT RAISE(ABORT, 'fixture rejected marker change'); END;`);
+    assert.throws(() => store.finish(closed, 'COMPLETED', session), /fixture rejected/);
+    assert.equal(store.list().find(({ id }) => id === closed).state, 'RUNNING');
+    assert.equal(store.resolveSession('fixture-session', 'browser').opened, 1);
+
+    diagnostic.exec('DROP TRIGGER fixture_failure');
+    store.finish(closed, 'COMPLETED', session);
+    assert.equal(store.list().find(({ id }) => id === closed).state, 'COMPLETED');
+    assert.equal(store.resolveSession('fixture-session', 'browser').opened, 0);
+  } finally {
+    diagnostic?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test('kernel lock prevents a second broker and journal restart preserves uncertain effects', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'al-store-'));

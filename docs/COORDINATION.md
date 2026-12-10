@@ -102,8 +102,7 @@ read-only screenshots to `FAILED`). It never replays them.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> QUEUED
-  QUEUED --> RUNNING: durable record before forwarding
+  [*] --> RUNNING: durable record before forwarding
   RUNNING --> COMPLETED: browser acknowledgement
   RUNNING --> FAILED: confirmed rejection
   RUNNING --> OUTCOME_UNKNOWN: lost acknowledgement or interrupted mutation
@@ -135,6 +134,12 @@ If recording an acknowledgement fails, the caller receives the journal ID with
 request or broker restart records the unknown result. A new request refused with
 `BROWSER_JOURNAL_UNAVAILABLE` was stopped before dispatch. Inspect the website
 before acting on the earlier operation.
+
+For persistent sessions, the broker commits the opening marker with the receipt
+before forwarding the request. A confirmed close or an open that was refused before
+execution clears the marker in the same transaction as the terminal receipt. A
+failed write rolls back both changes and the broker retains its conservative
+recovery state.
 
 ## Human control and observation-only access
 

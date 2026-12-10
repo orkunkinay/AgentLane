@@ -32,7 +32,12 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 let rig, client;
 const results = {};
-const journalContention = process.argv.includes('--journal-contention');
+const restartWithDeferredReceipt = process.argv.includes('--restart-with-deferred-receipt');
+const journalContention =
+  restartWithDeferredReceipt || process.argv.includes('--journal-contention');
+const persistentJournalFault = process.argv.includes('--persistent-journal-fault');
+const persistentCloseFault =
+  persistentJournalFault || process.argv.includes('--persistent-close-fault');
 try {
   rig = await createRig(origin, { backend: 'agentlane', timeout: 15000, headed: false });
   await rig.call('close');
@@ -93,6 +98,26 @@ try {
       };
     });
   client = await connect();
+  if (persistentJournalFault) {
+    const journal = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'));
+    try {
+      const active = journal.prepare(
+        "SELECT COUNT(*) AS count FROM operations WHERE op='open' AND state='RUNNING'",
+      );
+      const before = active.get().count;
+      journal.exec(`CREATE TRIGGER fixture_open_failure BEFORE UPDATE OF opened ON sessions
+        WHEN NEW.opened=1 BEGIN SELECT RAISE(ABORT, 'Fixture could not mark open'); END;`);
+      const refused = await raw(client, 'open', { url: origin + '/agent' });
+      assert(refused.isError);
+      assert.equal(refused.structuredContent.mayHaveExecuted, false);
+      assert.equal(await rig.worker.evaluate(() => globalThis.benchLane.sessions.size), 0);
+      assert.equal(active.get().count, before, 'Pre-dispatch refusal stranded an active receipt');
+      journal.exec('DROP TRIGGER fixture_open_failure');
+      results.persistentOpenFailure = { tabCreated: false, strandedReceipts: 0 };
+    } finally {
+      journal.close();
+    }
+  }
   await call('open', { url: origin + '/agent' });
   let shot = await call('screenshot');
   await call('click', { frame: shot.frame, x: 130, y: 80 });
@@ -190,9 +215,22 @@ try {
       const blocked = await raw(client, 'open', { action: 'status' });
       assert.equal(blocked.structuredContent.code, 'BROWSER_JOURNAL_UNAVAILABLE');
       assert.equal(blocked.structuredContent.mayHaveExecuted, false);
+      if (restartWithDeferredReceipt) {
+        await restartHost();
+        assert.equal(state.get(operationId)?.state, 'RUNNING');
+      }
       journal.exec('ROLLBACK');
 
       const unlockedAt = performance.now();
+      if (restartWithDeferredReceipt) {
+        await call('open', { action: 'resume' });
+        assert.equal(
+          await rig.worker.evaluate(() => [...globalThis.benchLane.sessions.values()][0].tabId),
+          tabId,
+        );
+        const stale = await raw(client, 'click', { frame: shot.frame, x: 320, y: 160 });
+        assert.equal(stale.structuredContent?.code, 'OBSERVATION_REQUIRED');
+      }
       await call('open', { action: 'status' });
       const nextStatusMs = performance.now() - unlockedAt;
       assert.equal(state.get(operationId)?.state, 'OUTCOME_UNKNOWN');
@@ -203,6 +241,7 @@ try {
         nextStatusMs,
         effectsDuringFault: effectsByKind.record - 1,
         receiptLookup: 'OUTCOME_UNKNOWN',
+        ...(restartWithDeferredReceipt ? { nativeRestartPreservedExactTab: true } : {}),
       };
     } finally {
       journal.close();
@@ -237,7 +276,33 @@ try {
   assert(await rig.worker.evaluate((id) => chrome.tabs.get(id).then(() => true), tabId));
   assert((await call('close')).sessionReset);
   await call('open', { url: origin + '/agent' });
-  await call('close');
+  if (persistentCloseFault) {
+    const journal = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'));
+    const pid = await readFile(rig.nativePidFile, 'utf8');
+    try {
+      journal.exec(`CREATE TRIGGER fixture_close_failure BEFORE UPDATE OF opened ON sessions
+        WHEN NEW.opened=0 BEGIN SELECT RAISE(ABORT, 'Fixture could not mark close'); END;`);
+      const uncertainClose = await raw(client, 'close');
+      assert.equal(uncertainClose.structuredContent.code, 'OPERATION_OUTCOME_UNKNOWN');
+      assert.equal(uncertainClose.structuredContent.operationIdSource, 'journal');
+      assert.equal(uncertainClose.structuredContent.retrySafe, false);
+      await wait(() => rig.worker.evaluate(() => globalThis.benchLane.sessions.size === 0));
+      journal.exec('DROP TRIGGER fixture_close_failure');
+      await call('open', { action: 'status' });
+      assert.equal(await readFile(rig.nativePidFile, 'utf8'), pid);
+      const receipt = journal
+        .prepare('SELECT state FROM operations WHERE id=?')
+        .get(uncertainClose.structuredContent.operationId);
+      assert.equal(receipt?.state, 'OUTCOME_UNKNOWN');
+      results.persistentCloseFailure = {
+        tabClosed: true,
+        brokerSurvived: true,
+        receipt: receipt.state,
+      };
+    } finally {
+      journal.close();
+    }
+  } else await call('close');
   results.lostRegistryFailsClosed = true;
   await mkdir('artifacts/reliability', { recursive: true });
   await writeFile(

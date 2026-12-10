@@ -1,0 +1,108 @@
+{
+  "source": "6ccb0875280e3a05b3859d7675a6b91e98e95146",
+  "sha256": {
+    "src/broker-store.js": "76d7bd1ef28703c232fa7fba399f5fc88af19818ec04c9704d0a5144e8377003",
+    "src/native-host.js": "0e1d788b22229513716e0f9b9e5de7c529f34b6176f937a1cec8d1dffdac11f5",
+    "experiments/recovery.mjs": "49b77e0cfa908d88ad70d889b2fece2a3e7deb71748f46d434902016194aaa8f"
+  },
+  "mode": "headless disposable Chrome",
+  "baseline": {
+    "persistentOpenFailure": {
+      "tabCreated": false,
+      "strandedReceipts": 1
+    },
+    "persistentCloseFailure": {
+      "tabClosed": true,
+      "brokerSurvived": false
+    }
+  },
+  "runs": [
+    {
+      "persistentOpenFailure": {
+        "tabCreated": false,
+        "strandedReceipts": 0
+      },
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 140.0041659999997,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 769.9851660000004,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "journalContention": {
+        "acknowledgementMs": 1.2429590000010649,
+        "nextStatusMs": 732.0007499999992,
+        "effectsDuringFault": 1,
+        "receiptLookup": "OUTCOME_UNKNOWN",
+        "nativeRestartPreservedExactTab": true
+      },
+      "manualFallbackPreservedExactTab": true,
+      "persistentCloseFailure": {
+        "tabClosed": true,
+        "brokerSurvived": true,
+        "receipt": "OUTCOME_UNKNOWN"
+      },
+      "lostRegistryFailsClosed": true
+    },
+    {
+      "persistentOpenFailure": {
+        "tabCreated": false,
+        "strandedReceipts": 0
+      },
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 163.91716599999972,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 749.408375,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "journalContention": {
+        "acknowledgementMs": 1.1200410000001284,
+        "nextStatusMs": 726.6414169999989,
+        "effectsDuringFault": 1,
+        "receiptLookup": "OUTCOME_UNKNOWN",
+        "nativeRestartPreservedExactTab": true
+      },
+      "manualFallbackPreservedExactTab": true,
+      "persistentCloseFailure": {
+        "tabClosed": true,
+        "brokerSurvived": true,
+        "receipt": "OUTCOME_UNKNOWN"
+      },
+      "lostRegistryFailsClosed": true
+    },
+    {
+      "persistentOpenFailure": {
+        "tabCreated": false,
+        "strandedReceipts": 0
+      },
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 165.31158300000016,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 753.3420000000001,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "journalContention": {
+        "acknowledgementMs": 1.0356250000004366,
+        "nextStatusMs": 729.2696669999987,
+        "effectsDuringFault": 1,
+        "receiptLookup": "OUTCOME_UNKNOWN",
+        "nativeRestartPreservedExactTab": true
+      },
+      "manualFallbackPreservedExactTab": true,
+      "persistentCloseFailure": {
+        "tabClosed": true,
+        "brokerSurvived": true,
+        "receipt": "OUTCOME_UNKNOWN"
+      },
+      "lostRegistryFailsClosed": true
+    }
+  ]
+}

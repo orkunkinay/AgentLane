@@ -77,11 +77,19 @@ decoder.on('data', (m) => {
   pending.delete(m.id);
   clearTimeout(p.timer);
   if (p.journaled) {
+    const clearOpened =
+      p.client.persistent &&
+      ((p.op === 'close' && m.result) ||
+        (['open', 'adopt'].includes(p.op) &&
+          !p.priorOpened &&
+          m.details?.mayHaveExecuted === false));
     try {
       store.finish(
         m.id,
         m.error ? (m.details?.mayHaveExecuted ? 'OUTCOME_UNKNOWN' : 'FAILED') : 'COMPLETED',
+        clearOpened ? p.session : undefined,
       );
+      if (clearOpened) p.client.opened = false;
     } catch {
       deferredReceipts.set(m.id, interruptedState(p.op));
       m = {
@@ -99,22 +107,7 @@ decoder.on('data', (m) => {
       };
     }
   }
-  if (p.client.persistent && m.result) {
-    if (p.op === 'close') {
-      store.setOpened(p.session, false);
-      p.client.opened = false;
-    }
-  }
   if (m.result && ['open', 'close'].includes(p.op)) p.client.recover = false;
-  if (
-    p.client.persistent &&
-    ['open', 'adopt'].includes(p.op) &&
-    !p.priorOpened &&
-    m.details?.mayHaveExecuted === false
-  ) {
-    store.setOpened(p.session, false);
-    p.client.opened = false;
-  }
   p.client.busy = false;
   p.client.requestId = null;
   if (m.result && typeof m.result === 'object')
@@ -233,12 +226,11 @@ const server = net.createServer((socket) => {
         if (journalEnabled && deferredReceipts.size) restoreReceipts();
         firewall.require(m.op, { owner: client, competing: clients.size > 1 });
         const journaled = journalEnabled;
-        const id = journaled ? store.start(session, m.id, m.op) : randomUUID();
         const priorOpened = client.opened;
-        if (client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly))) {
-          store.setOpened(session, true);
-          client.opened = true;
-        }
+        const markOpened =
+          client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
+        const id = journaled ? store.start(session, m.id, m.op, markOpened) : randomUUID();
+        if (markOpened) client.opened = true;
         client.busy = true;
         client.requestId = m.id;
         const timer = setTimeout(() => {

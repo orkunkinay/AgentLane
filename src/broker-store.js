@@ -60,6 +60,23 @@ export async function openBrokerStore(directory) {
     db.exec(
       "UPDATE operations SET state=CASE WHEN op IN ('screenshot','structure','status') THEN 'FAILED' ELSE 'OUTCOME_UNKNOWN' END WHERE state IN ('QUEUED','RUNNING')",
     );
+    function transaction(write) {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = write();
+        db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // SQLite may already have rolled back the transaction.
+        }
+        throw error;
+      }
+    }
+    const setOpened = (session, opened) =>
+      db.prepare('UPDATE sessions SET opened=? WHERE session=?').run(opened ? 1 : 0, session);
     const generation = randomUUID();
     return {
       generation,
@@ -87,43 +104,47 @@ export async function openBrokerStore(directory) {
           );
         return row;
       },
-      setOpened(session, opened) {
-        db.prepare('UPDATE sessions SET opened=? WHERE session=?').run(opened ? 1 : 0, session);
-      },
-      start(session, request, op) {
+      start(session, request, op, markOpened = false) {
         const dedupe = createHash('sha256')
           .update(session + '\0' + request)
           .digest('hex');
-        if (db.prepare('SELECT id FROM operations WHERE dedupe=?').get(dedupe))
-          throw new CoordinationError(
-            'OPERATION_ALREADY_RECORDED',
-            'Duplicate operation ID was not replayed; observe the current state.',
+        return transaction(() => {
+          if (db.prepare('SELECT id FROM operations WHERE dedupe=?').get(dedupe))
+            throw new CoordinationError(
+              'OPERATION_ALREADY_RECORDED',
+              'Duplicate operation ID was not replayed; observe the current state.',
+            );
+          // Bound retained metadata. Never discard in-flight operations to make room.
+          const active = db
+            .prepare("SELECT COUNT(*) AS count FROM operations WHERE state IN ('QUEUED','RUNNING')")
+            .get().count;
+          db.prepare(
+            "DELETE FROM operations WHERE id IN (SELECT id FROM operations WHERE state NOT IN ('QUEUED','RUNNING') ORDER BY created DESC LIMIT -1 OFFSET ?)",
+          ).run(Math.max(0, 4095 - active));
+          const id = randomUUID();
+          db.prepare('INSERT INTO operations VALUES (?,?,?,?,?,?)').run(
+            id,
+            dedupe,
+            session,
+            op,
+            'RUNNING',
+            Date.now(),
           );
-        // Bound retained metadata. Never discard in-flight operations to make room.
-        const active = db
-          .prepare("SELECT COUNT(*) AS count FROM operations WHERE state IN ('QUEUED','RUNNING')")
-          .get().count;
-        db.prepare(
-          "DELETE FROM operations WHERE id IN (SELECT id FROM operations WHERE state NOT IN ('QUEUED','RUNNING') ORDER BY created DESC LIMIT -1 OFFSET ?)",
-        ).run(Math.max(0, 4095 - active));
-        const id = randomUUID();
-        db.prepare('INSERT INTO operations VALUES (?,?,?,?,?,?)').run(
-          id,
-          dedupe,
-          session,
-          op,
-          'QUEUED',
-          Date.now(),
-        );
-        db.prepare("UPDATE operations SET state='RUNNING' WHERE id=?").run(id);
-        return id;
+          if (markOpened) setOpened(session, true);
+          return id;
+        });
       },
-      finish(id, state) {
+      finish(id, state, sessionToClose) {
         if (!['COMPLETED', 'FAILED', 'CANCELLED', 'OUTCOME_UNKNOWN'].includes(state))
           throw Error('Invalid journal transition');
-        db.prepare(
+        const update = db.prepare(
           "UPDATE operations SET state=? WHERE id=? AND state IN ('QUEUED','RUNNING')",
-        ).run(state, id);
+        );
+        if (sessionToClose) {
+          transaction(() => {
+            if (update.run(state, id).changes) setOpened(sessionToClose, false);
+          });
+        } else update.run(state, id);
       },
       list() {
         return db
