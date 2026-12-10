@@ -15,12 +15,23 @@ import { createRig } from './benchmark/rig.mjs';
 const root = await mkdtemp(join(tmpdir(), 'agentlane-adapter-pause-'));
 const events = new EventEmitter();
 const holdNavigation = process.argv.includes('--in-flight');
+const probeStop = process.argv.includes('--stop-primitive');
+const trackResource = probeStop || process.argv.includes('--observe-owned-fetch');
+assert(!trackResource || holdNavigation);
 const isolateOwner = holdNavigation || process.argv.includes('--owner-cancel');
 const control = join(root, 'control');
 const registry = isolateOwner ? new ControlRegistry(control, true) : null;
 const commits = [];
-let held, heldClosedAt;
+let held, heldClosedAt, unrelated, unrelatedClosedAt;
 const fixture = createServer((req, res) => {
+  if (req.url === '/held-resource') {
+    unrelated = res;
+    res.once('close', () => {
+      unrelatedClosedAt = performance.now();
+    });
+    events.emit('resource-started');
+    return;
+  }
   if (req.url === '/held-navigation') {
     held = res;
     res.once('close', () => {
@@ -135,6 +146,11 @@ try {
       const requested = once(events, 'navigation-started', { signal: AbortSignal.timeout(10000) });
       disconnected = once(events, 'runtime-disconnected', { signal: AbortSignal.timeout(10000) });
       primary.client.onclose = () => events.emit('runtime-disconnected', performance.now());
+      if (trackResource) {
+        const background = once(events, 'resource-started', { signal: AbortSignal.timeout(10000) });
+        await (await rig.ready()).evaluate(() => void fetch('/held-resource').catch(() => {}));
+        await background;
+      }
       navigation = browser('navigate', { url: origin + '/held-navigation' }).then(
         (result) => ({ accepted: !result.isError }),
         () => ({ accepted: false }),
@@ -151,13 +167,18 @@ try {
     registry.set(primary.id, 'cancelled');
     const peerCommit = once(events, 'commit', { signal: AbortSignal.timeout(10000) });
     const [stopped] = await Promise.all([
-      point(cancelledFrame),
+      point(cancelledFrame).catch((error) => {
+        assert.match(error.message, /Connection closed|Not connected/i);
+        return { transportClosed: true };
+      }),
       checked(peer.call('point', { frame: peerFrame, x: 90, y: 99 })),
       checked(staged('edit', { name: 'task', version: 2, body: 'peer continued' })),
       peerCommit,
     ]);
-    assert.ok(stopped.isError);
-    assert.match(stopped.content[0].text, /dispatch suspended by operator/i);
+    if (!stopped.transportClosed) {
+      assert.ok(stopped.isError);
+      assert.match(stopped.content[0].text, /dispatch suspended by operator/i);
+    }
     assert.deepEqual(commits, ['/agent', '/peer']);
     assert.deepEqual({ ...workspace.read('task') }, { body: 'peer continued', version: 3 });
     const peerStatus = JSON.parse(
@@ -175,6 +196,26 @@ try {
       const [[closedAt], outcome] = await Promise.all([disconnected, navigation]);
       assert.equal(outcome.accepted, false);
       const observationStarted = performance.now();
+      let stop;
+      if (probeStop) {
+        assert.equal(unrelatedClosedAt, undefined);
+        stop = await rig.worker.evaluate(
+          async ({ surface, url }) => {
+            const lane = globalThis.benchLane;
+            const owner = [...lane.sessions.values()].find((entry) => entry.surfaceId === surface);
+            const tab = await chrome.tabs.get(owner.tabId);
+            const win = await chrome.windows.get(tab.windowId);
+            if (tab.windowId !== lane.windowId || win.focused || tab.pendingUrl !== url)
+              throw Error('The expected background navigation is not pending on the owned tab.');
+            await chrome.debugger.sendCommand({ tabId: tab.id }, 'Page.stopLoading');
+            return {
+              pendingUrlMatched: true,
+              surfacePreserved: Boolean(await chrome.tabs.get(tab.id)),
+            };
+          },
+          { surface: before.id, url: origin + '/held-navigation' },
+        );
+      }
       if (heldClosedAt === undefined) {
         try {
           await once(events, 'held-request-closed', { signal: AbortSignal.timeout(1000) });
@@ -182,7 +223,12 @@ try {
           if (error.name !== 'AbortError') throw error;
         }
       }
+      if (stop) await delay(100);
+      const unrelatedResourceClosed = unrelatedClosedAt !== undefined;
+      if (trackResource && !unrelatedResourceClosed) unrelated.end('fixture finished');
       inFlight = {
+        ...(stop ? { stop } : {}),
+        ...(trackResource ? { unrelatedResourceClosed } : {}),
         runtimeDisconnectMs: Math.round(closedAt - cancelAt),
         browserRequestClosedAtDisconnect: heldClosedAt !== undefined && heldClosedAt <= closedAt,
         browserRequestCloseMs:
@@ -242,6 +288,7 @@ try {
   );
 } finally {
   held?.destroy();
+  unrelated?.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));
   registry?.close();
   workspace.close();

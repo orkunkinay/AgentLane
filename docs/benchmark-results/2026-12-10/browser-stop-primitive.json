@@ -1,0 +1,24 @@
+{
+  "runtimeRevision": "f261b37",
+  "fixtureSha256": "8101d1da8307d4a2de4e8cf32f8243fbfe6607003ee6b3b3e9e925fded477bd7",
+  "control": {
+    "flag": "--observe-owned-fetch",
+    "runtimeDisconnectMs": 19,
+    "navigationClosedWithinObservation": false,
+    "observationAfterDisconnectMs": 1001,
+    "unrelatedResourceClosed": false
+  },
+  "stopPrimitive": {
+    "flag": "--stop-primitive",
+    "runtimeDisconnectMs": 16,
+    "navigationCloseMs": 19,
+    "unrelatedResourceClosed": true,
+    "pendingUrlMatched": true,
+    "surfacePreserved": true
+  },
+  "both": {
+    "peerEffects": 2,
+    "syntheticHumanFieldPreserved": true,
+    "physicalFocusMeasured": false
+  }
+}
