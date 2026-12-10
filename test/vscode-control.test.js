@@ -43,6 +43,15 @@ test('pending registry selection requires a fresh choice after database replacem
   assert.equal(JSON.parse(output).freshExplicitSelectionWorks, true);
 });
 
+test('moving an active registry during confirmation retires the displayed connection', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-active-registry-replacement.mjs', '--require-identity'],
+    { encoding: 'utf8', timeout: 10000 },
+  );
+  assert.equal(JSON.parse(output).freshExplicitCancellationWorks, true);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,

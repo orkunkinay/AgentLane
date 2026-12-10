@@ -37,7 +37,13 @@ function pinResource(directory, database) {
   };
 }
 
-exports.openSelection = function openSelection(directory, database, open, isBusy) {
+exports.openSelection = function openSelection(
+  directory,
+  database,
+  open,
+  isBusy,
+  { retainIdentity = false } = {},
+) {
   let pin = pinResource(directory, database);
   function close() {
     pin?.close();
@@ -50,6 +56,32 @@ exports.openSelection = function openSelection(directory, database, open, isBusy
       pin.check();
       value = open(directory);
       pin.check();
+      if (retainIdentity) {
+        function release() {
+          if (!pin) return;
+          try {
+            value.close();
+          } finally {
+            close();
+          }
+        }
+        return {
+          current() {
+            if (pin) {
+              try {
+                pin.check();
+                return value;
+              } catch {
+                release();
+              }
+            }
+            throw Error(
+              'The selected control directory or registry was replaced. Select it again.',
+            );
+          },
+          close: release,
+        };
+      }
       close();
       return value;
     } catch (error) {

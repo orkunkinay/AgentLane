@@ -24,6 +24,7 @@ exports.activate = async function (context) {
       'control.sqlite',
       (path) => new ControlRegistry(path, false, noWait),
       resourceBusy,
+      { retainIdentity: true },
     );
     pendingRegistry?.close();
     registry?.close();
@@ -59,9 +60,18 @@ exports.activate = async function (context) {
       registry = value;
       pendingRegistry = undefined;
     }
-    return readResource(registry, 'Runtime registry', () =>
-      registry.readSnapshot(() => read(registry)),
-    );
+    return readResource(registry, 'Runtime registry', () => {
+      const connection = registry.current();
+      return connection.readSnapshot(() => read(connection));
+    });
+  }
+  function operatorRegistry() {
+    try {
+      return registry.current();
+    } catch (error) {
+      refresh();
+      throw error;
+    }
   }
   function resourceNotice(message) {
     const item = new vscode.TreeItem(message);
@@ -492,6 +502,7 @@ exports.activate = async function (context) {
   register('handoff', async (item) => {
     if (!registry || item?.registry !== registry)
       throw Error('Select a current assistance request.');
+    operatorRegistry();
     const { agent, request, state, adapter } = item.request;
     const choices =
       state === 'waiting'
@@ -505,19 +516,20 @@ exports.activate = async function (context) {
     });
     if (!choice) return;
     if (item.registry !== registry) throw Error('Control directory changed.');
-    registry.decideHandoff(agent, request, choice.value, { wait: false });
+    operatorRegistry().decideHandoff(agent, request, choice.value, { wait: false });
     refresh();
   });
   register('agent', async (item) => {
     if (!registry || registry !== item?.registry)
       throw Error('Select an active runtime connection.');
+    operatorRegistry();
     const action = await vscode.window.showQuickPick(
       ['Pause new operations', 'Resume operations', 'Cancel connection'],
       { placeHolder: item.agentId },
     );
     if (!action) return;
     if (registry !== item.registry) throw Error('Control directory changed.');
-    registry.set(
+    operatorRegistry().set(
       item.agentId,
       {
         'Pause new operations': 'paused',

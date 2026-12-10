@@ -1,0 +1,59 @@
+{
+  "baselineRevision": "f831739",
+  "fixture": "experiments/vscode-active-registry-replacement.mjs",
+  "candidateFlag": "--require-identity",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "selectedControl": "enabled",
+        "replacementControl": "enabled",
+        "wakeupWrittenToReplacement": false,
+        "treeRetainedConnection": true,
+        "dashboardRetainedBeforeRefresh": true,
+        "dashboardRetainedConnection": true,
+        "operatorError": "attempt to write a readonly database",
+        "freshExplicitCancellationWorks": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "selectedControl": "enabled",
+        "replacementControl": "enabled",
+        "wakeupWrittenToReplacement": false,
+        "treeRetainedConnection": false,
+        "dashboardRetainedBeforeRefresh": false,
+        "dashboardRetainedConnection": false,
+        "operatorError": "The selected control directory or registry was replaced. Select it again.",
+        "freshExplicitCancellationWorks": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "selectedControl": "enabled",
+        "replacementControl": "enabled",
+        "wakeupWrittenToReplacement": false,
+        "treeRetainedConnection": false,
+        "dashboardRetainedBeforeRefresh": false,
+        "dashboardRetainedConnection": false,
+        "operatorError": "The selected control directory or registry was replaced. Select it again.",
+        "freshExplicitCancellationWorks": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "selectedControl": "enabled",
+        "replacementControl": "enabled",
+        "wakeupWrittenToReplacement": false,
+        "treeRetainedConnection": true,
+        "dashboardRetainedBeforeRefresh": true,
+        "dashboardRetainedConnection": true,
+        "operatorError": "attempt to write a readonly database",
+        "freshExplicitCancellationWorks": true
+      }
+    }
+  ]
+}
