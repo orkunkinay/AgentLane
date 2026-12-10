@@ -1,0 +1,70 @@
+{
+  "runtimeRevision": "3401c9a",
+  "fixture": "experiments/browser-concurrent-mutation-cancellation.mjs",
+  "physicalFocusMeasured": false,
+  "trials": [
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "effectsBeforeDeliberateRetry": {
+        "a": 1,
+        "b": 1,
+        "peer": 1
+      },
+      "verifiedEffects": {
+        "a": 2,
+        "b": 1,
+        "peer": 1
+      },
+      "terminalReceipts": [
+        "OUTCOME_UNKNOWN",
+        "OUTCOME_UNKNOWN"
+      ],
+      "bothReceiptsClosedMs": 16.209,
+      "exactSurfacesObserved": 2,
+      "peerWorkedWhileRepliesHeld": true,
+      "humanDraftPreserved": true
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "effectsBeforeDeliberateRetry": {
+        "a": 1,
+        "b": 1,
+        "peer": 1
+      },
+      "verifiedEffects": {
+        "a": 2,
+        "b": 1,
+        "peer": 1
+      },
+      "terminalReceipts": [
+        "OUTCOME_UNKNOWN",
+        "OUTCOME_UNKNOWN"
+      ],
+      "bothReceiptsClosedMs": 14.939,
+      "exactSurfacesObserved": 2,
+      "peerWorkedWhileRepliesHeld": true,
+      "humanDraftPreserved": true
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "effectsBeforeDeliberateRetry": {
+        "a": 1,
+        "b": 1,
+        "peer": 1
+      },
+      "verifiedEffects": {
+        "a": 2,
+        "b": 1,
+        "peer": 1
+      },
+      "terminalReceipts": [
+        "OUTCOME_UNKNOWN",
+        "OUTCOME_UNKNOWN"
+      ],
+      "bothReceiptsClosedMs": 15.921,
+      "exactSurfacesObserved": 2,
+      "peerWorkedWhileRepliesHeld": true,
+      "humanDraftPreserved": true
+    }
+  ]
+}
