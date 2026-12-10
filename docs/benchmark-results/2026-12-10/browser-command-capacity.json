@@ -1,0 +1,30 @@
+{
+  "baselineRevision": "4e841a9",
+  "baseline": {
+    "ordinaryCommandsHeld": 64,
+    "recoveryConnectionAccepted": true,
+    "statusAccepted": false,
+    "code": "INVALID_REQUEST"
+  },
+  "sourceHashes": {
+    "src/native-host.js": "5789decd24c6a862a257a39d83edcbf9905134d156f9d1eacbf9ba159801819d",
+    "experiments/browser-reconnect-capacity.mjs": "251b947aabca3f46e13cb3b0e0c055ba7722b9b892d9a43fb483357929a15293"
+  },
+  "candidate": {
+    "ordinaryCommandsHeld": 64,
+    "statusAccepted": true,
+    "statusMs": [
+      9.437,
+      5.714
+    ],
+    "resumeCode": "BROWSER_BROKER_CAPACITY",
+    "recoveryStatusesHeldTogether": 2,
+    "interruptedStatusSlotReclaimed": true,
+    "existingPeersEvicted": 0,
+    "syntheticHumanFieldPreserved": true
+  },
+  "validation": {
+    "unitTestsPassed": 174,
+    "physicalFocusMeasured": false
+  }
+}

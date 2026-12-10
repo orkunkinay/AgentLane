@@ -14,7 +14,10 @@ const peers = [];
 const clients = [];
 const transient = process.argv.includes('--transient');
 const stressReserve = process.argv.includes('--reserve-limit');
+const commands = process.argv.includes('--commands');
+const baseline = process.argv.includes('--baseline');
 assert(!transient || !stressReserve);
+assert(!baseline || (commands && !stressReserve && !transient));
 let rig, held;
 const fixture = createServer((request, response) => {
   if (request.url === '/held') {
@@ -106,6 +109,41 @@ try {
     assert.equal(JSON.parse((await response)[0].toString()).result?.surface, null);
   }
 
+  if (commands) {
+    await rig.worker.evaluate((returningSurfaceToHold) => {
+      const lane = globalThis.benchLane;
+      const run = lane.run.bind(lane);
+      const hold = new Promise((resolve) => {
+        globalThis.releaseCapacityCommands = resolve;
+      });
+      globalThis.heldCapacityCommands = 0;
+      globalThis.capacityHeldSurfaces = new Set([returningSurfaceToHold].filter(Boolean));
+      globalThis.heldRecoveryStatuses = new Set();
+      lane.run = async (message) => {
+        const result = await run(message);
+        if (message.op === 'status' && !result.surface) {
+          globalThis.heldCapacityCommands++;
+          await hold;
+        } else if (
+          message.op === 'status' &&
+          globalThis.capacityHeldSurfaces.has(result.surface?.id)
+        ) {
+          globalThis.heldRecoveryStatuses.add(result.surface.id);
+          await hold;
+        }
+        return result;
+      };
+    }, otherOwners[0]?.surface ?? null);
+    for (const { socket } of peers)
+      socket.write(JSON.stringify({ id: 'held-status', op: 'status' }) + '\n');
+    await rig.worker.evaluate(async () => {
+      const deadline = performance.now() + 3000;
+      while (globalThis.heldCapacityCommands < 64 && performance.now() < deadline)
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      if (globalThis.heldCapacityCommands !== 64) throw Error('Broker command cap was not filled.');
+    });
+  }
+
   const fresh = await connect(newToken);
   const freshStatus = await fresh.open({ action: 'status' });
   assert.equal(freshStatus.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
@@ -161,7 +199,20 @@ try {
   const saturatedMs = performance.now() - start;
   let recovery = saturated;
   let secondRefusal = null;
-  if (saturated.isError) {
+  if (commands && baseline) {
+    assert(saturated.isError);
+    // Wait for an actual peer acknowledgement so at least one command receipt is free.
+    const drained = once(peers[0].socket, 'data', { signal: AbortSignal.timeout(3000) });
+    await rig.worker.evaluate(() => globalThis.releaseCapacityCommands());
+    await drained;
+    recovery = await returning.open({ action: 'status' });
+  } else if (commands) {
+    assert(!saturated.isError, saturated.content[0].text);
+    assert.equal(
+      (await returning.open({ action: 'resume' })).structuredContent?.code,
+      'BROWSER_BROKER_CAPACITY',
+    );
+  } else if (saturated.isError) {
     await delay(250);
     const retry = await returning.open({ action: 'status' });
     secondRefusal = retry.structuredContent?.code ?? null;
@@ -174,8 +225,23 @@ try {
   if (stressReserve) {
     assert(!saturated.isError);
     const second = await connect(otherOwners[0].token);
-    const secondStatus = await second.open({ action: 'status' });
-    assert.equal(secondStatus.structuredContent?.surface?.id, otherOwners[0].surface);
+    const secondStatus = second.open({ action: 'status' }).catch(() => null);
+    let firstStatus;
+    if (commands) {
+      await rig.worker.evaluate((id) => {
+        globalThis.capacityHeldSurfaces.add(id);
+      }, surface);
+      firstStatus = returning.open({ action: 'status' }).catch(() => null);
+      await rig.worker.evaluate(async () => {
+        const deadline = performance.now() + 3000;
+        while (globalThis.heldRecoveryStatuses.size < 2 && performance.now() < deadline)
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        if (globalThis.heldRecoveryStatuses.size !== 2)
+          throw Error('Both recovery status requests must be in flight.');
+      });
+    } else {
+      assert.equal((await secondStatus)?.structuredContent?.surface?.id, otherOwners[0].surface);
+    }
     const third = await connect(otherOwners[1].token);
     assert.equal(
       (await third.open({ action: 'status' })).structuredContent?.code,
@@ -183,8 +249,19 @@ try {
     );
     assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
     await second.client.close();
+    if (commands) {
+      const interrupted = await secondStatus;
+      assert(
+        interrupted === null || interrupted.isError,
+        'The held response survived disconnection',
+      );
+    }
     const thirdStatus = await third.open({ action: 'status' });
     assert.equal(thirdStatus.structuredContent?.surface?.id, otherOwners[1].surface);
+    if (commands) {
+      await rig.worker.evaluate(() => globalThis.releaseCapacityCommands());
+      assert.equal((await firstStatus)?.structuredContent?.surface?.id, surface);
+    }
     reserveBoundVerified = true;
   }
   assert.equal(recovery.structuredContent.surface.id, surface);
@@ -194,8 +271,10 @@ try {
   console.log(
     JSON.stringify({
       occupiedSlots: 64,
+      heldCommands: commands ? 64 : 0,
       transient,
       reserveBoundVerified,
+      reclaimedUnacknowledgedStatus: reserveBoundVerified && commands,
       undecidedExpiryMs,
       falseRecoveryClaimRefused: true,
       newClientCode: freshStatus.structuredContent.code,
@@ -209,6 +288,8 @@ try {
     }),
   );
 } finally {
+  if (commands)
+    await rig?.worker.evaluate(() => globalThis.releaseCapacityCommands?.()).catch(() => {});
   held?.destroy();
   for (const { socket } of peers) socket.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));

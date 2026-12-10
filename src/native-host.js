@@ -30,6 +30,7 @@ const store = await openBrokerStore(stateDir).catch(async (error) => {
 });
 // Do not unlink an existing socket: another Chrome profile may own it.
 const pending = new Map();
+const recoveryStatuses = new Set();
 const deferredReceipts = new Map();
 const deferredClosures = new Set();
 const clients = new Set();
@@ -69,6 +70,14 @@ function resolvePersistentSession(credential, environment, returning) {
       'Browser journal could not confirm the persistent session. No browser operation was dispatched.',
     );
   }
+}
+function takePending(id) {
+  const request = pending.get(id);
+  if (!request) return;
+  pending.delete(id);
+  recoveryStatuses.delete(id);
+  clearTimeout(request.timer);
+  return request;
 }
 function interruptedState(operation) {
   return ['screenshot', 'structure', 'status'].includes(operation) ? 'FAILED' : 'OUTCOME_UNKNOWN';
@@ -118,10 +127,8 @@ decoder.on('data', (m) => {
     send({ event: 'disclosureAccepted' });
     return;
   }
-  const p = pending.get(m.id);
+  const p = takePending(m.id);
   if (!p) return;
-  pending.delete(m.id);
-  clearTimeout(p.timer);
   const closeMarker =
     p.client.persistent &&
     ((p.op === 'close' && m.result) ||
@@ -334,7 +341,17 @@ const server = net.createServer((socket) => {
             'TARGET_OWNERSHIP_CONFLICT',
             'The confirmed browser tab changed.',
           );
-        if (pending.size >= clientLimit) throw Error('Broker request capacity exceeded');
+        const recoveryStatus = recoveryOnly && client.recover && m.op === 'status';
+        if (
+          recoveryStatus
+            ? recoveryStatuses.size >= recoveryLimit
+            : pending.size - recoveryStatuses.size >= clientLimit
+        )
+          throw new CoordinationError(
+            'BROWSER_BROKER_CAPACITY',
+            'The browser bridge has reached its in-flight request limit.',
+            { retrySafe: true, recovery: 'Retry when a browser request finishes.' },
+          );
         const guarded = browserPauseRequired(m.op);
         const pauseGeneration = guarded
           ? Object.hasOwn(m, 'pauseGeneration')
@@ -373,8 +390,7 @@ const server = net.createServer((socket) => {
         client.busy = true;
         client.requestId = m.id;
         const timer = setTimeout(() => {
-          const request = pending.get(id);
-          pending.delete(id);
+          const request = takePending(id);
           if (request) finishInterrupted(id, request);
           socket.destroy();
         }, 30000);
@@ -389,6 +405,7 @@ const server = net.createServer((socket) => {
           priorOpened,
           journaled,
         });
+        if (recoveryStatus) recoveryStatuses.add(id);
         if (m.protocol === 2 && journaled)
           socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
         send({
@@ -434,8 +451,7 @@ const server = net.createServer((socket) => {
     }
     for (const [id, p] of pending)
       if (p.socket === socket) {
-        clearTimeout(p.timer);
-        pending.delete(id);
+        takePending(id);
         finishInterrupted(id, p);
       }
     if (leases.get(session) === socket) leases.delete(session);
