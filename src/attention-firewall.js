@@ -188,13 +188,15 @@ export class AttentionFirewall {
     // Refusals here occur before the adapter dispatches any action.
     if (this.observations >= 4)
       throw new CoordinationError('RESOURCE_BUSY', 'Observation admission capacity reached.');
+    const generation = this.pauseGeneration();
     this.observations++;
     try {
       for (let attempt = 0; ; attempt++) {
         signal?.throwIfAborted();
         try {
+          this.requireAdmissionFence(generation);
           this.require(operation);
-          return;
+          return generation;
         } catch (error) {
           if (attempt >= 3 || error.details?.code !== 'RESOURCE_BUSY') throw error;
           await delay(250 * 2 ** attempt, undefined, { signal });

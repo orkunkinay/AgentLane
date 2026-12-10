@@ -1,0 +1,101 @@
+{
+  "baselineRevision": "78831a8",
+  "baseline": [
+    {
+      "tool": "workspace_diff",
+      "waitingAccepted": true,
+      "staleDispatches": 1,
+      "dispatchedBeforePause": true,
+      "lateAccepted": true,
+      "waitResponseMs": 303.274584
+    },
+    {
+      "tool": "workspace_language",
+      "waitingAccepted": true,
+      "staleDispatches": 1,
+      "dispatchedBeforePause": true,
+      "lateAccepted": true,
+      "waitResponseMs": 1199.726917
+    }
+  ],
+  "sourceHashes": {
+    "src/attention-firewall.js": "1f69fa67454f9343c0db122f334abb91654c64da6b22e98315d4bc34e6d9f418",
+    "src/workspace-mcp.js": "e7ade235bbf1d619697a64d1be3bdd2590ac6b39eaf7d356ea04a626dd31d00e",
+    "test/attention-firewall.test.js": "9e7c0e127217315485b953aa9f98bde0f078fabc7b91d5cb3626de8618f2c964",
+    "experiments/workspace-observation-pause.mjs": "3bd3485bcdef9824bee27fc4ee7f5139e7e46153ac675e5f048c51ac12be7975"
+  },
+  "repeats": [
+    [
+      {
+        "tool": "workspace_diff",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 252.52191699999992,
+        "dispatchedBeforePause": true,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 23.86129200000005
+      },
+      {
+        "tool": "workspace_language",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 239.17045800000005,
+        "dispatchedBeforePause": true,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 2.6498749999996107
+      }
+    ],
+    [
+      {
+        "tool": "workspace_diff",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 251.318167,
+        "dispatchedBeforePause": true,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 7.982792000000018
+      },
+      {
+        "tool": "workspace_language",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 242.26187500000003,
+        "dispatchedBeforePause": true,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 10.036665999999968
+      }
+    ],
+    [
+      {
+        "tool": "workspace_diff",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 250.01991599999997,
+        "dispatchedBeforePause": true,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 29.75987500000008
+      },
+      {
+        "tool": "workspace_language",
+        "waitingCode": "OPERATION_CANCELLED",
+        "waitingAccepted": false,
+        "staleDispatches": 0,
+        "waitResponseMs": 239.93145800000002,
+        "dispatchedBeforePause": true,
+        "lateAccepted": false,
+        "lateCode": "OPERATION_CANCELLED",
+        "lateResponseMs": 36.72524999999996
+      }
+    ]
+  ]
+}

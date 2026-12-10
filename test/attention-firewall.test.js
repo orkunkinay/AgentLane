@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AttentionFirewall } from '../src/attention-firewall.js';
+import { attentionControl } from '../src/attention-control.js';
 test('admission denies unknown authority, pressure, bursts and human suspension', (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'attention-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -202,4 +203,26 @@ test('read-only admission rechecks emergency suspension and releases a cancelled
   writeFileSync(join(dir, 'attention-paused'), '');
   await assert.rejects(held, /suspended/);
   assert.equal(gate.observations, 0);
+});
+
+test('a completed pause cycle invalidates read-only admission despite restored resources', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-read-generation-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let memory = 0;
+  const gate = new AttentionFirewall('workspace', {
+    directory,
+    free: () => memory,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+  });
+  const original = gate.admitObservation('workspace_diff');
+  attentionControl('pause', directory);
+  attentionControl('resume', directory);
+  memory = 1e9;
+  await assert.rejects(
+    original,
+    (error) =>
+      error.details?.code === 'OPERATION_CANCELLED' && error.details.mayHaveExecuted === false,
+  );
+  assert.equal(gate.observations, 0);
+  assert.equal(await gate.admitObservation('workspace_diff'), gate.pauseGeneration());
 });

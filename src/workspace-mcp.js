@@ -35,16 +35,20 @@ function toolFailure(error) {
 }
 function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
-    const generation =
+    let generation =
       tool === 'workspace_edit' || tool === 'workspace_editor_input'
         ? firewall.pauseGeneration()
         : undefined;
-    if (tool === 'workspace_diff' || tool === 'workspace_language')
-      await firewall.admitObservation(tool, context.signal);
-    else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
-    else firewall.require(tool);
+    const queuedObservation = tool === 'workspace_diff' || tool === 'workspace_language';
     try {
-      return { content: [{ type: 'text', text: JSON.stringify(run(args, generation)) }] };
+      if (queuedObservation) {
+        generation = await firewall.admitObservation(tool, context.signal);
+        firewall.requireAdmissionFence(generation);
+      } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
+      else firewall.require(tool);
+      const result = run(args, generation);
+      if (queuedObservation) firewall.requireAdmissionFence(generation);
+      return { content: [{ type: 'text', text: JSON.stringify(result) }] };
     } catch (error) {
       return toolFailure(error);
     }

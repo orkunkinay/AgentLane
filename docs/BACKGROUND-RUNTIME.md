@@ -131,6 +131,8 @@ The staged workspace worker rechecks after acquiring the database writer lock
 and leaves the revision and job checkpoint intact if the pause generation changed.
 Direct MCP edits and managed AppKit inserts also recheck after acquiring the lock.
 An AppKit insert that was refused after rendering requires a fresh editor frame.
+Workspace comparison and language requests keep their pause generation while
+waiting for resources. After a pause, request a fresh comparison or analysis.
 Browser MCP work checks the generation when it leaves its local queue and at
 the native broker before forwarding to Chrome. Browser input also requires a
 screenshot admitted after the last pause. If a pause invalidated a frame, call
