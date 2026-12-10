@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -154,18 +154,18 @@ try {
     const legacy = new legacyFirewall('browser', { directory });
     const mirroredPauseVisible = legacy.suspension() === 'suspended';
     assert(mirroredPauseVisible);
-    success(
-      terminal(directory, 'resume', {
-        executable: join(resolve(legacySource), 'scripts/attention.mjs'),
-      }),
-    );
+    const markerIsDirectory = lstatSync(join(directory, 'attention-paused')).isDirectory();
+    const legacyResume = terminal(directory, 'resume', {
+      executable: join(resolve(legacySource), 'scripts/attention.mjs'),
+    });
+    assert.equal(legacyResume.status === 0, !markerIsDirectory);
     const currentReaderStillPaused = firewall.suspension() === 'suspended';
     assert(currentReaderStillPaused);
-    assert.equal(legacy.suspension(), undefined);
+    assert.equal(legacy.suspension(), markerIsDirectory ? 'suspended' : undefined);
     mixedVersion = {
       mirroredPauseVisible,
       currentReaderStillPaused,
-      legacyReaderAfterLegacyResume: 'enabled',
+      legacyReaderAfterLegacyResume: markerIsDirectory ? 'paused' : 'enabled',
     };
   }
   success(terminal(directory, 'resume'));
@@ -178,6 +178,8 @@ try {
   for (const crash of [false, true]) {
     const state = join(root, 'during-resume-' + crash);
     const observer = new AttentionFirewall('browser', { directory: state });
+    mkdirSync(state, { mode: 0o700 });
+    writeFileSync(join(state, 'attention-paused'), '', { mode: 0o600 });
     success(terminal(state, 'pause'));
     const resume = terminal(state, 'resume', { interleave: 'attention-last-pause', crash });
     assert.match(resume.stdout, requirePause ? /peer-pause-status=0/ : /peer-pause-status=1/);
@@ -205,6 +207,7 @@ try {
     const observer = new AttentionFirewall('browser', { directory: state });
     success(terminal(state, 'pause'));
     success(terminal(state, 'resume'));
+    writeFileSync(join(state, 'attention-paused'), '', { mode: 0o600 });
     holder = await startHolder(state);
     success(terminal(state, 'pause'));
     await stopHolder(holder);

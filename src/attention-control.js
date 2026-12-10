@@ -15,6 +15,12 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CoordinationError } from '../extension/errors.js';
+import {
+  publishPauseDirectory,
+  readPauseDirectory,
+  removeEmptyPauseDirectory,
+  retirePauseEntries,
+} from './attention-pause-directory.js';
 import { stateDir } from './paths.js';
 
 export const pauseMarker = 'attention-paused';
@@ -33,6 +39,8 @@ function readPauseToken(path) {
   }
   try {
     const stat = fstatSync(fd, { bigint: true });
+    if (stat.isDirectory())
+      throw Object.assign(Error('Expected a pause file.'), { code: 'EISDIR' });
     if (!stat.isFile() || stat.uid !== BigInt(process.getuid()) || stat.mode & 0o077n)
       throw Error('Unsafe attention pause generation.');
     // Resume can also retire an empty marker written by an older controller.
@@ -90,11 +98,31 @@ function privateDirectory(directory) {
 
 export function readActivePause(directory = stateDir) {
   if (!privateDirectory(directory)) return null;
-  return pauseObservation(readPauseToken(join(directory, pauseMarker)), emergencyPause(directory));
+  return pauseObservation(readPauseMarker(join(directory, pauseMarker)), emergencyPause(directory));
 }
 
-function pauseObservation(regular, emergency) {
-  return emergency === null ? regular : JSON.stringify([regular, emergency]);
+function readPauseMarker(marker) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      const folder = readPauseDirectory(marker);
+      if (folder) return { folder };
+      const token = readPauseToken(marker);
+      return token === null ? null : { token };
+    } catch (error) {
+      if (!['ENOENT', 'ENOTDIR', 'EISDIR'].includes(error.code)) throw error;
+    }
+  }
+  throw pauseChanged();
+}
+
+function pauseObservation(marker, emergency) {
+  let observed = marker?.token ?? null;
+  if (marker?.folder) {
+    const { identity, entries } = marker.folder;
+    observed = ['directory', String(identity.dev), String(identity.ino), entries];
+  }
+  if (emergency === null && !Array.isArray(observed)) return observed;
+  return JSON.stringify([observed, emergency]);
 }
 
 function pauseChanged() {
@@ -174,6 +202,30 @@ function retireEmergencyPause(directory, observed, generationPath) {
   }
 }
 
+function publishPause(directory, marker, generationPath) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const active = readPauseMarker(marker);
+    if (!active || active.folder) {
+      if (publishPauseDirectory(marker, generationPath, active?.folder)) return true;
+      continue;
+    }
+    try {
+      const published = withControlLock(directory, 5, () => {
+        if (!readPauseMarker(marker)?.token) return false;
+        publishToken(directory, marker);
+        return true;
+      });
+      if (published) return true;
+    } catch (error) {
+      if (error.details?.code !== controlBusy) throw error;
+      if (!readPauseMarker(marker)?.token) continue;
+      publishToken(directory, join(directory, emergencyMarker), marker);
+      return true;
+    }
+  }
+  throw pauseChanged();
+}
+
 export function attentionControl(action, directory = stateDir, { expectedPause } = {}) {
   if (!['pause', 'resume', 'status'].includes(action)) throw Error('Use pause, resume or status.');
   if (action === 'pause') mkdirSync(directory, { recursive: true, mode: 0o700 });
@@ -183,33 +235,29 @@ export function attentionControl(action, directory = stateDir, { expectedPause }
   }
   const marker = join(directory, pauseMarker);
   if (action === 'status') return isAttentionPaused(directory, marker);
-  if (action === 'pause') {
-    try {
-      // Reasserting Pause also supersedes confirmations against the old marker.
-      withControlLock(directory, 5, () => publishToken(directory, marker));
-    } catch (error) {
-      if (error.details?.code !== controlBusy) throw error;
-      publishToken(directory, join(directory, emergencyMarker), marker);
-    }
-    return true;
-  }
+  const generationPath = join(directory, pauseGenerationFile);
+  if (action === 'pause') return publishPause(directory, marker, generationPath);
   return withControlLock(directory, 75, () => {
-    const regular = readPauseToken(marker);
+    const regular = readPauseMarker(marker);
     const emergency = emergencyPause(directory);
     if (expectedPause !== undefined && pauseObservation(regular, emergency) !== expectedPause)
       throw pauseChanged();
-    const generationPath = join(directory, pauseGenerationFile);
-    if (regular !== null) {
+    if (regular?.folder) {
+      // Invalidate older frames before the compatible pause path can disappear.
+      publishToken(directory, generationPath);
+      if (!retirePauseEntries(marker, regular.folder)) throw pauseChanged();
+    } else if (regular?.token) {
       try {
         // Clearing the active pause and publishing its generation are one operation.
         renameSync(marker, generationPath);
       } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
-        if (expectedPause !== undefined) throw pauseChanged();
+        if (!['ENOENT', 'EISDIR', 'ENOTDIR'].includes(error.code)) throw error;
+        if (expectedPause !== undefined || error.code !== 'ENOENT') throw pauseChanged();
       }
     }
     if (emergency !== null) retireEmergencyPause(directory, emergency, generationPath);
     if (emergencyPause(directory) !== null) linkIfAbsent(join(directory, emergencyMarker), marker);
+    else if (regular?.folder) removeEmptyPauseDirectory(marker, regular.folder);
     return isAttentionPaused(directory, marker);
   });
 }

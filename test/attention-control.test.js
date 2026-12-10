@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFile, execFileSync } from 'node:child_process';
+import { lstatSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import {
   attentionControl,
   pauseGenerationFile,
@@ -66,8 +67,62 @@ test('a symlink cannot substitute the attention controller lock', (t) => {
   const path = join(directory, 'other-file');
   writeFileSync(path, 'fixture', { mode: 0o600 });
   symlinkSync(path, join(directory, 'attention-control.sqlite'));
-  assert.throws(() => attentionControl('pause', directory), /unsafe attention control lock/i);
-  assert.equal(readActivePause(directory), null);
+  assert.equal(attentionControl('pause', directory), true);
+  assert.throws(() => attentionControl('resume', directory), /unsafe attention control lock/i);
+  assert.equal(attentionControl('status', directory), true);
+});
+
+test('an active legacy file stays in that format until handback', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-attention-legacy-file-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const marker = join(directory, pauseMarker);
+  writeFileSync(marker, '', { mode: 0o600 });
+  const initial = readActivePause(directory);
+  assert.equal(attentionControl('pause', directory), true);
+  assert(lstatSync(marker).isFile());
+  assert.throws(
+    () => attentionControl('resume', directory, { expectedPause: initial }),
+    /pause changed/i,
+  );
+  assert.equal(attentionControl('resume', directory), false);
+  assert.equal(attentionControl('pause', directory), true);
+  assert(lstatSync(marker).isDirectory());
+});
+
+test('pause directory entries must be private token files', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-attention-directory-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  assert.equal(attentionControl('pause', directory), true);
+  const marker = join(directory, pauseMarker);
+  const [token] = readdirSync(marker);
+  const path = join(marker, token);
+  rmSync(path);
+  symlinkSync(join(directory, pauseGenerationFile), path);
+  assert.throws(() => readActivePause(directory), /unsafe attention pause entry/i);
+  assert.throws(() => attentionControl('resume', directory), /unsafe attention pause entry/i);
+  assert(lstatSync(path).isSymbolicLink());
+  assert.equal(attentionControl('status', directory), true);
+});
+
+test('concurrent pause publishers preserve the marker and reassertion retires older entries', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-attention-directory-pressure-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const run = promisify(execFile);
+  const replies = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      run(process.execPath, ['scripts/attention.mjs', 'pause'], {
+        env: { ...process.env, AGENTLANE_STATE_DIR: directory },
+        timeout: 6000,
+      }),
+    ),
+  );
+  for (const { stdout } of replies) assert.match(stdout, /Background dispatch paused/);
+  const marker = join(directory, pauseMarker);
+  const count = readdirSync(marker).length;
+  assert(count >= 1 && count <= replies.length);
+  for (let i = 0; i < 100; i++) assert.equal(attentionControl('pause', directory), true);
+  assert.equal(readdirSync(marker).length, 1);
+  assert.equal(attentionControl('resume', directory), false);
 });
 
 test('emergency pause survives a stuck controller and competing resume', () => {

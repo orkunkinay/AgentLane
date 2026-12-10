@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { AttentionFirewall } from '../src/attention-firewall.js';
 import { openControlFixture } from './vscode-control-fixture.mjs';
 
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
+const { readActivePause } = await import(pathToFileURL(join(source, 'src/attention-control.js')));
 const requireObservation = process.argv.includes('--require-observation');
 const lockCheck = process.argv.includes('--lock-check');
 assert(!lockCheck || requireObservation);
@@ -31,13 +33,13 @@ async function race(change) {
   host.setPicker((choices) => {
     picks++;
     change();
-    intendedPause = readFileSync(marker, 'utf8');
+    intendedPause = readActivePause(directory);
     return choices[0];
   });
   const errors = host.errors.length;
   await host.send({ type: 'act', key: 'emergencyResume', revision: host.models.at(-1).revision });
   assert.equal(picks, 1);
-  const markerPreserved = existsSync(marker) && readFileSync(marker, 'utf8') === intendedPause;
+  const markerPreserved = existsSync(marker) && readActivePause(directory) === intendedPause;
   const dispatchBlocked = firewall.admissionFence(firewall.pauseGeneration()) === 'suspended';
   const dashboardPaused = /background dispatch paused/i.test(host.models.at(-1).status);
   assert.equal(markerPreserved, requireObservation);
@@ -50,7 +52,7 @@ async function race(change) {
 
 async function verifyControllerLock(paused) {
   terminal(paused ? 'pause' : 'resume');
-  const selected = paused ? readFileSync(marker, 'utf8') : undefined;
+  const selected = paused ? readActivePause(directory) : undefined;
   const child = spawn(
     process.execPath,
     [
@@ -79,8 +81,8 @@ async function verifyControllerLock(paused) {
     assert.throws(() => terminal('resume'), /dispatch controls are busy/i);
     const blockedResumeMs = performance.now() - start;
     assert.equal(terminal('pause'), 'Background dispatch paused');
-    if (paused) assert.equal(readFileSync(marker, 'utf8'), selected);
-    else assert(existsSync(marker));
+    assert(existsSync(marker));
+    assert.notEqual(readActivePause(directory), selected);
     assert.equal(firewall.suspension(), 'suspended');
     return { blockedResumeMs, initiallyPaused: paused, fallbackPauseVerified: true };
   } finally {

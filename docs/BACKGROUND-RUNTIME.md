@@ -275,15 +275,13 @@ For runtime connections, a newer Pause or Resume decision retires any
 older open confirmation. Review the current connection to decide again.
 Routine heartbeats leave an open confirmation valid.
 Global **Resume dispatch** applies to the active pause shown when its
-confirmation opened. A later Pause requires a new confirmation. If a
-controller is busy, **Pause background dispatch** records an emergency
-pause and upgraded runtimes suspend work. **Resume dispatch** still
-requires the controller lock. Use matching runtime and controller versions
-to get emergency protection throughout a controller failure.
-During a mixed-version upgrade, an older browser broker or workspace
-runtime can still dispatch after an interrupted Resume removes the
-ordinary marker. The current browser broker rejects those requests even
-from an older browser client.
+confirmation opened. A later Pause requires a fresh confirmation. New
+pauses use a directory marker that older runtimes also recognize. Use
+the current CLI or Control Center to resume from that marker.
+An active file marker from an older controller stays in its existing
+format through handback. During that transition, an older runtime can
+miss a competing pause if a Resume process crashes while retiring the
+file marker. The current browser broker checks both markers.
 A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it

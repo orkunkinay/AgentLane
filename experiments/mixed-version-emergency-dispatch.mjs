@@ -18,6 +18,10 @@ assert(
 const legacy = resolve(process.env.AGENTLANE_LEGACY_SOURCE);
 const current = resolve('.');
 const prototype = process.argv.includes('--prototype');
+const controllerSource = resolve(process.env.AGENTLANE_CONTROLLER_SOURCE ?? current);
+const fileController = process.argv.includes('--file-controller');
+assert(!(prototype && fileController));
+const legacyProtected = !fileController;
 const prototypeScript = join(current, 'experiments/pause-directory-prototype.mjs');
 const root = await mkdtemp(join(tmpdir(), 'al-mixed-emergency-'));
 const preload = join(root, 'crash.mjs');
@@ -70,19 +74,28 @@ function crashResume(state) {
     assert.equal(attentionControl('status', state), true);
     return;
   }
-  attentionControl('pause', state);
-  const result = spawnSync(
-    process.execPath,
-    ['--import', preload, join(current, 'scripts/attention.mjs'), 'resume'],
-    {
-      timeout: 6000,
-      encoding: 'utf8',
-      env: { ...process.env, AGENTLANE_STATE_DIR: state },
-    },
-  );
+  const pause = controller(state, 'pause');
+  assert.equal(pause.status, 0, pause.stderr);
+  const result = controller(state, 'resume', { crash: true });
   assert.match(result.stdout, /emergency-pause-published/);
   assert.equal(result.signal, 'SIGKILL', result.stderr);
   assert.equal(attentionControl('status', state), true);
+}
+
+function controller(state, action, { crash = false, source = controllerSource } = {}) {
+  return spawnSync(
+    process.execPath,
+    [...(crash ? ['--import', preload] : []), join(source, 'scripts/attention.mjs'), action],
+    {
+      timeout: 6000,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        AGENTLANE_STATE_DIR: state,
+        AGENTLANE_FIXTURE_FILE_MARKER: String(fileController),
+      },
+    },
+  );
 }
 
 async function workspacePeers(state) {
@@ -118,12 +131,12 @@ async function workspacePeers(state) {
       ),
     );
     const [old, upgraded] = results;
-    assert.equal(Boolean(old.isError), prototype, old.content[0].text);
+    assert.equal(Boolean(old.isError), legacyProtected, old.content[0].text);
     assert(upgraded.isError);
-    assert.equal(workspace.read('old.txt').version, prototype ? 1 : 2);
+    assert.equal(workspace.read('old.txt').version, legacyProtected ? 1 : 2);
     assert.equal(workspace.read('new.txt').version, 1);
     return {
-      legacyEditCommitted: !prototype,
+      legacyEditCommitted: !legacyProtected,
       upgradedEditCommitted: false,
       upgradedCode: upgraded.structuredContent?.code,
     };
@@ -179,7 +192,7 @@ async function browserPeers(broker) {
       previous.push(await frame(index));
     }
     crashResume(rig.bridgeState);
-    const olderCanWrite = broker === legacy && !prototype;
+    const olderCanWrite = broker === legacy && !legacyProtected;
     const olderFrame = olderCanWrite ? await frame(0) : previous[0];
     const olderClick = await call(0, 'click', { frame: olderFrame, x: 50, y: 40 });
     const upgradedClick = await call(1, 'click', { frame: previous[1], x: 50, y: 40 });
@@ -194,13 +207,25 @@ async function browserPeers(broker) {
     assert.equal(legacyWrites, olderCanWrite ? 1 : 0);
     assert.equal(upgradedWrites, 0);
     const workspace = broker === legacy ? await workspacePeers(rig.bridgeState) : undefined;
+    let legacyResumeRefused;
+    if (legacyProtected) {
+      const attempted = controller(rig.bridgeState, 'resume', { source: legacy });
+      assert.notEqual(attempted.status, 0);
+      assert.match(attempted.stderr, /ENOTDIR|EISDIR/);
+      assert.equal(attentionControl('status', rig.bridgeState), true);
+      legacyResumeRefused = true;
+    }
     if (prototype) {
       const resume = spawnSync(process.execPath, [prototypeScript, 'resume', rig.bridgeState], {
         timeout: 5000,
         encoding: 'utf8',
       });
       assert.equal(resume.status, 0, resume.stderr);
-    } else assert.equal(attentionControl('resume', rig.bridgeState), false);
+    } else {
+      const resumed = controller(rig.bridgeState, 'resume');
+      assert.equal(resumed.status, 0, resumed.stderr);
+      assert.match(resumed.stdout, /Background dispatch enabled/);
+    }
     for (let index = 0; index < clients.length; index++) {
       const result = await call(index, 'click', { frame: await frame(index), x: 50, y: 40 });
       assert(!result.isError, result.content[0].text);
@@ -216,6 +241,7 @@ async function browserPeers(broker) {
       upgradedWrites,
       legacyCode: olderClick.structuredContent?.code,
       upgradedCode: upgradedClick.structuredContent?.code,
+      legacyResumeRefused,
       freshBrowserWritesVerified: true,
       workspace,
     };
@@ -232,17 +258,29 @@ try {
     import fs from 'node:fs';
     import { spawnSync } from 'node:child_process';
     import { syncBuiltinESMExports } from 'node:module';
-    const original = fs.renameSync;
-    fs.renameSync = function(from, to) {
-      if (!from.endsWith('/attention-paused') || !to.endsWith('/attention-last-pause'))
-        return original(from, to);
+    function interleave() {
       const pause = spawnSync(process.execPath, [process.argv[1], 'pause'], {
         env: process.env, encoding: 'utf8', timeout: 3000,
       });
       if (pause.status !== 0) throw Error(pause.stderr);
       process.stdout.write('emergency-pause-published\\n');
+    }
+    const original = fs.renameSync;
+    fs.renameSync = function(from, to) {
+      if (process.env.AGENTLANE_FIXTURE_FILE_MARKER !== 'true' ||
+          !from.endsWith('/attention-paused') || !to.endsWith('/attention-last-pause'))
+        return original(from, to);
+      interleave();
       original(from, to);
       process.kill(process.pid, 'SIGKILL');
+    };
+    const remove = fs.rmdirSync;
+    fs.rmdirSync = function(path) {
+      if (process.env.AGENTLANE_FIXTURE_FILE_MARKER === 'true' || !path.endsWith('/attention-paused'))
+        return remove(path);
+      interleave();
+      try { return remove(path); }
+      finally { process.kill(process.pid, 'SIGKILL'); }
     };
     syncBuiltinESMExports();
   `,
@@ -250,7 +288,11 @@ try {
   );
   console.log(
     JSON.stringify({
-      marker: prototype ? 'directory prototype' : 'current',
+      marker: prototype
+        ? 'directory prototype'
+        : fileController
+          ? 'legacy file'
+          : 'directory controller',
       trials: [await browserPeers(legacy), await browserPeers(current)],
     }),
   );

@@ -1,0 +1,130 @@
+{
+  "baselineRevision": "d26ee7a",
+  "legacyRevision": "39c10fc",
+  "fixture": "experiments/mixed-version-emergency-dispatch.mjs",
+  "comparisonFlag": "--file-controller",
+  "contention": {
+    "concurrentRequests": 8,
+    "concurrentEntries": 1,
+    "reassertions": 100,
+    "reassertionBatchMs": 53.867917000000006,
+    "retainedEntries": 1,
+    "resumed": true
+  },
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "marker": "legacy file",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 1,
+            "upgradedWrites": 0,
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": true,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "marker": "directory controller",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "legacyResumeRefused": true,
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": false,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "legacyResumeRefused": true,
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "marker": "directory controller",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "legacyResumeRefused": true,
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": false,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "legacyResumeRefused": true,
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "marker": "legacy file",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 1,
+            "upgradedWrites": 0,
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": true,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    }
+  ]
+}
