@@ -1,0 +1,103 @@
+{
+  "baselineRevision": "7257b57",
+  "fixture": "experiments/browser-reconnect-capacity.mjs --missing-witness",
+  "physicalFocusMeasured": false,
+  "baseline": {
+    "occupiedSlots": 64,
+    "heldCommands": 0,
+    "journalLock": false,
+    "missingWitnessResult": {
+      "lostResults": [
+        {
+          "journaled": true,
+          "nullSurface": true
+        },
+        {
+          "journaled": true,
+          "nullSurface": true
+        }
+      ],
+      "explicitResetAfterOrdinaryVacancy": false
+    },
+    "exactReadAfterJournalRecovery": null,
+    "transient": false,
+    "reserveBoundVerified": false,
+    "reclaimedUnacknowledgedStatus": false,
+    "undecidedExpiryMs": null,
+    "falseRecoveryClaimRefused": true,
+    "newClientCode": "BROWSER_BROKER_CAPACITY",
+    "returningAcceptedAtCapacity": false,
+    "returningCode": "BROWSER_BROKER_CAPACITY",
+    "saturatedMs": 506.06424999999945,
+    "secondRefusal": null,
+    "recoveryMs": 537.0891659999998,
+    "sameSurface": true,
+    "neighbourUnaffected": true
+  },
+  "candidate": {
+    "occupiedSlots": 64,
+    "heldCommands": 0,
+    "journalLock": false,
+    "missingWitnessResult": {
+      "lostResults": [
+        {
+          "journaled": true,
+          "nullSurface": true
+        },
+        {
+          "journaled": true,
+          "nullSurface": true
+        }
+      ],
+      "deferredRevocationsPersisted": false,
+      "explicitResetAfterOrdinaryVacancy": true
+    },
+    "exactReadAfterJournalRecovery": null,
+    "transient": false,
+    "reserveBoundVerified": false,
+    "reclaimedUnacknowledgedStatus": false,
+    "undecidedExpiryMs": null,
+    "falseRecoveryClaimRefused": true,
+    "newClientCode": "BROWSER_BROKER_CAPACITY",
+    "returningAcceptedAtCapacity": true,
+    "returningCode": null,
+    "saturatedMs": 7.191291999999976,
+    "secondRefusal": null,
+    "recoveryMs": 14.65774999999985,
+    "sameSurface": true,
+    "neighbourUnaffected": true
+  },
+  "candidateWithJournalWriteLock": {
+    "occupiedSlots": 64,
+    "heldCommands": 0,
+    "journalLock": false,
+    "missingWitnessResult": {
+      "lostResults": [
+        {
+          "journaled": false,
+          "nullSurface": true
+        },
+        {
+          "journaled": false,
+          "nullSurface": true
+        }
+      ],
+      "deferredRevocationsPersisted": true,
+      "explicitResetAfterOrdinaryVacancy": true
+    },
+    "exactReadAfterJournalRecovery": null,
+    "transient": false,
+    "reserveBoundVerified": false,
+    "reclaimedUnacknowledgedStatus": false,
+    "undecidedExpiryMs": null,
+    "falseRecoveryClaimRefused": true,
+    "newClientCode": "BROWSER_BROKER_CAPACITY",
+    "returningAcceptedAtCapacity": true,
+    "returningCode": null,
+    "saturatedMs": 5.043749999999818,
+    "secondRefusal": null,
+    "recoveryMs": 15.981624999999894,
+    "sameSurface": true,
+    "neighbourUnaffected": true
+  }
+}

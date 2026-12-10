@@ -29,19 +29,20 @@ export async function createTimedRecoverySource(source, destination) {
       "decoder.on('data', (m) => {\n  const receivedFromBrowser = performance.now();",
     ],
     [
-      '  if (!p.socket.destroyed) p.socket.write',
-      `  if (p.op === 'status' && m.result) {
+      /  (?:delete m\.recoveryWitnessAbsent;|if \(!p\.socket\.destroyed\) p\.socket\.write)/,
+      (anchor) => `  if (p.op === 'status' && m.result) {
     m.result.coordination.recoveryTiming = {
       admissionMs: p.forwarded - p.received,
       admissionJournalMs: p.journalMs,
       browserRoundTripMs: receivedFromBrowser - p.forwarded,
-      browserWorkMs: m.browserWorkMs,
+      browserWorkMs: m.result.browserWorkMs,
       policyMs: p.policyMs,
       receiptMs: performance.now() - receivedFromBrowser,
       brokerMs: performance.now() - p.received,
     };
+    delete m.result.browserWorkMs;
   }
-  if (!p.socket.destroyed) p.socket.write`,
+${anchor}`,
     ],
     [
       "  socket.on('data', (chunk) => {",
@@ -85,13 +86,10 @@ export async function createTimedRecoverySource(source, destination) {
   ]);
   await edit('extension/worker.js', [
     [
-      '        const result = await lane.run(m);\n        connection.postMessage({ id: m.id, result });',
+      '        const result = await lane.run(m);',
       `        const started = performance.now();
         const result = await lane.run(m);
-        connection.postMessage({
-          id: m.id, result,
-          ...(m.op === 'status' ? { browserWorkMs: performance.now() - started } : {}),
-        });`,
+        if (m.op === 'status') result.browserWorkMs = performance.now() - started;`,
     ],
   ]);
   await edit('src/client.js', [

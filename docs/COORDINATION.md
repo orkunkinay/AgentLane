@@ -46,6 +46,11 @@ recovering their tabs. An ordinary connection can negotiate successfully while
 its first operation is refused because the request pool is full. Ordinary
 connections have five seconds to bind an identity or dispatch their first
 operation. Established connections keep their slots until disconnect.
+If status confirms that the current workspace has lost the session's ownership
+witness, the broker returns that status and releases its reserved connection.
+The session can acknowledge the lost tab with `lane_close` on an ordinary
+connection. Temporary tab or window lookup failures leave reservation
+eligibility intact.
 Only established peers affect the per-owner allowance. The adapter and lane
 queues are capped at 128. Chrome can impose a profile-wide tab edit lock during dragging;
 only its explicit pre-dispatch refusal is retried, boundedly.

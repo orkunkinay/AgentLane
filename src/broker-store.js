@@ -107,6 +107,7 @@ export async function openBrokerStore(directory) {
     }
     const markOpenedStatement = db.prepare('UPDATE sessions SET opened=1 WHERE session=?');
     const clearOpened = db.prepare('UPDATE sessions SET opened=0, verified_open=0 WHERE session=?');
+    const clearVerification = db.prepare('UPDATE sessions SET verified_open=0 WHERE session=?');
     function finishReceipt(id, state, sessionToClose) {
       if (!['COMPLETED', 'FAILED', 'CANCELLED', 'OUTCOME_UNKNOWN'].includes(state))
         throw Error('Invalid journal transition');
@@ -181,7 +182,7 @@ export async function openBrokerStore(directory) {
         if (sessionToClose) transaction(() => finishReceipt(id, state, sessionToClose));
         else finishReceipt(id, state);
       },
-      reconcile(receipts, closedSessions) {
+      reconcile(receipts, closedSessions, missingWitnesses = []) {
         transaction(() => {
           const unpairedClosures = new Set(closedSessions);
           for (const [id, { state, sessionToClose }] of receipts) {
@@ -189,6 +190,7 @@ export async function openBrokerStore(directory) {
             if (sessionToClose) unpairedClosures.delete(sessionToClose);
           }
           for (const session of unpairedClosures) clearOpened.run(session);
+          for (const session of missingWitnesses) clearVerification.run(session);
         });
       },
       list() {

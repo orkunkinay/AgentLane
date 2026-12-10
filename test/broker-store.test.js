@@ -351,3 +351,30 @@ test('verified recovery survives bounded receipt retention and broker restart', 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a missing witness revokes reserved eligibility without marking the session reset', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-store-witness-revocation-'));
+  let store, observer;
+  try {
+    store = await openBrokerStore(dir);
+    const { session } = store.resolveSession('owner', 'browser');
+    store.finish(store.start(session, 'open', 'open', true), 'COMPLETED');
+    const read = store.start(session, 'inspect', 'status');
+    const completed = [[read, { state: 'COMPLETED' }]];
+    observer = new DatabaseSync(join(dir, 'operations.sqlite'));
+    observer.exec(`CREATE TRIGGER fixture_failure BEFORE UPDATE OF verified_open ON sessions
+      WHEN NEW.verified_open=0 BEGIN SELECT RAISE(ABORT, 'fixture refused revocation'); END;`);
+    assert.throws(() => store.reconcile(completed, [], [session]), /fixture refused/);
+    assert.equal(store.list().find(({ id }) => id === read)?.state, 'RUNNING');
+    assert.equal(store.returningSession('owner', 'browser')?.session, session);
+    observer.exec('DROP TRIGGER fixture_failure');
+    store.reconcile(completed, [], [session]);
+    assert.equal(store.list().find(({ id }) => id === read)?.state, 'COMPLETED');
+    assert.equal(store.returningSession('owner', 'browser'), undefined);
+    assert.equal(store.resolveSession('owner', 'browser').opened, 1);
+  } finally {
+    observer?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -776,6 +776,9 @@ export class Lane {
       recoveryRequired: recover || Boolean(owner?.suspended),
       surface,
       offers: offers.filter(Boolean),
+      ...(recover && window && !owner && !this.sessions.has(session)
+        ? { recoveryWitnessAbsent: true }
+        : {}),
     };
   }
   async execute(

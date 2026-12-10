@@ -207,7 +207,13 @@ function connect() {
       if (m.op === 'open' || m.op === 'adopt') opening.add(m.session);
       try {
         const result = await lane.run(m);
-        connection.postMessage({ id: m.id, result });
+        const recoveryWitnessAbsent = m.op === 'status' && result.recoveryWitnessAbsent === true;
+        if (recoveryWitnessAbsent) delete result.recoveryWitnessAbsent;
+        connection.postMessage({
+          id: m.id,
+          result,
+          ...(recoveryWitnessAbsent ? { recoveryWitnessAbsent: true } : {}),
+        });
         notifySetup();
       } catch (e) {
         try {

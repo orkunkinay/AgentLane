@@ -26,9 +26,15 @@ const requireWaitOrder = process.argv.includes('--require-wait-order');
 const journalLock = process.argv.includes('--journal-lock');
 const journalRollover = process.argv.includes('--journal-rollover');
 const requireJournalRollover = process.argv.includes('--require-journal-rollover');
+const missingWitness = process.argv.includes('--missing-witness');
+const requireWitnessRelease = process.argv.includes('--require-witness-release');
+const witnessJournalLock = process.argv.includes('--witness-journal-lock');
 assert(!journalLock || (commands && waitOrder));
 assert(!journalRollover || (!transient && !commands && !stressReserve));
 assert(!requireJournalRollover || journalRollover);
+assert(!missingWitness || (!transient && !commands && !stressReserve && !journalRollover));
+assert(!requireWitnessRelease || missingWitness);
+assert(!witnessJournalLock || missingWitness);
 assert(!requireWaitOrder || waitOrder);
 assert(!waitOrder || (commands && stressReserve && !baseline));
 assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
@@ -108,6 +114,25 @@ try {
     controller.abort();
     await interrupted;
   } else await old.client.close();
+  const lostKeys = [];
+  if (missingWitness) {
+    for (let i = 0; i < 2; i++) {
+      const key = join(rig.bridgeState, `missing-owner-${i}.json`);
+      const url = `${origin}/missing-${i}`;
+      await createSessionKey(key);
+      const owner = await connect(key);
+      const navigation = rig.context.waitForEvent('response', {
+        predicate: (r) => r.url() === url && r.request().isNavigationRequest(),
+        timeout: 3000,
+      });
+      const reply = await owner.open({ url });
+      assert(!reply.isError, reply.content[0].text);
+      const tab = (await navigation).frame().page();
+      await tab.close();
+      await owner.client.close();
+      lostKeys.push(key);
+    }
+  }
   const otherOwners = [];
   if (stressReserve) {
     for (let index = 0; index < (waitOrder ? 3 : 2); index++) {
@@ -237,6 +262,28 @@ try {
     undecidedExpiryMs = performance.now() - began;
   }
   const returning = transient ? old : await connect(ownerToken);
+  const lostClients = [];
+  const lostResults = [];
+  if (missingWitness) {
+    if (witnessJournalLock) {
+      writer = new DatabaseSync(journalPath);
+      writer.exec('BEGIN IMMEDIATE');
+    }
+    for (const key of lostKeys) {
+      const lost = await connect(key);
+      const observed = await lost.open({ action: 'status' });
+      assert(!observed.isError, observed.content[0].text);
+      assert.equal(observed.structuredContent?.surface, null);
+      assert.equal(observed.structuredContent?.recoveryRequired, true);
+      assert.equal(observed.structuredContent?.coordination?.journal, !witnessJournalLock);
+      assert(!Object.hasOwn(observed.structuredContent, 'recoveryWitnessAbsent'));
+      lostClients.push(lost);
+      lostResults.push({
+        journaled: observed.structuredContent.coordination.journal,
+        nullSurface: true,
+      });
+    }
+  }
   const start = performance.now();
   const saturated = await returning.open({ action: 'status' });
   const saturatedMs = performance.now() - start;
@@ -275,6 +322,11 @@ try {
       (await returning.open({ action: 'resume' })).structuredContent?.code,
       'BROWSER_BROKER_CAPACITY',
     );
+  } else if (missingWitness && saturated.isError) {
+    assert(!requireWitnessRelease, saturated.content[0]?.text);
+    assert.equal(saturated.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+    await lostClients[0].client.close();
+    recovery = await returning.open({ action: 'status' });
   } else if (saturated.isError) {
     await delay(250);
     const retry = await returning.open({ action: 'status' });
@@ -521,6 +573,53 @@ try {
     }
   }
   assert.equal(recovery.structuredContent.surface.id, surface);
+  let missingWitnessResult;
+  if (missingWitness) {
+    assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
+    if (requireWitnessRelease) {
+      const repeated = await lostClients[0].open({ action: 'status' });
+      assert.equal(repeated.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+    }
+    let deferredRevocationsPersisted = false;
+    if (writer) {
+      writer.exec('ROLLBACK');
+      writer.close();
+      writer = undefined;
+      const afterUnlock = await returning.open({ action: 'status' });
+      assert.equal(afterUnlock.structuredContent?.surface?.id, surface);
+      assert.equal(afterUnlock.structuredContent?.coordination?.journal, true);
+      if (requireWitnessRelease) {
+        const journal = new DatabaseSync(journalPath, { readOnly: true });
+        try {
+          assert.equal(
+            journal
+              .prepare('SELECT count(*) AS count FROM sessions WHERE opened=1 AND verified_open=0')
+              .get().count,
+            2,
+          );
+          deferredRevocationsPersisted = true;
+        } finally {
+          journal.close();
+        }
+      }
+    }
+    if (requireWitnessRelease) {
+      const resident = peers[0];
+      resident.socket.end();
+      await resident.closed;
+      const status = await lostClients[0].open({ action: 'status' });
+      assert.equal(status.structuredContent?.surface, null);
+      assert.equal(status.structuredContent?.recoveryRequired, true);
+      const reset = await lostClients[0].client.callTool({ name: 'lane_close', arguments: {} });
+      assert(!reset.isError, reset.content[0].text);
+      assert.equal(JSON.parse(reset.content[0].text).sessionReset, true);
+    }
+    missingWitnessResult = {
+      lostResults,
+      deferredRevocationsPersisted,
+      explicitResetAfterOrdinaryVacancy: requireWitnessRelease,
+    };
+  }
   if (transient) assert(held && !held.destroyed && !held.writableEnded);
   else assert.equal(await page.locator('input').inputValue(), 'recoverable draft');
   let exactReadAfterJournalRecovery = null;
@@ -540,6 +639,7 @@ try {
       heldCommands: commands ? 64 : 0,
       journalLock,
       rolloverWitness,
+      missingWitnessResult,
       exactReadAfterJournalRecovery,
       transient,
       reserveBoundVerified,

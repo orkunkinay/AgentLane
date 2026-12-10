@@ -1149,6 +1149,26 @@ test('status distinguishes a completed handback on the same owned tab', async ()
   assert.equal((await f.run('other', 'status')).surface, null);
 });
 
+test('recovery status certifies absence only in a known workspace without an owner', async () => {
+  const f = fixture();
+  const status = () => f.lane.run({ session: 'a', op: 'status', recover: true });
+  await f.run('a', 'open', { url: 'https://example.com' });
+  f.lane.api.tabs.get = async () => {
+    throw Error('Fixture tab lookup temporarily unavailable');
+  };
+  const unreachable = await status();
+  assert.equal(unreachable.surface, null);
+  assert.equal(unreachable.recoveryWitnessAbsent, undefined);
+  f.tabs.get(1).windowId = 99;
+  f.lane.tabDetached(1);
+  assert.equal((await status()).recoveryWitnessAbsent, true);
+  assert(f.tabs.has(1));
+  f.lane.api.windows.get = async () => {
+    throw Error('Fixture window lookup temporarily unavailable');
+  };
+  assert.equal((await status()).recoveryWitnessAbsent, undefined);
+});
+
 test('companion open refuses to allocate a tab when the parent stopped authorizing it', async () => {
   const f = fixture();
   await f.run('primary', 'open', { url: 'https://example.com' });

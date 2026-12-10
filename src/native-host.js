@@ -34,6 +34,7 @@ const recoveryStatuses = new Set();
 const recoveryWaiters = new Map();
 const deferredReceipts = new Map();
 const deferredClosures = new Set();
+const deferredRevocations = new Set();
 const clients = new Set();
 const clientLimit = 64;
 const negotiationMs = 5000;
@@ -110,9 +111,10 @@ function finishInterrupted(id, request) {
 }
 function restoreReceipts() {
   try {
-    store.reconcile(deferredReceipts, deferredClosures);
+    store.reconcile(deferredReceipts, deferredClosures, deferredRevocations);
     deferredReceipts.clear();
     deferredClosures.clear();
+    deferredRevocations.clear();
   } catch {
     throw journalUnavailable(
       'Browser journal could not reconcile earlier operations. This request was not dispatched.',
@@ -143,6 +145,17 @@ decoder.on('data', (m) => {
   }
   const p = takePending(m.id);
   if (!p) return;
+  const missingWitness =
+    p.op === 'status' &&
+    p.client.recover &&
+    p.client.verifiedReturning &&
+    m.recoveryWitnessAbsent === true &&
+    m.result?.surface === null;
+  const revokeVerification = missingWitness && p.client.persistent;
+  if (missingWitness) {
+    p.client.verifiedReturning = false;
+    recentTransientOwners.delete(p.session);
+  }
   const closeMarker =
     p.client.persistent &&
     ((p.op === 'close' && m.result) ||
@@ -159,17 +172,20 @@ decoder.on('data', (m) => {
   }
   if (p.journaled) {
     try {
-      store.finish(
-        m.id,
-        m.error ? (m.details?.mayHaveExecuted ? 'OUTCOME_UNKNOWN' : 'FAILED') : 'COMPLETED',
-        closeMarker ? p.session : undefined,
-      );
+      if (revokeVerification) store.reconcile([[m.id, { state: 'COMPLETED' }]], [], [p.session]);
+      else
+        store.finish(
+          m.id,
+          m.error ? (m.details?.mayHaveExecuted ? 'OUTCOME_UNKNOWN' : 'FAILED') : 'COMPLETED',
+          closeMarker ? p.session : undefined,
+        );
     } catch {
       deferredReceipts.set(m.id, {
         state: interruptedState(p.op),
         sessionToClose: closeMarker ? p.session : undefined,
       });
       if (closeMarker) deferredClosures.add(p.session);
+      if (revokeVerification) deferredRevocations.add(p.session);
       if (p.op === 'status' || p.op === 'structure') {
         p.journaled = false;
       } else {
@@ -188,7 +204,10 @@ decoder.on('data', (m) => {
         };
       }
     }
-  } else if (closeMarker) deferredClosures.add(p.session);
+  } else {
+    if (closeMarker) deferredClosures.add(p.session);
+    if (revokeVerification) deferredRevocations.add(p.session);
+  }
   if (m.result && ['open', 'close'].includes(p.op)) p.client.recover = false;
   p.client.busy = false;
   p.client.requestId = null;
@@ -198,7 +217,12 @@ decoder.on('data', (m) => {
       connectionGeneration: store.generation,
       browserEnvironmentId: environmentId,
     };
-  if (!p.socket.destroyed) p.socket.write(JSON.stringify({ ...m, id: p.requestId }) + '\n');
+  delete m.recoveryWitnessAbsent;
+  if (!p.socket.destroyed) {
+    const response = JSON.stringify({ ...m, id: p.requestId }) + '\n';
+    if (missingWitness && p.releaseRecovery) p.releaseRecovery(response);
+    else p.socket.write(response);
+  }
 });
 const server = net.createServer((socket) => {
   socket.on('error', () => {});
@@ -224,9 +248,12 @@ const server = net.createServer((socket) => {
     if (waiting) recoveryWaiters.delete(waiting.session);
     waiting = undefined;
   }
+  function endWithReply(response) {
+    refusing = true;
+    socket.end(response, () => socket.destroy());
+  }
   function refuseCapacity(requestId) {
     clearWait();
-    refusing = true;
     const message = 'The browser bridge has reached its connection limit.';
     const response = requestId
       ? {
@@ -238,7 +265,7 @@ const server = net.createServer((socket) => {
           }).details,
         }
       : { event: 'capacity' };
-    socket.end(JSON.stringify(response) + '\n', () => socket.destroy());
+    endWithReply(JSON.stringify(response) + '\n');
   }
   function establish() {
     if (!provisional) return;
@@ -266,7 +293,12 @@ const server = net.createServer((socket) => {
           opened: recoveryOnly ? Boolean(recentOwner) : recover,
         }
       : resolvePersistentSession(credential, environmentId, recoveryOnly);
-    if (recoveryOnly && (!record?.opened || deferredClosures.has(record.session)))
+    if (
+      recoveryOnly &&
+      (!record?.opened ||
+        deferredClosures.has(record.session) ||
+        deferredRevocations.has(record.session))
+    )
       return refuseCapacity(id);
     if (leases.has(record.session) || recoveryWaiters.has(record.session))
       throw new CoordinationError(
@@ -291,6 +323,7 @@ const server = net.createServer((socket) => {
     // Verified command recovery is independent of which pool admitted the socket.
     const verifiedReturning =
       opened &&
+      !deferredRevocations.has(record.session) &&
       (transient
         ? Boolean(recentOwner)
         : recoveryOnly || Boolean(resolvePersistentSession(credential, environmentId, true)));
@@ -469,7 +502,8 @@ const server = net.createServer((socket) => {
         let id;
         if (journaled) {
           try {
-            if (deferredReceipts.size || deferredClosures.size) restoreReceipts();
+            if (deferredReceipts.size || deferredClosures.size || deferredRevocations.size)
+              restoreReceipts();
             id = recordAdmission(session, m.id, m.op, markOpened, fence);
           } catch (error) {
             // Observation on an exact surface cannot grant a token without a journal receipt.
@@ -502,6 +536,7 @@ const server = net.createServer((socket) => {
           session,
           op: m.op,
           priorOpened,
+          releaseRecovery: recoveryOnly ? endWithReply : undefined,
           journaled,
         });
         if (recoveryStatus) recoveryStatuses.add(id);
