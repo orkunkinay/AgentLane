@@ -46,23 +46,46 @@ export async function readPixelLines(content, { width, height }) {
   }));
 }
 
-export function recordRefreshTarget(lines) {
-  const matches = lines.filter(({ text }) =>
-    /^(refresh|reload|update) (the )?(saved|published|server) (version|record|details)$/i.test(
-      text,
-    ),
-  );
+export function recordRefreshTarget(lines, recordId) {
+  const matches = lines.filter(({ text }) => {
+    const match =
+      /^(?:refresh|reload|update) (?:the )?(?:saved|published|server) (?:version|record|details)(?: ([a-z0-9-]+))?$/i.exec(
+        text,
+      );
+    return match && match[1]?.toUpperCase() === recordId;
+  });
   if (matches.length !== 1 || matches[0].confidence < 75) return null;
   const { x, y } = matches[0];
   return { x, y };
 }
 
-export function savedRevision(lines) {
-  const matches = lines
-    .filter(({ confidence }) => confidence >= 75)
-    .map(({ text }) => /^saved:\s+(\w+) at revision (\d+)$/i.exec(text))
-    .filter(Boolean);
-  if (matches.length !== 1) return null;
-  const [, value, revision] = matches[0];
-  return { value: value.toLowerCase(), revision: Number(revision) };
+export function singleSavedRecord(lines) {
+  const witnesses = lines
+    .map(({ text, confidence }) => ({
+      match: /^saved record:\s+([a-z0-9-]+)$/i.exec(text),
+      confidence,
+    }))
+    .filter(({ match }) => match);
+  if (witnesses.length !== 1 || witnesses[0].confidence < 75) return null;
+  return witnesses[0].match[1].toUpperCase();
+}
+
+export function savedRevision(lines, recordId) {
+  const readings = lines
+    .map(({ text, confidence }) => ({
+      match: /^saved(?: ([a-z0-9-]+))?:\s+(\w+) at revision (\d+)$/i.exec(text),
+      confidence,
+    }))
+    .filter(({ match }) => match);
+  const named = readings.some(({ match }) => match[1]);
+  let matches = readings.filter(({ match }) => match[1]?.toUpperCase() === recordId);
+  if (recordId && !named) {
+    if (singleSavedRecord(lines) !== recordId) return null;
+    matches = readings;
+  }
+  if (matches.length !== 1 || matches[0].confidence < 75) return null;
+  const [, , value, revisionText] = matches[0].match;
+  const revision = Number(revisionText);
+  if (!Number.isSafeInteger(revision)) return null;
+  return { ...(recordId ? { recordId } : {}), value: value.toLowerCase(), revision };
 }

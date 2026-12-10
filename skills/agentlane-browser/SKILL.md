@@ -59,8 +59,9 @@ actions sequentially.
 When multiple people or agents can edit the same account record, use the
 application's revision or conflict checks when available. A save confirmation
 describes what that tab last saw. For a consequential edit, verify the current
-record in the application's read view. If the record changed, stop the stale
-write and preserve the competing edit. Use `manual_review` when resolving it
+record in the application's read view. Match the visible record identifier
+before trusting its revision, especially when adjacent records share a layout.
+If the record changed, stop the stale write and preserve the competing edit. Use `manual_review` when resolving it
 requires a decision from the human. After handback, the tab can still show the
 human's saved revision even if another writer has since edited the record.
 If the tab has an unsaved draft, use the application's in-place revision check

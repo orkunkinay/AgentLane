@@ -1,0 +1,54 @@
+{
+  "baselineRevision": "56cf2e2",
+  "environment": {
+    "chrome": "159.0.8154.6",
+    "tesseract": "5.5.1"
+  },
+  "baseline": {
+    "requested": "ALPHA",
+    "returned": "BETA",
+    "confirmed": true,
+    "elapsedMs": 1044.281
+  },
+  "sourceHashes": {
+    "experiments/pixel-record-identity.mjs": "451487c96b8ffa8955bc4443f233c9e607c61535370540e83f7702ae4623c7fc",
+    "experiments/benchmark/pixel-record-review.mjs": "643ebe89611f15f3e539fb647db14a4a071a8e1599adeeb8aaaba78452de2aac",
+    "skills/agentlane-browser/SKILL.md": "603b826c363c4d76b6ba76696773bf65c99034657e4410ac0cb10d73426c0192",
+    "src/mcp.js": "87c23d129556ffbcf4fd3e24c657300179a4347ccab3b7654495849b96027a1c"
+  },
+  "cases": [
+    {
+      "case": "wrong-record",
+      "requested": "ALPHA",
+      "returned": "BETA",
+      "confirmed": false,
+      "screenshots": 2,
+      "elapsedMs": 920.6
+    },
+    {
+      "case": "multi",
+      "requested": "ALPHA",
+      "returned": "ALPHA",
+      "confirmed": true,
+      "revision": 3,
+      "screenshots": 3,
+      "elapsedMs": 1416.325
+    },
+    {
+      "case": "low-contrast",
+      "readRequests": 0,
+      "confirmed": false,
+      "screenshots": 1,
+      "elapsedMs": 299.996
+    }
+  ],
+  "validation": {
+    "writes": 0,
+    "draftsPreserved": true,
+    "syntheticHumanFieldPreserved": true,
+    "movedControlConfirmed": true,
+    "ambiguousControlNotClicked": true,
+    "unitTestsPassed": 174,
+    "physicalFocusMeasured": false
+  }
+}
