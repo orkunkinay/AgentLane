@@ -62,6 +62,17 @@ transport, browser execution and capture subspans remain unavailable unless an
 adapter explicitly supplies measured boundaries. A CDP diagnostic control can help
 localize bottlenecks but is never labeled native Codex or used to claim MCP overhead.
 
+The disposable recovery trace can bound client-to-broker and broker-to-client
+admission delay. For each established connection, match the client write and
+receipt callback with the broker receive callback and write. Their causal order
+bounds the clock offset. Intersect the bounds from idle exchanges before and
+after load, assuming stable monotonic clock rates on the same host and verifying
+that the broker generation stays constant. A measurement inconsistent with those
+bounds remains unknown. Keep one-way intervals and their calibration width
+visible. These intervals include process scheduling and socket delivery, so they
+cannot independently identify either cause. Only relative timings belong in the
+report.
+
 ## Experimental controls
 
 Use the same machine and no other benchmark sessions. The CLI locks its own output

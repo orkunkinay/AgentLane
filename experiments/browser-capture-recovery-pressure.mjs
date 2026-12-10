@@ -14,6 +14,7 @@ import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 import { sampleResources } from './benchmark/resources.mjs';
 import { createTimedRecoverySource } from './benchmark/recovery-timing.mjs';
+import { boundSocketDelay, calibrateSocketClock } from './benchmark/socket-clock.mjs';
 
 const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 const clientSource = process.env.AGENTLANE_TEST_CLIENT_SOURCE ?? sourceRoot;
@@ -163,7 +164,12 @@ try {
     for (let index = captures.length; index < 64; index++) await occupyOrdinarySlot();
   }
   const recovering = await Promise.all(
-    saved.map(async ({ key, surfaceId }) => ({ ...(await connect(key)), surfaceId })),
+    saved.map(async ({ key, surfaceId }) => ({
+      ...(await connect(key)),
+      surfaceId,
+      before: [],
+      after: [],
+    })),
   );
   const statusTimings = [];
   let droppedStatusTimings = 0;
@@ -175,14 +181,22 @@ try {
         assert.equal(reply.structuredContent?.surface?.id, owner.surfaceId);
         assert.equal(reply.structuredContent?.recoveryRequired, true);
         if (traceRecovery) {
-          const timing = reply.structuredContent.coordination?.recoveryTiming;
+          const generation = reply.structuredContent.coordination?.connectionGeneration;
+          assert(generation, 'Missing broker generation in the timing trace.');
+          owner.generation ??= generation;
+          assert.equal(generation, owner.generation, 'Broker restarted during clock measurement.');
+          const { socketClock, ...timing } =
+            reply.structuredContent.coordination?.recoveryTiming ?? {};
           assert(
             ['browserWorkMs', 'socketMs', 'mcpQueueMs', 'mcpWorkMs'].every((stage) =>
               Number.isFinite(timing?.[stage]),
             ),
             'Missing recovery timing stages.',
           );
-          if (statusTimings.length < 384) statusTimings.push({ phase, elapsedMs, ...timing });
+          if (phase === 'idle' && socketClock) owner.before.push(socketClock);
+          if (phase === 'postload' && socketClock) owner.after.push(socketClock);
+          if (statusTimings.length < 384)
+            statusTimings.push({ owner, socketClock, row: { phase, elapsedMs, ...timing } });
           else droppedStatusTimings++;
         }
         return elapsedMs;
@@ -319,6 +333,27 @@ try {
     resourceSampling = stopSamples ? await stopSamples() : null;
   }
   const totalMs = performance.now() - started;
+  let traced;
+  if (traceRecovery) {
+    for (let index = 0; index < 5; index++) await readStatus('postload');
+    const calibrations = new Map(
+      recovering.map((owner) => [owner, calibrateSocketClock(owner.before, owner.after)]),
+    );
+    traced = {
+      statusTimings: statusTimings.map(({ owner, socketClock, row }) => ({
+        ...row,
+        socketDelay: boundSocketDelay(socketClock, calibrations.get(owner)),
+      })),
+      socketClockCalibration: recovering.map((owner) => {
+        const range = calibrations.get(owner);
+        return {
+          beforeSamples: owner.before.length,
+          afterSamples: owner.after.length,
+          uncertaintyMs: range ? range.max - range.min : null,
+        };
+      }),
+    };
+  }
   const trace = rig.admissionTrace
     ? (await readFile(rig.admissionTrace, 'utf8')).trim().split('\n').map(JSON.parse)
     : [];
@@ -334,7 +369,7 @@ try {
       loadedReads,
       ...(traceRecovery
         ? {
-            statusTimings,
+            ...traced,
             droppedStatusTimings,
             harnessLoopDelayMs: {
               p95: harnessLoop.percentile(95) / 1e6,

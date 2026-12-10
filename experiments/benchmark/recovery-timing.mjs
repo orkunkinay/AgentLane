@@ -44,6 +44,10 @@ export async function createTimedRecoverySource(source, destination) {
   if (!p.socket.destroyed) p.socket.write`,
     ],
     [
+      "  socket.on('data', (chunk) => {",
+      "  socket.on('data', (chunk) => {\n    const socketReceived = performance.now();",
+    ],
+    [
       '        const m = JSON.parse(line);',
       '        const received = performance.now();\n        const m = JSON.parse(line);',
     ],
@@ -68,6 +72,13 @@ export async function createTimedRecoverySource(source, destination) {
       '          journaled, received, journalMs, policyMs,\n        });',
     ],
     [
+      "          socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\\n');",
+      `          socket.write(JSON.stringify({
+            id: m.id, event: 'accepted', operationId: id,
+            ...(m.op === 'status' ? { clock: { brokerReceive: socketReceived, brokerSend: performance.now() } } : {}),
+          }) + '\\n');`,
+    ],
+    [
       '        send({\n          id,\n          session,',
       '        pending.get(id).forwarded = performance.now();\n        send({\n          id,\n          session,',
     ],
@@ -90,11 +101,15 @@ export async function createTimedRecoverySource(source, destination) {
     ],
     [
       '      const claimsTab =',
-      '      const connected = performance.now();\n      let socketSent;\n      let admissionReceived;\n      const claimsTab =',
+      '      const connected = performance.now();\n      let socketSent;\n      let admissionReceived;\n      let brokerClock;\n      const claimsTab =',
     ],
     [
       "            readOnly: ['screenshot', 'structure', 'status'].includes(op),",
-      "            readOnly: ['screenshot', 'structure', 'status'].includes(op),\n            traceAccepted: () => { admissionReceived = performance.now(); },",
+      "            readOnly: ['screenshot', 'structure', 'status'].includes(op),\n            traceAccepted: (clock, received) => { admissionReceived = received; brokerClock = clock; },",
+    ],
+    [
+      "    socket.on('data', (chunk) => {",
+      "    socket.on('data', (chunk) => {\n      const socketReceived = performance.now();",
     ],
     [
       '          socket.write(\n            JSON.stringify({ id, op, args, protocol: 2, pauseGeneration, expectedSurface })',
@@ -102,7 +117,7 @@ export async function createTimedRecoverySource(source, destination) {
     ],
     [
       '            p.operationId = m.operationId;',
-      '            p.operationId = m.operationId;\n            p.traceAccepted?.();',
+      '            p.operationId = m.operationId;\n            p.traceAccepted?.(m.clock, socketReceived);',
     ],
     [
       "        if (op === 'close') {",
@@ -111,6 +126,9 @@ export async function createTimedRecoverySource(source, destination) {
           result.coordination.recoveryTiming.socketMs = performance.now() - socketSent;
           if (admissionReceived !== undefined) {
             result.coordination.recoveryTiming.socketUntilAcceptedMs = admissionReceived - socketSent;
+            if (brokerClock) result.coordination.recoveryTiming.socketClock = {
+              clientSend: socketSent, clientReceive: admissionReceived, ...brokerClock,
+            };
           }
           result.coordination.recoveryTiming.clientMs = performance.now() - clientStarted;
         }

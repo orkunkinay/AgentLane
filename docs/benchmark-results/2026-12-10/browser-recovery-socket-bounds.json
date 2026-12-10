@@ -1,0 +1,518 @@
+{
+  "sourceRevision": "1b6a9fb",
+  "browser": "Chrome/159.0.8154.6",
+  "fixture": "experiments/browser-capture-recovery-pressure.mjs --full-broker --trace-recovery --dense-pixels --no-admission-trace",
+  "unsampledFlag": "--no-resource-sampling",
+  "humanDraftAndSelectionPreserved": true,
+  "physicalFocusMeasured": false,
+  "runs": [
+    {
+      "run": "sampled-a",
+      "verifiedCaptures": 64,
+      "loadedReads": 96,
+      "boundedReadCount": 96,
+      "calibrations": [
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.038
+        },
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.045
+        }
+      ],
+      "statusMedianMs": 4.312,
+      "longestRead": {
+        "elapsedMs": 42.495,
+        "admissionMs": 0.758,
+        "admissionJournalMs": 0.714,
+        "browserRoundTripMs": 38.08,
+        "browserWorkMs": 1.1,
+        "policyMs": 0.003,
+        "receiptMs": 0.359,
+        "brokerMs": 39.197,
+        "connectionMs": 0.047,
+        "socketMs": 41.57,
+        "socketUntilAcceptedMs": 3.083,
+        "clientMs": 41.639,
+        "mcpQueueMs": 0.134,
+        "mcpWorkMs": 41.656,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 2.258,
+            "max": 2.297
+          },
+          "afterBrokerMs": {
+            "min": 0.049,
+            "max": 0.087
+          },
+          "brokerBeforeReceiptMs": 0.737
+        }
+      },
+      "longestUntilReceipt": {
+        "elapsedMs": 8.372,
+        "admissionMs": 0.708,
+        "admissionJournalMs": 0.674,
+        "browserRoundTripMs": 0.568,
+        "browserWorkMs": 0.2,
+        "policyMs": 0.004,
+        "receiptMs": 0.387,
+        "brokerMs": 1.664,
+        "connectionMs": 0.021,
+        "socketMs": 7.717,
+        "socketUntilAcceptedMs": 6.721,
+        "clientMs": 7.755,
+        "mcpQueueMs": 0.059,
+        "mcpWorkMs": 7.773,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 5.943,
+            "max": 5.988
+          },
+          "afterBrokerMs": {
+            "min": 0.038,
+            "max": 0.083
+          },
+          "brokerBeforeReceiptMs": 0.695
+        }
+      },
+      "longestBeforeBroker": {
+        "elapsedMs": 8.372,
+        "admissionMs": 0.708,
+        "admissionJournalMs": 0.674,
+        "browserRoundTripMs": 0.568,
+        "browserWorkMs": 0.2,
+        "policyMs": 0.004,
+        "receiptMs": 0.387,
+        "brokerMs": 1.664,
+        "connectionMs": 0.021,
+        "socketMs": 7.717,
+        "socketUntilAcceptedMs": 6.721,
+        "clientMs": 7.755,
+        "mcpQueueMs": 0.059,
+        "mcpWorkMs": 7.773,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 5.943,
+            "max": 5.988
+          },
+          "afterBrokerMs": {
+            "min": 0.038,
+            "max": 0.083
+          },
+          "brokerBeforeReceiptMs": 0.695
+        }
+      },
+      "longestAfterBroker": {
+        "elapsedMs": 14.651,
+        "admissionMs": 1.343,
+        "admissionJournalMs": 1.275,
+        "browserRoundTripMs": 10.066,
+        "browserWorkMs": 1.1,
+        "policyMs": 0.009,
+        "receiptMs": 0.39,
+        "brokerMs": 11.8,
+        "connectionMs": 0.023,
+        "socketMs": 13.535,
+        "socketUntilAcceptedMs": 3.037,
+        "clientMs": 13.58,
+        "mcpQueueMs": 0.109,
+        "mcpWorkMs": 13.596,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 1.573,
+            "max": 1.618
+          },
+          "afterBrokerMs": {
+            "min": 0.104,
+            "max": 0.149
+          },
+          "brokerBeforeReceiptMs": 1.315
+        }
+      }
+    },
+    {
+      "run": "unsampled-a",
+      "verifiedCaptures": 64,
+      "loadedReads": 90,
+      "boundedReadCount": 90,
+      "calibrations": [
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.045
+        },
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.052
+        }
+      ],
+      "statusMedianMs": 3.399,
+      "longestRead": {
+        "elapsedMs": 103.218,
+        "admissionMs": 1.44,
+        "admissionJournalMs": 1.387,
+        "browserRoundTripMs": 99.604,
+        "browserWorkMs": 53.6,
+        "policyMs": 0.005,
+        "receiptMs": 0.519,
+        "brokerMs": 101.563,
+        "connectionMs": 0.034,
+        "socketMs": 102.599,
+        "socketUntilAcceptedMs": 2.393,
+        "clientMs": 102.65,
+        "mcpQueueMs": 0.104,
+        "mcpWorkMs": 102.673,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 0.904,
+            "max": 0.949
+          },
+          "afterBrokerMs": {
+            "min": 0.036,
+            "max": 0.081
+          },
+          "brokerBeforeReceiptMs": 1.408
+        }
+      },
+      "longestUntilReceipt": {
+        "elapsedMs": 14.062,
+        "admissionMs": 10.883,
+        "admissionJournalMs": 10.832,
+        "browserRoundTripMs": 1.258,
+        "browserWorkMs": 0.3,
+        "policyMs": 0.001,
+        "receiptMs": 0.434,
+        "brokerMs": 12.576,
+        "connectionMs": 0.019,
+        "socketMs": 13.408,
+        "socketUntilAcceptedMs": 11.689,
+        "clientMs": 13.441,
+        "mcpQueueMs": 0.047,
+        "mcpWorkMs": 13.457,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 0.731,
+            "max": 0.776
+          },
+          "afterBrokerMs": {
+            "min": 0.059,
+            "max": 0.104
+          },
+          "brokerBeforeReceiptMs": 10.854
+        }
+      },
+      "longestBeforeBroker": {
+        "elapsedMs": 19.184,
+        "admissionMs": 7.666,
+        "admissionJournalMs": 7.64,
+        "browserRoundTripMs": 7.311,
+        "browserWorkMs": 0.3,
+        "policyMs": 0.002,
+        "receiptMs": 0.359,
+        "brokerMs": 15.336,
+        "connectionMs": 0.02,
+        "socketMs": 18.709,
+        "socketUntilAcceptedMs": 10.981,
+        "clientMs": 18.744,
+        "mcpQueueMs": 0.062,
+        "mcpWorkMs": 18.755,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 3.267,
+            "max": 3.312
+          },
+          "afterBrokerMs": {
+            "min": 0.014,
+            "max": 0.059
+          },
+          "brokerBeforeReceiptMs": 7.655
+        }
+      },
+      "longestAfterBroker": {
+        "elapsedMs": 14.967,
+        "admissionMs": 3.032,
+        "admissionJournalMs": 2.939,
+        "browserRoundTripMs": 6.699,
+        "browserWorkMs": 0.9,
+        "policyMs": 0.018,
+        "receiptMs": 0.661,
+        "brokerMs": 10.391,
+        "connectionMs": 0.057,
+        "socketMs": 13.375,
+        "socketUntilAcceptedMs": 6.139,
+        "clientMs": 13.481,
+        "mcpQueueMs": 0.174,
+        "mcpWorkMs": 13.551,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 2.787,
+            "max": 2.84
+          },
+          "afterBrokerMs": {
+            "min": 0.292,
+            "max": 0.345
+          },
+          "brokerBeforeReceiptMs": 3.007
+        }
+      }
+    },
+    {
+      "run": "unsampled-b",
+      "verifiedCaptures": 64,
+      "loadedReads": 94,
+      "boundedReadCount": 94,
+      "calibrations": [
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.027
+        },
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.035
+        }
+      ],
+      "statusMedianMs": 3.289,
+      "longestRead": {
+        "elapsedMs": 28.479,
+        "admissionMs": 0.452,
+        "admissionJournalMs": 0.435,
+        "browserRoundTripMs": 26.549,
+        "browserWorkMs": 0.3,
+        "policyMs": 0.002,
+        "receiptMs": 0.251,
+        "brokerMs": 27.252,
+        "connectionMs": 0.016,
+        "socketMs": 28.07,
+        "socketUntilAcceptedMs": 1.205,
+        "clientMs": 28.096,
+        "mcpQueueMs": 0.046,
+        "mcpWorkMs": 28.106,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 0.72,
+            "max": 0.747
+          },
+          "afterBrokerMs": {
+            "min": 0.012,
+            "max": 0.039
+          },
+          "brokerBeforeReceiptMs": 0.446
+        }
+      },
+      "longestUntilReceipt": {
+        "elapsedMs": 19.984,
+        "admissionMs": 1.65,
+        "admissionJournalMs": 1.269,
+        "browserRoundTripMs": 3.532,
+        "browserWorkMs": 0.4,
+        "policyMs": 0.083,
+        "receiptMs": 0.493,
+        "brokerMs": 5.676,
+        "connectionMs": 0.044,
+        "socketMs": 9.37,
+        "socketUntilAcceptedMs": 5.291,
+        "clientMs": 9.438,
+        "mcpQueueMs": 7.21,
+        "mcpWorkMs": 9.458,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 3.546,
+            "max": 3.582
+          },
+          "afterBrokerMs": {
+            "min": 0.087,
+            "max": 0.122
+          },
+          "brokerBeforeReceiptMs": 1.622
+        }
+      },
+      "longestBeforeBroker": {
+        "elapsedMs": 19.984,
+        "admissionMs": 1.65,
+        "admissionJournalMs": 1.269,
+        "browserRoundTripMs": 3.532,
+        "browserWorkMs": 0.4,
+        "policyMs": 0.083,
+        "receiptMs": 0.493,
+        "brokerMs": 5.676,
+        "connectionMs": 0.044,
+        "socketMs": 9.37,
+        "socketUntilAcceptedMs": 5.291,
+        "clientMs": 9.438,
+        "mcpQueueMs": 7.21,
+        "mcpWorkMs": 9.458,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 3.546,
+            "max": 3.582
+          },
+          "afterBrokerMs": {
+            "min": 0.087,
+            "max": 0.122
+          },
+          "brokerBeforeReceiptMs": 1.622
+        }
+      },
+      "longestAfterBroker": {
+        "elapsedMs": 11.123,
+        "admissionMs": 2.128,
+        "admissionJournalMs": 1.998,
+        "browserRoundTripMs": 7.083,
+        "browserWorkMs": 1.2,
+        "policyMs": 0.009,
+        "receiptMs": 0.623,
+        "brokerMs": 9.835,
+        "connectionMs": 0.043,
+        "socketMs": 10.137,
+        "socketUntilAcceptedMs": 3.217,
+        "clientMs": 10.241,
+        "mcpQueueMs": 0.091,
+        "mcpWorkMs": 10.279,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 0.096,
+            "max": 0.123
+          },
+          "afterBrokerMs": {
+            "min": 1.015,
+            "max": 1.042
+          },
+          "brokerBeforeReceiptMs": 2.079
+        }
+      }
+    },
+    {
+      "run": "sampled-b",
+      "verifiedCaptures": 64,
+      "loadedReads": 92,
+      "boundedReadCount": 92,
+      "calibrations": [
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.032
+        },
+        {
+          "beforeSamples": 5,
+          "afterSamples": 5,
+          "uncertaintyMs": 0.08
+        }
+      ],
+      "statusMedianMs": 3.162,
+      "longestRead": {
+        "elapsedMs": 50.997,
+        "admissionMs": 1.22,
+        "admissionJournalMs": 1.16,
+        "browserRoundTripMs": 46.9,
+        "browserWorkMs": 0.4,
+        "policyMs": 0.003,
+        "receiptMs": 0.647,
+        "brokerMs": 48.768,
+        "connectionMs": 0.039,
+        "socketMs": 50.34,
+        "socketUntilAcceptedMs": 2.699,
+        "clientMs": 50.405,
+        "mcpQueueMs": 0.082,
+        "mcpWorkMs": 50.425,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 1.425,
+            "max": 1.457
+          },
+          "afterBrokerMs": {
+            "min": 0.057,
+            "max": 0.089
+          },
+          "brokerBeforeReceiptMs": 1.185
+        }
+      },
+      "longestUntilReceipt": {
+        "elapsedMs": 13.557,
+        "admissionMs": 0.666,
+        "admissionJournalMs": 0.639,
+        "browserRoundTripMs": 5.14,
+        "browserWorkMs": 0.9,
+        "policyMs": 0.003,
+        "receiptMs": 0.282,
+        "brokerMs": 6.088,
+        "connectionMs": 0.219,
+        "socketMs": 11.344,
+        "socketUntilAcceptedMs": 6.658,
+        "clientMs": 11.701,
+        "mcpQueueMs": 0.086,
+        "mcpWorkMs": 11.736,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 5.045,
+            "max": 5.125
+          },
+          "afterBrokerMs": {
+            "min": 0.877,
+            "max": 0.957
+          },
+          "brokerBeforeReceiptMs": 0.656
+        }
+      },
+      "longestBeforeBroker": {
+        "elapsedMs": 13.557,
+        "admissionMs": 0.666,
+        "admissionJournalMs": 0.639,
+        "browserRoundTripMs": 5.14,
+        "browserWorkMs": 0.9,
+        "policyMs": 0.003,
+        "receiptMs": 0.282,
+        "brokerMs": 6.088,
+        "connectionMs": 0.219,
+        "socketMs": 11.344,
+        "socketUntilAcceptedMs": 6.658,
+        "clientMs": 11.701,
+        "mcpQueueMs": 0.086,
+        "mcpWorkMs": 11.736,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 5.045,
+            "max": 5.125
+          },
+          "afterBrokerMs": {
+            "min": 0.877,
+            "max": 0.957
+          },
+          "brokerBeforeReceiptMs": 0.656
+        }
+      },
+      "longestAfterBroker": {
+        "elapsedMs": 13.557,
+        "admissionMs": 0.666,
+        "admissionJournalMs": 0.639,
+        "browserRoundTripMs": 5.14,
+        "browserWorkMs": 0.9,
+        "policyMs": 0.003,
+        "receiptMs": 0.282,
+        "brokerMs": 6.088,
+        "connectionMs": 0.219,
+        "socketMs": 11.344,
+        "socketUntilAcceptedMs": 6.658,
+        "clientMs": 11.701,
+        "mcpQueueMs": 0.086,
+        "mcpWorkMs": 11.736,
+        "socketDelay": {
+          "beforeBrokerMs": {
+            "min": 5.045,
+            "max": 5.125
+          },
+          "afterBrokerMs": {
+            "min": 0.877,
+            "max": 0.957
+          },
+          "brokerBeforeReceiptMs": 0.656
+        }
+      }
+    }
+  ]
+}

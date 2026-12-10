@@ -12,6 +12,7 @@ import {
   csv,
 } from '../experiments/benchmark/statistics.mjs';
 import { descendants } from '../experiments/benchmark/resources.mjs';
+import { boundSocketDelay, calibrateSocketClock } from '../experiments/benchmark/socket-clock.mjs';
 import { fixture } from '../experiments/benchmark/fixture.mjs';
 import { report } from '../experiments/benchmark/report.mjs';
 import { executeTrial } from '../experiments/benchmark/workloads.mjs';
@@ -84,6 +85,29 @@ test('resource attribution excludes unrelated PIDs', () => {
     [1, 2, 3],
   );
   assert.deepEqual(descendants(ps, null), []);
+});
+test('bracketing socket exchanges localize asymmetric delays and reject inconsistent clocks', () => {
+  const exchange = (clientSend, before, after, offset = 1000) => ({
+    clientSend,
+    brokerReceive: clientSend + before + offset,
+    brokerSend: clientSend + before + offset + 2,
+    clientReceive: clientSend + before + 2 + after,
+  });
+  const calibration = calibrateSocketClock([exchange(100, 1, 2)], [exchange(900, 2, 1)]);
+  assert.deepEqual(calibration, { min: 999, max: 1001 });
+  assert.deepEqual(boundSocketDelay(exchange(500, 160, 3), calibration), {
+    beforeBrokerMs: { min: 159, max: 161 },
+    afterBrokerMs: { min: 2, max: 4 },
+    brokerBeforeReceiptMs: 2,
+  });
+  assert.deepEqual(boundSocketDelay(exchange(500, 3, 160), calibration), {
+    beforeBrokerMs: { min: 2, max: 4 },
+    afterBrokerMs: { min: 159, max: 161 },
+    brokerBeforeReceiptMs: 2,
+  });
+  assert.equal(calibrateSocketClock([exchange(100, 1, 1)], []), null);
+  assert.equal(calibrateSocketClock([exchange(100, 1, 1)], [exchange(900, 1, 1, 1010)]), null);
+  assert.equal(boundSocketDelay(exchange(500, 1, 1, 1010), calibration), null);
 });
 test('fixture authentication is synthetic, shared by cookie and never external', async () => {
   const f = await fixture();
