@@ -549,7 +549,10 @@ display removes the container. A lease cannot recreate an expired workspace.
 The container command has a five-minute timeout and a frozen container may
 require operator cleanup. To remove a leased container while disconnected, run
 `node scripts/display-workspace.mjs destroy "$LEASE_DIR/display.sqlite" "$ENGINE_SOCKET" "$DISPLAY_IMAGE_ID"`.
-Use a fresh lease file for the next workspace.
+The same command can release an unpublished reservation after verifying
+that its run never began or that its exact container has been removed. An
+unconfirmed run preserves the reservation for review. A published lease
+keeps its file after destruction. Use a fresh path for the next workspace.
 
 ## Runtime control directory
 

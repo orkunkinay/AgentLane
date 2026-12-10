@@ -1,0 +1,91 @@
+{
+  "baselineRevision": "921c1cf",
+  "baseline": {
+    "mode": "--after-run",
+    "cleanupExit": 1,
+    "released": false,
+    "containerRemoved": false,
+    "reservedBytes": 0,
+    "cleanupMs": 89.02112500000004,
+    "concurrentDestroyRefused": true
+  },
+  "sourceHashes": {
+    "src/container-lease-preparation.js": "a19040f826c2f7e0ef61decb716a4a9f57613c5eda8e581dd10665562a9c5957",
+    "src/display-lease.js": "20c6789689e675192c17134a7217a54d3d4170efab7d6863ceab83435ec85fc2",
+    "src/pty-lease.js": "1c67c6c4e7dd7ec1dd9158e67473dedc3384481193f5ce98002fbdce1fdbd265",
+    "src/virtual-display.js": "2e126e2dae7d3630458c67b9cb96eb093d760439f6770c636cd82e78af9ccd00",
+    "scripts/display-workspace.mjs": "c74d6be0ede2e1ca40dd1080b8caeae4f4160eb39f3cba3b63875b2bebc4866c",
+    "test/display-lease.test.js": "832b485106b6aaa23613e8660b7d0a1b3fc36e9b3cbcb2510169e2a139d98508",
+    "experiments/display-lease-crash.mjs": "6bf16859407dd1a374fbc3a02f75fb08dd70830811ea41e16b6db75188b0ac8e"
+  },
+  "repeats": {
+    "after-run": [
+      {
+        "mode": "--after-run",
+        "cleanupExit": 0,
+        "released": true,
+        "containerRemoved": true,
+        "reservedBytes": 12288,
+        "cleanupMs": 202.02758300000005,
+        "concurrentDestroyRefused": true,
+        "samePathReused": true
+      },
+      {
+        "mode": "--after-run",
+        "cleanupExit": 0,
+        "released": true,
+        "containerRemoved": true,
+        "reservedBytes": 12288,
+        "cleanupMs": 175.300166,
+        "concurrentDestroyRefused": true,
+        "samePathReused": true
+      }
+    ],
+    "before-submission": [
+      {
+        "mode": "--before-submission",
+        "cleanupExit": 0,
+        "released": true,
+        "containerRemoved": null,
+        "reservedBytes": 12288,
+        "cleanupMs": 79.26483300000001,
+        "concurrentDestroyRefused": true,
+        "samePathReused": true
+      },
+      {
+        "mode": "--before-submission",
+        "cleanupExit": 0,
+        "released": true,
+        "containerRemoved": null,
+        "reservedBytes": 12288,
+        "cleanupMs": 83.47458400000002,
+        "concurrentDestroyRefused": true,
+        "samePathReused": true
+      }
+    ],
+    "delayed-run": [
+      {
+        "mode": "--delayed-run",
+        "cleanupExit": 0,
+        "released": true,
+        "containerRemoved": true,
+        "reservedBytes": 12288,
+        "cleanupMs": 137.53491700000006,
+        "concurrentDestroyRefused": true,
+        "unknownCreationPreserved": true,
+        "samePathReused": true
+      },
+      {
+        "mode": "--delayed-run",
+        "cleanupExit": 0,
+        "released": true,
+        "containerRemoved": true,
+        "reservedBytes": 12288,
+        "cleanupMs": 152.89958399999995,
+        "concurrentDestroyRefused": true,
+        "unknownCreationPreserved": true,
+        "samePathReused": true
+      }
+    ]
+  }
+}

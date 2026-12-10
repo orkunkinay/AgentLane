@@ -67,6 +67,7 @@ test('the PTY lease refuses a replaced path and preserves the replacement', asyn
   pty.open = async () => {
     await rename(path, path + '.old');
     await writeFile(path, 'replacement', { mode: 0o600, flag: 'wx' });
+    pty.session = { id: 'a'.repeat(64) };
   };
   await assert.rejects(createPtyLease(path, pty), /reservation changed/);
   assert.equal(await readFile(path, 'utf8'), 'replacement');

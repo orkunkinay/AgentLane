@@ -15,33 +15,40 @@ export class VirtualDisplay {
     this.engine = engine;
     this.image = image;
   }
-  async open(lease) {
+  async open({ lease, onSubmitting, onCreated } = {}) {
     if (this.name) throw Error('This connection already owns a display.');
-    this.owner = randomUUID();
-    this.name = 'agentlane-display-' + randomUUID();
+    const name = 'agentlane-display-' + (lease ?? randomUUID());
+    const owner = randomUUID();
+    const args = [
+      'run',
+      '--detach',
+      '--rm',
+      '--pull=never',
+      '--name',
+      name,
+      '--label',
+      'org.agentlane.ephemeral=true',
+      '--label',
+      'org.agentlane.owner=' + owner,
+      ...(lease ? ['--label', 'org.agentlane.lease=' + lease] : []),
+      ...isolationOptions,
+      this.image,
+      '-k',
+      '1',
+      '300',
+      '/usr/local/bin/agentlane-display',
+    ];
+    onSubmitting?.();
+    this.name = name;
+    this.owner = owner;
+    this.lease = lease;
+    this.onCreated = onCreated;
     try {
-      const { stdout } = await this.engine.control([
-        'run',
-        '--detach',
-        '--rm',
-        '--pull=never',
-        '--name',
-        this.name,
-        '--label',
-        'org.agentlane.ephemeral=true',
-        '--label',
-        'org.agentlane.owner=' + this.owner,
-        ...(lease ? ['--label', 'org.agentlane.lease=' + lease] : []),
-        ...isolationOptions,
-        this.image,
-        '-k',
-        '1',
-        '300',
-        '/usr/local/bin/agentlane-display',
-      ]);
+      const { stdout } = await this.engine.control(args);
       const id = stdout.trim();
       if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid display identity.');
       this.name = id;
+      onCreated?.(id);
       const deadline = performance.now() + 5000;
       do {
         try {
@@ -138,18 +145,18 @@ export class VirtualDisplay {
   async close() {
     this.frame = null;
     if (!this.name) return { closed: false };
-    try {
-      await removeOwned(this.engine.control, {
-        id: /^[a-f0-9]{64}$/.test(this.name) ? this.name : undefined,
-        name: this.name,
-        owner: this.owner,
-        image: this.image,
-      });
-    } catch (e) {
-      if (!e.stderr?.includes('No such container')) throw e;
-    }
+    await removeOwned(this.engine.control, {
+      id: /^[a-f0-9]{64}$/.test(this.name) ? this.name : undefined,
+      name: this.name,
+      owner: this.owner,
+      image: this.image,
+      requireWitness: Boolean(this.lease),
+      onVerified: this.onCreated,
+    });
     this.name = null;
     this.paused = false;
+    this.lease = undefined;
+    this.onCreated = undefined;
     return { closed: true };
   }
 }
