@@ -1,0 +1,1990 @@
+{
+  "smoke": {
+    "schema": 4,
+    "sourceRevision": "48a4d2399400ef7767b66a36d7d98da2a430dcbf",
+    "sourceDirty": true,
+    "sourceHashes": {
+      "src/native-host.js": "0e1d788b22229513716e0f9b9e5de7c529f34b6176f937a1cec8d1dffdac11f5",
+      "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+      "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+      "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+      "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+      "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+      "experiments/benchmark/frame-reservations.mjs": "8a2b079f334e809706f7b121ac7848b664d6df4f2447a4a0bd6c41e25cf145bf",
+      "experiments/benchmark/reservation-overlay.mjs": "d528558bd669afc2f4a3fd9a785be20d96aa29f2c708a6640b21c5b2a9444b10",
+      "experiments/reliability.mjs": "aa5756753fbe2b1eb72bc9db9322b010d897ae08b06a2e5765b14bc76a9e151b",
+      "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+      "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+      "src/broker-store.js": "76d7bd1ef28703c232fa7fba399f5fc88af19818ec04c9704d0a5144e8377003",
+      "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+      "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+      "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+      "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+      "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+      "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+      "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+      "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+      "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+      "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+      "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+    },
+    "nodeVersion": "24.18.0",
+    "sdkVersion": "1.32.2",
+    "extensionVersion": "0.2.0",
+    "requestedResourceMode": "conserve",
+    "clientStaggerMs": 0,
+    "adaptivePacing": true,
+    "reservationMode": "selective",
+    "maxHeldCredits": 2,
+    "unheldWaitMs": 500,
+    "rounds": 3,
+    "reservationEvents": [
+      "reserved",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "reserved",
+      "used",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used",
+      "reserved",
+      "used"
+    ],
+    "trialsPerScenario": 1,
+    "authenticatedCommits": 12,
+    "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+    "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+    "os": "darwin",
+    "release": "24.5.0",
+    "cpu": "Apple M4 Pro",
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/159.0.8154.6",
+      "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "jsVersion": "15.9.128.1"
+    },
+    "mode": "headless",
+    "physicalInput": "not measured",
+    "baselineComparisons": "not measured",
+    "results": [
+      {
+        "agents": 3,
+        "readers": 1,
+        "readerScreenshots": 12,
+        "completedReaders": 1,
+        "readerScreenshotP95Ms": 322.79918779999974,
+        "unheldCaptures": 0,
+        "unheldWaits": 0,
+        "rounds": 3,
+        "progress": [
+          {
+            "client": 0,
+            "role": "reader",
+            "roundsCompleted": 3,
+            "longestRoundMs": 1083.7478330000004
+          },
+          {
+            "client": 1,
+            "role": "writer",
+            "roundsCompleted": 3,
+            "longestRoundMs": 1809.7429160000006
+          },
+          {
+            "client": 2,
+            "role": "writer",
+            "roundsCompleted": 3,
+            "longestRoundMs": 2071.546958
+          }
+        ],
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 13,
+          "rssKiB": 1073696,
+          "lifetimeCpuPercent": 106.10000000000001
+        },
+        "resourcesAfter": {
+          "processes": 16,
+          "rssKiB": 1245600,
+          "lifetimeCpuPercent": 8.7
+        },
+        "ok": true,
+        "sideEffects": 6,
+        "durationMs": 5731.481250000001,
+        "screenshotP50Ms": 338.72,
+        "screenshotP95Ms": 556.3516667499996,
+        "admission": {
+          "pacedWaits": 0,
+          "pacedMs": 0,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      },
+      {
+        "agents": 3,
+        "readers": 1,
+        "readerScreenshots": 12,
+        "completedReaders": 1,
+        "readerScreenshotP95Ms": 471.2449829999999,
+        "unheldCaptures": 0,
+        "unheldWaits": 0,
+        "rounds": 3,
+        "progress": [
+          {
+            "client": 0,
+            "role": "reader",
+            "roundsCompleted": 3,
+            "longestRoundMs": 1334.2051250000004
+          },
+          {
+            "client": 1,
+            "role": "writer",
+            "roundsCompleted": 3,
+            "longestRoundMs": 4042.775125
+          },
+          {
+            "client": 2,
+            "role": "writer",
+            "roundsCompleted": 3,
+            "longestRoundMs": 2045.5381660000003
+          }
+        ],
+        "activity": "renderer-active",
+        "simulatedHumanCycles": 153,
+        "humanAcceptance": "renderer surrogate",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 13,
+          "rssKiB": 1010448,
+          "lifetimeCpuPercent": 72.9
+        },
+        "resourcesAfter": {
+          "processes": 16,
+          "rssKiB": 1326176,
+          "lifetimeCpuPercent": 4.7
+        },
+        "ok": true,
+        "sideEffects": 6,
+        "durationMs": 7795.656333,
+        "screenshotP50Ms": 319.8803125000004,
+        "screenshotP95Ms": 576.5650309999992,
+        "admission": {
+          "pacedWaits": 8,
+          "pacedMs": 1246,
+          "observationRefusals": 1,
+          "observationRetries": 1
+        }
+      }
+    ],
+    "unattempted": []
+  },
+  "runs": [
+    {
+      "schema": 4,
+      "sourceRevision": "48a4d2399400ef7767b66a36d7d98da2a430dcbf",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "0e1d788b22229513716e0f9b9e5de7c529f34b6176f937a1cec8d1dffdac11f5",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "8a2b079f334e809706f7b121ac7848b664d6df4f2447a4a0bd6c41e25cf145bf",
+        "experiments/benchmark/reservation-overlay.mjs": "d528558bd669afc2f4a3fd9a785be20d96aa29f2c708a6640b21c5b2a9444b10",
+        "experiments/reliability.mjs": "419efe94a38167d5446a6a2804fe61688e81effe4bafcce2c3545ac58e417221",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "76d7bd1ef28703c232fa7fba399f5fc88af19818ec04c9704d0a5144e8377003",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "nodeVersion": "24.18.0",
+      "sdkVersion": "1.32.2",
+      "extensionVersion": "0.2.0",
+      "requestedResourceMode": "conserve",
+      "clientStaggerMs": 0,
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "maxHeldCredits": 2,
+      "unheldWaitMs": 500,
+      "rounds": 3,
+      "reservationEvents": [
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "disconnected",
+        "disconnected"
+      ],
+      "trialsPerScenario": 1,
+      "authenticatedCommits": 24,
+      "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+      "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+      "os": "darwin",
+      "release": "24.5.0",
+      "cpu": "Apple M4 Pro",
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "mode": "headless",
+      "physicalInput": "not measured",
+      "baselineComparisons": "not measured",
+      "results": [
+        {
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 24,
+          "completedReaders": 2,
+          "readerScreenshotP95Ms": 1199.3481374499997,
+          "unheldCaptures": 14,
+          "unheldWaits": 14,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 3,
+              "longestRoundMs": 8684.335083
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 3,
+              "longestRoundMs": 8130.632540999999
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 8601.386625
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9239.762041999998
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 10517.934667
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 11630.424291000001
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 8672.78575
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9588.990708
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9148.343708999999
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 11925.435375000001
+            }
+          ],
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1618272,
+            "lifetimeCpuPercent": 117.39999999999999
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2315728,
+            "lifetimeCpuPercent": 5.699999999999999
+          },
+          "ok": true,
+          "sideEffects": 24,
+          "durationMs": 26489.737167,
+          "screenshotP50Ms": 255.15141700000095,
+          "screenshotP95Ms": 1197.1395527000002,
+          "admission": {
+            "pacedWaits": 119,
+            "pacedMs": 22860,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "desktopAcceptance": "NOT_MEASURED",
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 3,
+          "completedReaders": 0,
+          "readerScreenshotP95Ms": 1004.1767749999999,
+          "unheldCaptures": 6,
+          "unheldWaits": 6,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.710959
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.7089590000032
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.7085000000006
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.7074170000014
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.7070840000015
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.706459000001
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.706209
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.7059590000026
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.705750000001
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1740.705334000002
+            }
+          ],
+          "activity": "renderer-active",
+          "ok": false,
+          "sideEffects": 0,
+          "durationMs": 3131.4167500000003,
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1548640,
+            "lifetimeCpuPercent": 120
+          },
+          "failure": {
+            "operation": "click",
+            "message": "Attention Firewall: rate limited",
+            "code": "RESOURCE_BUSY",
+            "retrySafe": true,
+            "mayHaveExecuted": false,
+            "resource": {
+              "mode": "conserve",
+              "scope": "shared",
+              "retryAfterMs": 63
+            }
+          },
+          "sideEffectsAtClientClose": 0,
+          "progressAtClientClose": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.162166999995
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.160166999998
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.1597079999956
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.1586249999964
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.1582919999964
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.157666999996
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.157416999995
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.1571669999976
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.156957999996
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3754.156541999997
+            }
+          ],
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "schema": 4,
+      "sourceRevision": "48a4d2399400ef7767b66a36d7d98da2a430dcbf",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "0e1d788b22229513716e0f9b9e5de7c529f34b6176f937a1cec8d1dffdac11f5",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "8a2b079f334e809706f7b121ac7848b664d6df4f2447a4a0bd6c41e25cf145bf",
+        "experiments/benchmark/reservation-overlay.mjs": "d528558bd669afc2f4a3fd9a785be20d96aa29f2c708a6640b21c5b2a9444b10",
+        "experiments/reliability.mjs": "419efe94a38167d5446a6a2804fe61688e81effe4bafcce2c3545ac58e417221",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "76d7bd1ef28703c232fa7fba399f5fc88af19818ec04c9704d0a5144e8377003",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "nodeVersion": "24.18.0",
+      "sdkVersion": "1.32.2",
+      "extensionVersion": "0.2.0",
+      "requestedResourceMode": "conserve",
+      "clientStaggerMs": 0,
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "maxHeldCredits": 2,
+      "thinkMs": 500,
+      "rounds": 3,
+      "reservationEvents": [
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "disconnected",
+        "disconnected"
+      ],
+      "trialsPerScenario": 1,
+      "authenticatedCommits": 8,
+      "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+      "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+      "os": "darwin",
+      "release": "24.5.0",
+      "cpu": "Apple M4 Pro",
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "mode": "headless",
+      "physicalInput": "not measured",
+      "baselineComparisons": "not measured",
+      "results": [
+        {
+          "desktopAcceptance": "NOT_MEASURED",
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 14,
+          "completedReaders": 0,
+          "readerScreenshotP95Ms": 2901.7547955,
+          "unheldCaptures": 18,
+          "unheldWaits": 0,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 1,
+              "longestRoundMs": 5194.911833,
+              "unfinishedRoundMs": 3404.1468750000004
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 1,
+              "longestRoundMs": 5465.6356670000005,
+              "unfinishedRoundMs": 3133.302041
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 8598.936916
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 6815.528415999999,
+              "unfinishedRoundMs": 1783.358083000001
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 7738.806166999999,
+              "unfinishedRoundMs": 860.0782080000008
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 6815.401334,
+              "unfinishedRoundMs": 1783.4817500000008
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 7912.847833,
+              "unfinishedRoundMs": 686.0287079999998
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 8598.880375
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 8598.879666
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 8581.270375,
+              "unfinishedRoundMs": 17.60570800000096
+            }
+          ],
+          "activity": "idle",
+          "ok": false,
+          "sideEffects": 8,
+          "durationMs": 10026.844125,
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1605040,
+            "lifetimeCpuPercent": 116
+          },
+          "failure": {
+            "operation": "screenshot",
+            "message": "Attention Firewall: memory pressure",
+            "code": "RESOURCE_BUSY",
+            "retrySafe": true,
+            "mayHaveExecuted": false,
+            "resource": {
+              "mode": "conserve",
+              "scope": "shared"
+            }
+          },
+          "sideEffectsAtClientClose": 8,
+          "progressAtClientClose": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 1,
+              "longestRoundMs": 5194.911833,
+              "unfinishedRoundMs": 5412.805917
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 1,
+              "longestRoundMs": 5465.6356670000005,
+              "unfinishedRoundMs": 5141.961082999999
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 10607.595958
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 6815.528415999999,
+              "unfinishedRoundMs": 3792.0171250000003
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 7738.806166999999,
+              "unfinishedRoundMs": 2868.73725
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 6815.401334,
+              "unfinishedRoundMs": 3792.140792
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 7912.847833,
+              "unfinishedRoundMs": 2694.687749999999
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 10607.539417
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 10607.538708
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 1,
+              "longestRoundMs": 8581.270375,
+              "unfinishedRoundMs": 2026.2647500000003
+            }
+          ],
+          "admission": {
+            "pacedWaits": 11,
+            "pacedMs": 1589,
+            "observationRefusals": 3,
+            "observationRetries": 1
+          }
+        }
+      ],
+      "unattempted": [
+        {
+          "agents": 10,
+          "activity": "renderer-active"
+        }
+      ]
+    },
+    {
+      "schema": 4,
+      "sourceRevision": "48a4d2399400ef7767b66a36d7d98da2a430dcbf",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "0e1d788b22229513716e0f9b9e5de7c529f34b6176f937a1cec8d1dffdac11f5",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "8a2b079f334e809706f7b121ac7848b664d6df4f2447a4a0bd6c41e25cf145bf",
+        "experiments/benchmark/reservation-overlay.mjs": "d528558bd669afc2f4a3fd9a785be20d96aa29f2c708a6640b21c5b2a9444b10",
+        "experiments/reliability.mjs": "419efe94a38167d5446a6a2804fe61688e81effe4bafcce2c3545ac58e417221",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "76d7bd1ef28703c232fa7fba399f5fc88af19818ec04c9704d0a5144e8377003",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "nodeVersion": "24.18.0",
+      "sdkVersion": "1.32.2",
+      "extensionVersion": "0.2.0",
+      "requestedResourceMode": "conserve",
+      "clientStaggerMs": 0,
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "maxHeldCredits": 2,
+      "thinkMs": 500,
+      "rounds": 3,
+      "reservationEvents": [
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "disconnected"
+      ],
+      "trialsPerScenario": 1,
+      "authenticatedCommits": 25,
+      "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+      "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+      "os": "darwin",
+      "release": "24.5.0",
+      "cpu": "Apple M4 Pro",
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "mode": "headless",
+      "physicalInput": "not measured",
+      "baselineComparisons": "not measured",
+      "results": [
+        {
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 24,
+          "completedReaders": 2,
+          "readerScreenshotP95Ms": 815.4660482999997,
+          "unheldCaptures": 32,
+          "unheldWaits": 0,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 3,
+              "longestRoundMs": 6998.2774580000005
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 3,
+              "longestRoundMs": 7191.170582999999
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9814.983666999999
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9993.268125
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9835.773416000002
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9755.340500000002
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9999.189709
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9910.692958000001
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9744.33825
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9997.047874999998
+            }
+          ],
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1615600,
+            "lifetimeCpuPercent": 116.60000000000001
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2129408,
+            "lifetimeCpuPercent": 6
+          },
+          "ok": true,
+          "sideEffects": 24,
+          "durationMs": 26363.834042,
+          "screenshotP50Ms": 245.27975000000106,
+          "screenshotP95Ms": 838.4794202000004,
+          "admission": {
+            "pacedWaits": 118,
+            "pacedMs": 22724,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "desktopAcceptance": "NOT_MEASURED",
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 5,
+          "completedReaders": 0,
+          "readerScreenshotP95Ms": 908.0044334000013,
+          "unheldCaptures": 10,
+          "unheldWaits": 0,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.3120839999974
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.3054589999992
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.304874999998
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.303208999998
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.3027089999996
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.301833999998
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.3014169999988
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.301083999999
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.3007499999985
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 3526.300209000001
+            }
+          ],
+          "activity": "renderer-active",
+          "ok": false,
+          "sideEffects": 1,
+          "durationMs": 5074.833042000002,
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1495200,
+            "lifetimeCpuPercent": 114.80000000000001
+          },
+          "failure": {
+            "operation": "type",
+            "message": "Attention Firewall: rate limited",
+            "code": "RESOURCE_BUSY",
+            "retrySafe": true,
+            "mayHaveExecuted": false,
+            "resource": {
+              "mode": "conserve",
+              "scope": "shared",
+              "retryAfterMs": 57
+            }
+          },
+          "sideEffectsAtClientClose": 1,
+          "progressAtClientClose": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.718166999995
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.711541999997
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.710957999996
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.709291999996
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.708791999998
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.707916999996
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.707499999997
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.707166999997
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.706832999997
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 5533.706291999999
+            }
+          ],
+          "admission": {
+            "pacedWaits": 10,
+            "pacedMs": 2091,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "schema": 4,
+      "sourceRevision": "48a4d2399400ef7767b66a36d7d98da2a430dcbf",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "0e1d788b22229513716e0f9b9e5de7c529f34b6176f937a1cec8d1dffdac11f5",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "8a2b079f334e809706f7b121ac7848b664d6df4f2447a4a0bd6c41e25cf145bf",
+        "experiments/benchmark/reservation-overlay.mjs": "d528558bd669afc2f4a3fd9a785be20d96aa29f2c708a6640b21c5b2a9444b10",
+        "experiments/reliability.mjs": "419efe94a38167d5446a6a2804fe61688e81effe4bafcce2c3545ac58e417221",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "76d7bd1ef28703c232fa7fba399f5fc88af19818ec04c9704d0a5144e8377003",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "nodeVersion": "24.18.0",
+      "sdkVersion": "1.32.2",
+      "extensionVersion": "0.2.0",
+      "requestedResourceMode": "conserve",
+      "clientStaggerMs": 0,
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "maxHeldCredits": 2,
+      "unheldWaitMs": 500,
+      "rounds": 3,
+      "reservationEvents": [
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "capacitySkipped",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "used",
+        "reserved",
+        "reserved",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "capacitySkipped",
+        "used",
+        "used",
+        "reserved",
+        "reserved",
+        "capacitySkipped",
+        "disconnected",
+        "disconnected"
+      ],
+      "trialsPerScenario": 1,
+      "authenticatedCommits": 24,
+      "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+      "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+      "os": "darwin",
+      "release": "24.5.0",
+      "cpu": "Apple M4 Pro",
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "mode": "headless",
+      "physicalInput": "not measured",
+      "baselineComparisons": "not measured",
+      "results": [
+        {
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 24,
+          "completedReaders": 2,
+          "readerScreenshotP95Ms": 1201.8881419499994,
+          "unheldCaptures": 13,
+          "unheldWaits": 13,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 3,
+              "longestRoundMs": 7579.7585
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 3,
+              "longestRoundMs": 7725.092916999998
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9602.712249999999
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9962.899709
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9667.894958
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9480.208375000002
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9671.716708
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9649.094834
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9664.419834
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 3,
+              "longestRoundMs": 9608.581083999998
+            }
+          ],
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1618080,
+            "lifetimeCpuPercent": 116.5
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2040816,
+            "lifetimeCpuPercent": 6.8
+          },
+          "ok": true,
+          "sideEffects": 24,
+          "durationMs": 26349.344084,
+          "screenshotP50Ms": 227.82054200000084,
+          "screenshotP95Ms": 1208.4411208499998,
+          "admission": {
+            "pacedWaits": 116,
+            "pacedMs": 22403,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "desktopAcceptance": "NOT_MEASURED",
+          "agents": 10,
+          "readers": 2,
+          "readerScreenshots": 3,
+          "completedReaders": 0,
+          "readerScreenshotP95Ms": 733.3395168999984,
+          "unheldCaptures": 5,
+          "unheldWaits": 5,
+          "rounds": 3,
+          "progress": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5675840000004
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5642499999994
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5636670000022
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.560375000001
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5600000000013
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5592920000017
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5590420000008
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5585840000022
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.5582920000015
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1169.551209000001
+            }
+          ],
+          "activity": "renderer-active",
+          "ok": false,
+          "sideEffects": 0,
+          "durationMs": 2804.4627089999994,
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1494896,
+            "lifetimeCpuPercent": 117.8
+          },
+          "failure": {
+            "operation": "click",
+            "message": "Attention Firewall: rate limited",
+            "code": "RESOURCE_BUSY",
+            "retrySafe": true,
+            "mayHaveExecuted": false,
+            "resource": {
+              "mode": "conserve",
+              "scope": "shared",
+              "retryAfterMs": 35
+            }
+          },
+          "sideEffectsAtClientClose": 0,
+          "progressAtClientClose": [
+            {
+              "client": 0,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.5457500000011
+            },
+            {
+              "client": 1,
+              "role": "reader",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.5424160000002
+            },
+            {
+              "client": 2,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.541833000003
+            },
+            {
+              "client": 3,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.5385410000017
+            },
+            {
+              "client": 4,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.538166000002
+            },
+            {
+              "client": 5,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.5374580000025
+            },
+            {
+              "client": 6,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.5372080000016
+            },
+            {
+              "client": 7,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.536750000003
+            },
+            {
+              "client": 8,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.5364580000023
+            },
+            {
+              "client": 9,
+              "role": "writer",
+              "roundsCompleted": 0,
+              "longestRoundMs": 0,
+              "unfinishedRoundMs": 1182.529375000002
+            }
+          ],
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    }
+  ]
+}

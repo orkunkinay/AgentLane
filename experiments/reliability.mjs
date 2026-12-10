@@ -124,8 +124,11 @@ if (!Number.isInteger(readers) || readers < 0 || counts.some((count) => readers 
 const thinkMs = Number(process.env.AGENTLANE_THINK_MS ?? 0);
 if (!Number.isInteger(thinkMs) || thinkMs < 0 || thinkMs > 5000)
   throw Error('Think time must be a whole number from 0 to 5000 ms.');
-if (physical && (readers || thinkMs))
-  throw Error('Mixed reader and think time are synthetic treatments.');
+const rounds = Number(process.env.AGENTLANE_ROUNDS ?? 1);
+if (!Number.isInteger(rounds) || rounds < 1 || rounds > 6)
+  throw Error('Rounds must be a whole number from 1 to 6.');
+if (physical && (readers || thinkMs || rounds > 1))
+  throw Error('Multiple rounds, mixed readers and think time are synthetic treatments.');
 const scenarios = counts.flatMap((agents) =>
   (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
     agents,
@@ -207,6 +210,26 @@ try {
     const readerLatencies = [];
     let unheldCaptures = 0;
     let unheldWaits = 0;
+    const progress = Array.from({ length: count }, (_, client) => ({
+      client,
+      role: client < readers ? 'reader' : 'writer',
+      roundsCompleted: 0,
+      longestRoundMs: 0,
+    }));
+    const activeRoundStarts = new Map();
+    const progressMetrics = () => {
+      if (rounds === 1) return {};
+      const now = performance.now();
+      return {
+        rounds,
+        progress: progress.map((entry) => {
+          const began = activeRoundStarts.get(entry.client);
+          return began === undefined ? { ...entry } : { ...entry, unfinishedRoundMs: now - began };
+        }),
+      };
+    };
+    const payload = (client, round) =>
+      `c${count}-agent${client}${rounds > 1 ? '-round' + round : ''}`;
     const readerMetrics = () =>
       readers
         ? {
@@ -300,22 +323,40 @@ try {
         if (waitMs) await delay(waitMs, undefined, { signal: scheduled.signal });
         return frame;
       };
+      const writeRound = async (c, i, round) => {
+        if (round) {
+          if (pacer) await pacer.reserve(1);
+          await call(c, 'navigate', { url: origin + '/agent?round=' + round });
+        }
+        await call(c, 'click', { frame: await frameForInput(c), x: 130, y: 80 });
+        await call(c, 'type', { frame: await frameForInput(c), text: payload(i, round) });
+        await call(c, 'click', { frame: await frameForInput(c), x: 120, y: 160 });
+        await shot(c, false); // settle the acknowledged click; never replay it
+      };
+      const readRound = async (c) => {
+        for (let observation = 0; observation < 4; observation++) {
+          const { latencyMs } = await shot(c, false);
+          readerLatencies.push(latencyMs);
+          readerScreenshots++;
+        }
+      };
       await Promise.all(
         clients.map(async (c, i) => {
           if (i && staggerMs) await delay(i * staggerMs, undefined, { signal: scheduled.signal });
-          if (i < readers) {
-            for (let observation = 0; observation < 4; observation++) {
-              const { latencyMs } = await shot(c, false);
-              readerLatencies.push(latencyMs);
-              readerScreenshots++;
-            }
-            completedReaders++;
-            return;
+          const clientProgress = progress[i];
+          for (let round = 0; round < rounds; round++) {
+            const began = performance.now();
+            activeRoundStarts.set(i, began);
+            if (i < readers) await readRound(c);
+            else await writeRound(c, i, round);
+            activeRoundStarts.delete(i);
+            clientProgress.roundsCompleted++;
+            clientProgress.longestRoundMs = Math.max(
+              clientProgress.longestRoundMs,
+              performance.now() - began,
+            );
           }
-          await call(c, 'click', { frame: await frameForInput(c), x: 130, y: 80 });
-          await call(c, 'type', { frame: await frameForInput(c), text: `c${count}-agent${i}` });
-          await call(c, 'click', { frame: await frameForInput(c), x: 120, y: 160 });
-          await shot(c, false); // settle the acknowledged click; never replay it
+          if (i < readers) completedReaders++;
         }),
       );
       if (activity === 'renderer-active')
@@ -325,9 +366,11 @@ try {
       const humanResult = await humanWork;
       if (activity === 'renderer-active') assert(humanResult.cycles > 0);
       const resourcesAfter = snapshot(rig.browserPid, clients);
-      const expected = clients
-        .map((_, i) => `c${count}-agent${i}`)
-        .slice(readers)
+      const expected = progress
+        .filter(({ role }) => role === 'writer')
+        .flatMap(({ client }) =>
+          Array.from({ length: rounds }, (_, round) => payload(client, round)),
+        )
         .sort();
       assert.deepEqual(
         commits.slice(before).sort(),
@@ -365,6 +408,7 @@ try {
         agents: count,
         ...readerMetrics(),
         ...fallbackMetrics(),
+        ...progressMetrics(),
         activity,
         simulatedHumanCycles: humanResult.cycles,
         ...(physical ? { humanFixtureSentinelCheck: sentinelCheck } : {}),
@@ -394,6 +438,7 @@ try {
         agents: count,
         ...readerMetrics(),
         ...fallbackMetrics(),
+        ...progressMetrics(),
         activity,
         ok: false,
         sideEffects: commits.length - before,
@@ -416,6 +461,7 @@ try {
       if (failure) {
         failure.sideEffectsAtClientClose = commits.length - before;
         Object.assign(failure, readerMetrics(), fallbackMetrics());
+        if (rounds > 1) failure.progressAtClientClose = progressMetrics().progress;
         if (pacer) failure.admission = pacer.stats();
       }
       if (!observation) await stopObserver?.();
@@ -462,6 +508,7 @@ try {
             ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
             ...(unheldWaitMs ? { unheldWaitMs } : {}),
             ...(thinkMs ? { thinkMs } : {}),
+            ...(rounds > 1 ? { rounds } : {}),
             admissionTrace,
             reservationEvents,
             ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
