@@ -1,0 +1,136 @@
+{
+  "baselineRevision": "1c172b0",
+  "legacyRevision": "39c10fc",
+  "fixture": "experiments/mixed-version-emergency-dispatch.mjs",
+  "prototypeFlag": "--prototype",
+  "standalonePrototype": {
+    "scenarios": [
+      {
+        "crash": false,
+        "legacyMarkerPreserved": true,
+        "legacyRenameRefused": true,
+        "freshResumeVerified": true
+      },
+      {
+        "crash": true,
+        "legacyMarkerPreserved": true,
+        "legacyRenameRefused": true,
+        "freshResumeVerified": true
+      }
+    ],
+    "concurrentTokens": 2,
+    "tokensAfterSequentialPauses": 1
+  },
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "marker": "current",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 1,
+            "upgradedWrites": 0,
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": true,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "prototype-a",
+      "report": {
+        "marker": "directory prototype",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": false,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "prototype-b",
+      "report": {
+        "marker": "directory prototype",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": false,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "marker": "current",
+        "trials": [
+          {
+            "broker": "legacy",
+            "legacyWrites": 1,
+            "upgradedWrites": 0,
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true,
+            "workspace": {
+              "legacyEditCommitted": true,
+              "upgradedEditCommitted": false
+            }
+          },
+          {
+            "broker": "upgraded",
+            "legacyWrites": 0,
+            "upgradedWrites": 0,
+            "legacyCode": "OPERATION_CANCELLED",
+            "upgradedCode": "OPERATION_CANCELLED",
+            "freshBrowserWritesVerified": true
+          }
+        ]
+      }
+    }
+  ]
+}

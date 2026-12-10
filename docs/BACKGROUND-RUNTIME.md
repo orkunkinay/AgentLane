@@ -280,6 +280,10 @@ controller is busy, **Pause background dispatch** records an emergency
 pause and upgraded runtimes suspend work. **Resume dispatch** still
 requires the controller lock. Use matching runtime and controller versions
 to get emergency protection throughout a controller failure.
+During a mixed-version upgrade, an older browser broker or workspace
+runtime can still dispatch after an interrupted Resume removes the
+ordinary marker. The current browser broker rejects those requests even
+from an older browser client.
 A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it

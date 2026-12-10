@@ -35,6 +35,9 @@ and disposed states independently. Look for growth across repeated selection
 changes and exclude descriptor enumeration from timed refreshes. Use the
 [Control Center pressure fixture](../../experiments/vscode-selection-pressure.mjs)
 for this lifecycle on macOS.
+For mixed-version controls, vary the client and its enforcement process
+independently. Check the target effect as well as the reply, then verify
+that explicit handback still restores valid work.
 
 ## Human attention measures
 
