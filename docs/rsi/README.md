@@ -1,6 +1,6 @@
 # AgentLane improvement loop
 
-Start from the [latest checkpoint](2026-12-09.md). The [evidence log](../EVIDENCE.md)
+Start from the [latest checkpoint](2026-12-10.md). The [evidence log](../EVIDENCE.md)
 describes verified browser behavior, the [runtime report](../RUNTIME-VALIDATION.md)
 covers adapters and recovery, and the [benchmark protocol](../benchmarks/METHODOLOGY.md)
 defines repeatable conditions. The [repository skill](../../skills/agentlane-rsi/SKILL.md)

@@ -1,8 +1,8 @@
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
 import { desktopAcceptance, observe } from './acceptance-observer.mjs';
 import { createServer } from 'node:http';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -11,6 +11,7 @@ import { createRig } from './benchmark/rig.mjs';
 import { quantile } from './benchmark/statistics.mjs';
 import { admissionPacer } from './benchmark/admission.mjs';
 import { inputRefusalGaps } from './benchmark/admission-trace.mjs';
+import { reservationOverlay } from './benchmark/reservation-overlay.mjs';
 import { descendants } from './benchmark/resources.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -22,6 +23,8 @@ const sourceFiles = [
   'experiments/benchmark/admission.mjs',
   'experiments/benchmark/admission-trace.mjs',
   'experiments/benchmark/rig.mjs',
+  'experiments/benchmark/frame-reservations.mjs',
+  'experiments/benchmark/reservation-overlay.mjs',
   'experiments/reliability.mjs',
   'src/client.js',
   'src/mcp.js',
@@ -94,6 +97,8 @@ if (adaptive && (physical || staggerMs))
   throw Error('Adaptive pacing is a separate synthetic treatment.');
 const traceAdmission = process.env.AGENTLANE_TRACE_ADMISSION === '1';
 if (traceAdmission && physical) throw Error('Admission tracing is a synthetic treatment.');
+const reserveInput = process.env.AGENTLANE_RESERVATION_FIXTURE === '1';
+if (reserveInput && physical) throw Error('Reservation prototype is a synthetic treatment.');
 const scenarios = counts.flatMap((agents) =>
   (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
     agents,
@@ -127,14 +132,16 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
-let rig;
+let rig, sourceRoot;
 try {
+  if (reserveInput) sourceRoot = await reservationOverlay(process.cwd());
   rig = await createRig(origin, {
     backend: 'agentlane',
     timeout: 60000,
     headed: Boolean(process.env.AGENTLANE_HEADED),
     traceAdmission,
     resourceMode: process.env.AGENTLANE_RESOURCE_MODE,
+    sourceRoot,
   });
   await rig.call('close');
   const humanSelection = await rig.worker.evaluate(
@@ -175,7 +182,7 @@ try {
         const c = new Client({ name: 'reliability-' + i, version: '1.0' });
         const t = new StdioClientTransport({
           command: process.execPath,
-          args: [resolve('src/mcp.js')],
+          args: [resolve(sourceRoot ?? '.', 'src/mcp.js')],
           env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
         });
         await c.connect(t);
@@ -346,6 +353,18 @@ try {
             .filter(Boolean)
             .map(JSON.parse)
         : undefined;
+      const reservationEvents = reserveInput
+        ? (
+            await readFile(join(rig.bridgeState, 'reservations.jsonl'), 'utf8').catch((error) => {
+              if (error.code === 'ENOENT') return '';
+              throw error;
+            })
+          )
+            .trim()
+            .split('\n')
+            .filter(Boolean)
+            .map(JSON.parse)
+        : undefined;
       await mkdir(dirname(reportPath), { recursive: true });
       await writeFile(
         reportPath,
@@ -362,6 +381,7 @@ try {
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,
             admissionTrace,
+            reservationEvents,
             ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
             trialsPerScenario: 1,
             authenticatedCommits,
@@ -388,6 +408,7 @@ try {
     }
   } finally {
     await rig?.close();
+    if (sourceRoot) await rm(sourceRoot, { recursive: true, force: true });
     await new Promise((r) => server.close(r));
   }
 }
