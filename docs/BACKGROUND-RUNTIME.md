@@ -88,10 +88,12 @@ application request that was already dispatched in flight.
 ## Queue edits and control jobs
 
 Start the worker with `node scripts/workspace-worker.mjs /path/to/task-a`.
-One worker accepts up to 16 directories and visits each in turn. After startup,
-it skips a workspace whose database is locked and visits the next directory.
-The blocked workspace retains its last checkpoint and may show an older worker
-sample until its database is writable. The worker runs at low OS scheduling
+One worker accepts up to 16 directories and visits each in turn. At startup
+and while running, it defers a locked workspace and visits the next directory.
+The same worker can initialize and migrate the deferred workspace when its
+database becomes writable. Invalid workspace paths still fail startup. A locked
+workspace retains its last checkpoint and may show an older worker sample.
+The worker runs at low OS scheduling
 priority, delays between rounds and defers work below 128 MiB
 of available memory (free plus sampled purgeable pages on macOS). For a user-session launchd service, generate the plist
 with `node scripts/workspace-service.mjs /path/to/task-a > worker.plist`, then

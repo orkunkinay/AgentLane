@@ -53,8 +53,8 @@ export function validateBody(body) {
 }
 
 export class Workspace {
-  constructor(directory, sources = []) {
-    this.lockTimeoutMs = busyTimeoutMs;
+  constructor(directory, sources = [], { waitForLocks = true } = {}) {
+    this.lockTimeoutMs = waitForLocks ? busyTimeoutMs : 0;
     if (sources.length > maxDocuments) throw Error('Document limit exceeded.');
     if (sources.length) mkdirSync(directory, { mode: 0o700 });
     const stat = lstatSync(directory);
@@ -67,7 +67,7 @@ export class Workspace {
       throw Error('Expected a workspace database owned by this user.');
     this.db = new DatabaseSync(path, { readOnly: false });
     try {
-      this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}; BEGIN IMMEDIATE`);
+      this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}; BEGIN IMMEDIATE`);
       if (sources.length) {
         this.db.exec(
           'CREATE TABLE document(name TEXT PRIMARY KEY, original TEXT NOT NULL, body TEXT NOT NULL, version INTEGER NOT NULL)',
@@ -197,10 +197,6 @@ export class Workspace {
         retryDelay = Math.min(retryDelay * 2, 100);
       }
     }
-  }
-  stopWaitingForLocks() {
-    this.db.exec('PRAGMA busy_timeout=0');
-    this.lockTimeoutMs = 0;
   }
   transaction(run, { waitForCommit = true, waitForWriter = true } = {}) {
     if (waitForWriter) this.db.exec('BEGIN IMMEDIATE');

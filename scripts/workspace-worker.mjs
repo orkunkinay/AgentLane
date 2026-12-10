@@ -10,15 +10,29 @@ const directories = process.argv.slice(2);
 if (!directories.length || directories.length > 16)
   throw Error('Supply 1 to 16 initialized workspace directories.');
 setPriority(0, constants.priority.PRIORITY_LOW);
-const workspaces = directories.map((dir) => new Workspace(dir));
+const workspaceRetryMs = 500;
+const entries = directories.map((directory) => ({ directory, retryAt: 0 }));
+function openQueue(entry) {
+  if (entry.queue || performance.now() < entry.retryAt) return entry.queue;
+  let workspace;
+  try {
+    workspace = new Workspace(entry.directory, [], { waitForLocks: false });
+    entry.queue = new WorkspaceJobs(workspace);
+  } catch (error) {
+    workspace?.close();
+    if (!sqliteBusy(error)) throw error;
+    entry.retryAt = performance.now() + workspaceRetryMs;
+  }
+  return entry.queue;
+}
 let stopping = false;
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () => {
     stopping = true;
   });
 try {
-  const queues = workspaces.map((workspace) => new WorkspaceJobs(workspace));
-  for (const workspace of workspaces) workspace.stopWaitingForLocks();
+  // Validate every configured path before dispatching any work. Retry only busy databases.
+  for (const entry of entries) openQueue(entry);
   let cursor = 0,
     nextSample = 0;
   while (!stopping) {
@@ -26,8 +40,9 @@ try {
     const pressure = availableMemory() <= minimumAvailable;
     const sample = performance.now() >= nextSample;
     if (sample) nextSample = performance.now() + 2500;
-    for (let i = 0; i < queues.length; i++) {
-      const queue = queues[(cursor + i) % queues.length];
+    for (let i = 0; i < entries.length; i++) {
+      const queue = openQueue(entries[(cursor + i) % entries.length]);
+      if (!queue) continue;
       try {
         let decision = pressure ? 'memory pressure' : 'idle';
         let generation;
@@ -49,9 +64,9 @@ try {
         if (!sqliteBusy(error)) throw error;
       }
     }
-    cursor = (cursor + 1) % queues.length;
+    cursor = (cursor + 1) % entries.length;
     await delay(worked ? resourcePolicy().workerDelayMs : 500);
   }
 } finally {
-  for (const workspace of workspaces) workspace.close();
+  for (const { queue } of entries) queue?.workspace.close();
 }

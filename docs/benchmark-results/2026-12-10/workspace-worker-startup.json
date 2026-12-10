@@ -1,0 +1,67 @@
+{
+  "baselineRevision": "a01b928",
+  "fixture": "experiments/workspace-worker-startup.mjs",
+  "candidateFlag": "--require-isolation",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "initialExit": {
+          "code": 1,
+          "signal": null,
+          "lockReported": true,
+          "invalidPathReported": false
+        },
+        "peerQueueObservedMs": null,
+        "peerCommitWhileLockedMs": null,
+        "sameWorkerAfterUnlock": false,
+        "lockedCommitAfterUnlockMs": 82.68808399999989,
+        "legacyOwnershipMigrated": true,
+        "invalidPathRefusedBeforeWork": true,
+        "bothRevisionsVerified": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "peerQueueObservedMs": 65.77475000000001,
+        "peerCommitWhileLockedMs": 84.309416,
+        "sameWorkerAfterUnlock": true,
+        "lockedCommitAfterUnlockMs": 268.718167,
+        "legacyOwnershipMigrated": true,
+        "invalidPathRefusedBeforeWork": true,
+        "bothRevisionsVerified": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "peerQueueObservedMs": 62.788792,
+        "peerCommitWhileLockedMs": 83.481042,
+        "sameWorkerAfterUnlock": true,
+        "lockedCommitAfterUnlockMs": 269.3085409999999,
+        "legacyOwnershipMigrated": true,
+        "invalidPathRefusedBeforeWork": true,
+        "bothRevisionsVerified": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "initialExit": {
+          "code": 1,
+          "signal": null,
+          "lockReported": true,
+          "invalidPathReported": false
+        },
+        "peerQueueObservedMs": null,
+        "peerCommitWhileLockedMs": null,
+        "sameWorkerAfterUnlock": false,
+        "lockedCommitAfterUnlockMs": 100.57241700000031,
+        "legacyOwnershipMigrated": true,
+        "invalidPathRefusedBeforeWork": true,
+        "bothRevisionsVerified": true
+      }
+    }
+  ]
+}

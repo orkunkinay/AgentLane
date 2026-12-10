@@ -118,7 +118,7 @@ test('a busy worker commit leaves both the revision and checkpoint ready for a l
   const root = mkdtempSync(join(tmpdir(), 'lane-busy-worker-'));
   const directory = join(root, 'stage');
   const reader = new Workspace(directory, [{ name: 'note', body: 'original' }]);
-  const worker = new Workspace(directory);
+  const worker = new Workspace(directory, [], { waitForLocks: false });
   const jobs = new WorkspaceJobs(worker);
   t.after(() => {
     worker.close();
@@ -126,7 +126,6 @@ test('a busy worker commit leaves both the revision and checkpoint ready for a l
     rmSync(root, { recursive: true, force: true });
   });
   jobs.submit('update', [{ name: 'note', version: 1, body: 'updated' }]);
-  worker.stopWaitingForLocks();
   reader.db.exec('BEGIN');
   try {
     assert.equal(reader.read('note').version, 1);
