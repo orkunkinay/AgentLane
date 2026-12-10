@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { renderDocument, renderer } from './document-preview.js';
 import { WorkspaceJobs } from './workspace-jobs.js';
 import { Workspace } from './workspace.js';
+import { observeWorkspaceRuntimeLease } from './workspace-runtime-lease.js';
 import { readFile } from 'node:fs/promises';
 
 import { ControlRegistry } from './control-registry.js';
@@ -17,6 +18,8 @@ const firewall = new AttentionFirewall('workspace');
 const [directory, control, identity, ...extra] = process.argv.slice(2);
 if (!directory || extra.length || Boolean(control) !== Boolean(identity))
   throw Error('Supply an initialized workspace directory with optional runtime control binding.');
+const runtimeLease = process.env.AGENTLANE_WORKSPACE_LEASE;
+const lease = runtimeLease === undefined ? undefined : observeWorkspaceRuntimeLease(runtimeLease);
 let registry;
 function openControlRegistry() {
   if (control) registry ??= new ControlRegistry(control, false, { waitForLocks: false });
@@ -51,6 +54,7 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
       // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
       unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
       firewall.requireAdmissionFence(generation);
+      lease?.requireActive();
       return edit;
     }, signal);
   } finally {
@@ -273,6 +277,7 @@ server.registerTool(
 function stop() {
   // Closing the MCP transport aborts outstanding request signals before they can commit.
   lifetime.abort();
+  lease?.close();
   void server.close();
 }
 process.stdin.once('end', stop);

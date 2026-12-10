@@ -102,6 +102,11 @@ classifying unsettled records as unknown.
 Cancellation checks and shutdown fence attempts do not wait synchronously
 for registry locks. Shutdown closes adapters while retrying the durable fence.
 A prolonged lock can still delay or prevent the final history update.
+When the runtime begins shutdown, it revokes the private lease supplied to its
+workspace adapter. Direct and AppKit edits verify that lease at the commit
+boundary alongside their existing authority checks. A hard runtime exit can
+leave the lease directory on disk. In that case transport cancellation and
+registry recovery still govern the adapter.
 
 A workspace with its current control records and job tables can reopen and
 serve reads while another connection holds a reserved writer lock. New workspaces

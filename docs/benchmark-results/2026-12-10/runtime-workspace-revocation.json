@@ -1,0 +1,160 @@
+{
+  "baselineRevision": "c8a5f00",
+  "fixture": "experiments/runtime-registry-shutdown.mjs",
+  "flags": [
+    "--delay-delivery"
+  ],
+  "candidateFlag": "--require-shutdown",
+  "cohorts": [
+    {
+      "mode": "reserved",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "committed",
+            "routerEofMs": 1,
+            "adapterEofMs": 27,
+            "adapterExitMs": 35,
+            "fenceAfterUnlockMs": 31,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "RUNTIME_CONNECTION_ENDED",
+            "routerEofMs": 1,
+            "adapterEofMs": 26,
+            "adapterExitMs": 30,
+            "fenceAfterUnlockMs": 29,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1,
+            "peerVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "RUNTIME_CONNECTION_ENDED",
+            "routerEofMs": 1,
+            "adapterEofMs": 107,
+            "adapterExitMs": 112,
+            "fenceAfterUnlockMs": 154,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1,
+            "peerVersion": 2
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "reserved",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "committed",
+            "routerEofMs": 1,
+            "adapterEofMs": 120,
+            "adapterExitMs": 125,
+            "fenceAfterUnlockMs": 153,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 2
+          }
+        }
+      ]
+    },
+    {
+      "mode": "exclusive",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "committed",
+            "routerEofMs": 1,
+            "adapterEofMs": 106,
+            "adapterExitMs": 110,
+            "fenceAfterUnlockMs": 152,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "RUNTIME_CONNECTION_ENDED",
+            "routerEofMs": 0,
+            "adapterEofMs": 113,
+            "adapterExitMs": 120,
+            "fenceAfterUnlockMs": 149,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1,
+            "peerVersion": 2
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "RUNTIME_CONNECTION_ENDED",
+            "routerEofMs": 0,
+            "adapterEofMs": 110,
+            "adapterExitMs": 114,
+            "fenceAfterUnlockMs": 150,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 1,
+            "peerVersion": 2
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "lock": "exclusive",
+            "long": false,
+            "releaseOnEof": false,
+            "delayDelivery": true,
+            "outcomeBeforeDelivery": "committed",
+            "routerEofMs": 0,
+            "adapterEofMs": 109,
+            "adapterExitMs": 113,
+            "fenceAfterUnlockMs": 152,
+            "eofBeforeUnlock": false,
+            "exitBeforeUnlock": false,
+            "finalVersion": 2
+          }
+        }
+      ]
+    }
+  ]
+}
