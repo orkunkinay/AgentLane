@@ -4,6 +4,8 @@ import { shellCommand } from './shell-options.js';
 import { request } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { isolationOptions } from './isolated-shell.js';
+import { AttentionFirewall } from './attention-firewall.js';
+import { CoordinationError } from '../extension/errors.js';
 
 // A raw PTY stream never goes to the operator's terminal. MCP serializes output as text.
 function attach(socketPath, id) {
@@ -41,9 +43,11 @@ export class ContainerPty {
     this.engine = engine;
     this.socketPath = socketPath;
     this.image = image;
+    this.attention = new AttentionFirewall('terminal');
   }
-  async open(options, lease, debug) {
+  async open(options, lease, debug, generation = this.attention.pauseGeneration()) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
+    this.attention.requireAdmissionFence(generation);
     const staged = debug ? testPayload(debug.files, debug.entry) : null;
     const s = {
       name: 'agentlane-' + randomUUID(),
@@ -86,9 +90,13 @@ export class ContainerPty {
       const id = stdout.trim();
       if (!/^[0-9a-f]{64}$/.test(id)) throw Error('Invalid container identity.');
       s.id = id;
+      this.attention.requireAdmissionFence(generation);
       await this.connect(s);
+      this.attention.requireAdmissionFence(generation);
       await this.engine.control(['start', id]);
-      if (staged)
+      if (staged) {
+        // The inspector waits for the staged entry. Check before sending any files.
+        this.attention.requireAdmissionFence(generation);
         await this.engine.supply(
           [
             'exec',
@@ -104,6 +112,14 @@ export class ContainerPty {
       `,
           ],
           staged,
+        );
+      }
+      const interruption = this.attention.admissionFence(generation);
+      if (interruption)
+        throw new CoordinationError(
+          'OPERATION_CANCELLED',
+          'Attention Firewall: ' + interruption + '. PTY startup was interrupted.',
+          { mayHaveExecuted: true },
         );
       s.ready = true;
       return { opened: true, lifetimeSeconds: 300 };
@@ -134,8 +150,9 @@ export class ContainerPty {
     });
     if (head.length) collect(head);
   }
-  async recover(id) {
+  async recover(id, generation = this.attention.pauseGeneration()) {
     if (this.session) throw Error('A PTY already belongs to this connection.');
+    this.attention.requireAdmissionFence(generation);
     const s = {
       id,
       output: Buffer.alloc(0),
@@ -148,6 +165,7 @@ export class ContainerPty {
     this.session = s;
     try {
       await this.connect(s);
+      this.attention.requireAdmissionFence(generation);
       s.ready = true;
     } catch (error) {
       this.detach();
@@ -162,10 +180,12 @@ export class ContainerPty {
     s.socket?.destroy();
     this.session = null;
   }
-  read() {
+  read(generation = this.attention.pauseGeneration()) {
     const s = this.session;
     if (!s?.ready || s.closing) throw Error('No active PTY.');
+    this.attention.requireAdmissionFence(generation);
     s.frame = randomUUID();
+    s.frameGeneration = generation;
     return {
       frame: s.frame,
       revision: s.revision,
@@ -176,7 +196,7 @@ export class ContainerPty {
       ended: Boolean(s.ended),
     };
   }
-  async input(frame, revision, data) {
+  async input(frame, revision, data, generation = this.attention.pauseGeneration()) {
     const s = this.session;
     if (
       !s?.ready ||
@@ -190,6 +210,12 @@ export class ContainerPty {
     if (typeof data !== 'string' || Buffer.byteLength(data) > 4096)
       throw Error('PTY input limit exceeded.');
     s.frame = null;
+    this.attention.requireAdmissionFence(generation);
+    if (s.frameGeneration !== generation)
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'Emergency pause invalidated this PTY frame. Read its output before sending input.',
+      );
     await new Promise((resolve, reject) => {
       s.socket.write(data, (error) => (error ? reject(error) : resolve()));
     });

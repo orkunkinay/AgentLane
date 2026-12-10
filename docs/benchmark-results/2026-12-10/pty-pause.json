@@ -1,0 +1,144 @@
+{
+  "baselineRevision": "d9c5dbc",
+  "baseline": [
+    {
+      "boundary": "create",
+      "refused": false,
+      "started": 1,
+      "debugPayloads": 0,
+      "removed": 0,
+      "responseMs": 121.89274999999998
+    },
+    {
+      "boundary": "attach",
+      "refused": false,
+      "started": 1,
+      "debugPayloads": 0,
+      "removed": 0,
+      "responseMs": 88.78245800000002
+    },
+    {
+      "boundary": "start",
+      "refused": false,
+      "started": 1,
+      "debugPayloads": 1,
+      "removed": 0,
+      "responseMs": 300.11737500000004
+    },
+    {
+      "oldInputRan": true,
+      "freshInputRan": true
+    },
+    {
+      "oldRecoveryRefused": false,
+      "leaseReused": true
+    }
+  ],
+  "fixedSourceHashes": {
+    "src/container-pty.js": "51b6afc0673fdce2ad85eaec8c7a2efbe9aa74218964e0864580f49e14d65248",
+    "src/pty-lease.js": "547feef136a2c0a52cc69872891e8d4d6c186e18573ce010afdc561c6f3df0e5",
+    "src/shell-mcp.js": "5af668876c51caaeec8b1e2928315c54f156f442d61ee63c3f7db8db5e7472de",
+    "experiments/pty-pause.mjs": "17abb8df2fafd6885fa075107369d67e3e723c00a842806945cbf4108c21f973",
+    "experiments/pty-recovery.mjs": "3e88eaa567936a6009dd2fa9978aaf81ef247275ca049870e557ddf6f7e1b0ac"
+  },
+  "repeats": [
+    [
+      {
+        "boundary": "create",
+        "refused": true,
+        "mayHaveExecuted": false,
+        "started": 0,
+        "debugPayloads": 0,
+        "removed": 1,
+        "responseMs": 19.593915999999993
+      },
+      {
+        "boundary": "attach",
+        "refused": true,
+        "mayHaveExecuted": false,
+        "started": 0,
+        "debugPayloads": 0,
+        "removed": 1,
+        "responseMs": 21.642583000000002
+      },
+      {
+        "boundary": "start",
+        "refused": true,
+        "mayHaveExecuted": false,
+        "started": 1,
+        "debugPayloads": 0,
+        "removed": 1,
+        "responseMs": 55.264125000000035
+      },
+      {
+        "boundary": "supply",
+        "refused": true,
+        "mayHaveExecuted": true,
+        "started": 1,
+        "debugPayloads": 1,
+        "removed": 1,
+        "responseMs": 42.935957999999914
+      },
+      {
+        "oldInputRan": false,
+        "freshInputRan": true
+      },
+      {
+        "oldRecoveryRefused": true,
+        "leaseReused": true
+      },
+      {
+        "operatorRemovedWhilePaused": true
+      }
+    ],
+    [
+      {
+        "boundary": "create",
+        "refused": true,
+        "mayHaveExecuted": false,
+        "started": 0,
+        "debugPayloads": 0,
+        "removed": 1,
+        "responseMs": 19.015292000000017
+      },
+      {
+        "boundary": "attach",
+        "refused": true,
+        "mayHaveExecuted": false,
+        "started": 0,
+        "debugPayloads": 0,
+        "removed": 1,
+        "responseMs": 16.799834000000004
+      },
+      {
+        "boundary": "start",
+        "refused": true,
+        "mayHaveExecuted": false,
+        "started": 1,
+        "debugPayloads": 0,
+        "removed": 1,
+        "responseMs": 41.36208399999998
+      },
+      {
+        "boundary": "supply",
+        "refused": true,
+        "mayHaveExecuted": true,
+        "started": 1,
+        "debugPayloads": 1,
+        "removed": 1,
+        "responseMs": 61.54429199999993
+      },
+      {
+        "oldInputRan": false,
+        "freshInputRan": true
+      },
+      {
+        "oldRecoveryRefused": true,
+        "leaseReused": true
+      },
+      {
+        "operatorRemovedWhilePaused": true
+      }
+    ]
+  ]
+}

@@ -1,4 +1,4 @@
-import { createPtyLease, recoverPtyLease } from '../src/pty-lease.js';
+import { createPtyLease, destroyPtyLease } from '../src/pty-lease.js';
 import { ContainerPty } from '../src/container-pty.js';
 import { openEngine } from '../src/isolated-shell.js';
 const [mode, path, socket, image, ...extra] = process.argv.slice(2);
@@ -14,11 +14,4 @@ if (
   );
 const pty = new ContainerPty(await openEngine(socket, image), socket, image);
 if (mode === 'create') await createPtyLease(path, pty);
-else {
-  const db = await recoverPtyLease(path, pty);
-  try {
-    await pty.close();
-  } finally {
-    db.close();
-  }
-}
+else await destroyPtyLease(path, pty);

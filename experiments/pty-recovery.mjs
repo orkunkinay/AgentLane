@@ -9,6 +9,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { ContainerPty } from '../src/container-pty.js';
 import { createPtyLease } from '../src/pty-lease.js';
 import { openEngine } from '../src/isolated-shell.js';
+import { attentionControl } from '../src/attention-control.js';
 const [socket, image] = process.argv.slice(2);
 const engine = await openEngine(socket, image);
 const root = mkdtempSync(join(tmpdir(), 'lane-pty-recovery-'));
@@ -70,6 +71,16 @@ try {
     (await next('input', { frame: stale.frame, revision: stale.revision, data: 'false\n' }))
       .isError,
   );
+  const beforePause = good(await next('observe'));
+  attentionControl('pause', root);
+  attentionControl('resume', root);
+  const refused = await next('input', {
+    frame: beforePause.frame,
+    revision: beforePause.revision,
+    data: "printf 'OLD%s\\n' 'FRAME'\n",
+  });
+  assert.equal(refused.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(refused.structuredContent?.mayHaveExecuted, false);
   await send(next, 'printf "value=%s\\n" "$RETAINED"');
   let observed;
   for (let i = 0; i < 60; i++) {
@@ -78,6 +89,7 @@ try {
     await delay(40);
   }
   assert.ok(observed.text.includes('value=runtime'));
+  assert.ok(!observed.text.includes('OLDFRAME'));
   good(await next('close'));
   assert.ok((await next('open')).isError);
   console.log(

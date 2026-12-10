@@ -11,6 +11,7 @@ import {
 } from './isolated-shell.js';
 import { ShellQueue } from './shell-queue.js';
 import { recoverPtyLease } from './pty-lease.js';
+import { CoordinationError } from '../extension/errors.js';
 const [socket, image, queueDirectory, ptyLease, ...extra] = process.argv.slice(2);
 if (!socket || !image || extra.length)
   throw Error('Supply a local engine socket path and pinned image ID.');
@@ -194,10 +195,18 @@ function terminalTool(name, description, inputSchema, run) {
   server.registerTool(name, { description, inputSchema }, async (args) => {
     if (shutdown.signal.aborted) throw Error('Shell adapter disconnected.');
     if (pending) throw Error('PTY operation in progress.');
+    const generation = name === 'pty_close' ? undefined : firewall.pauseGeneration();
     firewall.require(name);
-    pending = Promise.resolve().then(() => run(args));
+    pending = Promise.resolve().then(() => run(args, generation));
     try {
       return { content: [{ type: 'text', text: JSON.stringify(await pending) }] };
+    } catch (error) {
+      if (!(error instanceof CoordinationError)) throw error;
+      return {
+        isError: true,
+        content: [{ type: 'text', text: error.message }],
+        structuredContent: error.details,
+      };
     } finally {
       pending = undefined;
     }
@@ -214,22 +223,25 @@ if (!ptyLease)
         .max(16),
       entry: z.string().max(100),
     },
-    (bundle) => pty.open({}, undefined, bundle),
+    (bundle, generation) => pty.open({}, undefined, bundle, generation),
   );
 terminalTool(
   'pty_open',
   'Open an isolated Linux pseudoterminal for this connection.',
   shellOptions,
-  async (args) => {
-    if (!ptyLease) return pty.open(args);
+  async (args, generation) => {
+    if (!ptyLease) return pty.open(args, undefined, undefined, generation);
     if (ptyLock || Object.keys(args).length)
       throw Error('Leased PTY already open or cannot be reconfigured.');
-    ptyLock = await recoverPtyLease(ptyLease, pty);
+    ptyLock = await recoverPtyLease(ptyLease, pty, generation);
     return { recovered: true, priorOutputUnavailable: true, observationRequired: true };
   },
 );
-terminalTool('pty_read', 'Read recent output and receive a single-use input token.', {}, () =>
-  pty.read(),
+terminalTool(
+  'pty_read',
+  'Read recent output and receive a single-use input token.',
+  {},
+  (_, generation) => pty.read(generation),
 );
 terminalTool(
   'pty_input',
@@ -239,7 +251,7 @@ terminalTool(
     revision: z.number().int().nonnegative(),
     data: z.string().max(4096),
   },
-  (args) => pty.input(args.frame, args.revision, args.data),
+  (args, generation) => pty.input(args.frame, args.revision, args.data, generation),
 );
 terminalTool('pty_close', 'Remove this connection’s PTY container.', {}, async () => {
   const result = await pty.close();
