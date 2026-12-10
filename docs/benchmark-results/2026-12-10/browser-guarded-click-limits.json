@@ -1,0 +1,114 @@
+{
+  "browser": "Headless Chrome for Testing 159.0.8154.6",
+  "guardedClick": {
+    "fixture": "experiments/browser-click-witness.mjs",
+    "nearbyMotion": {
+      "trials": 5,
+      "refusals": 5,
+      "pointerDowns": 0,
+      "fixtureReads": 0,
+      "effectAfterMotionStopped": "ALPHA"
+    },
+    "afterComparison": {
+      "pointerDowns": 1,
+      "fixtureReads": 1,
+      "effect": "BETA"
+    },
+    "writes": 0
+  },
+  "rendererSideClip": {
+    "fixture": "experiments/browser-capture-clip.mjs",
+    "latencyIncludesLayoutMetricsForClip": true,
+    "stable": [
+      {
+        "scroll": "top",
+        "region": "fixed-header",
+        "fullBase64Length": 389020,
+        "clipBase64Length": 2660,
+        "fullMs": 1031.3,
+        "clipMs": 91.5,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "top",
+        "region": "body",
+        "fullBase64Length": 389020,
+        "clipBase64Length": 3216,
+        "fullMs": 204.9,
+        "clipMs": 88,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "top",
+        "region": "bottom-right",
+        "fullBase64Length": 389020,
+        "clipBase64Length": 3628,
+        "fullMs": 216.7,
+        "clipMs": 284.7,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "vertical",
+        "region": "fixed-header",
+        "fullBase64Length": 385196,
+        "clipBase64Length": 2740,
+        "fullMs": 148.1,
+        "clipMs": 242.6,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "vertical",
+        "region": "body",
+        "fullBase64Length": 385196,
+        "clipBase64Length": 3640,
+        "fullMs": 132.4,
+        "clipMs": 47.6,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "vertical",
+        "region": "bottom-right",
+        "fullBase64Length": 385196,
+        "clipBase64Length": 3636,
+        "fullMs": 151.7,
+        "clipMs": 61.9,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "two-axis",
+        "region": "fixed-header",
+        "fullBase64Length": 396116,
+        "clipBase64Length": 2792,
+        "fullMs": 162.6,
+        "clipMs": 58,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "two-axis",
+        "region": "body",
+        "fullBase64Length": 396116,
+        "clipBase64Length": 3680,
+        "fullMs": 214.9,
+        "clipMs": 194.5,
+        "unequalChannels": 0
+      },
+      {
+        "scroll": "two-axis",
+        "region": "bottom-right",
+        "fullBase64Length": 396116,
+        "clipBase64Length": 3628,
+        "fullMs": 201.3,
+        "clipMs": 273.7,
+        "unequalChannels": 0
+      }
+    ],
+    "offsetRace": {
+      "scrollBefore": 498,
+      "scrollAfter": 526,
+      "clippedMatchesOriginalViewport": true,
+      "currentFullCaptureMatchesOriginalViewport": false
+    }
+  },
+  "humanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}

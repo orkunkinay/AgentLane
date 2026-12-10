@@ -348,8 +348,9 @@ intended control in that guarded image. Use its frame only for a matching
 `lane_click`. The extension rechecks a 64×64 pixel region before pressing.
 If it changed, the frame is consumed and the operation returns
 `OBSERVATION_REQUIRED`. If a control needs hover, hover with a separate
-ordinary frame before requesting the guarded screenshot. Dynamic pixels may
-require a fresh observation even when the target stayed in place.
+ordinary frame before requesting the guarded screenshot. Motion near the
+point can cause repeated refusals even when the target stays in place. Wait
+for the area to settle before observing again.
 The comparison cannot detect visually identical replacements or changes
 after the recheck, and it does not establish a record's identity.
 

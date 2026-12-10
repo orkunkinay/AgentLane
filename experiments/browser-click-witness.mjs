@@ -6,6 +6,8 @@ import { createRig } from './benchmark/rig.mjs';
 const guarded = process.argv.includes('--guarded');
 const faults = process.argv.includes('--faults');
 const earlyTakeover = process.argv.includes('--early-takeover');
+const visualLimits = process.argv.includes('--visual-limits');
+assert(!visualLimits || guarded, '--visual-limits requires --guarded');
 assert(!earlyTakeover || faults, '--early-takeover requires --faults');
 assert(!faults || guarded, '--faults requires --guarded');
 const effects = [];
@@ -25,7 +27,9 @@ const fixture = createServer((request, response) => {
       background:#123d79;color:white;border:0;font:24px Arial}
     button:hover {outline:2px solid #a9b2c2}
     output {position:absolute;left:650px;top:200px;font:25px Arial}
-  </style><button>Read ALPHA</button><output>Live count 0</output>
+    i {position:absolute;left:247px;top:134px;width:7px;height:7px;
+      background:#ffdb55;pointer-events:none}
+  </style><button>Read ALPHA</button><output>Live count 0</output><i hidden></i>
   <script>
     globalThis.fixturePresses = 0;
     document.addEventListener('pointerdown', () => globalThis.fixturePresses++);
@@ -42,25 +46,108 @@ const results = [];
 const faultResults = {};
 let rig;
 
-async function runFault(page, fault) {
-  const shot = await rig.call('screenshot', { guardPoint: point });
-  await rig.worker.evaluate(() => {
+// Benchmark only: hold one command in the disposable worker at a known phase.
+async function holdClick(phase) {
+  await rig.worker.evaluate((phase) => {
     const lane = globalThis.benchLane;
     const command = lane.command;
-    let entered, release;
-    const captureEntered = new Promise((resolve) => (entered = resolve));
-    const captureReleased = new Promise((resolve) => (release = resolve));
-    globalThis.clickWitnessFault = { captureEntered, release };
-    lane.command = async function (session, method, ...args) {
-      const image = await command.call(this, session, method, ...args);
-      if (method === 'Page.captureScreenshot') {
-        lane.command = command;
-        entered();
-        await captureReleased;
-      }
-      return image;
+    const entered = Promise.withResolvers();
+    const released = Promise.withResolvers();
+    globalThis.clickWitnessFault = {
+      entered: entered.promise,
+      release: released.resolve,
     };
+    lane.command = async function (session, method, ...args) {
+      const hold = async () => {
+        lane.command = command;
+        entered.resolve();
+        await released.promise;
+      };
+      if (
+        phase === 'before-press' &&
+        method === 'Input.dispatchMouseEvent' &&
+        args[0]?.type === 'mousePressed'
+      )
+        await hold();
+      const result = await command.call(this, session, method, ...args);
+      if (phase === 'after-capture' && method === 'Page.captureScreenshot') await hold();
+      return result;
+    };
+  }, phase);
+}
+
+function waitForHeldClick() {
+  return rig.worker.evaluate(async () => {
+    const deadline = AbortSignal.timeout(5000);
+    await Promise.race([
+      globalThis.clickWitnessFault.entered,
+      new Promise((_, reject) =>
+        deadline.addEventListener('abort', () => reject(deadline.reason), { once: true }),
+      ),
+    ]);
   });
+}
+
+async function runVisualLimits(page) {
+  const motion = { trials: 5, refusals: 0, pointerDowns: 0, fixtureReads: 0 };
+  await page.locator('i').evaluate((mark) => (mark.hidden = false));
+  const before = effects.length;
+  const presses = await page.evaluate(() => globalThis.fixturePresses);
+  for (let trial = 0; trial < motion.trials; trial++) {
+    const shot = await rig.call('screenshot', { guardPoint: point });
+    await page
+      .locator('i')
+      .evaluate((mark, offset) => (mark.style.top = offset), trial % 2 === 0 ? '141px' : '134px');
+    await assert.rejects(rig.call('click', { frame: shot.frame, ...point }), {
+      name: 'OBSERVATION_REQUIRED',
+    });
+    motion.refusals++;
+  }
+  motion.fixtureReads = effects.length - before;
+  motion.pointerDowns = (await page.evaluate(() => globalThis.fixturePresses)) - presses;
+  assert.equal(motion.fixtureReads, 0);
+  assert.equal(motion.pointerDowns, 0);
+  const stable = await rig.call('screenshot', { guardPoint: point });
+  const stableRead = once(fixture, 'effect', { signal: AbortSignal.timeout(5000) });
+  await rig.call('click', { frame: stable.frame, ...point });
+  await stableRead;
+  assert.equal(effects.at(-1), 'ALPHA');
+  motion.stableReobservationEffect = effects.at(-1);
+
+  const shot = await rig.call('screenshot', { guardPoint: point });
+  await holdClick('before-press');
+  const observed = once(fixture, 'effect', { signal: AbortSignal.timeout(10000) });
+  const latePresses = await page.evaluate(() => globalThis.fixturePresses);
+  const lateReads = effects.length;
+  const click = rig.call('click', { frame: shot.frame, ...point });
+  try {
+    await waitForHeldClick();
+    await page.locator('button').evaluate((button) => {
+      button.textContent = 'Read BETA';
+      button.style.background = '#821f39';
+      button.dataset.record = 'BETA';
+    });
+  } finally {
+    await rig.worker.evaluate(() => globalThis.clickWitnessFault.release());
+  }
+  await Promise.all([click, observed]);
+  const afterComparison = {
+    pointerDowns: (await page.evaluate(() => globalThis.fixturePresses)) - latePresses,
+    fixtureReads: effects.length - lateReads,
+    effect: effects[lateReads],
+  };
+  assert.deepEqual(afterComparison, { pointerDowns: 1, fixtureReads: 1, effect: 'BETA' });
+  await page.locator('button').evaluate((button) => {
+    button.textContent = 'Read ALPHA';
+    button.style.removeProperty('background');
+    delete button.dataset.record;
+  });
+  return { motion, afterComparison };
+}
+
+async function runFault(page, fault) {
+  const shot = await rig.call('screenshot', { guardPoint: point });
+  await holdClick('after-capture');
   const before = effects.length;
   const pressesBefore = await page.evaluate(() => globalThis.fixturePresses);
   const click = rig.call('click', { frame: shot.frame, ...point }).then(
@@ -75,7 +162,7 @@ async function runFault(page, fault) {
       try {
         const deadline = AbortSignal.timeout(5000);
         await Promise.race([
-          gate.captureEntered,
+          gate.entered,
           new Promise((_, reject) =>
             deadline.addEventListener('abort', () => reject(deadline.reason), { once: true }),
           ),
@@ -227,6 +314,7 @@ try {
     });
     assert.equal(effects.length, before);
   }
+  const limits = visualLimits ? await runVisualLimits(page) : null;
   if (faults)
     for (const fault of ['navigation', 'takeover', 'ownership-loss'])
       faultResults[fault] = await runFault(page, fault);
@@ -238,6 +326,7 @@ try {
       guarded,
       results,
       writes,
+      ...(limits ? { visualLimits: limits } : {}),
       ...(faults ? { faults: faultResults } : {}),
       wrongPointRejected: guarded,
       humanFieldPreserved: true,
