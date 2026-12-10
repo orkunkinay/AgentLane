@@ -271,6 +271,7 @@ async function openSignIn(m) {
     window.id === lane.windowId
   )
     throw Error('Open AgentLane from your usual Chrome window.');
+  requireSetupControl(m);
   const origin = signInOrigin(session, tab);
   if (
     !origin ||
@@ -283,8 +284,9 @@ async function openSignIn(m) {
   session.signInEpoch = epoch;
   await chrome.tabs.create({ windowId: window.id, active: true, url: origin + '/' });
 }
-async function showTab(session) {
-  const s = await lane.owned(session, true);
+async function showTab(message) {
+  const s = await lane.owned(message.session, true);
+  requireSetupControl(message);
   if (s.control !== 'HUMAN_CONTROL' || s.locating)
     throw Error('Take control before opening this tab.');
   s.locating = true;
@@ -293,7 +295,8 @@ async function showTab(session) {
   try {
     // This is the human's explicit popup action. MCP never selects or focuses a window.
     await chrome.windows.update(windowId, { focused: true, state: 'normal' });
-    await lane.owned(session, true);
+    await lane.owned(message.session, true);
+    requireSetupControl(message);
     await chrome.tabs.update(s.tabId, { active: true });
   } finally {
     s.locating = false;
@@ -369,7 +372,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
   ) {
     (async () => {
       await runtimeReady;
-      if (['pause', 'resume', 'access', 'release'].includes(m.op)) requireSetupControl(m);
+      if (m.op !== 'stageTab') requireSetupControl(m);
       if (m.op === 'stageTab') {
         if (!accessConsent) throw Error('Accept the current browser access disclosure first.');
         await lane.run({
@@ -385,8 +388,12 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         await chrome.storage.local.set({ accessPolicies: Object.fromEntries(lane.policies) });
         await lane.checkpoint();
       } else if (m.op === 'openSignIn') await openSignIn(m);
-      else if (m.op === 'showTab') await showTab(m.session);
-      else if (m.op === 'offer') await lane.offer(m.session, m.origin);
+      else if (m.op === 'showTab') await showTab(m);
+      else if (m.op === 'offer')
+        await lane.offer(m.session, m.origin, {
+          surfaceId: m.surfaceId,
+          controlEpoch: m.controlEpoch,
+        });
       else await lane[m.op](m.session);
       notifySetup();
       return setupState();

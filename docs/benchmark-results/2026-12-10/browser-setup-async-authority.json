@@ -1,0 +1,23 @@
+{
+  "fixture": "experiments/browser-setup-async-authority.mjs",
+  "baselineRevision": "939b1f8",
+  "environment": "Disposable Chrome/159.0.8154.6 headless with two setup views and a persistent MCP owner",
+  "baseline": {
+    "staleSignInTabsCreated": 1,
+    "staleLocateActivationRequests": 1,
+    "offerPublishedAfterPermissionChangedWhileQueued": true,
+    "originalCapabilityRetainedUntilFreshOffer": false
+  },
+  "candidate": {
+    "staleSignInTabsCreated": 0,
+    "freshSignInTabsCreated": 1,
+    "staleLocateActivationRequests": 0,
+    "offerPublishedAfterPermissionChangedWhileQueued": false,
+    "originalCapabilityRetainedUntilFreshOffer": true,
+    "freshOfferPreservedSurfaceAndStagedAccess": true,
+    "releaseDuringCheckpointPreventedOfferPublication": true
+  },
+  "activationMeasurement": "The fixture counted calls to focus its lane window and suppressed them so subsequent trials begin with the same headless focus state.",
+  "syntheticDraftsPreserved": true,
+  "physicalFocusMeasured": false
+}

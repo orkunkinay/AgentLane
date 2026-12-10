@@ -541,15 +541,18 @@ export class Lane {
     await this.checkpoint();
     return { control: s.control, mayHaveExecuted };
   }
-  async resume(session, expected) {
-    const s = await this.owned(session, true);
+  assertExpectedControl(s, expected) {
     if (
       expected &&
-      (s.surfaceId !== expected.surfaceId || s.controlEpoch !== expected.controlEpoch)
+      (s?.surfaceId !== expected.surfaceId || s?.controlEpoch !== expected.controlEpoch)
     )
       throw Error(
-        'Control changed since this view was refreshed. Review the tab before handing it back.',
+        'Control changed since this view was refreshed. Review the tab before trying again.',
       );
+  }
+  async resume(session, expected) {
+    const s = await this.owned(session, true);
+    this.assertExpectedControl(s, expected);
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
     if (s.staged || s.locating) throw Error('This tab cannot be handed back right now.');
     const epoch = s.controlEpoch;
@@ -655,9 +658,10 @@ export class Lane {
       this.surface(s, tab).origin === origin
     );
   }
-  offer(session, expectedOrigin) {
+  offer(session, expectedOrigin, expectedControl) {
     return this.stage(async () => {
       const s = this.sessions.get(session);
+      this.assertExpectedControl(s, expectedControl);
       if (!s || s.control !== 'HUMAN_CONTROL' || s.locating || !(s.staged || s.suspended))
         throw Error('Take control of a prepared or disconnected tab before offering it.');
       const origin = s.staged ? s.stagedOrigin : new URL(this.url(expectedOrigin)).origin;
@@ -679,7 +683,10 @@ export class Lane {
         s.intervention = undefined;
         s.controlEpoch++;
         this.sessions.set(s.session, s);
+        const stagedEpoch = s.controlEpoch;
         await this.checkpoint();
+        if (this.sessions.get(s.session) !== s || s.controlEpoch !== stagedEpoch || s.locating)
+          throw Error('Control changed before the tab offer could be published.');
       }
       if (!s.offered) s.offerId = crypto.randomUUID();
       s.offered = true;

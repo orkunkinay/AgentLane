@@ -69,6 +69,34 @@ test('explicit offers transfer one exact guarded tab to one agent without naviga
   assert.deepEqual((await f.run('b', 'status')).offers, []);
 });
 
+test('an offer cannot publish a capability released during its checkpoint', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  f.lane.suspend('a');
+  await f.lane.pause('a');
+  const owner = f.lane.sessions.get('a');
+  const checkpoint = Promise.withResolvers();
+  const save = Promise.withResolvers();
+  f.lane.checkpoint = async () => {
+    if (f.lane.sessions.get(owner.session) !== owner) return;
+    checkpoint.resolve();
+    await save.promise;
+  };
+  const offered = assert.rejects(
+    f.lane.offer('a', 'https://example.com', {
+      surfaceId: owner.surfaceId,
+      controlEpoch: owner.controlEpoch,
+    }),
+    /Control changed before the tab offer could be published/,
+  );
+  await checkpoint.promise;
+  await f.lane.release(owner.session);
+  save.resolve();
+  await offered;
+  assert.equal(Boolean(owner.offered), false);
+  assert.equal(f.tabs.has(1), true);
+});
+
 test('offers cannot be claimed after a move or while the tab is on a different origin', async () => {
   const f = fixture();
   await f.lane.run({
