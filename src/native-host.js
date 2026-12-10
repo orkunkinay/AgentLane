@@ -46,6 +46,7 @@ let establishedClients = 0;
 const leases = new Map();
 // Transient recovery has no durable credential row. Keep only recently observed surfaces.
 const recentTransientOwners = new Map();
+const ordinaryPoolFull = () => clients.size - recoveryConnections >= clientLimit;
 function journalUnavailable(message) {
   return new CoordinationError('BROWSER_JOURNAL_UNAVAILABLE', message, {
     retrySafe: true,
@@ -186,7 +187,7 @@ decoder.on('data', (m) => {
 const server = net.createServer((socket) => {
   socket.on('error', () => {});
   // Overflow sockets count separately until a returning capability is verified.
-  const recoveryOnly = clients.size - recoveryConnections >= clientLimit;
+  let recoveryOnly = ordinaryPoolFull();
   if (recoveryOnly && recoveryNegotiations >= recoveryNegotiationLimit) return socket.destroy();
   if (recoveryOnly) recoveryNegotiations++;
   else clients.add(socket);
@@ -247,11 +248,11 @@ const server = net.createServer((socket) => {
           );
         if (typeof m.id !== 'string' || m.id.length > 100) throw Error('Invalid request ID');
         if (recoveryOnly && provisional) {
+          const unavailable = recoveryConnections >= recoveryLimit && ordinaryPoolFull();
           if (m.op === '__hello') {
-            if (greeted || !journalEnabled || recoveryConnections >= recoveryLimit)
-              return refuseCapacity();
+            if (greeted || !journalEnabled || unavailable) return refuseCapacity();
             greeted = true;
-          } else if (m.op !== '__resume' || !greeted || recoveryConnections >= recoveryLimit)
+          } else if (m.op !== '__resume' || !greeted || unavailable)
             return refuseCapacity(requestId);
         }
         if (m.op === '__hello') {
@@ -311,6 +312,13 @@ const server = net.createServer((socket) => {
           client.transient = transient;
           client.opened = Boolean(record.opened) && !deferredClosures.has(session);
           client.recover = client.opened;
+          client.verifiedReturning = recoveryOnly;
+          // Admission class is finalized only after a verified overflow handshake.
+          if (recoveryOnly && !ordinaryPoolFull()) {
+            recoveryOnly = false;
+            recoveryNegotiations--;
+            clients.add(socket);
+          }
           establish();
           socket.write(
             JSON.stringify({
@@ -343,7 +351,7 @@ const server = net.createServer((socket) => {
             'TARGET_OWNERSHIP_CONFLICT',
             'The confirmed browser tab changed.',
           );
-        const recoveryStatus = recoveryOnly && client.recover && m.op === 'status';
+        const recoveryStatus = client.verifiedReturning && client.recover && m.op === 'status';
         if (
           recoveryStatus
             ? recoveryStatuses.size >= recoveryLimit

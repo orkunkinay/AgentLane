@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { createSessionKey } from '../src/session-key.js';
+import { createSessionKey, readSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 
 const peers = [];
@@ -18,6 +18,10 @@ const commands = process.argv.includes('--commands');
 const baseline = process.argv.includes('--baseline');
 const ordinaryChurn = process.argv.includes('--ordinary-churn');
 const churnBaseline = process.argv.includes('--churn-baseline');
+const handshakeDeparture = process.argv.includes('--handshake-departure');
+const handshakeBaseline = process.argv.includes('--handshake-baseline');
+assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
+assert(!handshakeBaseline || handshakeDeparture);
 assert(!ordinaryChurn || (stressReserve && !commands));
 assert(!churnBaseline || ordinaryChurn);
 assert(!transient || !stressReserve);
@@ -227,8 +231,21 @@ try {
   assert(!recovery.isError, recovery.content[0].text);
   let reserveBoundVerified = false;
   let ordinaryChurnResults;
+  let handshakeResult;
   if (stressReserve) {
     assert(!saturated.isError);
+    let negotiating, negotiatorClosed, token;
+    if (handshakeDeparture) {
+      token = await readSessionKey(otherOwners[1].token);
+      negotiating = net.createConnection(join(rig.bridgeState, 'browser.sock'));
+      negotiating.on('error', () => {});
+      negotiatorClosed = once(negotiating, 'close');
+      peers.push({ socket: negotiating, closed: negotiatorClosed });
+      await once(negotiating, 'connect');
+      const response = once(negotiating, 'data', { signal: AbortSignal.timeout(1000) });
+      negotiating.write(JSON.stringify({ id: 'waiting-hello', op: '__hello' }) + '\n');
+      assert.equal(JSON.parse((await response)[0].toString()).result?.protocol, 2);
+    }
     const second = await connect(otherOwners[0].token);
     const secondStatus = second.open({ action: 'status' }).catch(() => null);
     let firstStatus;
@@ -247,12 +264,51 @@ try {
     } else {
       assert.equal((await secondStatus)?.structuredContent?.surface?.id, otherOwners[0].surface);
     }
+    if (handshakeDeparture) {
+      const previous = peers[0];
+      previous.socket.end();
+      await previous.closed;
+      const began = performance.now();
+      const response = once(negotiating, 'data', { signal: AbortSignal.timeout(1000) });
+      negotiating.write(
+        JSON.stringify({ id: 'waiting-resume', op: '__resume', args: { token } }) + '\n',
+      );
+      const resumed = JSON.parse((await response)[0].toString());
+      handshakeResult = {
+        accepted: Boolean(resumed.result),
+        code: resumed.details?.code ?? null,
+        confirmMs: performance.now() - began,
+      };
+      if (handshakeBaseline) assert.equal(handshakeResult.code, 'BROWSER_BROKER_CAPACITY');
+      else {
+        assert.equal(resumed.result?.recoveryRequired, true);
+        const status = once(negotiating, 'data', { signal: AbortSignal.timeout(1000) });
+        negotiating.write(JSON.stringify({ id: 'waiting-status', op: 'status' }) + '\n');
+        assert.equal(
+          JSON.parse((await status)[0].toString()).result?.surface?.id,
+          otherOwners[1].surface,
+        );
+        // Even this previously verified connection must use an ordinary slot after promotion.
+        const newcomer = await connect(newToken);
+        assert.equal(
+          (await newcomer.open({ action: 'status' })).structuredContent?.code,
+          'BROWSER_BROKER_CAPACITY',
+        );
+      }
+      negotiating.end();
+      await negotiatorClosed;
+    }
+    if (handshakeDeparture) {
+      const filler = await connect(newToken);
+      const occupied = await filler.open({ action: 'status' });
+      assert(!occupied.isError, occupied.content[0].text);
+    }
     const third = await connect(otherOwners[1].token);
     assert.equal(
       (await third.open({ action: 'status' })).structuredContent?.code,
       'BROWSER_BROKER_CAPACITY',
     );
-    assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
+    assert(peers.slice(handshakeDeparture ? 1 : 0, 64).every(({ socket }) => !socket.destroyed));
     if (ordinaryChurn) {
       ordinaryChurnResults = [];
       for (let iteration = 0; iteration < 3; iteration++) {
@@ -312,6 +368,7 @@ try {
       transient,
       reserveBoundVerified,
       ordinaryChurn: ordinaryChurnResults,
+      handshakeDeparture: handshakeResult,
       reclaimedUnacknowledgedStatus: reserveBoundVerified && commands,
       undecidedExpiryMs,
       falseRecoveryClaimRefused: true,

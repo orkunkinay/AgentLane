@@ -60,7 +60,8 @@ two returning connections can also read recovery status while all 64
 ordinary command slots are occupied. Resume and other commands use the
 ordinary limit. Ordinary negotiation expires after five seconds and recovery intake expires after
 half a second. The ordinary and recovery pools are counted separately.
-Established connections keep their slots while connected.
+A verified recovery handshake can finish in an ordinary slot that opens
+during negotiation. Established connections keep their slots while connected.
 
 **`BROWSER_JOURNAL_UNAVAILABLE` during a task.** Use `lane_open` with
 `action: "status"` to inspect control. With the updated extension, host, and client,

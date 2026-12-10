@@ -1,0 +1,31 @@
+{
+  "baselineRevision": "6c8957e",
+  "baseline": {
+    "ordinarySlotOpenedDuringNegotiation": true,
+    "bothRecoverySlotsOccupied": true,
+    "sameHandshakeAccepted": false,
+    "code": "BROWSER_BROKER_CAPACITY"
+  },
+  "sourceHashes": {
+    "src/native-host.js": "cdc6de2ac899ef18dc048e9e4ac4f93dd9e9a0217ad1c2da7b9067007b52fcaf",
+    "experiments/browser-reconnect-capacity.mjs": "e0364234e7ace7869e931e03ce5de97f5ff1ae6732f35e2a76f12ce44acd2a2a"
+  },
+  "candidate": {
+    "sameHandshakeAccepted": true,
+    "resumeReplyMs": [
+      0.268,
+      0.342
+    ],
+    "sameSurface": true,
+    "ordinarySlotCountedAfterHandshake": true,
+    "recoveryOwnersEvicted": 0,
+    "syntheticHumanFieldPreserved": true
+  },
+  "validation": {
+    "unitTestsPassed": 174,
+    "ordinaryChurnRetested": true,
+    "heldCommandRecoveryRetested": true,
+    "faultRecoveryRetested": true,
+    "physicalFocusMeasured": false
+  }
+}
