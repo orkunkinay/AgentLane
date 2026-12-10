@@ -1,0 +1,32 @@
+{
+  "fixture": "experiments/browser-recovery-cancel-waiter.mjs",
+  "baselineRevision": "656a7fd",
+  "environment": "Disposable headless Chrome/159.0.8154.6 with production extension, native broker and stdio MCP",
+  "trialsPerRevision": 1,
+  "ordinaryConnectionsAtStart": 64,
+  "recoveryConnectionsAtStart": 2,
+  "baseline": {
+    "cancelledOwnerLeftLease": true,
+    "nextOwnerAdmitted": false,
+    "nextOwnerCode": "BROWSER_BROKER_CAPACITY",
+    "nextOwnerWaitMs": 501.522,
+    "nextOwnerInspectedExactSurface": false,
+    "retryCodes": ["SESSION_IN_USE", "SESSION_IN_USE"],
+    "retryWaitsMs": [0.262, 0.225]
+  },
+  "candidate": {
+    "cancelledOwnerLeftLease": false,
+    "nextOwnerAdmitted": true,
+    "nextOwnerCode": null,
+    "nextOwnerWaitMs": 28.589,
+    "nextOwnerInspectedExactSurface": true,
+    "retryCodes": ["BROWSER_BROKER_CAPACITY", "BROWSER_BROKER_CAPACITY"],
+    "retryWaitsMs": [503.097, 501.578]
+  },
+  "bothRevisions": {
+    "explicitRetryRecoveredExactSurfaceAfterRelease": true,
+    "residentsPreserved": true,
+    "syntheticHumanDraftPreserved": true
+  },
+  "physicalFocusMeasured": false
+}

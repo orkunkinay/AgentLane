@@ -82,6 +82,67 @@ test('cancellation before dispatch creates no connection and cancellation after 
   }
 });
 
+test('cancelling capability negotiation closes only the pending transport and permits a new call', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  const controller = new AbortController();
+  const waiting = Promise.withResolvers();
+  const departed = Promise.withResolvers();
+  const priorKey = process.env.AGENTLANE_SESSION_FILE;
+  delete process.env.AGENTLANE_SESSION_FILE;
+  const observed = [];
+  const server = net.createServer((socket) => {
+    socket.on('data', (chunk) => {
+      const request = JSON.parse(chunk.toString());
+      observed.push(request.op);
+      if (request.op === '__hello') {
+        socket.write(
+          JSON.stringify({
+            id: request.id,
+            result: {
+              protocol: 2,
+              collaboration: true,
+              journal: true,
+              browserEnvironmentId: 'fixture',
+            },
+          }) + '\n',
+        );
+      } else if (request.op === '__resume' && !controller.signal.aborted) {
+        socket.once('close', departed.resolve);
+        waiting.resolve();
+      } else {
+        const result =
+          request.op === '__resume' ? { recoveryRequired: true } : { surface: 'fixture' };
+        socket.write(JSON.stringify({ id: request.id, result }) + '\n');
+      }
+    });
+  });
+  const client = new BrowserClient({ transient: true });
+  try {
+    await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+    const cancelled = assert.rejects(
+      client.call('status', {}, { signal: controller.signal }),
+      (error) => error.details.code === 'OPERATION_CANCELLED' && !error.details.mayHaveExecuted,
+    );
+    await waiting.promise;
+    controller.abort();
+    await cancelled;
+    await departed.promise;
+    assert.deepEqual(observed, ['__hello', '__resume']);
+    const next = new AbortController();
+    assert.deepEqual(await client.call('status', {}, { signal: next.signal }), {
+      surface: 'fixture',
+    });
+    next.abort();
+    assert.equal(client.socket.destroyed, false);
+    assert.deepEqual(observed, ['__hello', '__resume', '__hello', '__resume', 'status']);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+    if (priorKey !== undefined) process.env.AGENTLANE_SESSION_FILE = priorKey;
+  }
+});
+
 test('an older native bridge is detected before any browser operation is dispatched', async () => {
   await mkdir(dir, { mode: 0o700 });
   const observed = [];

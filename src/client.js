@@ -23,17 +23,29 @@ function bridgeUnavailable(retrySafe = false) {
   );
 }
 
+function requireUncancelled(signal) {
+  if (signal?.aborted)
+    throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
+}
+
 export class BrowserClient {
   constructor({ environment, ephemeral = false, transient = false } = {}) {
     this.expectedEnvironment = environment;
     this.ephemeral = ephemeral;
     if (transient) this.transientKey = randomBytes(32).toString('hex');
   }
-  async connect() {
-    if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
+  async connect(signal) {
+    requireUncancelled(signal);
     if (this.connectionAttempt) return this.connectionAttempt;
+    if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
     const socket = net.createConnection(socketPath);
     this.socket = socket;
+    const abortNegotiation = () => socket.destroy();
+    signal?.addEventListener('abort', abortNegotiation, { once: true });
+    const requireNegotiatingSocket = () => {
+      requireUncancelled(signal);
+      if (socket.destroyed || socket.readyState !== 'open') throw bridgeUnavailable(true);
+    };
     let buffer = '';
     socket.setEncoding('utf8');
     socket.on('error', () => {});
@@ -121,6 +133,7 @@ export class BrowserClient {
       socket.once('close', () => reject(Error('Connection closed before ready')));
     })
       .then(async () => {
+        requireNegotiatingSocket();
         const greeting = await new Promise((resolve, reject) => {
           const id = randomUUID();
           const timer = setTimeout(() => socket.destroy(), 5000);
@@ -129,6 +142,7 @@ export class BrowserClient {
             !this.ephemeral && Boolean(process.env.AGENTLANE_SESSION_FILE || this.transientKey);
           socket.write(JSON.stringify({ id, op: '__hello', waitForRecovery }) + '\n');
         });
+        requireNegotiatingSocket();
         if (greeting?.protocol !== 2)
           throw new CoordinationError(
             'BROWSER_BRIDGE_UPGRADE_REQUIRED',
@@ -162,6 +176,7 @@ export class BrowserClient {
             'Session capability could not be read. Use an owner-only regular file created by scripts/create-session.mjs.',
           );
         }
+        requireNegotiatingSocket();
         this.sessionInfo = await new Promise((resolve, reject) => {
           const id = randomUUID();
           const timer = setTimeout(() => socket.destroy(), 5000);
@@ -174,14 +189,17 @@ export class BrowserClient {
             }) + '\n',
           );
         });
+        requireNegotiatingSocket();
         if (transient) this.transientEnvironment = this.environment;
       })
       .catch((error) => {
         socket.destroy();
+        requireUncancelled(signal);
         if (error.details) throw error;
         throw bridgeUnavailable(['ENOENT', 'ECONNREFUSED'].includes(error.code));
       })
       .finally(() => {
+        signal?.removeEventListener('abort', abortNegotiation);
         this.connectionAttempt = null;
       });
     return this.connectionAttempt;
@@ -191,7 +209,7 @@ export class BrowserClient {
     let interval = 100;
     while (!signal?.aborted) {
       try {
-        await this.connect();
+        await this.connect(signal);
         return;
       } catch (error) {
         const { code, retrySafe } = error.details || {};
@@ -211,8 +229,7 @@ export class BrowserClient {
   }
   async call(op, args = {}, options = {}) {
     const { signal } = options;
-    if (signal?.aborted)
-      throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
+    requireUncancelled(signal);
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
     const guarded = browserPauseRequired(op);
     const expectedSurface = ['handoff', 'close'].includes(op) ? this.surfaceId : undefined;
@@ -224,9 +241,8 @@ export class BrowserClient {
     this.callInProgress = true;
     try {
       if (op === 'open' || op === 'status' || op === 'adopt') await this.connectForOpen(signal);
-      else await this.connect();
-      if (signal?.aborted)
-        throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
+      else await this.connect(signal);
+      requireUncancelled(signal);
       const socket = this.socket;
       if (socket.destroyed || socket.readyState !== 'open') throw bridgeUnavailable(true);
       if ((['status', 'adopt', 'handoff'].includes(op) || args.resumeOnly) && !this.collaboration)
