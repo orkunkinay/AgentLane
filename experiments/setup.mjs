@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { openBrokerStore } from '../src/broker-store.js';
@@ -114,6 +116,14 @@ try {
   await page.getByText(/browser journal/i).waitFor();
   assert.equal(await page.locator('#ready-note').isVisible(), false);
   await page.locator('body').screenshot({ path: 'artifacts/setup-journal-error.png' });
+  await assert.rejects(
+    promisify(execFile)(process.execPath, [resolve('scripts/doctor.mjs'), '--browser-journal'], {
+      env: { ...process.env, AGENTLANE_STATE_DIR: stateDir },
+      timeout: 4000,
+    }),
+    { code: 1, stdout: /operations journal: damaged SQLite contents/ },
+  );
+  assert.equal(await readFile(journal, 'utf8'), damaged, 'diagnosis preserves the damaged journal');
   await rm(journal);
 
   const otherOwner = await openBrokerStore(stateDir);
@@ -381,6 +391,7 @@ try {
         missingBridgeReported: true,
         damagedJournalPreserved: true,
         journalFailureSurvivesPopupReopen: true,
+        localJournalDoctorIdentifiedDamage: true,
         otherBrokerReportedWithoutOpeningSocket: true,
         readyAfterHandshakeOnly: true,
         retryAndSaveReuseWindow: true,

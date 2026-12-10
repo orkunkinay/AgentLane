@@ -37,9 +37,13 @@ A new MCP process needs its opt-in session file or explicit human reassignment. 
 [session continuity](SESSION-CONTINUITY.md).
 
 **“AgentLane could not open its browser journal.”** The native host started
-and could not open its local operation journal. Check the configured state
-directory's permissions and free disk space. Preserve the journal for
-diagnosis, then use **Connect browser** to retry the same window.
+and could not open its local operation journal. Run
+`npm run doctor -- --browser-journal` using the same `AGENTLANE_STATE_DIR`
+as the native host. The check distinguishes absent files, access problems,
+unexpected file types, and damaged or unsupported journals. If SQLite
+inspection is deferred, preserve the transaction files and retry when idle.
+Review permissions and free disk space. Preserve damaged files for diagnosis,
+then use **Connect browser** to retry the same window after resolving the issue.
 
 **“Another AgentLane host is using this state directory.”** The host found
 the broker lock held by another process. Use the Chrome profile already

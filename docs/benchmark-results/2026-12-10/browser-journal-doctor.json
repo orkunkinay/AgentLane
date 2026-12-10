@@ -1,0 +1,85 @@
+{
+  "baselineRevision": "704e575",
+  "baseline": [
+    {
+      "mode": "missing",
+      "exit": 1,
+      "journalReported": false
+    },
+    {
+      "mode": "read-only",
+      "exit": 1,
+      "journalReported": false
+    },
+    {
+      "mode": "damaged",
+      "exit": 1,
+      "journalReported": false
+    }
+  ],
+  "repeats": [
+    {
+      "mode": "missing",
+      "exit": 0,
+      "classification": [
+        "  warn  state directory: missing (created on first connect)"
+      ],
+      "latenciesMs": [
+        69.64429200000001,
+        58.84787499999999,
+        59.05633400000002
+      ],
+      "pathsPreserved": true
+    },
+    {
+      "mode": "read-only",
+      "exit": 1,
+      "classification": [
+        "  FAIL  state directory: storage is read-only or access is denied",
+        "          fix: check the owner’s write access and the volume mount"
+      ],
+      "latenciesMs": [
+        57.161417,
+        52.44883299999998,
+        65.534583
+      ],
+      "pathsPreserved": true
+    },
+    {
+      "mode": "damaged",
+      "exit": 1,
+      "classification": [
+        "  warn  broker lock: absent or empty (initialized by the host)",
+        "  FAIL  operations journal: damaged SQLite contents",
+        "          fix: preserve the file for review"
+      ],
+      "latenciesMs": [
+        55.86116599999997,
+        54.182875000000024,
+        53.354375000000005
+      ],
+      "pathsPreserved": true
+    },
+    {
+      "mode": "healthy",
+      "exit": 0,
+      "classification": [
+        "  ok    broker lock: private lock file present",
+        "  ok    operations journal: read-only SQLite check passed"
+      ],
+      "latenciesMs": [
+        54.278458,
+        55.266000000000076,
+        52.81570799999997
+      ],
+      "pathsPreserved": true
+    }
+  ],
+  "sourceHashes": {
+    "scripts/doctor.mjs": "14ade5b46d391ec4cfab6ec12d9e0d58c7431eca22d37f8fcea2fe33e1601eb1",
+    "scripts/browser-journal-diagnostics.mjs": "4890e38ac1d1187d7b96022c7e51ea75783496d3669b98577754e2c03563bee0",
+    "src/broker-store.js": "08bdc8c93cbd9da6907c12c70205c3fc41e05162286983830e73ff978311b660",
+    "test/doctor-journal.test.js": "f3e44a9da3cbb6b77cb25419663831935cdc006224293c0597ad99000212dc7b",
+    "experiments/setup.mjs": "51a4fd6f4fa68f842407636713e71be835423df942695c62fbc627fab657bc16"
+  }
+}

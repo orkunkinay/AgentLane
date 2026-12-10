@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { CoordinationError } from '../extension/errors.js';
 
+export const brokerJournalVersions = Object.freeze([0, 1, 2, 3]);
+
 export class BrokerAlreadyRunningError extends Error {
   constructor() {
     super('Another AgentLane host is already running for this state directory.');
@@ -51,7 +53,7 @@ export async function openBrokerStore(directory) {
     lockAcquired = true;
     db = open('operations.sqlite');
     const version = db.prepare('PRAGMA user_version').get().user_version;
-    if (![0, 1, 2, 3].includes(version))
+    if (!brokerJournalVersions.includes(version))
       throw Error('Unsupported broker journal schema; preserve it for review.');
     db.exec('BEGIN IMMEDIATE');
     db.exec(`CREATE TABLE IF NOT EXISTS operations (

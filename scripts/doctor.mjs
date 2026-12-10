@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 import { HOST_NAME, browsers } from './host-paths.mjs';
+import { browserJournalDiagnostics } from './browser-journal-diagnostics.mjs';
 
 const lines = [];
 let failed = false;
@@ -20,6 +21,67 @@ const exists = (p, mode = constants.F_OK) =>
     () => false,
   );
 
+const state = process.env.AGENTLANE_STATE_DIR || join(homedir(), '.agentlane');
+async function checkBrowserJournal() {
+  for (const { target, status } of await browserJournalDiagnostics(state)) {
+    switch (status) {
+      case 'healthy':
+        ok(`${target}: read-only SQLite check passed`);
+        break;
+      case 'empty-lock':
+        ok(`${target}: private lock file present`);
+        break;
+      case 'missing':
+        warn(`${target}: missing (created on first connect)`);
+        break;
+      case 'uninitialized':
+        warn(`${target}: absent or empty (initialized by the host)`);
+        break;
+      case 'read-only':
+        bad(
+          `${target}: storage is read-only or access is denied`,
+          'check the owner’s write access and the volume mount',
+        );
+        break;
+      case 'unsafe':
+        bad(
+          `${target}: unexpected type, ownership or permissions`,
+          'review the path in the configured private state directory',
+        );
+        break;
+      case 'damaged':
+        bad(`${target}: damaged SQLite contents`, 'preserve the file for review');
+        break;
+      case 'unsupported':
+        bad(
+          `${target}: unsupported format or version`,
+          'check the matching AgentLane and Node.js versions and preserve existing data',
+        );
+        break;
+      case 'unchecked':
+        warn(
+          `${target}: inspection deferred (transaction files, a lock, or size limit); preserve the files and retry when idle`,
+        );
+        break;
+      default:
+        bad(
+          `${target}: unavailable for inspection`,
+          'check the configured state directory and storage',
+        );
+    }
+  }
+}
+async function finish() {
+  await new Promise((done) =>
+    process.stdout.write(`AgentLane doctor\n${lines.join('\n')}\n`, done),
+  );
+  process.exitCode = failed ? 1 : 0;
+}
+if (process.argv.includes('--browser-journal')) {
+  await checkBrowserJournal();
+  await finish();
+  process.exit();
+}
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major > 22 || (major === 22 && minor >= 13)) ok(`Node.js ${process.versions.node}`);
 else bad(`Node.js ${process.versions.node} is too old`, 'install Node.js 22.13 or newer');
@@ -27,7 +89,6 @@ else bad(`Node.js ${process.versions.node} is too old`, 'install Node.js 22.13 o
 if (process.platform === 'darwin') ok('macOS');
 else bad(`${process.platform} is not supported`, 'AgentLane supports macOS with Chrome');
 
-const state = process.env.AGENTLANE_STATE_DIR || join(homedir(), '.agentlane');
 try {
   const info = await lstat(state);
   if (info.isSymbolicLink() || !info.isDirectory()) bad(`${state} is not a plain directory`);
@@ -99,5 +160,5 @@ if (await exists(socket)) {
   else warn('stale socket from a crashed host; it is reclaimed on next connect');
 } else warn('bridge is not running: open the AgentLane extension in Chrome and press Connect');
 
-console.log(`AgentLane doctor\n${lines.join('\n')}`);
-process.exit(failed ? 1 : 0);
+await checkBrowserJournal();
+await finish();
