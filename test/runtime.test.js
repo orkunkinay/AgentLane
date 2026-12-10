@@ -39,6 +39,16 @@ test('assistance advances known history writes and waits on an uncertain or acti
   }
 });
 
+test('assistance reserves an adapter briefly and releases it on timeout or cancellation', () => {
+  execFileSync(
+    process.execPath,
+    ['experiments/runtime-handoff-admission.mjs', '--require-priority'],
+    {
+      timeout: 14000,
+    },
+  );
+});
+
 test('runtime reports failed control registration without advertising adapter access', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'runtime-unregistered-'));
   const directory = join(root, 'workspace');

@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ControlRegistry } from '../src/control-registry.js';
+import { Workspace } from '../src/workspace.js';
+
+const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
+const requirePriority = process.argv.includes('--require-priority');
+const root = await mkdtemp(join(tmpdir(), 'al-handoff-admission-'));
+const directory = join(root, 'workspace');
+const control = join(root, 'control');
+const config = join(root, 'runtime.json');
+const preload = join(root, 'handoff-probe.mjs');
+const witness = join(root, 'request-attempt');
+const registry = new ControlRegistry(control, true);
+const workspace = new Workspace(directory, [{ name: 'note', body: 'original' }]);
+const agent = new Client({ name: 'handoff-admission', version: '1' });
+const peer = new Client({ name: 'handoff-peer', version: '1' });
+let locked;
+
+function connect(client, extra = []) {
+  return client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [...extra, join(source, 'src/runtime-mcp.js'), config],
+      env: { ...process.env, AGENTLANE_STATE_DIR: root },
+      stderr: 'pipe',
+    }),
+  );
+}
+
+function call(client, name, arguments_, signal) {
+  return client.callTool({ name, arguments: arguments_ }, undefined, { timeout: 4000, signal });
+}
+
+const read = (client) =>
+  call(client, 'runtime_execute', {
+    adapter: 'workspace',
+    intent: 'observe',
+    arguments: { name: 'note' },
+  });
+const edit = (version) =>
+  call(agent, 'runtime_execute', {
+    adapter: 'workspace',
+    intent: 'edit',
+    arguments: { name: 'note', body: 'revised', version },
+  });
+const assistance = (id, signal) =>
+  call(
+    agent,
+    'runtime_request_assistance',
+    { adapter: 'workspace', id, reason: 'manual_review' },
+    signal,
+  );
+
+async function waitFor(check, expected) {
+  const deadline = performance.now() + 1000;
+  while (performance.now() < deadline) {
+    if (check()) return;
+    await delay(1);
+  }
+  assert.fail('Fixture did not observe ' + expected);
+}
+
+try {
+  await writeFile(config, JSON.stringify({ workspace: directory, control }), { mode: 0o600 });
+  await writeFile(
+    preload,
+    `
+import { writeFileSync } from 'node:fs';
+import { ControlRegistry } from ${JSON.stringify(pathToFileURL(join(source, 'src/control-registry.js')).href)};
+const request = ControlRegistry.prototype.requestHandoff;
+ControlRegistry.prototype.requestHandoff = function (...args) {
+  writeFileSync(${JSON.stringify(witness)}, args[2]);
+  return request.apply(this, args);
+};
+`,
+  );
+  await connect(agent, ['--import', preload]);
+  const [{ id }] = registry.list();
+  await connect(peer);
+  workspace.db.exec('BEGIN IMMEDIATE');
+  locked = true;
+  const active = edit(1);
+  active.catch(() => {});
+  await waitFor(() => registry.history(id)[0]?.outcome === 'running', 'the original admission');
+  const started = performance.now();
+  const handoff = assistance('help');
+  handoff.catch(() => {});
+  await waitFor(() => existsSync(witness), 'the assistance attempt');
+  const [peerRead, status, ...competing] = await Promise.all([
+    read(peer),
+    call(agent, 'runtime_status', {}),
+    ...Array.from({ length: 6 }, () => read(agent)),
+  ]);
+  assert.equal(JSON.parse(peerRead.content[0].text).body, 'original');
+  assert.equal(JSON.parse(status.content[0].text).workspace, 'connected');
+  assert.equal(workspace.read('note').version, 1);
+  workspace.db.exec('ROLLBACK');
+  locked = false;
+  const result = await handoff;
+  const handoffMs = performance.now() - started;
+  const activeResult = await active;
+  assert(!activeResult.isError, activeResult.content[0].text);
+  assert.equal(workspace.read('note').version, 2);
+  assert.equal(
+    registry.history(id).filter((row) => row.intent === 'observe').length,
+    requirePriority ? 0 : 6,
+  );
+  if (requirePriority) {
+    assert(
+      competing.every((reply) => reply.structuredContent?.code === 'HANDOFF_ADMISSION_PENDING'),
+    );
+    assert(competing.every((reply) => reply.structuredContent?.mayHaveExecuted === false));
+    assert(!result.isError, result.content[0].text);
+    assert.equal(JSON.parse(result.content[0].text).state, 'waiting');
+  } else {
+    assert(competing.every((reply) => !reply.isError));
+    assert.equal(result.structuredContent?.code, 'HANDOFF_OPERATIONS_PENDING');
+  }
+  assert.equal(JSON.parse((await assistance('help')).content[0].text).state, 'waiting');
+  assert.equal(registry.pendingHandoffs().length, 1);
+  assert((await edit(2)).isError);
+  registry.decideHandoff(id, 'help', 'take');
+  registry.decideHandoff(id, 'help', 'handback');
+  assert.equal(JSON.parse((await read(agent)).content[0].text).version, 2);
+  let timeoutMs;
+  if (requirePriority) {
+    workspace.db.exec('BEGIN IMMEDIATE');
+    locked = true;
+    const slow = edit(2);
+    slow.catch(() => {});
+    await waitFor(() => registry.history(id)[0]?.outcome === 'running', 'the slow edit admission');
+    const timeoutStarted = performance.now();
+    const timedOut = await assistance('slow');
+    timeoutMs = performance.now() - timeoutStarted;
+    assert.equal(timedOut.structuredContent?.code, 'HANDOFF_OPERATIONS_PENDING');
+    assert.equal(timedOut.structuredContent.retrySafe, true);
+    assert.equal(JSON.parse((await read(agent)).content[0].text).version, 2);
+    assert.deepEqual(registry.pendingHandoffs(), []);
+
+    await rm(witness);
+    const controller = new AbortController();
+    const aborted = assert.rejects(assistance('aborted', controller.signal));
+    await waitFor(() => existsSync(witness), 'the cancellable assistance attempt');
+    controller.abort();
+    await aborted;
+    workspace.db.exec('ROLLBACK');
+    locked = false;
+    const slowResult = await slow;
+    assert(!slowResult.isError, slowResult.content[0].text);
+    assert.deepEqual(registry.pendingHandoffs(), []);
+    assert.throws(() => registry.handoffStatus(id, 'aborted'), /Unknown assistance request/);
+    assert.equal(JSON.parse((await read(agent)).content[0].text).version, 3);
+  }
+  console.log(
+    JSON.stringify({
+      handoffMs,
+      publishedOnFirstRequest: !result.isError,
+      competingAdmitted: competing.filter((reply) => !reply.isError).length,
+      competingRefused: competing.filter((reply) => reply.isError).length,
+      statusAndPeerAvailable: true,
+      originalEditVersion: 2,
+      ...(requirePriority ? { timeoutMs, gateReleasedOnTimeoutAndAbort: true } : {}),
+    }),
+  );
+} finally {
+  if (locked) workspace.db.exec('ROLLBACK');
+  await Promise.allSettled([agent.close(), peer.close()]);
+  workspace.close();
+  registry.close();
+  await rm(root, { recursive: true, force: true });
+}

@@ -249,6 +249,7 @@ try {
   let registry, cancellationWatcher, heartbeat;
   let controlStatus = config.control ? 'starting' : 'ready';
   const settlements = new Set();
+  const requestingAssistance = new Set();
   let settlementDeadline = Infinity;
   let closing = false,
     registryFinalizing = false;
@@ -319,7 +320,7 @@ try {
           ),
     );
   }
-  async function retryControlWrite(write, signal) {
+  async function retryControlWrite(write, signal, { waitForOperations = false } = {}) {
     const deadline = performance.now() + 75;
     let refusal;
     for (;;) {
@@ -329,7 +330,10 @@ try {
         return write();
       } catch (error) {
         const remaining = deadline - performance.now();
-        if (error.details?.code !== 'RESOURCE_BUSY' || remaining <= 0) throw error;
+        const code = error.details?.code;
+        const retry =
+          code === 'RESOURCE_BUSY' || (waitForOperations && code === 'HANDOFF_OPERATIONS_PENDING');
+        if (!retry || remaining <= 0) throw error;
         refusal = error;
         await delay(Math.min(10, remaining), undefined, { signal });
       }
@@ -387,6 +391,18 @@ try {
   async function admitted(adapter, intent, requestSignal, act) {
     const refusal = controlRefusal();
     if (refusal) return refusal;
+    if (requestingAssistance.has(adapter))
+      return coordinationFailure(
+        new CoordinationError(
+          'HANDOFF_ADMISSION_PENDING',
+          'An assistance request is being admitted for this adapter.',
+          {
+            retrySafe: true,
+            recovery:
+              'Wait for the assistance request to return and check its status before retrying.',
+          },
+        ),
+      );
     if (inFlight >= 8) return coordinationFailure(runtimeCapacityRefusal());
     const started = performance.now();
     const signal = AbortSignal.any([requestSignal, ending.signal]);
@@ -466,7 +482,6 @@ try {
     }
   }
   const needsFrame = new Set();
-  const requestingAssistance = new Set();
   async function controlReply(run) {
     const refusal = controlRefusal();
     if (refusal) return refusal;
@@ -510,6 +525,7 @@ try {
                 return registry.requestHandoff(identity, adapter, id, reason, { wait: false });
               },
               AbortSignal.any([context.signal, ending.signal]),
+              { waitForOperations: true },
             );
             if (status.state === 'waiting' || status.state === 'human_control') {
               needsFrame.add(adapter);

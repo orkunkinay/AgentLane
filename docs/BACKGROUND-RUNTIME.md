@@ -65,9 +65,13 @@ be read.
 When assistance is requested, the runtime tries to record acknowledged outcomes
 for that adapter immediately, ahead of its scheduled history retry. The
 registry still checks for outstanding operations before publishing the
-request. If an operation is still running or its outcome remains unsettled,
-`HANDOFF_OPERATIONS_PENDING` means the caller can retry the same request ID
-after the outstanding calls settle.
+request. During the 75 ms admission budget, new calls to that adapter on the
+same connection receive `HANDOFF_ADMISSION_PENDING` before dispatch. The
+runtime continues already admitted operations and serves local status.
+If the budget expires while an operation remains outstanding,
+`HANDOFF_OPERATIONS_PENDING` lets the caller retry the same assistance ID
+after those calls settle. Timeout or client cancellation releases the
+temporary reservation.
 The request appears in the VS Code Control Center. It holds new operations on
 that adapter of that connection. The operator takes control, performs the
 authorized step manually, then chooses **Return control to agent**. A waiting

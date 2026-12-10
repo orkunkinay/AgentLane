@@ -1,0 +1,66 @@
+{
+  "baseline": "360247e",
+  "scenario": "Two stdio runtimes with a disposable workspace, staged SQLite writer lock, and competing same-adapter reads",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "handoffMs": 22.27150000000006,
+      "publishedOnFirstRequest": false,
+      "competingAdmitted": 6,
+      "competingRefused": 0,
+      "statusAndPeerAvailable": true,
+      "originalEditVersion": 2
+    },
+    {
+      "variant": "candidate-a",
+      "handoffMs": 23.75350000000003,
+      "publishedOnFirstRequest": true,
+      "competingAdmitted": 0,
+      "competingRefused": 6,
+      "statusAndPeerAvailable": true,
+      "originalEditVersion": 2,
+      "timeoutMs": 75.92920800000002,
+      "gateReleasedOnTimeoutAndAbort": true
+    },
+    {
+      "variant": "candidate-b",
+      "handoffMs": 25.786749999999984,
+      "publishedOnFirstRequest": true,
+      "competingAdmitted": 0,
+      "competingRefused": 6,
+      "statusAndPeerAvailable": true,
+      "originalEditVersion": 2,
+      "timeoutMs": 75.44895800000006,
+      "gateReleasedOnTimeoutAndAbort": true
+    },
+    {
+      "variant": "baseline-b",
+      "handoffMs": 28.240750000000048,
+      "publishedOnFirstRequest": false,
+      "competingAdmitted": 6,
+      "competingRefused": 0,
+      "statusAndPeerAvailable": true,
+      "originalEditVersion": 2
+    },
+    {
+      "variant": "baseline-c",
+      "handoffMs": 19.36858399999994,
+      "publishedOnFirstRequest": false,
+      "competingAdmitted": 6,
+      "competingRefused": 0,
+      "statusAndPeerAvailable": true,
+      "originalEditVersion": 2
+    },
+    {
+      "variant": "candidate-c",
+      "handoffMs": 23.786500000000046,
+      "publishedOnFirstRequest": true,
+      "competingAdmitted": 0,
+      "competingRefused": 6,
+      "statusAndPeerAvailable": true,
+      "originalEditVersion": 2,
+      "timeoutMs": 76.13908299999991,
+      "gateReleasedOnTimeoutAndAbort": true
+    }
+  ]
+}
