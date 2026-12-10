@@ -388,7 +388,7 @@ try {
         );
         return owner?.control;
       }, surface);
-      if (control === 'HANDOFF_PENDING') break;
+      if (['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(control)) break;
       assert(attempt < 100, 'Popup takeover did not fence the primary.');
       await new Promise((resolve) => setTimeout(resolve, 20));
     }

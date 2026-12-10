@@ -1,0 +1,348 @@
+{
+  "fixture": "experiments/browser-capture-recovery-pressure.mjs --hold-settle",
+  "baseline": "71b6a30",
+  "candidate": "cf2e0b8",
+  "browser": "Chrome/159.0.8154.6",
+  "mode": "conserve",
+  "captureOwners": 8,
+  "captureAttemptsPerOwner": 8,
+  "physicalFocusMeasured": false,
+  "sampledCpuMeasure": "ps %cpu aggregated by process tree, not CPU time",
+  "alternatingTrials": [
+    {
+      "variant": "baseline",
+      "forcedHoldMs": 650,
+      "unrelatedCaptureMs": 866.383,
+      "sustainedCaptureWorkloadMs": 7306.34,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "internalAdmissionDecisionsIncludingProbe": {
+        "allowed": 67,
+        "memory pressure": 2,
+        "rate limited": 5
+      },
+      "idleRecoveryStatusMs": [
+        2.225,
+        2.948,
+        2.364,
+        4.485,
+        4.549
+      ],
+      "loadedRecoveryStatusMs": [
+        11.631,
+        3.666,
+        3.104,
+        3.162,
+        8.528,
+        5.356,
+        2.493,
+        2.226,
+        9.22,
+        8.114,
+        4.145,
+        2.76,
+        9.476,
+        3.39,
+        3.4,
+        4.278,
+        2.408,
+        3.159,
+        2.682,
+        2.386,
+        3.956,
+        4.598,
+        66.035,
+        2.191,
+        2.466,
+        2.468,
+        8.022,
+        3.087,
+        2.671,
+        2.355,
+        2.762,
+        7.143,
+        3.729,
+        3.858,
+        3.923,
+        2.874,
+        2.742,
+        2.598,
+        2.534
+      ],
+      "resourceSamples": {
+        "browserTree": {
+          "sampleCount": 15,
+          "peakCpuPercent": 15.8,
+          "peakRssKiB": 1530880
+        },
+        "mcpTree": {
+          "sampleCount": 15,
+          "peakCpuPercent": 3,
+          "peakRssKiB": 538528
+        }
+      },
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    },
+    {
+      "variant": "candidate",
+      "forcedHoldMs": 650,
+      "unrelatedCaptureMs": 210.319,
+      "sustainedCaptureWorkloadMs": 7588.725,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "internalAdmissionDecisionsIncludingProbe": {
+        "allowed": 67,
+        "rate limited": 8
+      },
+      "idleRecoveryStatusMs": [
+        2.035,
+        2.782,
+        2.931,
+        2.738,
+        2.337
+      ],
+      "loadedRecoveryStatusMs": [
+        22.497,
+        3.518,
+        2.18,
+        2.643,
+        4.751,
+        2.767,
+        2.085,
+        3.476,
+        3.058,
+        2.481,
+        2.906,
+        3.393,
+        2.792,
+        3.719,
+        3.126,
+        3.639,
+        3.402,
+        2.286,
+        7.24,
+        3.324,
+        3.04,
+        3.304,
+        2.877,
+        2.623,
+        5.564,
+        2.964,
+        3.116,
+        3.072,
+        2.885,
+        2.303,
+        2.875,
+        2.558,
+        2.134,
+        5.436,
+        3.466,
+        2.609,
+        2.839,
+        2.719,
+        3.777,
+        2.248,
+        2.305
+      ],
+      "resourceSamples": {
+        "browserTree": {
+          "sampleCount": 16,
+          "peakCpuPercent": 14.3,
+          "peakRssKiB": 1510912
+        },
+        "mcpTree": {
+          "sampleCount": 16,
+          "peakCpuPercent": 1.8,
+          "peakRssKiB": 545248
+        }
+      },
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    },
+    {
+      "variant": "candidate",
+      "forcedHoldMs": 650,
+      "unrelatedCaptureMs": 213.518,
+      "sustainedCaptureWorkloadMs": 7661.61,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "internalAdmissionDecisionsIncludingProbe": {
+        "allowed": 67,
+        "rate limited": 2
+      },
+      "idleRecoveryStatusMs": [
+        1.922,
+        4.814,
+        2.619,
+        2.207,
+        6.337
+      ],
+      "loadedRecoveryStatusMs": [
+        13.849,
+        4.236,
+        3.112,
+        2.298,
+        2.675,
+        2.4,
+        6.206,
+        3.925,
+        2.155,
+        2.306,
+        6.791,
+        2.126,
+        2.127,
+        6.556,
+        3.563,
+        7.117,
+        2.039,
+        1.892,
+        68.686,
+        2.744,
+        7.285,
+        6.92,
+        2.475,
+        3.789,
+        7.279,
+        3.394,
+        2.265,
+        4.209,
+        1.724,
+        2.445,
+        3.24,
+        5.323,
+        2.047,
+        3.504,
+        2.529,
+        2.737,
+        6.37,
+        2.31,
+        2.892,
+        3.572,
+        2.732
+      ],
+      "resourceSamples": {
+        "browserTree": {
+          "sampleCount": 16,
+          "peakCpuPercent": 14.6,
+          "peakRssKiB": 1506656
+        },
+        "mcpTree": {
+          "sampleCount": 16,
+          "peakCpuPercent": 1.5,
+          "peakRssKiB": 546192
+        }
+      },
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    },
+    {
+      "variant": "baseline",
+      "forcedHoldMs": 650,
+      "unrelatedCaptureMs": 974.462,
+      "sustainedCaptureWorkloadMs": 7618.977,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "internalAdmissionDecisionsIncludingProbe": {
+        "allowed": 67,
+        "rate limited": 17
+      },
+      "idleRecoveryStatusMs": [
+        1.663,
+        2.714,
+        2.735,
+        2.766,
+        2.677
+      ],
+      "loadedRecoveryStatusMs": [
+        10.74,
+        3.537,
+        3.753,
+        2.877,
+        2.724,
+        2.162,
+        2.196,
+        2.727,
+        3.592,
+        4.399,
+        2.894,
+        2.467,
+        3.169,
+        2.737,
+        2.537,
+        2.252,
+        2.226,
+        3.082,
+        2.986,
+        3.901,
+        8.01,
+        3.058,
+        3.763,
+        3.11,
+        2.844,
+        2.963,
+        2.528,
+        2.469,
+        2.859,
+        4.6,
+        2.492,
+        2.567,
+        2.56,
+        2.405,
+        50.414,
+        2.944,
+        2.466,
+        2.679,
+        2.414,
+        4.634,
+        4.218
+      ],
+      "resourceSamples": {
+        "browserTree": {
+          "sampleCount": 16,
+          "peakCpuPercent": 14.2,
+          "peakRssKiB": 1506384
+        },
+        "mcpTree": {
+          "sampleCount": 16,
+          "peakCpuPercent": 1.9,
+          "peakRssKiB": 535840
+        }
+      },
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    }
+  ]
+}

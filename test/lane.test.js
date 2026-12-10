@@ -1401,3 +1401,41 @@ test('a held capture does not queue unrelated work behind an idle slot', async (
   }
   assert.equal(passedWhileHeld, true);
 });
+
+test('queued captures do not delay takeover and are refused after handback', async () => {
+  const f = fixture();
+  for (const id of ['a', 'b', 'c']) await f.run(id, 'open', { url: 'https://example.com' });
+  const bothSettling = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const owned = f.lane.owned.bind(f.lane);
+  const counts = new Map();
+  let settling = 0;
+  f.lane.owned = async (session, ...args) => {
+    counts.set(session, (counts.get(session) ?? 0) + 1);
+    if (session !== 'c' && counts.get(session) === 2) {
+      if (++settling === 2) bothSettling.resolve();
+      await release.promise;
+    }
+    return owned(session, ...args);
+  };
+  const captures = Promise.all(['a', 'b'].map((id) => f.run(id, 'screenshot')));
+  await bothSettling.promise;
+  const refused = assert.rejects(
+    f.run('c', 'screenshot'),
+    (error) => error.details.code === 'OPERATION_CANCELLED' && !error.details.mayHaveExecuted,
+  );
+  await new Promise(setImmediate);
+  const takeover = f.lane.pause('c');
+  try {
+    const state = await Promise.race([
+      takeover.then(({ control }) => control),
+      new Promise((resolve) => setTimeout(resolve, 250, 'waiting')),
+    ]);
+    assert.equal(state, 'HUMAN_CONTROL');
+    await f.lane.resume('c');
+  } finally {
+    release.resolve();
+    await Promise.all([captures, takeover, refused]);
+  }
+  assert(!f.calls.some(([method, tab]) => method === 'Page.captureScreenshot' && tab === 3));
+});

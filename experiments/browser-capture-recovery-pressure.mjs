@@ -12,6 +12,7 @@ import { sampleResources } from './benchmark/resources.mjs';
 const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 const clientSource = process.env.AGENTLANE_TEST_CLIENT_SOURCE ?? sourceRoot;
 const probeSettling = process.argv.includes('--hold-settle');
+const probeTakeover = process.argv.includes('--take-queued');
 const clients = [];
 const server = createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -47,6 +48,39 @@ async function timed(call) {
   const start = performance.now();
   const reply = await call();
   return { reply, elapsedMs: performance.now() - start };
+}
+
+async function holdCaptureSettling(surfaces) {
+  await rig.worker.evaluate((ids) => {
+    const lane = globalThis.benchLane;
+    const owned = lane.owned.bind(lane);
+    const gate = Promise.withResolvers();
+    const reads = new Map();
+    globalThis.releaseCaptureSettle = gate.resolve;
+    globalThis.capturesWaitingToSettle = 0;
+    lane.owned = async (session, ...args) => {
+      const id = lane.sessions.get(session)?.surfaceId;
+      if (ids.includes(id)) {
+        reads.set(id, (reads.get(id) ?? 0) + 1);
+        if (reads.get(id) === 2) {
+          if (++globalThis.capturesWaitingToSettle === ids.length) lane.owned = owned;
+          await gate.promise;
+        }
+      }
+      return owned(session, ...args);
+    };
+  }, surfaces);
+  return {
+    wait: () =>
+      rig.worker.evaluate(async (count) => {
+        const deadline = performance.now() + 2000;
+        while (globalThis.capturesWaitingToSettle < count) {
+          if (performance.now() > deadline) throw Error('Held capture did not reach settling.');
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      }, surfaces.length),
+    release: () => rig.worker.evaluate(() => globalThis.releaseCaptureSettle()),
+  };
 }
 
 try {
@@ -89,42 +123,60 @@ try {
   let settlingProbe = null;
   if (probeSettling) {
     const [slow, available, next] = captures;
-    await rig.worker.evaluate((id) => {
-      const lane = globalThis.benchLane;
-      const owned = lane.owned.bind(lane);
-      const gate = Promise.withResolvers();
-      let reads = 0;
-      globalThis.releaseCaptureSettle = gate.resolve;
-      lane.owned = async (session, ...args) => {
-        if (lane.sessions.get(session)?.surfaceId === id && ++reads === 2) {
-          lane.owned = owned;
-          globalThis.captureSettleWaiting = true;
-          await gate.promise;
-        }
-        return owned(session, ...args);
-      };
-    }, slow.surfaceId);
+    const gate = await holdCaptureSettling([slow.surfaceId]);
     const first = slow.call('screenshot');
     try {
-      await rig.worker.evaluate(async () => {
-        const deadline = performance.now() + 2000;
-        while (!globalThis.captureSettleWaiting) {
-          if (performance.now() > deadline) throw Error('Held capture did not reach settling.');
-          await new Promise((resolve) => setTimeout(resolve, 10));
-        }
-      });
+      await gate.wait();
       assert(!(await available.call('screenshot')).isError);
       const last = timed(() => next.call('screenshot'));
-      const release = delay(650).then(() =>
-        rig.worker.evaluate(() => globalThis.releaseCaptureSettle()),
-      );
+      const release = delay(650).then(gate.release);
       const [completed] = await Promise.all([last, release]);
       assert(!completed.reply.isError, completed.reply.content[0]?.text);
       settlingProbe = { holdMs: 650, nextCaptureMs: completed.elapsedMs };
     } finally {
-      await rig.worker.evaluate(() => globalThis.releaseCaptureSettle());
+      await gate.release();
       assert(!(await first).isError);
     }
+  }
+  let takeoverProbe = null;
+  if (probeTakeover) {
+    const [first, second, target] = captures;
+    const setup = rig.human2;
+    await setup.goto(new URL('setup.html', rig.worker.url()).href);
+    const row = setup.locator('.session-row').filter({ hasText: target.surfaceId.slice(0, 8) });
+    const take = row.getByRole('button', { name: 'Take control', exact: true });
+    await take.waitFor();
+    const gate = await holdCaptureSettling([first.surfaceId, second.surfaceId]);
+    const held = Promise.all([first.call('screenshot'), second.call('screenshot')]);
+    let queued;
+    try {
+      await gate.wait();
+      queued = target.call('screenshot');
+      await rig.worker.evaluate(async () => {
+        const deadline = performance.now() + 2000;
+        while (globalThis.benchLane.captureQueue.length < 1) {
+          if (performance.now() > deadline) throw Error('The third capture did not queue.');
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      });
+      const started = performance.now();
+      await take.click();
+      const handBack = row.getByRole('button', { name: 'Hand back to agent', exact: true });
+      await handBack.waitFor({ timeout: 3000 });
+      takeoverProbe = { takeoverMs: performance.now() - started };
+      await handBack.click();
+      await take.waitFor();
+    } finally {
+      await gate.release();
+      for (const shot of await held) assert(!shot.isError, shot.content[0]?.text);
+    }
+    const refused = await queued;
+    assert.equal(refused.structuredContent?.code, 'OPERATION_CANCELLED');
+    assert.equal(refused.structuredContent?.mayHaveExecuted, false);
+    const fresh = await target.call('screenshot');
+    assert(!fresh.isError, fresh.content[0]?.text);
+    assert(JSON.parse(fresh.content[1].text).frame);
+    takeoverProbe.queuedCaptureRefusedAfterHandback = true;
   }
   await readStatus();
   const idleReads = [];
@@ -193,6 +245,7 @@ try {
       decisions,
       resources,
       settlingProbe,
+      takeoverProbe,
       humanDraftPreserved: true,
       tabSelectionPreserved: true,
     }),

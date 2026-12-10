@@ -101,18 +101,23 @@ export class Lane {
       suspendedStatus ? undefined : this.sessionTails.get(message.session),
     ])
       .then(() => {
-        if (generation !== this.generation)
-          throw Error(
-            'Lane was recreated while the action was queued; it was not dispatched. Call lane_open in the prepared window.',
-          );
-        if (this.cancelled.has(message.session) && message.op !== 'close')
-          throw Error('Session disconnected');
-        if (owner && (this.sessions.get(message.session) !== owner || owner.controlEpoch !== epoch))
-          throw new CoordinationError(
-            'OPERATION_CANCELLED',
-            'Ownership changed while queued; action was not dispatched.',
-          );
-        const execute = () => this.execute({ ...message, context }, generation);
+        const execute = () => {
+          if (generation !== this.generation)
+            throw Error(
+              'Lane was recreated while the action was queued; it was not dispatched. Call lane_open in the prepared window.',
+            );
+          if (this.cancelled.has(message.session) && message.op !== 'close')
+            throw Error('Session disconnected');
+          if (
+            owner &&
+            (this.sessions.get(message.session) !== owner || owner.controlEpoch !== epoch)
+          )
+            throw new CoordinationError(
+              'OPERATION_CANCELLED',
+              'Ownership changed while queued; action was not dispatched.',
+            );
+          return this.execute({ ...message, context }, generation);
+        };
         // The shared window has one selected-tab slot. Only staging/management
         // holds this mutex; renderer-targeted input on independent tabs may overlap.
         if (message.op === 'screenshot' && message.args?.allowLaneSelection !== true) {
@@ -142,6 +147,7 @@ export class Lane {
       });
     if (suspendedStatus) return next;
     const tail = next.catch(() => {});
+    context.settled = tail;
     this.sessionTails.set(message.session, tail);
     tail.finally(() => {
       if (this.sessionTails.get(message.session) === tail)
@@ -568,13 +574,13 @@ export class Lane {
     s.control = 'HANDOFF_PENDING';
     if (reason) s.intervention = { id: crypto.randomUUID(), reason, state: 'REQUESTED' };
     s.frame = null;
-    const mayHaveExecuted = Boolean(s.operation?.active && s.operation.dispatched);
+    const active = s.operation?.active ? s.operation : undefined;
+    const mayHaveExecuted = Boolean(active?.dispatched);
     // A guarded readback has yet to dispatch input. The control epoch fences
     // its continuation even if the operator hands back before it settles.
-    const readingClickWitness = s.operation?.active && s.operation.readingClickWitness;
+    const readingClickWitness = active?.readingClickWitness;
     // The dispatched browser navigation has no remaining input phases.
-    if (!readingClickWitness && (!s.navigation || s.navigation !== s.operation))
-      await this.sessionTails.get(session);
+    if (active && !readingClickWitness && active !== s.navigation) await active.settled;
     if (this.sessions.get(session) !== s) throw Error('Ownership changed during handoff');
     s.control = 'HUMAN_CONTROL';
     await this.checkpoint();
