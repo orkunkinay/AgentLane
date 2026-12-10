@@ -88,6 +88,12 @@ to inspect the surviving tab before requesting `resume`. If Chrome
 still holds the tab, resume reports `HUMAN_CONTROL` with
 `humanActionRequired: true`. Return the tab in Chrome setup, then resume
 and obtain a fresh screenshot.
+For a persistent browser tab that must stay under human control when its
+runtime exits, also use **Take control** for that tab in Chrome setup.
+Runtime assistance applies to the registry connection. A replacement
+using the same persistent browser capability can resume an existing tab
+after a registry-only hold. Pending assistance receipts include the Chrome
+instruction when a persistent browser capability is configured.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.

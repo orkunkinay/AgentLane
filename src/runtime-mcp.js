@@ -484,6 +484,19 @@ try {
     }
   }
   const needsFrame = new Set();
+  function assistanceReceipt(status) {
+    if (
+      status.adapter === 'browser' &&
+      process.env.AGENTLANE_SESSION_FILE &&
+      ['waiting', 'human_control'].includes(status.state)
+    )
+      return {
+        ...status,
+        operatorGuidance:
+          'To keep a browser tab under human control after this runtime exits, take control of that tab in Chrome setup.',
+      };
+    return status;
+  }
   async function controlReply(run) {
     const refusal = controlRefusal();
     if (refusal) return refusal;
@@ -533,7 +546,7 @@ try {
               needsFrame.add(adapter);
               if (adapter === 'browser') browserTargets?.fence();
             }
-            return status;
+            return assistanceReceipt(status);
           } finally {
             requestingAssistance.delete(adapter);
           }
@@ -545,7 +558,10 @@ try {
         description: 'Read your assistance request state.',
         inputSchema: { id: z.string().max(64) },
       },
-      ({ id }) => controlReply(() => registry.handoffStatus(identity, id, { wait: false })),
+      ({ id }) =>
+        controlReply(() =>
+          assistanceReceipt(registry.handoffStatus(identity, id, { wait: false })),
+        ),
     );
   }
   server.registerTool(
