@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import net from 'node:net';
 import { once } from 'node:events';
+import { NativeDecoder } from '../src/framing.js';
 
 const start = (dir) =>
   spawn(process.execPath, ['src/native-host.js'], {
@@ -42,7 +43,9 @@ test(
       let errors = '';
       second.stderr.on('data', (c) => (errors += c));
       await new Promise((resolve, reject) => {
-        second.stdout.once('data', resolve);
+        second.stdout.pipe(new NativeDecoder()).on('data', (m) => {
+          if (m.event === 'ready') resolve();
+        });
         second.once('exit', () => reject(Error('host exited: ' + errors)));
       });
       await new Promise((resolve, reject) => {
@@ -52,10 +55,13 @@ test(
 
       const third = start(dir);
       let message = '';
+      const failures = [];
+      third.stdout.pipe(new NativeDecoder()).on('data', (m) => failures.push(m));
       third.stderr.on('data', (c) => (message += c));
-      const [code] = await once(third, 'exit');
+      const [code] = await once(third, 'close');
       assert.notEqual(code, 0);
       assert.match(message, /already running/);
+      assert.deepEqual(failures, [{ event: 'startupFailed', code: 'BROKER_ALREADY_RUNNING' }]);
       await new Promise((resolve, reject) => {
         const probe = net.createConnection(path, () => (probe.destroy(), resolve()));
         probe.once('error', reject);
@@ -85,7 +91,8 @@ test('concurrent stale-socket claimants elect exactly one broker', { timeout: 15
         children.push(child);
         return new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(Error('Election did not finish')), 5000);
-          child.stdout.once('data', () => {
+          child.stdout.pipe(new NativeDecoder()).on('data', (m) => {
+            if (m.event !== 'ready') return;
             clearTimeout(timer);
             resolve({ child, ready: true });
           });

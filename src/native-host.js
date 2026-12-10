@@ -4,7 +4,7 @@ import { mkdir, lstat, chmod, unlink } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
 import { NativeDecoder, nativeFrame } from './framing.js';
 import { stateDir, socketPath } from './paths.js';
-import { openBrokerStore } from './broker-store.js';
+import { BrokerAlreadyRunningError, openBrokerStore } from './broker-store.js';
 import { CoordinationError } from '../extension/errors.js';
 import { AttentionFirewall } from './attention-firewall.js';
 const firewall = new AttentionFirewall('browser');
@@ -18,7 +18,16 @@ const stat = await lstat(stateDir);
 if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== process.getuid())
   throw Error('Unsafe state directory');
 await chmod(stateDir, 0o700);
-const store = await openBrokerStore(stateDir);
+const store = await openBrokerStore(stateDir).catch(async (error) => {
+  const code =
+    error instanceof BrokerAlreadyRunningError
+      ? 'BROKER_ALREADY_RUNNING'
+      : 'JOURNAL_STARTUP_FAILED';
+  await new Promise((done) =>
+    process.stdout.write(nativeFrame({ event: 'startupFailed', code }), done),
+  );
+  throw error;
+});
 // Do not unlink an existing socket: another Chrome profile may own it.
 const pending = new Map();
 const deferredReceipts = new Map();

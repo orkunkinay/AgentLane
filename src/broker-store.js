@@ -3,6 +3,12 @@ import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { CoordinationError } from '../extension/errors.js';
 
+export class BrokerAlreadyRunningError extends Error {
+  constructor() {
+    super('Another AgentLane host is already running for this state directory.');
+  }
+}
+
 // Kernel-backed SQLite locks are released on process death, including SIGKILL.
 // No heartbeat, polling, PID reuse inference or user-space stale-lock deletion.
 export async function openBrokerStore(directory) {
@@ -27,21 +33,22 @@ export async function openBrokerStore(directory) {
       if (error.code !== 'ENOENT') throw error;
     }
     const db = new DatabaseSync(path);
-    chmodSync(path, 0o600);
     try {
+      chmodSync(path, 0o600);
       db.exec('PRAGMA busy_timeout=0; PRAGMA synchronous=FULL;');
       return db;
     } catch (error) {
       db.close();
-      if (/locked|busy/i.test(error.message))
-        throw Error('Another AgentLane host is already running for this state directory.');
       throw error;
     }
   };
-  const lock = open('broker-lock.sqlite');
+  let lock;
+  let lockAcquired = false;
   let db;
   try {
+    lock = open('broker-lock.sqlite');
     lock.exec('BEGIN EXCLUSIVE; CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY);');
+    lockAcquired = true;
     db = open('operations.sqlite');
     const version = db.prepare('PRAGMA user_version').get().user_version;
     if (![0, 1, 2, 3].includes(version))
@@ -158,9 +165,9 @@ export async function openBrokerStore(directory) {
     };
   } catch (error) {
     db?.close();
-    lock.close();
-    if (/locked|busy/i.test(error.message))
-      throw Error('Another AgentLane host is already running for this state directory.');
+    lock?.close();
+    if (!lockAcquired && [5, 6].includes(error?.errcode & 0xff))
+      throw new BrokerAlreadyRunningError();
     throw error;
   }
 }

@@ -1,13 +1,14 @@
 // Test the real setup UI and bridge handshake without touching the user's Chrome profile.
 import { verifyDisposablePasskey } from './passkey-fixture.mjs';
 import { chromium } from 'playwright';
-import { mkdtemp, mkdir, writeFile, readFile, chmod, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, chmod, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { openBrokerStore } from '../src/broker-store.js';
 
 const profile = await mkdtemp(join(tmpdir(), 'agentlane-setup-'));
 const stateDir = join(profile, 'bridge');
@@ -99,10 +100,38 @@ try {
       allowed_origins: [`chrome-extension://${id}/`],
     }),
   );
+  await mkdir(stateDir, { mode: 0o700 });
+  const journal = join(stateDir, 'operations.sqlite');
+  const damaged = 'Disposable invalid journal';
+  await writeFile(journal, damaged, { mode: 0o600 });
+  const retry = () => page.getByRole('button', { name: 'Connect browser', exact: true }).click();
+  await retry();
+  await page.locator('#form-error').waitFor();
+  assert.match(await page.locator('#form-error').innerText(), /browser journal/i);
+  assert.equal(await readFile(journal, 'utf8'), damaged, 'startup preserves the damaged journal');
+  await assert.rejects(stat(join(stateDir, 'browser.sock')), { code: 'ENOENT' });
+  await page.reload();
+  await page.getByText(/browser journal/i).waitFor();
+  assert.equal(await page.locator('#ready-note').isVisible(), false);
+  await page.locator('body').screenshot({ path: 'artifacts/setup-journal-error.png' });
+  await rm(journal);
+
+  const otherOwner = await openBrokerStore(stateDir);
+  try {
+    await retry();
+    await page
+      .locator('#form-error')
+      .getByText(/another AgentLane host/i)
+      .waitFor();
+    await assert.rejects(stat(join(stateDir, 'browser.sock')), { code: 'ENOENT' });
+  } finally {
+    otherOwner.close();
+  }
   await page.getByRole('button', { name: 'Connect browser', exact: true }).click();
   await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
   assert.equal((await windows()).length, originalCount + 1, 'retry reuses existing window');
   assert.equal(await page.locator('#ready-note').isVisible(), true);
+  assert.equal(await page.locator('#form-error').isVisible(), false);
   await page.locator('body').screenshot({ path: 'artifacts/setup-ready.png' });
   const height = await page.locator('body').evaluate((el) => el.getBoundingClientRect().height);
   assert(height <= 600, `ready panel should fit a compact popup, got ${height}`);
@@ -350,6 +379,9 @@ try {
         invalidInputRejected: true,
         affirmativeDisclosureRequiredAndPersisted: true,
         missingBridgeReported: true,
+        damagedJournalPreserved: true,
+        journalFailureSurvivesPopupReopen: true,
+        otherBrokerReportedWithoutOpeningSocket: true,
         readyAfterHandshakeOnly: true,
         retryAndSaveReuseWindow: true,
         freshInstallGoogleDefault: true,

@@ -39,10 +39,17 @@ const runtimeReady = settingsReady.then(async () => {
 
 let port;
 let bridge = 'disconnected';
+let bridgeStartupError;
 let connectionAttempt;
 let bridgeEpoch = 0;
 let lastBadge;
 const reconnectDelays = [300, 1000, 2500];
+const startupMessages = {
+  JOURNAL_STARTUP_FAILED:
+    'AgentLane could not open its browser journal. Check the state directory permissions and free space. Keep the journal for diagnosis.',
+  BROKER_ALREADY_RUNNING:
+    'Another AgentLane host is using this state directory. Use the Chrome profile already connected to it.',
+};
 function notifySetup() {
   chrome.runtime.sendMessage({ op: 'stateChanged' }).catch(() => {});
   const waiting = [...lane.sessions.values()].filter(
@@ -84,12 +91,13 @@ function connect() {
     const connection = chrome.runtime.connectNative('org.agentlane.browser');
     const opening = new Set();
     port = connection;
-    const fail = (message) => {
+    const fail = (message, startupError) => {
       clearTimeout(timer);
       if (port === connection) {
         const wasConnected = bridge === 'connected';
         port = null;
         bridge = 'disconnected';
+        bridgeStartupError = startupError;
         if (wasConnected) {
           // Fence old owners, including opens that have not created their tab yet.
           for (const session of new Set([...lane.sessions.keys(), ...opening])) {
@@ -111,12 +119,21 @@ function connect() {
       if (bridge === 'connected') return;
       clearTimeout(timer);
       bridge = 'connected';
+      bridgeStartupError = undefined;
       bridgeEpoch++;
       notifySetup();
       resolve();
     };
     connection.onMessage.addListener(async (m) => {
       if (port !== connection) return;
+      if (m.event === 'startupFailed' && bridge === 'connecting') {
+        if (Object.hasOwn(startupMessages, m.code)) {
+          const message = startupMessages[m.code];
+          fail(message, message);
+          connection.disconnect();
+        }
+        return;
+      }
       if (m.event === 'ready') {
         try {
           await runtimeReady;
@@ -277,6 +294,7 @@ async function setupState() {
   return {
     windowOpen: Boolean(window),
     bridge,
+    bridgeStartupError,
     focused: Boolean(window?.focused),
     minimized: window?.state === 'minimized',
     websites: settings.websites,

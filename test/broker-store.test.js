@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openBrokerStore } from '../src/broker-store.js';
+import { BrokerAlreadyRunningError, openBrokerStore } from '../src/broker-store.js';
 
 test('schema 1 migration preserves known receipts and refuses to replay a queued input', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'al-store-v1-'));
@@ -46,6 +46,30 @@ test('schema 1 migration preserves known receipts and refuses to replay a queued
     assert.equal(store.list().find(({ id }) => id === newRead).state, 'COMPLETED');
   } finally {
     legacy?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('startup distinguishes the live broker lock from a busy operations journal', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-start-lock-'));
+  let store, journal;
+  try {
+    store = await openBrokerStore(dir);
+    await assert.rejects(openBrokerStore(dir), BrokerAlreadyRunningError);
+    store.close();
+    store = null;
+    journal = new DatabaseSync(join(dir, 'operations.sqlite'));
+    journal.exec('BEGIN IMMEDIATE');
+    await assert.rejects(
+      openBrokerStore(dir),
+      (error) => !(error instanceof BrokerAlreadyRunningError) && /locked/i.test(error.message),
+    );
+    journal.exec('ROLLBACK');
+    store = await openBrokerStore(dir);
+    assert.deepEqual(store.list(), []);
+  } finally {
+    journal?.close();
     store?.close();
     await rm(dir, { recursive: true, force: true });
   }

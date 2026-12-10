@@ -36,6 +36,15 @@ Take a fresh screenshot. The updated interactive MCP adapter can recover a survi
 A new MCP process needs its opt-in session file or explicit human reassignment. See
 [session continuity](SESSION-CONTINUITY.md).
 
+**“AgentLane could not open its browser journal.”** The native host started
+and could not open its local operation journal. Check the configured state
+directory's permissions and free disk space. Preserve the journal for
+diagnosis, then use **Connect browser** to retry the same window.
+
+**“Another AgentLane host is using this state directory.”** The host found
+the broker lock held by another process. Use the Chrome profile already
+connected to that state directory.
+
 If a tool was interrupted during dispatch, its outcome is unknown. The backend does
 not replay it. Inspect the website's state before deciding whether to repeat any
 consequential action. Persistent bridge errors still require checking host registration

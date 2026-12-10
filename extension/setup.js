@@ -83,6 +83,10 @@ function render() {
       'Close the agent window and create it again, or reload AgentLane, to reset the failed lane.';
     error.hidden = false;
   }
+  if (state.bridgeStartupError && !connecting && error.hidden) {
+    error.textContent = state.bridgeStartupError;
+    error.hidden = false;
+  }
   document.querySelector('#ready-note').hidden = !connected;
   share.hidden = !state.windowOpen || state.consentRequired || state.needsReload;
   renderSessions();
@@ -98,6 +102,12 @@ async function refresh(initial = false) {
     if (!next || next.error)
       throw Error(next?.error || 'AgentLane could not check the browser connection.');
     if (state?.needsReload && !next.needsReload) error.hidden = true;
+    if (
+      state?.bridgeStartupError &&
+      !next.bridgeStartupError &&
+      error.textContent === state.bridgeStartupError
+    )
+      error.hidden = true;
     state = next;
     if (initial) {
       input.value = state.websites.join('\n');
