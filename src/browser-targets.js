@@ -97,7 +97,12 @@ export class BrowserTargets {
     target.busy = true;
     try {
       const result = await target.client.callTool({ name, arguments: args }, undefined, { signal });
-      if (!result.isError && name === 'lane_screenshot' && args.format !== 'structure')
+      if (
+        !result.isError &&
+        !result.structuredContent?.observationOnly &&
+        name === 'lane_screenshot' &&
+        args.format !== 'structure'
+      )
         target.needsFrame = false;
       if (!result.isError && name === 'lane_close') {
         this.targets.delete(id);

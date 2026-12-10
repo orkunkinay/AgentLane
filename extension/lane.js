@@ -768,6 +768,7 @@ export class Lane {
       transient = false,
       recover = false,
       staged = false,
+      inspectionOnly = false,
       pauseGeneration,
       context = { id: crypto.randomUUID(), dispatched: false },
     },
@@ -1118,9 +1119,19 @@ export class Lane {
       }
       if (revision !== s.navigationRevision)
         throw Error('Page navigated during structure observation.');
-      return { roles, truncated, navigationRevision: revision };
+      return {
+        roles,
+        truncated,
+        navigationRevision: revision,
+        ...(inspectionOnly ? { observationOnly: true } : {}),
+      };
     }
     if (op === 'screenshot') {
+      if (inspectionOnly && (args.allowLaneSelection === true || args.guardPoint))
+        throw new CoordinationError(
+          'BROWSER_JOURNAL_UNAVAILABLE',
+          'The browser journal is unavailable. Request a screenshot without a guarded point or tab selection.',
+        );
       // Current Chrome can capture the owned surface without changing tab selection.
       // Keep capture serialization for bounded compositor pressure.
       let selectedForCapture = false;
@@ -1184,14 +1195,16 @@ export class Lane {
         await this.owned(session, false, { frameReady: true });
         this.assertOwner(s);
         if (revision !== s.navigationRevision) continue;
-        s.frame = crypto.randomUUID();
+        s.frame = inspectionOnly ? null : crypto.randomUUID();
         s.frameWitness = witness;
-        s.framePauseGeneration = pauseGeneration;
-        s.frameInvalidation = null;
+        s.framePauseGeneration = inspectionOnly ? undefined : pauseGeneration;
+        s.frameInvalidation = inspectionOnly
+          ? 'Screenshot was taken without a journal receipt'
+          : null;
         return {
           data: result.data,
           mimeType: 'image/png',
-          frame: s.frame,
+          ...(inspectionOnly ? { observationOnly: true } : { frame: s.frame }),
           ...(witness ? { guardedPoint: witness.point } : {}),
           width: 1100,
           height: 760,

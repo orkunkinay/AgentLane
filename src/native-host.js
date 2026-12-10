@@ -125,6 +125,7 @@ process.stdin.pipe(decoder);
 let journalEnabled = false;
 let collaboration = false;
 let companionOpenFence = false;
+let readOnlyObservation = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (
@@ -135,6 +136,7 @@ decoder.on('data', (m) => {
     journalEnabled = true;
     collaboration = m.collaboration === 1;
     companionOpenFence = collaboration && m.companionOpenFence === 1;
+    readOnlyObservation = collaboration && m.readOnlyObservation === 1;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -423,7 +425,12 @@ const server = net.createServer((socket) => {
             'SESSION_RECOVERY_REQUIRED',
             'Call lane_open to validate the surviving session before continuing.',
           );
-        const expectedSurface = ['handoff', 'close'].includes(m.op) ? m.expectedSurface : undefined;
+        const exactObservation =
+          readOnlyObservation &&
+          (m.op === 'structure' ||
+            (m.op === 'screenshot' && m.args?.allowLaneSelection !== true && !m.args?.guardPoint));
+        const expectedSurface =
+          exactObservation || ['handoff', 'close'].includes(m.op) ? m.expectedSurface : undefined;
         if (expectedSurface && client.surfaceId && expectedSurface !== client.surfaceId)
           throw new CoordinationError(
             'TARGET_OWNERSHIP_CONFLICT',
@@ -451,6 +458,7 @@ const server = net.createServer((socket) => {
           competing: establishedClients > Number(!provisional),
         });
         let journaled = journalEnabled;
+        let inspectionOnly = false;
         const priorOpened = client.opened;
         const markOpened =
           client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
@@ -460,7 +468,7 @@ const server = net.createServer((socket) => {
             if (deferredReceipts.size || deferredClosures.size) restoreReceipts();
             id = recordAdmission(session, m.id, m.op, markOpened, fence);
           } catch (error) {
-            // Status only observes. Release an owned tab only if both ends still confirm it.
+            // Observation on an exact surface cannot grant a token without a journal receipt.
             const knownSurface = expectedSurface && expectedSurface === client.surfaceId;
             if (
               error.details?.code !== 'BROWSER_JOURNAL_UNAVAILABLE' ||
@@ -468,6 +476,7 @@ const server = net.createServer((socket) => {
             )
               throw error;
             journaled = false;
+            inspectionOnly = exactObservation;
           }
         }
         id ??= randomUUID();
@@ -503,6 +512,7 @@ const server = net.createServer((socket) => {
           transient: client.transient,
           pauseGeneration,
           expectedSurface,
+          inspectionOnly,
           recover: client.recover,
         });
       } catch (e) {

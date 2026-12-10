@@ -516,6 +516,7 @@ try {
       if (
         needsFrame.has(adapter) &&
         !result.isError &&
+        !result.structuredContent?.observationOnly &&
         ((adapter === 'workspace' && intent === 'editorView') ||
           (['terminal', 'display', 'browser'].includes(adapter) &&
             intent === 'observe' &&

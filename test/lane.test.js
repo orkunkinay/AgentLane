@@ -1307,6 +1307,20 @@ test('target capture preserves inactive tabs and staged fallback requires a mana
     'selected-in-lane',
   );
 });
+
+test('inspection-only capture clears the earlier input frame and issues none', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const previous = await f.run('a', 'screenshot');
+  const shot = await f.lane.run({ session: 'a', op: 'screenshot', inspectionOnly: true });
+  assert.equal(shot.observationOnly, true);
+  assert.equal(shot.frame, undefined);
+  await assert.rejects(
+    f.run('a', 'type', { frame: previous.frame, text: 'fixture' }),
+    (error) => error.details.code === 'OBSERVATION_REQUIRED',
+  );
+  assert(!f.calls.some(([method]) => method === 'Input.insertText'));
+});
 test('an unconfirmed key release fences new input on just its target', async () => {
   const f = fixture();
   for (const id of ['a', 'b']) await f.run(id, 'open', { url: 'https://example.com' });

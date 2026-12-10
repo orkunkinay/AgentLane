@@ -1,0 +1,15 @@
+{
+  "fixture": "experiments/browser-deferred-closures.mjs",
+  "runtimeHandoffFixture": "experiments/companion-targets.mjs --outage-observation",
+  "browser": "Chrome/159.0.8154.6",
+  "scope": "Disposable profile with a reserved SQLite write lock and an active human fixture tab.",
+  "safeStatusReadsMsFromOutageStart": [467.528, 545.391, 624.186, 702.697],
+  "firstJournaledReadAfterRepairMs": 2.205,
+  "pixelsAndRolesDuringOutage": true,
+  "inspectionDidNotChangeSelection": true,
+  "frameGrantingOptionsRefused": true,
+  "runtimeHandoffObservationFencePreservedOnPrimaryAndCompanion": true,
+  "deferredMarkersCleared": 2,
+  "humanDraftPreserved": true,
+  "physicalFocusMeasured": false
+}

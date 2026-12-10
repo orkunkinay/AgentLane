@@ -69,6 +69,11 @@ keep their slots while connected.
 `action: "status"` to inspect control. With the updated extension, host, and client,
 `action: "handoff"` and `lane_close` can still act on the tab confirmed
 by that connection. Human-controlled tabs require the human to close them.
+On current builds, a screenshot or structure observation can still inspect
+an exact tab confirmed by that connection. An observation-only screenshot
+has no `frame`. Request another screenshot after recovery before using
+input. Guarded screenshots and screenshots that allow tab selection require
+a writable journal.
 A response with `coordination.journal: false` carries a Chrome
 acknowledgement without a durable receipt. When an earlier action has an
 unknown outcome, inspect its effect before taking another action.

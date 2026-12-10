@@ -233,7 +233,9 @@ export class BrowserClient {
     requireUncancelled(signal);
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
     const guarded = browserPauseRequired(op);
-    const expectedSurface = ['handoff', 'close'].includes(op) ? this.surfaceId : undefined;
+    const expectedSurface = ['handoff', 'close', 'screenshot', 'structure'].includes(op)
+      ? this.surfaceId
+      : undefined;
     const pauseGeneration = guarded
       ? Object.hasOwn(options, 'pauseGeneration')
         ? options.pauseGeneration

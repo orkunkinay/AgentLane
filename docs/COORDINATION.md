@@ -137,6 +137,10 @@ If recording an acknowledgement fails, the caller receives the journal ID with
 request or broker restart records the unknown result. A new request refused with
 `BROWSER_JOURNAL_UNAVAILABLE` was stopped before dispatch. Inspect the website
 before acting on the earlier operation.
+If the current broker and extension confirm the exact tab, they can return
+pixels or page roles during a journal outage. The result identifies itself
+as observation only and carries no input token. Screenshot options that
+allow tab selection or request a guarded point require a durable receipt.
 
 For persistent sessions, the broker commits the opening marker with the receipt
 before forwarding the request. A confirmed close or an open that was refused before

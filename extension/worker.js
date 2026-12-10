@@ -169,6 +169,7 @@ function connect() {
             environmentId,
             collaboration: 1,
             companionOpenFence: 1,
+            readOnlyObservation: 1,
           });
         } catch (error) {
           fail(error.message);

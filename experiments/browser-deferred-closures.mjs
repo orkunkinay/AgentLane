@@ -63,11 +63,12 @@ try {
   const first = await owner('first');
   const second = await owner('second');
   const claimed = await owner('claimed');
+  const inspector = await owner('inspector');
   const exactRow = setup.locator('.session-row').filter({ hasText: claimed.id.slice(0, 8) });
   const dbPath = join(rig.bridgeState, 'operations.sqlite');
   journal = new DatabaseSync(dbPath, { readOnly: true });
   const openedCount = journal.prepare('SELECT COUNT(*) AS count FROM sessions WHERE opened=1');
-  assert.equal(openedCount.get().count, 3);
+  assert.equal(openedCount.get().count, 4);
 
   await rig.worker.evaluate((surfaceId) => {
     const lane = globalThis.benchLane;
@@ -86,6 +87,30 @@ try {
   outage = new DatabaseSync(dbPath);
   outage.exec('BEGIN IMMEDIATE');
   const outageStarted = performance.now();
+  const selectedTabs = () =>
+    rig.worker.evaluate(async () => {
+      const tabs = await chrome.tabs.query({ active: true });
+      return tabs.map((tab) => tab.id).sort();
+    });
+  const selectionBeforeInspection = await selectedTabs();
+  const inspection = await inspector.call('screenshot');
+  assert.equal(inspection.content[0]?.type, 'image');
+  const pixels = JSON.parse(inspection.content[1].text);
+  assert.equal(pixels.observationOnly, true);
+  assert.equal(pixels.coordination.journal, false);
+  assert.equal(pixels.frame, undefined);
+  assert.equal(pixels.captureRoute, 'target-surface');
+  assert.deepEqual(await selectedTabs(), selectionBeforeInspection);
+  const structure = result(await inspector.call('screenshot', { format: 'structure' }));
+  assert.equal(structure.observationOnly, true);
+  assert.equal(structure.coordination.journal, false);
+  assert.equal(structure.frame, undefined);
+  assert(structure.roles.some(({ role }) => role === 'textbox'));
+  for (const args of [{ allowLaneSelection: true }, { guardPoint: { x: 1, y: 1 } }]) {
+    const refusedCapture = await inspector.call('screenshot', args);
+    assert.equal(refusedCapture.structuredContent?.code, 'BROWSER_JOURNAL_UNAVAILABLE');
+    assert.equal(refusedCapture.structuredContent?.mayHaveExecuted, false);
+  }
   const pendingClose = claimed.call('close');
   try {
     await rig.worker.evaluate(async () => {
@@ -129,7 +154,7 @@ try {
     assert.equal(state.coordination.journal, false);
     safeReads.push(performance.now() - outageStarted);
   }
-  assert.equal(openedCount.get().count, 3);
+  assert.equal(openedCount.get().count, 4);
   outage.exec('ROLLBACK');
   outage.close();
   outage = undefined;
@@ -137,7 +162,7 @@ try {
   const repaired = result(await claimed.call('open', { action: 'status' }));
   const firstJournaledReadAfterRepairMs = performance.now() - resumedAt;
   assert.equal(repaired.coordination.journal, true);
-  assert.equal(openedCount.get().count, 1);
+  assert.equal(openedCount.get().count, 2);
   assert.equal(repaired.surface.id, claimed.id);
   await exactRow.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
   await exactRow.getByRole('button', { name: 'Take control', exact: true }).waitFor();
@@ -157,6 +182,9 @@ try {
       firstJournaledReadAfterRepairMs,
       deferredMarkersCleared: 2,
       handbackObservation: true,
+      pixelsAndRolesDuringOutage: true,
+      inspectionDidNotChangeSelection: true,
+      frameGrantingOptionsRefused: true,
       humanDraftPreserved: true,
     }),
   );

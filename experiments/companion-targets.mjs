@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -183,6 +184,7 @@ const providerOrigin = 'http://127.0.0.1:' + provider.address().port;
 let rig, registry;
 const clients = [];
 const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
+const outageObservation = process.argv.includes('--outage-observation');
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
@@ -481,6 +483,20 @@ try {
   );
   await popup.close();
   registry.decideHandoff(request.agent, request.request, 'handback');
+  if (outageObservation) {
+    const writer = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'));
+    try {
+      writer.exec('BEGIN IMMEDIATE');
+      for (const target of [undefined, child]) {
+        const view = ok(await exec(a, 'observe', {}, target));
+        assert.equal(view.structuredContent?.observationOnly, true);
+        assert.equal(view.structuredContent?.coordination.journal, false);
+        assert.equal(JSON.parse(view.content[1].text).frame, undefined);
+      }
+    } finally {
+      writer.close();
+    }
+  }
   for (const target of [undefined, child]) {
     const staleNavigation = await exec(a, 'navigate', { url: deniedDestination }, target);
     assert.equal(staleNavigation.isError, true);
@@ -696,6 +712,7 @@ try {
       disconnectedCompanionDraftPreserved: true,
       companionIdentifierMatchedPopupRow: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
+      outageObservationFenceVerified: outageObservation,
       recentHandoffOutcomes,
       foreignHandleRefused: true,
       foreignFrameRefused: true,
