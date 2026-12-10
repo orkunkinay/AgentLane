@@ -92,6 +92,9 @@ replayed automatically. The history records `operator cancellation` when the
 registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.
+If the client's response pipe breaks, the runtime closes the connection and
+retains the recorded adapter outcome. A recorded `acknowledged` outcome means
+the adapter replied to the runtime. The client may still have lost its reply.
 
 A registered runtime records the adapter's outcome before replying. If a
 registry lock delays the write, it retries bookkeeping while serving local

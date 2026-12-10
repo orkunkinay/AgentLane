@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 import { ShellProcess } from './shell-process.js';
 import { ContainerPty } from './container-pty.js';
@@ -277,4 +277,4 @@ async function stop() {
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
 process.stdin.once('end', stop);
-await server.connect(new StdioServerTransport());
+await server.connect(new ProcessStdioTransport(stop));

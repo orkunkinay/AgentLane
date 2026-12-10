@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { ProcessStdioTransport } from './stdio-transport.js';
 import { AttentionFirewall } from './attention-firewall.js';
 import { consumeCapture } from './native-grant.js';
 const args = process.argv.slice(2, 5);
@@ -105,4 +105,4 @@ if (inspectRoles)
       return { content: [{ type: 'text', text: JSON.stringify({ roles }) }] };
     },
   );
-await server.connect(new StdioServerTransport());
+await server.connect(new ProcessStdioTransport(() => server.close()));

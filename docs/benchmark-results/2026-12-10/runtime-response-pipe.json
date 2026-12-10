@@ -1,0 +1,406 @@
+{
+  "baselineRevision": "c1a7bc3",
+  "fixture": "experiments/runtime-response-pipe.mjs",
+  "candidateFlag": "--require-clean-exit",
+  "cohorts": [
+    {
+      "mode": "workspace",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 14.678667000000019,
+            "version": 2,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 23.376792000000023,
+            "version": 2,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 20.291417000000024,
+            "version": 2,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 37.28587500000003,
+            "version": 2,
+            "peerRead": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "workspace-refuse",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": false,
+            "refused": true,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 9.831749999999943,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": false,
+            "refused": true,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 7.360082999999975,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": false,
+            "refused": true,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 40.10804200000007,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": false,
+            "refused": true,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 30.847082999999998,
+            "version": 1,
+            "peerRead": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "runtime",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": true,
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 36.905125,
+            "version": 2,
+            "outcome": "acknowledged",
+            "controlState": "enabled",
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": true,
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 29.83133399999997,
+            "version": 2,
+            "outcome": "acknowledged",
+            "controlState": "closed",
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": true,
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 43.26974999999993,
+            "version": 2,
+            "outcome": "acknowledged",
+            "controlState": "closed",
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": true,
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 8.930875000000015,
+            "version": 2,
+            "outcome": "acknowledged",
+            "controlState": "enabled",
+            "peerRead": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "runtime-refuse",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": true,
+            "refused": true,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 42.5451250000001,
+            "version": 1,
+            "outcome": "operator pause",
+            "controlState": "paused",
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": true,
+            "refused": true,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 11.063166000000024,
+            "version": 1,
+            "outcome": "operator pause",
+            "controlState": "closed",
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": true,
+            "refused": true,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 14.173125000000027,
+            "version": 1,
+            "outcome": "operator pause",
+            "controlState": "closed",
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": true,
+            "refused": true,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 33.191625000000045,
+            "version": 1,
+            "outcome": "operator pause",
+            "controlState": "paused",
+            "peerRead": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "browser",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 22.416958000000022,
+            "version": 1,
+            "peerRead": true,
+            "listing": "browser"
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 7.220625000000041,
+            "version": 1,
+            "peerRead": true,
+            "listing": "browser"
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 27.310917000000018,
+            "version": 1,
+            "peerRead": true,
+            "listing": "browser"
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": false,
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 45.26049999999998,
+            "version": 1,
+            "peerRead": true,
+            "listing": "browser"
+          }
+        }
+      ]
+    },
+    {
+      "mode": "shell",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": false,
+            "listing": "shell",
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 36.87895900000012,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": false,
+            "listing": "shell",
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 5.5560409999999365,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": false,
+            "listing": "shell",
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 17.215667000000053,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": false,
+            "listing": "shell",
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 7.3121660000000475,
+            "version": 1,
+            "peerRead": true
+          }
+        }
+      ]
+    },
+    {
+      "mode": "display",
+      "runs": [
+        {
+          "variant": "baseline-a",
+          "report": {
+            "runtime": false,
+            "listing": "display",
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 24.074333999999965,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-a",
+          "report": {
+            "runtime": false,
+            "listing": "display",
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 10.421583999999939,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "candidate-b",
+          "report": {
+            "runtime": false,
+            "listing": "display",
+            "refused": false,
+            "code": 0,
+            "uncaughtPipe": false,
+            "exitMs": 40.68420900000001,
+            "version": 1,
+            "peerRead": true
+          }
+        },
+        {
+          "variant": "baseline-b",
+          "report": {
+            "runtime": false,
+            "listing": "display",
+            "refused": false,
+            "code": 1,
+            "uncaughtPipe": true,
+            "exitMs": 43.856874999999945,
+            "version": 1,
+            "peerRead": true
+          }
+        }
+      ]
+    }
+  ]
+}

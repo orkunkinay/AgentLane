@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 
 import { CoordinationError } from '../extension/errors.js';
@@ -869,7 +869,7 @@ try {
   }
   process.stdin.once('end', shutdown);
   for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, shutdown);
-  await server.connect(new StdioServerTransport());
+  await server.connect(new ProcessStdioTransport(shutdown));
   if (config.control) void registerControl();
 } catch (error) {
   revokeWorkspaceLease();

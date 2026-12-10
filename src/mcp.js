@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 import { BrowserClient, browserPauseGeneration } from './client.js';
 import { CoordinationError, describeFailure, interventionReasons } from '../extension/errors.js';
@@ -252,9 +252,12 @@ tool(
   {},
   'close',
 );
-const transport = new StdioServerTransport();
-await server.connect(transport);
-process.stdin.on('end', () => client.close());
+function stop() {
+  client.close();
+  return server.close();
+}
+process.stdin.once('end', stop);
+await server.connect(new ProcessStdioTransport(stop));
 for (const signal of ['SIGTERM', 'SIGINT'])
   process.on(signal, () => {
     client.close();

@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 import { compiler, queryLanguage } from './staged-language.js';
 import { workspaceDiff } from './workspace-diff.js';
@@ -278,8 +278,8 @@ function stop() {
   // Closing the MCP transport aborts outstanding request signals before they can commit.
   lifetime.abort();
   lease?.close();
-  void server.close();
+  return server.close();
 }
 process.stdin.once('end', stop);
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
-await server.connect(new StdioServerTransport());
+await server.connect(new ProcessStdioTransport(stop));

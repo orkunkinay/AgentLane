@@ -1,0 +1,71 @@
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+
+export class ProcessStdioTransport extends StdioServerTransport {
+  #output;
+  #stop;
+  #closed = false;
+  #outputFailed = false;
+  #writes = new Set();
+
+  constructor(stop, input = process.stdin, output = process.stdout) {
+    super(input, output);
+    this.#output = output;
+    this.#stop = stop;
+  }
+
+  async start() {
+    await super.start();
+    this.#output.on('error', this.#failOutput);
+    this.#output.once('close', () => {
+      this.#failOutput();
+      this.#output.off('error', this.#failOutput);
+    });
+  }
+
+  #failOutput = (error) => {
+    if (this.#closed || this.#outputFailed) return;
+    this.#outputFailed = true;
+    this.#rejectWrites(error ?? Error('The MCP response stream closed.'));
+    if (error && error.code !== 'EPIPE' && error.code !== 'ERR_STREAM_DESTROYED')
+      console.error('The MCP response stream failed.', error);
+    Promise.resolve()
+      .then(this.#stop)
+      .catch((failure) =>
+        console.error('Could not close the MCP connection after output failed.', failure),
+      );
+  };
+
+  #rejectWrites(error) {
+    for (const finish of this.#writes) finish(error);
+  }
+
+  async send(message) {
+    if (this.#closed || this.#outputFailed) throw Error('The MCP response stream is closed.');
+    const json = JSON.stringify(message) + '\n';
+    // A write callback settles on both success and failure. A broken pipe never drains.
+    await new Promise((resolve, reject) => {
+      const finish = (error) => {
+        if (!this.#writes.delete(finish)) return;
+        if (error) reject(error);
+        else resolve();
+      };
+      this.#writes.add(finish);
+      try {
+        this.#output.write(json, (error) => {
+          if (error) this.#failOutput(error);
+          finish(error);
+        });
+      } catch (error) {
+        this.#failOutput(error);
+      }
+    });
+  }
+
+  async close() {
+    if (this.#closed) return;
+    this.#closed = true;
+    this.#rejectWrites(Error('The MCP connection closed before the response was written.'));
+    // Leave the error listener in place while outstanding writes complete.
+    await super.close();
+  }
+}
