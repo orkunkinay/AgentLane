@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { runWorkspaceHelper } from './workspace-helper.js';
 import { fileURLToPath } from 'node:url';
 import { AttentionFirewall } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
@@ -22,20 +22,19 @@ export class AppKitEditor {
     this.edit = edit;
     this.attention = attention;
   }
-  render(request) {
-    return JSON.parse(
-      execFileSync(editorBinary, [], {
-        input: JSON.stringify(request),
-        timeout: 3000,
-        killSignal: 'SIGKILL',
-        env: {},
-        encoding: 'utf8',
-        maxBuffer: 4 * 1024 * 1024,
-        stdio: ['pipe', 'pipe', 'pipe'],
-      }),
-    );
+  async render(request, signal) {
+    const result = await runWorkspaceHelper(editorBinary, [], {
+      input: JSON.stringify(request),
+      signal,
+      timeout: 3000,
+      env: {},
+      encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    if (result.status !== 0) throw Error('The native editor failed to render staged text.');
+    return JSON.parse(result.stdout);
   }
-  observe(name, top, generation = this.attention.pauseGeneration()) {
+  async observe(name, top, generation = this.attention.pauseGeneration(), signal) {
     this.frame = null;
     this.attention.requireAdmissionFence(generation);
     const doc = this.workspace.editorSnapshot(name);
@@ -46,12 +45,16 @@ export class AppKitEditor {
       data,
       top: actualTop,
       height,
-    } = this.render({
-      body: doc.body,
-      ...selection,
-      action: 'observe',
-      top: top ?? (sameDocument ? this.top : 0),
-    });
+    } = await this.render(
+      {
+        body: doc.body,
+        ...selection,
+        action: 'observe',
+        top: top ?? (sameDocument ? this.top : 0),
+      },
+      signal,
+    );
+    signal?.throwIfAborted();
     this.attention.requireAdmissionFence(generation);
     if (!this.workspace.editorRevisionMatches(name, doc.version, epoch)) throw expiredRevision();
     this.name = name;
@@ -74,7 +77,11 @@ export class AppKitEditor {
       height: 760,
     };
   }
-  input({ frame, action, x, y, text }, generation = this.attention.pauseGeneration()) {
+  async input(
+    { frame, action, x, y, text },
+    generation = this.attention.pauseGeneration(),
+    signal,
+  ) {
     if (!this.frame || frame !== this.frame)
       throw new CoordinationError('OBSERVATION_REQUIRED', 'Capture a fresh editor frame.');
     this.frame = null;
@@ -90,7 +97,8 @@ export class AppKitEditor {
     if (this.epoch !== doc.epoch || this.version !== doc.version) throw expiredRevision();
     const request = { body: doc.body, top: this.top, ...this.selection };
     if (action === 'click' || action === 'extend') {
-      const { offset } = this.render({ ...request, action: 'hit', x, y });
+      const { offset } = await this.render({ ...request, action: 'hit', x, y }, signal);
+      signal?.throwIfAborted();
       this.attention.requireAdmissionFence(generation);
       if (!this.workspace.editorRevisionMatches(this.name, doc.version, doc.epoch))
         throw expiredRevision();
@@ -100,7 +108,8 @@ export class AppKitEditor {
       return { selection: this.selection };
     }
     if (action !== 'insert' || typeof text !== 'string') throw Error('Invalid editor action.');
-    const result = this.render({ ...request, action: 'insert', insert: text });
+    const result = await this.render({ ...request, action: 'insert', insert: text }, signal);
+    signal?.throwIfAborted();
     this.attention.requireAdmissionFence(generation);
     const { version } = this.edit(this.name, doc.version, result.body, this.epoch, generation);
     this.version = version;

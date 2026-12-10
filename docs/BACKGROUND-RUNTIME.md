@@ -493,12 +493,12 @@ granted the same directory share those records and queue controls.
 
 ## Workspace helper concurrency
 
-The workspace adapter runs one compare, language or preview helper at a time
-per MCP connection. Independent staged reads can proceed during that work.
-A competing helper gets a retryable `RESOURCE_BUSY` response. Request
-cancellation stops the active helper and holds its slot until it exits.
-Emergency pause fences in-flight results. The optional AppKit editor still
-renders synchronously on its workspace adapter.
+The workspace adapter runs one helper at a time per MCP connection across
+compare, language, preview and AppKit editor requests. Independent staged
+reads can proceed during that work. A competing helper gets a retryable
+`RESOURCE_BUSY` response before it can consume an editor frame. Request
+cancellation stops an active subprocess and holds its slot until it exits.
+Emergency pause fences in-flight results.
 
 ## Native staged text editor
 

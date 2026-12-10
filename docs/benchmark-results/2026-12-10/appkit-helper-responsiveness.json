@@ -1,0 +1,140 @@
+{
+  "baselineRevision": "824dcd7",
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "kernel": "24.5.0",
+    "node": "v24.18.0"
+  },
+  "controlledResultHoldMs": 350,
+  "baseline": [
+    {
+      "action": "observe",
+      "readDuringRender": false,
+      "readMs": 375.551291
+    },
+    {
+      "action": "hit",
+      "readDuringRender": false,
+      "readMs": 389.421167
+    },
+    {
+      "action": "insert",
+      "readDuringRender": false,
+      "readMs": 365.590916
+    }
+  ],
+  "sourceHashes": {
+    "src/workspace-mcp.js": "cdc151d72865b6f3c676bda2311371a35e11addffba39e0c65358c45952a4ec6",
+    "src/workspace-helper.js": "060deab024c6390334a05f4b42c42188c6af55d8093afeb346c8280af2247a7c",
+    "src/appkit-editor.js": "34b9c36d9e70e94856e0638f252a0ab7c249b260a0d840f6d690293327fcf4b3",
+    "experiments/appkit-emergency-pause.mjs": "509c69cb680f531d478ce01dcd340a6272c6de519c0c0537b49159144130a46e"
+  },
+  "repeats": [
+    [
+      {
+        "staleAccepted": false,
+        "staleCode": "OBSERVATION_REQUIRED",
+        "refusalMs": 3.027417000000014,
+        "staleWrite": false,
+        "reconnectedRefused": true,
+        "reconnectedCode": "OBSERVATION_REQUIRED",
+        "finalVersion": 2,
+        "freshWrite": true,
+        "interruptedCapture": {
+          "accepted": false,
+          "readDuringRender": true,
+          "readMs": 0.7102920000002086,
+          "code": "OPERATION_CANCELLED",
+          "responseMs": 1.9220000000000255
+        },
+        "interruptedSelection": {
+          "accepted": false,
+          "readDuringRender": true,
+          "readMs": 0.43287499999996726,
+          "code": "OPERATION_CANCELLED",
+          "responseMs": 5.982915999999932
+        },
+        "interruptedInsert": {
+          "accepted": false,
+          "readDuringRender": true,
+          "readMs": 0.49612500000012005,
+          "code": "OPERATION_CANCELLED",
+          "responseMs": 0.4745829999997113
+        },
+        "selectionOffset": 0
+      },
+      {
+        "oldCapture": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 2.732082999999875
+        },
+        "oldSelection": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 1.7697909999997137
+        },
+        "newVersion": 2,
+        "caret": 0
+      }
+    ],
+    [
+      {
+        "staleAccepted": false,
+        "staleCode": "OBSERVATION_REQUIRED",
+        "refusalMs": 1.78774999999996,
+        "staleWrite": false,
+        "reconnectedRefused": true,
+        "reconnectedCode": "OBSERVATION_REQUIRED",
+        "finalVersion": 2,
+        "freshWrite": true,
+        "interruptedCapture": {
+          "accepted": false,
+          "readDuringRender": true,
+          "readMs": 0.6354159999998501,
+          "code": "OPERATION_CANCELLED",
+          "responseMs": 1.2806249999998727
+        },
+        "interruptedSelection": {
+          "accepted": false,
+          "readDuringRender": true,
+          "readMs": 0.5317499999998745,
+          "code": "OPERATION_CANCELLED",
+          "responseMs": 6.0604590000002645
+        },
+        "interruptedInsert": {
+          "accepted": false,
+          "readDuringRender": true,
+          "readMs": 0.5205000000000837,
+          "code": "OPERATION_CANCELLED",
+          "responseMs": 1.1855420000001686
+        },
+        "selectionOffset": 0
+      },
+      {
+        "oldCapture": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 6.634625000000142
+        },
+        "oldSelection": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 5.918625000000247
+        },
+        "newVersion": 2,
+        "caret": 0
+      }
+    ]
+  ],
+  "validation": {
+    "unitTestsPassed": 169,
+    "appkitSelectionAndOwnershipThroughRouter": true,
+    "blockedContenderIntents": [
+      "editorView",
+      "editorInput",
+      "compare"
+    ],
+    "physicalFocusMeasured": false
+  }
+}

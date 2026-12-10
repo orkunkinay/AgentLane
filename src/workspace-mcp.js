@@ -60,9 +60,10 @@ function register(tool, description, inputSchema, run) {
         firewall.requireAdmissionFence(generation);
       } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
       else firewall.require(tool);
-      const result = queuedObservation
-        ? await withWorkspaceHelper(() => run(args, generation, context.signal))
-        : run(args, generation);
+      const result =
+        queuedObservation || tool === 'workspace_editor_input'
+          ? await withWorkspaceHelper(() => run(args, generation, context.signal))
+          : run(args, generation);
       if (queuedObservation) firewall.requireAdmissionFence(generation);
       return { content: [{ type: 'text', text: JSON.stringify(result) }] };
     } catch (error) {
@@ -168,11 +169,13 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
         'Capture the connection-local macOS text view of a staged file, optionally scrolled to a vertical point offset.',
       inputSchema: { name, top: z.number().int().min(0).max(1000000).optional() },
     },
-    ({ name, top }) => {
+    async ({ name, top }, context) => {
       const generation = firewall.pauseGeneration();
-      firewall.require('workspace_editor_observe');
       try {
-        const { data, ...meta } = editor.observe(name, top, generation);
+        firewall.require('workspace_editor_observe');
+        const { data, ...meta } = await withWorkspaceHelper(() =>
+          editor.observe(name, top, generation, context.signal),
+        );
         return {
           content: [
             { type: 'image', mimeType: 'image/png', data },
@@ -194,7 +197,7 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
       y: z.number().int().min(0).max(759).optional(),
       text: z.string().max(65536).optional(),
     },
-    (args, generation) => editor.input(args, generation),
+    (args, generation, signal) => editor.input(args, generation, signal),
   );
 }
 if (process.platform === 'darwin' && existsSync(renderer)) {
