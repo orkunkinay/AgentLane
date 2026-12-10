@@ -1,0 +1,33 @@
+{
+  "bridgeRevision": "d07ea7d",
+  "fixture": "experiments/browser-active-companion-pressure.mjs",
+  "physicalFocusMeasured": false,
+  "runs": [
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "heldOrdinaryResidents": 62,
+      "heldReturningOwners": 2,
+      "activeBeforeRefusal": 64,
+      "heldDuringSuccessfulRetry": 63,
+      "freeOrdinaryConnections": 1,
+      "companionRefusal": "BROWSER_BROKER_CAPACITY",
+      "refusedNavigationVisits": 0,
+      "retryNavigationVisits": 1,
+      "exactThirdOwnerStatusAtCapacity": true,
+      "syntheticDraftAndSelectionPreserved": true
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "heldOrdinaryResidents": 62,
+      "heldReturningOwners": 2,
+      "activeBeforeRefusal": 64,
+      "heldDuringSuccessfulRetry": 63,
+      "freeOrdinaryConnections": 1,
+      "companionRefusal": "BROWSER_BROKER_CAPACITY",
+      "refusedNavigationVisits": 0,
+      "retryNavigationVisits": 1,
+      "exactThirdOwnerStatusAtCapacity": true,
+      "syntheticDraftAndSelectionPreserved": true
+    }
+  ]
+}
