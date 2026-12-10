@@ -30,6 +30,11 @@ For restart experiments, verify the preconditions that survive a process
 boundary. Exercise normal setup when recovery depends on persisted consent
 or configuration. A fixture connection can start the first process without
 establishing those conditions.
+When a fix retains file descriptors, sample the healthy, pending, replaced
+and disposed states independently. Look for growth across repeated selection
+changes and exclude descriptor enumeration from timed refreshes. Use the
+[Control Center pressure fixture](../../experiments/vscode-selection-pressure.mjs)
+for this lifecycle on macOS.
 
 ## Human attention measures
 

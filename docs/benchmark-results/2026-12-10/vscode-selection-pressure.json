@@ -1,0 +1,128 @@
+{
+  "baselineRevision": "8ecdf47",
+  "candidateRevision": "265aae0",
+  "fixture": "experiments/vscode-selection-pressure.mjs",
+  "candidateFlag": "--require-bound",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "setupDescriptors": 6,
+        "firstSelection": 11,
+        "samplesUnderChurn": [
+          15,
+          15,
+          15,
+          15
+        ],
+        "afterChurn": 11,
+        "afterReplacement": 8,
+        "afterExplicitReselection": 11,
+        "afterDisposal": 6,
+        "refreshTree100PairsMs": [
+          22.13416699999999,
+          16.730332999999973,
+          19.533417000000014,
+          28.018708999999973,
+          19.330416999999954,
+          15.559665999999993,
+          19.442458000000045,
+          15.052959000000044,
+          17.329207999999994,
+          15.06733300000002
+        ],
+        "medianMs": 18.329812499999974
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "setupDescriptors": 6,
+        "firstSelection": 15,
+        "samplesUnderChurn": [
+          15,
+          15,
+          15,
+          15
+        ],
+        "afterChurn": 15,
+        "afterReplacement": 6,
+        "afterExplicitReselection": 15,
+        "afterDisposal": 6,
+        "refreshTree100PairsMs": [
+          24.2055,
+          22.507958000000002,
+          20.04358399999998,
+          21.488292,
+          19.46237500000001,
+          21.230417000000045,
+          16.68266699999998,
+          18.824125000000038,
+          18.477000000000032,
+          18.49170799999996
+        ],
+        "medianMs": 19.752979499999995
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "setupDescriptors": 6,
+        "firstSelection": 15,
+        "samplesUnderChurn": [
+          15,
+          15,
+          15,
+          15
+        ],
+        "afterChurn": 15,
+        "afterReplacement": 6,
+        "afterExplicitReselection": 15,
+        "afterDisposal": 6,
+        "refreshTree100PairsMs": [
+          19.093334,
+          18.045999999999992,
+          15.503667000000007,
+          16.931375000000003,
+          16.828374999999994,
+          16.715707999999978,
+          15.324457999999993,
+          16.652041999999994,
+          21.000833999999998,
+          17.308790999999985
+        ],
+        "medianMs": 16.879875
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "setupDescriptors": 6,
+        "firstSelection": 11,
+        "samplesUnderChurn": [
+          15,
+          15,
+          15,
+          15
+        ],
+        "afterChurn": 11,
+        "afterReplacement": 8,
+        "afterExplicitReselection": 11,
+        "afterDisposal": 6,
+        "refreshTree100PairsMs": [
+          18.23724999999999,
+          14.653999999999996,
+          17.17675,
+          13.84858299999999,
+          20.774666999999994,
+          15.390708000000018,
+          17.08695899999998,
+          13.692624999999964,
+          16.003416000000016,
+          13.757915999999966
+        ],
+        "medianMs": 15.697062000000017
+      }
+    }
+  ]
+}
