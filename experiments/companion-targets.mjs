@@ -24,7 +24,8 @@ let issued = false,
   callback = false,
   deniedDestinationRequests = 0,
   postLimitVisits = 0,
-  peerHandoffWrites = 0;
+  peerHandoffWrites = 0,
+  overlappingHandoffVisits = 0;
 let nextAdapterStart;
 let observeNextAdapterPid;
 let holdNextAdapterInitialize = false;
@@ -101,6 +102,7 @@ const app = createServer((req, res) => {
     return;
   }
   if (path.pathname === '/manual-status') {
+    if (path.searchParams.has('overlapping-handoff')) overlappingHandoffVisits++;
     res.setHeader('Content-Type', 'text/plain');
     res.end(req.headers.cookie?.includes('manual=fixture') ? 'complete' : 'pending');
     return;
@@ -210,6 +212,9 @@ const clients = [];
 const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 const outageObservation = process.argv.includes('--outage-observation');
 const peerHandoff = process.argv.includes('--peer-handoff');
+const overlappingHandoff = process.argv.includes('--overlapping-handoff');
+const requireOverlapReceipts = process.argv.includes('--require-overlap-receipts');
+assert(!requireOverlapReceipts || overlappingHandoff);
 try {
   rig = await createRig(origin, {
     backend: 'agentlane',
@@ -641,6 +646,73 @@ try {
   assert.equal(completedHandback.structuredContent?.code, 'OBSERVATION_REQUIRED');
   assert.equal(completedHandback.structuredContent?.mayHaveExecuted, false);
 
+  const overlap = [];
+  if (overlappingHandoff) {
+    for (const releaseFirst of ['runtime', 'popup']) {
+      const previous = readFrame(await exec(a, 'observe'));
+      assert(previous);
+      const id = 'overlap-' + releaseFirst;
+      const requested = JSON.parse(
+        ok(
+          await a.callTool({
+            name: 'runtime_request_assistance',
+            arguments: { adapter: 'browser', id, reason: 'manual_review' },
+          }),
+        ).content[0].text,
+      );
+      assert.equal(requested.state, 'waiting');
+      registry.decideHandoff(requested.agent, id, 'take');
+      await takeControl.click();
+      await handBack.waitFor();
+      const releaseRuntime = () => registry.decideHandoff(requested.agent, id, 'handback');
+      const releasePopup = async () => {
+        await handBack.click();
+        await takeControl.waitFor();
+      };
+      if (releaseFirst === 'runtime') await releaseRuntime();
+      else await releasePopup();
+      const refused = await exec(a, 'observe');
+      assert(refused.isError);
+      const expected = releaseFirst === 'runtime' ? 'HUMAN_CONTROL' : 'HUMAN_HANDOFF_REQUIRED';
+      assert.equal(refused.structuredContent?.code, expected);
+      assert.equal(refused.structuredContent?.mayHaveExecuted, false);
+      assert.equal(refused.structuredContent?.humanActionRequired, true);
+      const history = registry.history(requested.agent)[0];
+      assert.equal(history.intent, 'observe');
+      if (releaseFirst === 'runtime') {
+        assert.equal(
+          history.outcome,
+          requireOverlapReceipts ? 'browser control refusal' : 'failed',
+        );
+        if (requireOverlapReceipts)
+          assert.match(refused.structuredContent.recovery, /Chrome setup/);
+      } else assert.equal(history.outcome, 'human handoff');
+      const before = overlappingHandoffVisits;
+      const destination = origin + '/manual-status?overlapping-handoff=' + releaseFirst;
+      const stillHeld = await exec(a, 'navigate', { url: destination });
+      assert(stillHeld.isError);
+      assert.equal(stillHeld.structuredContent?.mayHaveExecuted, false);
+      assert.equal(overlappingHandoffVisits, before);
+      const finalReturn = performance.now();
+      if (releaseFirst === 'runtime') await releasePopup();
+      else await releaseRuntime();
+      const stalePoint = await exec(a, 'point', { x: 60, y: 30, frame: previous });
+      assert.equal(stalePoint.structuredContent?.code, 'OBSERVATION_REQUIRED');
+      assert.equal(stalePoint.structuredContent?.mayHaveExecuted, false);
+      assert(readFrame(await exec(a, 'observe')));
+      ok(await exec(a, 'navigate', { url: destination }));
+      await primary.waitForURL(destination);
+      assert.equal(overlappingHandoffVisits, before + 1);
+      overlap.push({
+        releaseFirst,
+        remainingCode: expected,
+        history: history.outcome,
+        recovery: refused.structuredContent.recovery,
+        resumeMs: performance.now() - finalReturn,
+      });
+    }
+  }
+
   const managedTabsBeforeDispatch = await rig.worker.evaluate(
     () => globalThis.benchLane.sessions.size,
   );
@@ -856,6 +928,7 @@ try {
       primaryVerifiedServerState: true,
       callbackWithoutOpenerOrMessaging: true,
       openerFlowViaOperatorHandoff: true,
+      ...(overlappingHandoff ? { overlap, overlappingHandoffVisits } : {}),
       ...(peerHandoff
         ? {
             peerHandoffWrites,

@@ -1,0 +1,94 @@
+{
+  "baseline": "40e1b5c",
+  "scenario": "Independent runtime and Chrome popup control on one owned tab, both release orders, and fresh frames after full release",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "HUMAN_CONTROL",
+          "history": "failed",
+          "recovery": "Observe current state before deciding the next operation.",
+          "resumeMs": 371.5014169999995
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 186.17516699999942
+        }
+      ],
+      "overlappingHandoffVisits": 2,
+      "peerHandoffWrites": 2,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    },
+    {
+      "variant": "candidate-a",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "HUMAN_CONTROL",
+          "history": "browser control refusal",
+          "recovery": "Wait for the operator to hand this tab back in Chrome setup.",
+          "resumeMs": 403.0475829999996
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 196.51295799999934
+        }
+      ],
+      "overlappingHandoffVisits": 2,
+      "peerHandoffWrites": 2,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    },
+    {
+      "variant": "candidate-b",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "HUMAN_CONTROL",
+          "history": "browser control refusal",
+          "recovery": "Wait for the operator to hand this tab back in Chrome setup.",
+          "resumeMs": 328.2663330000005
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 208.45091599999978
+        }
+      ],
+      "overlappingHandoffVisits": 2,
+      "peerHandoffWrites": 2,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    },
+    {
+      "variant": "baseline-b",
+      "overlap": [
+        {
+          "releaseFirst": "runtime",
+          "remainingCode": "HUMAN_CONTROL",
+          "history": "failed",
+          "recovery": "Observe current state before deciding the next operation.",
+          "resumeMs": 242.4692500000001
+        },
+        {
+          "releaseFirst": "popup",
+          "remainingCode": "HUMAN_HANDOFF_REQUIRED",
+          "history": "human handoff",
+          "recovery": "Check the assistance request and wait for an operator decision.",
+          "resumeMs": 238.16629199999988
+        }
+      ],
+      "overlappingHandoffVisits": 2,
+      "peerHandoffWrites": 2,
+      "preHandoffFramesRejectedAfterStructuredObservation": true
+    }
+  ]
+}

@@ -78,6 +78,11 @@ authorized step manually, then chooses **Return control to agent**. A waiting
 request can also be declined. No application is activated by the request.
 After return, check `runtime_assistance_status`, observe and verify the result.
 Previously captured frames cannot authorize new virtual input after handback.
+Chrome setup and runtime assistance keep independent holds. If both are
+active, return control in both places. Once the runtime hold is released,
+`HUMAN_CONTROL` on an observation can identify a remaining Chrome hold
+and direct the caller to Chrome setup. The runtime records a confirmed
+browser control refusal separately from a registry handoff refusal.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.
@@ -725,8 +730,8 @@ connection to inspect its recent operations, acknowledgement status and latency.
 The view refreshes while visible and shows staged worker heartbeat age and RSS.
 The Attention Firewall section summarizes retained dispatch outcomes, including
 registered operator holds, human handoffs and classified browser refusals.
-Known browser refusals include `observation required`, `capability refusal` and
-`resource refusal`. Browser bridge connection and in-flight request limits are
+Known browser refusals include `observation required`, `capability refusal`,
+`browser control refusal` and `resource refusal`. Browser bridge connection and in-flight request limits are
 recorded as `resource refusal`. Use the structured error's `mayHaveExecuted` field and
 verify effects before retrying operations recorded as `unknown`.
 Counts describe managed operations, and the totals expire with the bounded
@@ -852,6 +857,8 @@ for assistance and while its adapter is in human control. The test measures
 loopback effects and records the selected synthetic human tab. It also
 checks that structured and journal-outage observations require a fresh
 pixel frame after handback.
+Add `--overlapping-handoff --require-overlap-receipts` to exercise independent
+Chrome popup and runtime holds in both release orders.
 
 ### Debugging a staged test in the isolated Node image
 

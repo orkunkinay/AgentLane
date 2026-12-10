@@ -198,7 +198,12 @@ export class Lane {
       throw new CoordinationError(
         'HUMAN_CONTROL',
         'Session is paused for human control; explicit handback is required.',
-        { humanActionRequired: true },
+        {
+          humanActionRequired: true,
+          recovery: ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(owner.control)
+            ? 'Wait for the operator to hand this tab back in Chrome setup.'
+            : undefined,
+        },
       );
     return owner;
   }

@@ -370,7 +370,7 @@ try {
       settlements.delete(settlement);
     }
   }
-  function historyOutcome(result) {
+  function historyOutcome(adapter, result) {
     if (!result?.isError) return result ? 'acknowledged' : 'unknown';
     const { code, mayHaveExecuted, pauseReason } = result.structuredContent ?? {};
     if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) return 'unknown';
@@ -382,6 +382,8 @@ try {
       return 'global pause';
     if (code === 'RUNTIME_CANCELLED') return 'operator cancellation';
     if (code === 'RUNTIME_CONNECTION_ENDED') return 'connection ended';
+    if (adapter === 'browser' && code === 'HUMAN_CONTROL' && mayHaveExecuted === false)
+      return 'browser control refusal';
     if (code === 'RESOURCE_BUSY' || code === 'BROWSER_BROKER_CAPACITY') return 'resource refusal';
     if (code === 'FOCUS_ISOLATION_UNSUPPORTED') return 'focus guard';
     if (code === 'OBSERVATION_REQUIRED') return 'observation required';
@@ -428,7 +430,7 @@ try {
       }
       if (id !== undefined && !registryFinalizing) {
         try {
-          await settleAction(adapter, id, started, historyOutcome(result));
+          await settleAction(adapter, id, started, historyOutcome(adapter, result));
         } catch {
           console.error('Could not persist a runtime action outcome.');
           void shutdown();
