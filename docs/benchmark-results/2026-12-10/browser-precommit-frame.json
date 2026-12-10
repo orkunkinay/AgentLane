@@ -1,0 +1,38 @@
+{
+  "fixture": "experiments/browser-precommit-frame.mjs",
+  "browser": "Chrome/159.0.8154.6 headless",
+  "baselineRevision": "c884a9f",
+  "observationBoundary": "Already issued frame, browser document-start event observed, synthetic server response headers held",
+  "topLevelBaseline": {
+    "oldDocumentCommitted": true,
+    "pendingUrlVisible": true,
+    "frameStillActive": true,
+    "staleClickAccepted": true,
+    "staleClickReplyMs": 4.833,
+    "originalPagePointerDownReceipts": 1
+  },
+  "topLevelCandidate": {
+    "oldDocumentCommitted": true,
+    "pendingUrlVisible": true,
+    "frameStillActive": false,
+    "staleClickAccepted": false,
+    "staleClickCode": "OBSERVATION_REQUIRED",
+    "staleClickReplyMs": 5.644,
+    "originalPagePointerDownReceipts": 0,
+    "freshFrameWhilePending": false,
+    "clickAfterReplacementReceipt": "/effect/new"
+  },
+  "iframeCandidate": {
+    "oldDocumentCommitted": true,
+    "pendingUrlVisible": false,
+    "frameStillActive": false,
+    "staleClickAccepted": false,
+    "staleClickCode": "OBSERVATION_REQUIRED",
+    "staleClickReplyMs": 2.953,
+    "originalPagePointerDownReceipts": 0,
+    "freshFrameWhilePending": true,
+    "freshClickAfterChildReplacementReceipt": "/effect/original"
+  },
+  "humanFieldPreservedInAllTrials": true,
+  "physicalFocusMeasured": false
+}

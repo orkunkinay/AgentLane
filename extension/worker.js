@@ -422,7 +422,11 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
       if (session.tabId === source.tabId) session.pickerBlocked = true;
     lane.invalidate(source.tabId, 'Native select picker blocked');
   }
-  if (method === 'Page.frameNavigated' || method === 'Page.navigatedWithinDocument')
+  if (
+    method === 'Page.frameStartedNavigating' ||
+    method === 'Page.frameNavigated' ||
+    method === 'Page.navigatedWithinDocument'
+  )
     lane.invalidate(source.tabId, method);
   lane.safety.event(source, method, params).finally(notifySetup);
 });

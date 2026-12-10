@@ -354,6 +354,12 @@ for the area to settle before observing again.
 The comparison cannot detect visually identical replacements or changes
 after the recheck, and it does not establish a record's identity.
 
+Chrome's observed navigation starts revoke existing frames. While Chrome
+reports a pending top-level URL, AgentLane refuses new input frames and
+frame-based actions. Once the document settles, request a fresh observation.
+An embedded document can be loading without a pending tab URL, so inspect
+the rendered region again after a frame is revoked.
+
 `lane_screenshot` with `format: "structure"` returns role, depth and parent index
 for up to 128 nodes in the owned top-level accessibility hierarchy. The response
 contains no input token. Take a pixel screenshot before input.

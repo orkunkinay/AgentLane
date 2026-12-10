@@ -312,6 +312,46 @@ test('navigation after a returned screenshot still blocks input and explains why
   assert(!f.calls.some((c) => c[0] === 'Input.insertText'));
 });
 
+test('pending navigation revokes an existing frame and cannot mint its replacement', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const old = await f.run('a', 'screenshot');
+  const tab = f.tabs.get(1);
+  tab.pendingUrl = tab.url;
+  await assert.rejects(
+    f.run('a', 'screenshot'),
+    (error) => error.details?.code === 'OBSERVATION_REQUIRED',
+  );
+  delete tab.pendingUrl;
+  await assert.rejects(f.run('a', 'click', { frame: old.frame, x: 20, y: 20 }), /Stale/);
+  const fresh = await f.run('a', 'screenshot');
+  await f.run('a', 'click', { frame: fresh.frame, x: 20, y: 20 });
+  assert.equal(
+    f.calls.filter(
+      ([method, , data]) => method === 'Input.dispatchMouseEvent' && data.type === 'mousePressed',
+    ).length,
+    1,
+  );
+});
+
+test('navigation during the final ownership check never dispatches a key or leaves a release pending', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const shot = await f.run('a', 'screenshot');
+  const get = f.lane.api.tabs.get;
+  f.lane.api.tabs.get = async (id) => {
+    const tab = await get(id);
+    if (f.lane.sessions.get('a').releasePending) f.lane.invalidate(id, 'document start');
+    return tab;
+  };
+  await assert.rejects(
+    f.run('a', 'key', { frame: shot.frame, key: 'Enter' }),
+    (error) => error.details?.code === 'OBSERVATION_REQUIRED' && !error.details.mayHaveExecuted,
+  );
+  assert(!f.calls.some(([method]) => method === 'Input.dispatchKeyEvent'));
+  assert.equal((await f.run('a', 'screenshot')).inputState, 'idle');
+});
+
 test('continuous navigation returns a bounded observation error instead of a false token', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com/' });

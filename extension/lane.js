@@ -199,7 +199,11 @@ export class Lane {
     if (w.state === 'minimized')
       throw Error('Lane is minimized; restore it manually. No focus fallback.');
   }
-  async owned(session, allowDetached = false, { settled = !allowDetached } = {}) {
+  async owned(
+    session,
+    allowDetached = false,
+    { settled = !allowDetached, frameReady = false } = {},
+  ) {
     const s = this.sessions.get(session);
     if (!s)
       throw Error(
@@ -213,11 +217,8 @@ export class Lane {
       await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
       throw Error('Tab moved outside its lane; ownership revoked');
     }
-    if (s.reconciled && settled && s.control !== 'HUMAN_CONTROL' && tab.pendingUrl)
-      throw new CoordinationError(
-        'OBSERVATION_REQUIRED',
-        'Chrome is still loading the recovered tab. Resume after the pending navigation settles.',
-      );
+    if ((frameReady || (s.reconciled && settled)) && s.control !== 'HUMAN_CONTROL')
+      this.assertDocumentSettled(tab);
     if (s.detached && !allowDetached) {
       if (s.detachReason !== 'target_closed')
         throw Error(
@@ -341,7 +342,15 @@ export class Lane {
         this.framePreparations.delete(preparation);
       });
   }
-  async pairedInput(s, method, down, up, witness) {
+  assertDocumentSettled(tab) {
+    if (!tab.pendingUrl) return;
+    this.invalidate(tab.id, 'Chrome reported a pending document');
+    throw new CoordinationError(
+      'OBSERVATION_REQUIRED',
+      'Chrome is still navigating. Observe again after the pending document settles.',
+    );
+  }
+  async pairedInput(s, method, down, up, revision, witness) {
     if (witness) {
       const operation = s.operation;
       operation.readingClickWitness = true;
@@ -368,9 +377,9 @@ export class Lane {
     s.releasePending = true;
     if (s.persistent) await this.checkpoint();
     try {
-      await this.command(s, method, down, witness?.revision);
+      await this.command(s, method, down, revision);
     } catch (error) {
-      if (witness && !s.operation?.dispatched) {
+      if (error.details?.code === 'OBSERVATION_REQUIRED' || (witness && !s.operation?.dispatched)) {
         s.releasePending = false;
         if (s.persistent) await this.checkpoint();
       }
@@ -395,17 +404,25 @@ export class Lane {
       throw Error(
         'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
       );
-    if (expectedRevision !== undefined && owner.navigationRevision !== expectedRevision)
-      throw new CoordinationError(
-        'OBSERVATION_REQUIRED',
-        'The tab navigated before the guarded click. Take a fresh screenshot.',
-      );
+    if (expectedRevision !== undefined) {
+      this.assertDocumentSettled(tab);
+      if (owner.navigationRevision !== expectedRevision)
+        throw new CoordinationError(
+          'OBSERVATION_REQUIRED',
+          'The tab navigated before the observed action. Take a fresh screenshot.',
+        );
+    }
     const operation = owner.operation;
     const trackedNavigation =
       method === 'Page.navigate' && ['navigate', 'followHere'].includes(operation?.op);
     let timer;
     try {
-      if (/^(Input\.|Page\.navigate$)/.test(method) && operation) operation.dispatched = true;
+      if (
+        operation &&
+        (/^(Input\.|Page\.navigate$)/.test(method) ||
+          (method === 'Runtime.callFunctionOn' && operation.op !== 'followHere'))
+      )
+        operation.dispatched = true;
       const dispatch = this.api.debugger.sendCommand(
         { tabId: s.tabId, ...(s.childSessionId ? { sessionId: s.childSessionId } : {}) },
         method,
@@ -462,9 +479,9 @@ export class Lane {
       clearTimeout(timer);
     }
   }
-  async navigateDocument(s, url) {
+  async navigateDocument(s, url, revision) {
     s.safetyBlock = null;
-    const result = await this.command(s, 'Page.navigate', { url });
+    const result = await this.command(s, 'Page.navigate', { url }, revision);
     if (!s.safetyBlock && result.errorText === 'net::ERR_BLOCKED_BY_CLIENT')
       s.safetyBlock = 'DOCUMENT_BLOCKED_BY_BROWSER';
     return result;
@@ -952,7 +969,9 @@ export class Lane {
       await this.checkpoint();
       return { adopted: true, ...this.surface(s, { url: origin }), width: 1100, height: 760 };
     }
-    const s = await this.owned(session);
+    const s = await this.owned(session, false, {
+      frameReady: !['navigate', 'structure'].includes(op),
+    });
     if (
       context.expectedOwner &&
       (s !== context.expectedOwner || s.controlEpoch !== context.expectedEpoch)
@@ -1062,7 +1081,6 @@ export class Lane {
         const witness = args.guardPoint
           ? {
               point: args.guardPoint,
-              revision,
               digest: await frameWitness(result.data, args.guardPoint),
             }
           : null;
@@ -1072,7 +1090,7 @@ export class Lane {
           await new Promise((resolve) => setTimeout(resolve, this.captureSettleMs));
         if (this.cancelled.has(session)) throw Error('Session disconnected');
         await this.assertLane();
-        await this.owned(session);
+        await this.owned(session, false, { frameReady: true });
         this.assertOwner(s);
         if (revision !== s.navigationRevision) continue;
         s.frame = crypto.randomUUID();
@@ -1117,6 +1135,7 @@ export class Lane {
       );
     }
     const witness = s.frameWitness;
+    const revision = s.navigationRevision;
     s.frame = null;
     s.frameWitness = null;
     if (witness && (op !== 'click' || args.x !== witness.point.x || args.y !== witness.point.y))
@@ -1147,16 +1166,21 @@ export class Lane {
     };
     let downloaded;
     if (op === 'hover') {
-      await this.command(s, 'Input.dispatchMouseEvent', {
-        type: 'mouseMoved',
-        ...point(),
-        buttons: 0,
-      });
+      await this.command(
+        s,
+        'Input.dispatchMouseEvent',
+        {
+          type: 'mouseMoved',
+          ...point(),
+          buttons: 0,
+        },
+        revision,
+      );
       s.virtualPointer = point();
     } else if (op === 'click') {
       const p = point();
       if (!witness) {
-        await this.command(s, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...p });
+        await this.command(s, 'Input.dispatchMouseEvent', { type: 'mouseMoved', ...p }, revision);
         s.virtualPointer = p;
       }
       await this.pairedInput(
@@ -1174,6 +1198,7 @@ export class Lane {
           button: 'left',
           clickCount: 1,
         },
+        revision,
         witness,
       );
       if (witness) s.virtualPointer = p;
@@ -1228,35 +1253,35 @@ export class Lane {
         action = op === 'followHere' ? linkedPage : downloadText;
         if (op === 'downloadBytes') values.push(true);
       }
-      const revision = s.navigationRevision;
       const { frameTree } = await this.command(s, 'Page.getFrameTree');
       const { executionContextId } = await this.command(s, 'Page.createIsolatedWorld', {
         frameId: frameTree.frame.id,
         worldName: 'agentlane-document-actions',
       });
-      if (revision !== s.navigationRevision)
-        throw Error('Navigation invalidated the observed point.');
-      context.dispatched = true;
-      const response = await this.command(s, 'Runtime.callFunctionOn', {
-        executionContextId,
-        returnByValue: true,
-        awaitPromise: true,
-        functionDeclaration: action.toString(),
-        arguments: values.map((value) => ({ value })),
-      });
+      const response = await this.command(
+        s,
+        'Runtime.callFunctionOn',
+        {
+          executionContextId,
+          returnByValue: true,
+          awaitPromise: true,
+          functionDeclaration: action.toString(),
+          arguments: values.map((value) => ({ value })),
+        },
+        revision,
+      );
       if (response.exceptionDetails || !response.result?.value)
         throw Error('Document action did not complete. Inspect the page before continuing.');
       if (op === 'followHere') {
-        if (revision !== s.navigationRevision) throw Error('Page changed before following link.');
         this.assertNavigationResult(
           s,
-          await this.navigateDocument(s, this.url(response.result.value)),
+          await this.navigateDocument(s, this.url(response.result.value), revision),
         );
       }
       if (op.startsWith('download')) downloaded = response.result.value;
     } else if (op === 'type') {
       if (typeof args.text !== 'string' || args.text.length > 10000) throw Error('Invalid text');
-      await this.command(s, 'Input.insertText', { text: args.text });
+      await this.command(s, 'Input.insertText', { text: args.text }, revision);
     } else if (op === 'key') {
       const keys = {
         Enter: 13,
@@ -1275,17 +1300,23 @@ export class Lane {
         'Input.dispatchKeyEvent',
         { type: 'rawKeyDown', ...p },
         { type: 'keyUp', ...p },
+        revision,
       );
     } else if (op === 'scroll') {
       const p = point();
       if (![args.deltaX, args.deltaY].every((n) => Number.isFinite(n) && Math.abs(n) <= 3000))
         throw Error('Invalid scroll delta');
-      await this.command(s, 'Input.dispatchMouseEvent', {
-        type: 'mouseWheel',
-        ...p,
-        deltaX: args.deltaX,
-        deltaY: args.deltaY,
-      });
+      await this.command(
+        s,
+        'Input.dispatchMouseEvent',
+        {
+          type: 'mouseWheel',
+          ...p,
+          deltaX: args.deltaX,
+          deltaY: args.deltaY,
+        },
+        revision,
+      );
     }
     if (s.safetyBlock)
       throw new CoordinationError(
