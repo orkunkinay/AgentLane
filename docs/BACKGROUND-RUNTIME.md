@@ -132,8 +132,10 @@ and leaves the revision and job checkpoint intact if the pause generation change
 Direct MCP edits and managed AppKit inserts also recheck after acquiring the lock.
 An AppKit insert that was refused after rendering requires a fresh editor frame.
 Browser MCP work checks the generation when it leaves its local queue and at
-the native broker before forwarding to Chrome. Native hosts and operator
-controls should be updated together to cover rapid pause and resume.
+the native broker before forwarding to Chrome. Browser input also requires a
+screenshot admitted after the last pause. If a pause invalidated a frame, call
+`lane_screenshot` and decide the next action from the new image. Update the
+extension, native host, and operator controls together for this check.
 For a running shell request, use MCP cancellation.
 
 Each adapter has an allowlist and applies the shared policy before dispatch.

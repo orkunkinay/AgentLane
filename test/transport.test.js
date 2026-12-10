@@ -9,7 +9,7 @@ import { on, once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
 import { NativeDecoder, nativeFrame } from '../src/framing.js';
-import { attentionControl } from '../src/attention-control.js';
+import { attentionControl, readPauseGeneration } from '../src/attention-control.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -52,6 +52,7 @@ test(
     owner.write(JSON.stringify({ id: 'owned-operation', op: 'click' }) + '\n');
     const [pending] = (await messages.next()).value;
     assert.equal(pending.op, 'click');
+    assert.equal(pending.pauseGeneration, null);
 
     journal = new DatabaseSync(join(dir, 'operations.sqlite'));
     journal.exec('BEGIN IMMEDIATE');
@@ -118,6 +119,7 @@ test(
     peer.write(JSON.stringify({ id: 'observation', op: 'status', pauseGeneration: null }) + '\n');
     const [observation] = (await messages.next()).value;
     assert.equal(observation.op, 'status');
+    assert.equal(Object.hasOwn(observation, 'pauseGeneration'), false);
     host.stdin.write(nativeFrame({ id: observation.id, result: { ready: true } }));
     const { value: observed } = await replies.next();
     assert.equal(JSON.parse(observed).result?.ready, true);
@@ -125,6 +127,12 @@ test(
       journal.prepare('SELECT state FROM operations WHERE id=?').get(acknowledged.id)?.state,
       'OUTCOME_UNKNOWN',
     );
+    peer.write(JSON.stringify({ id: 'legacy-screenshot', op: 'screenshot' }) + '\n');
+    const [legacy] = (await messages.next()).value;
+    assert.equal(legacy.op, 'screenshot');
+    assert.equal(legacy.pauseGeneration, readPauseGeneration(dir));
+    host.stdin.write(nativeFrame({ id: legacy.id, result: { frame: 'synthetic-fixture' } }));
+    assert.equal(JSON.parse((await replies.next()).value).result?.frame, 'synthetic-fixture');
     t.diagnostic(JSON.stringify({ cleanupMs, peerRecoveryMs, uncertaintyMs }));
   },
 );

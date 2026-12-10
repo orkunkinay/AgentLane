@@ -136,7 +136,6 @@ const pending = new Map();`,
           "        if (pending.size >= 64) throw Error('Broker request capacity exceeded');",
           `        const queueable = ['click', 'type', 'key', 'scroll'].includes(m.op)
           && !m.args?.gesture && typeof m.args?.frame === 'string';
-        if (${markerOnly}) delete m.pauseGeneration;
         const probeUntil = queueable && ${queueProbeMs} ? performance.now() + ${queueProbeMs} : 0;
         const dispatch = () => {
         if (socket.destroyed) throw new CoordinationError('OPERATION_CANCELLED', 'Connection closed before dispatch.');
@@ -177,6 +176,13 @@ const pending = new Map();`,
         }`,
         ],
       ]);
+      if (markerOnly)
+        await patch(root, 'src/native-host.js', [
+          [
+            'const guarded = browserPauseRequired(m.op);',
+            'const guarded = false; // Retain the historical marker-only treatment.',
+          ],
+        ]);
     }
     await patch(root, 'extension/worker.js', [
       [

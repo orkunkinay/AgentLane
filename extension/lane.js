@@ -619,6 +619,7 @@ export class Lane {
       transient = false,
       recover = false,
       staged = false,
+      pauseGeneration,
       context = { id: crypto.randomUUID(), dispatched: false },
     },
     generation = this.generation,
@@ -976,6 +977,7 @@ export class Lane {
         this.assertOwner(s);
         if (revision !== s.navigationRevision) continue;
         s.frame = crypto.randomUUID();
+        s.framePauseGeneration = pauseGeneration;
         s.frameInvalidation = null;
         return {
           data: result.data,
@@ -1014,6 +1016,14 @@ export class Lane {
       );
     }
     s.frame = null;
+    if (s.framePauseGeneration !== pauseGeneration) {
+      s.frameInvalidation = 'Emergency pause; fresh observation required';
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'Emergency pause invalidated this frame. Take a fresh screenshot before sending input.',
+        { recovery: 'Call lane_screenshot and decide the next action from the new image.' },
+      );
+    }
     s.safetyBlock = null;
     s.pickerBlocked = false;
     const point = () => {

@@ -89,6 +89,28 @@ try {
     while (!(await predicate()) && performance.now() < deadline) await delay(10);
     assert(await predicate());
   }
+  async function holdReceipt(op) {
+    await rig.worker.evaluate((heldOperation) => {
+      const lane = globalThis.benchLane;
+      const run = lane.run.bind(lane);
+      lane.run = async (message) => {
+        if (message.op !== heldOperation) return run(message);
+        lane.run = run;
+        const acknowledgement = await run(message);
+        await new Promise((release) => {
+          globalThis.releasePauseProbeReceipt = release;
+        });
+        return acknowledgement;
+      };
+    }, op);
+  }
+  const receiptHeld = () => rig.worker.evaluate(() => Boolean(globalThis.releasePauseProbeReceipt));
+  const releaseReceipt = () =>
+    rig.worker.evaluate(() => {
+      const release = globalThis.releasePauseProbeReceipt;
+      delete globalThis.releasePauseProbeReceipt;
+      release?.();
+    });
   assert(!(await call('open', { url: origin + '/agent' })).isError);
   await rig.ready();
   const old = await shot();
@@ -122,22 +144,10 @@ try {
     ['COMPLETED'],
   );
   const frame = await shot();
-  await rig.worker.evaluate(() => {
-    const lane = globalThis.benchLane;
-    const run = lane.run.bind(lane);
-    lane.run = async (message) => {
-      if (message.op !== 'click') return run(message);
-      lane.run = run;
-      const acknowledgement = await run(message);
-      await new Promise((release) => {
-        globalThis.releasePausedClickReceipt = release;
-      });
-      return acknowledgement;
-    };
-  });
+  await holdReceipt('click');
   const inFlight = click(frame);
   await until(() => writes === 2);
-  await until(() => rig.worker.evaluate(() => Boolean(globalThis.releasePausedClickReceipt)));
+  await until(receiptHeld);
   const reads = journal.prepare("SELECT COUNT(*) AS count FROM operations WHERE op='screenshot'");
   const before = reads.get().count;
   await writeFile(armQueue, '');
@@ -149,7 +159,7 @@ try {
     attentionControl('resume', rig.bridgeState);
     queuedResumeAt = performance.now();
   } finally {
-    await rig.worker.evaluate(() => globalThis.releasePausedClickReceipt());
+    await releaseReceipt();
   }
   assert(!(await inFlight).isError);
   const refusedRead = await pendingRead;
@@ -161,6 +171,49 @@ try {
     receipts.all().map(({ state }) => state),
     ['COMPLETED', 'COMPLETED'],
   );
+  const prePauseFrame = await shot();
+  assert.equal(attentionControl('pause', rig.bridgeState), true);
+  assert.equal(attentionControl('resume', rig.bridgeState), false);
+  const staleFrameSubmittedAt = performance.now();
+  const replay = await click(prePauseFrame);
+  const staleFrameRefusalMs = performance.now() - staleFrameSubmittedAt;
+  if (!replay.isError) await until(() => writes === 3);
+  console.log(
+    JSON.stringify({ prePauseFrameAccepted: !replay.isError, staleFrameWrites: writes - 2 }),
+  );
+  assert(replay.isError, 'New request accepted a frame captured before pause.');
+  assert.equal(replay.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(replay.structuredContent?.mayHaveExecuted, false);
+  assert.equal(writes, 2);
+  const repeated = await click(prePauseFrame);
+  assert.equal(repeated.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(repeated.structuredContent?.mayHaveExecuted, false);
+  assert(!(await click(await shot())).isError);
+  await until(() => writes === 3);
+
+  // A frame delivered after resume still belongs to the earlier admission.
+  await holdReceipt('screenshot');
+  const pendingFrame = shot();
+  try {
+    await until(receiptHeld);
+    assert.equal(attentionControl('pause', rig.bridgeState), true);
+    assert.equal(attentionControl('resume', rig.bridgeState), false);
+  } finally {
+    await releaseReceipt();
+  }
+  const late = await click(await pendingFrame);
+  assert.equal(late.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(late.structuredContent?.mayHaveExecuted, false);
+  assert.equal(writes, 3);
+  assert(!(await click(await shot())).isError);
+  await until(() => writes === 4);
+  assert.deepEqual(
+    receipts
+      .all()
+      .map(({ state }) => state)
+      .sort(),
+    ['COMPLETED', 'COMPLETED', 'COMPLETED', 'COMPLETED', 'FAILED', 'FAILED', 'FAILED'],
+  );
   console.log(
     JSON.stringify({
       refusedMs,
@@ -168,7 +221,10 @@ try {
       freshClickWrites: 1,
       freshReceipt: 'COMPLETED',
       queuedRefusedMs,
-      inFlightWritePreserved: writes === 2,
+      inFlightWritePreserved: true,
+      prePauseFrameRejected: true,
+      staleFrameRefusalMs,
+      lateFrameRejected: true,
     }),
   );
 } finally {

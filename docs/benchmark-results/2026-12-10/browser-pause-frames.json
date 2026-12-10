@@ -1,0 +1,53 @@
+{
+  "baselineRevision": "34f90d2",
+  "baseline": {
+    "prePauseFrameAccepted": true,
+    "staleFrameWrites": 1
+  },
+  "fixedSourceHashes": {
+    "src/native-host.js": "16a5c69d1f2fda05fcf4bdade9e350f8953d7ffd38f63f463fd11ba876a819aa",
+    "extension/lane.js": "daccaed222cb15dfd25acaadfb04555c27c4c8325b62faff454e66411b78b723",
+    "experiments/browser-pause-fence.mjs": "37edc0ddb580524a290ee6012c2da5de12195f462d494570c7dc9368549882f2"
+  },
+  "repeats": [
+    {
+      "prePauseFrameAccepted": false,
+      "staleFrameWrites": 0,
+      "refusedMs": 0.850709000000279,
+      "staleClickWrites": 0,
+      "freshClickWrites": 1,
+      "freshReceipt": "COMPLETED",
+      "queuedRefusedMs": 1.99212499999976,
+      "inFlightWritePreserved": true,
+      "prePauseFrameRejected": true,
+      "staleFrameRefusalMs": 19.65608400000019,
+      "lateFrameRejected": true
+    },
+    {
+      "prePauseFrameAccepted": false,
+      "staleFrameWrites": 0,
+      "refusedMs": 0.807709000000159,
+      "staleClickWrites": 0,
+      "freshClickWrites": 1,
+      "freshReceipt": "COMPLETED",
+      "queuedRefusedMs": 1.873417000000245,
+      "inFlightWritePreserved": true,
+      "prePauseFrameRejected": true,
+      "staleFrameRefusalMs": 3.3360830000001442,
+      "lateFrameRejected": true
+    },
+    {
+      "prePauseFrameAccepted": false,
+      "staleFrameWrites": 0,
+      "refusedMs": 1.0027919999999995,
+      "staleClickWrites": 0,
+      "freshClickWrites": 1,
+      "freshReceipt": "COMPLETED",
+      "queuedRefusedMs": 2.2303750000000946,
+      "inFlightWritePreserved": true,
+      "prePauseFrameRejected": true,
+      "staleFrameRefusalMs": 2.700749999999971,
+      "lateFrameRejected": true
+    }
+  ]
+}

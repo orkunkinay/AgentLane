@@ -242,10 +242,13 @@ const server = net.createServer((socket) => {
           );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
         if (journalEnabled && deferredReceipts.size) restoreReceipts();
-        const fence =
-          Object.hasOwn(m, 'pauseGeneration') && browserPauseRequired(m.op)
-            ? () => firewall.requireAdmissionFence(m.pauseGeneration)
-            : undefined;
+        const guarded = browserPauseRequired(m.op);
+        const pauseGeneration = guarded
+          ? Object.hasOwn(m, 'pauseGeneration')
+            ? m.pauseGeneration
+            : firewall.pauseGeneration()
+          : undefined;
+        const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
         firewall.require(m.op, { owner: client, competing: clients.size > 1 });
         const journaled = journalEnabled;
@@ -284,6 +287,7 @@ const server = net.createServer((socket) => {
           args: m.args,
           persistent: client.persistent,
           transient: client.transient,
+          pauseGeneration,
           recover: client.recover,
         });
       } catch (e) {
