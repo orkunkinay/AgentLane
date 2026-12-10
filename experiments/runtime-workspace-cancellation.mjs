@@ -131,7 +131,16 @@ if (${JSON.stringify(mode)} === 'lost-ack') {
     }),
   );
   const [{ id }] = registry.list();
-  const view = await call('editorView', { name: 'note' });
+  let view;
+  for (const wait of [0, 250, 500, 1000]) {
+    if (wait) await delay(wait);
+    view = await call('editorView', { name: 'note' });
+    if (
+      view.structuredContent?.code !== 'RESOURCE_BUSY' ||
+      view.structuredContent?.retrySafe !== true
+    )
+      break;
+  }
   assert(!view.isError, view.content[0].text);
   const { frame } = JSON.parse(view.content[1].text);
   const result = call('editorInput', { action: 'insert', frame, text: 'edited ' }).then(

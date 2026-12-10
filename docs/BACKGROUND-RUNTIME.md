@@ -66,10 +66,11 @@ human about a pending request using the operator interface. Starting the runtime
 messaging service. Already submitted durable jobs have independent ownership
 and cancellation. Direct browser clients retain their extension takeover flow.
 
-Cancelling a registered connection refuses new tool calls immediately. During
-an active request the runtime checks for cancellation every 250 ms using a
-read-only registry query. The router checks again when its last active request
-settles. Idle runtimes check at the ordinary heartbeat. Direct staged edits and
+Cancelling a registered connection refuses new tool calls immediately. The
+operator also signals runtimes through a private file so they can recheck the
+registry promptly. If notification is unavailable, active runtimes recheck
+every 250 ms and idle runtimes use the ordinary heartbeat. The router checks
+again when its last active request settles. Direct staged edits and
 AppKit inserts serialize their commit with the operator's cancellation in the
 registry. A competing workspace reader can cause a retryable resource refusal
 at that boundary. The history records `operator cancellation` when the

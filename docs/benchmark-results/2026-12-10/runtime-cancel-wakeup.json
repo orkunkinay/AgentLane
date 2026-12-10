@@ -1,0 +1,56 @@
+{
+  "baselineRevision": "dc3c57d",
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "kernel": "24.5.0",
+    "node": "v24.18.0"
+  },
+  "baseline": {
+    "publishMs": 0.39,
+    "idleDisconnectMs": 2529.362,
+    "peersReadSucceeded": 1
+  },
+  "sourceHashes": {
+    "src/control-registry.js": "cf5ebde07c4bc1b553494d481b56db105fbf316953e404f64e5f80c62d338984",
+    "src/runtime-mcp.js": "7d5d4294759d924cf98925e4b19ea18296c414714db6faffd4dd0a9371f21b56",
+    "experiments/runtime-idle-cancellation.mjs": "2e8685d90f2fc77beff60f4a1b9afd9a50fd9442d2178e254654323e97502090",
+    "experiments/runtime-workspace-cancellation.mjs": "f888241285e50c818bebd11aa00ac20ecb43a5996f240e5b86744856720a2a83"
+  },
+  "notification": {
+    "publishMs": 1.382,
+    "idleDisconnectMs": 25.489,
+    "peersReadSucceeded": 1
+  },
+  "spuriousWake": {
+    "publishMs": 0.624,
+    "idleDisconnectMs": 12.182,
+    "controlReadsBeforeCancel": 4,
+    "controlReadsAfterCancel": 2,
+    "peersReadSucceeded": 1
+  },
+  "fallbackSymlink": {
+    "publishMs": 0.529,
+    "idleDisconnectMs": 2511.616,
+    "controlReadsBeforeCancel": 2,
+    "controlReadsAfterCancel": 0,
+    "peersReadSucceeded": 1,
+    "sentinelIntact": true
+  },
+  "sixPeers": {
+    "publishMs": 0.604,
+    "idleDisconnectMs": 11.998,
+    "controlReadsBeforeCancel": 7,
+    "controlReadsAfterCancel": 7,
+    "peersReadSucceeded": 6
+  },
+  "activeCancellation": {
+    "workspaceOperatorCommitBlocked": true,
+    "workspaceLostAcknowledgementOutcome": "unknown",
+    "workspaceLostAcknowledgementAbortMs": 2,
+    "workspaceContendedAdapterEofMs": 8
+  },
+  "validation": {
+    "unitTestsPassed": 171,
+    "physicalFocusMeasured": false
+  }
+}

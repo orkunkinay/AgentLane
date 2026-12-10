@@ -1,5 +1,14 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
+import {
+  constants,
+  mkdirSync,
+  lstatSync,
+  openSync,
+  closeSync,
+  fstatSync,
+  watch,
+  writeSync,
+} from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { CoordinationError } from '../extension/errors.js';
@@ -10,6 +19,7 @@ export class ControlRegistry {
     if (!dir.isDirectory() || dir.uid !== process.getuid() || dir.mode & 0o077)
       throw Error('Select a private control directory owned by this user.');
     const path = join(directory, 'control.sqlite');
+    this.cancelPath = join(directory, 'cancel-wakeup');
     if (create) closeSync(openSync(path, 'wx', 0o600));
     const file = lstatSync(path);
     if (!file.isFile() || file.nlink !== 1 || file.uid !== process.getuid() || file.mode & 0o077)
@@ -167,6 +177,36 @@ export class ControlRegistry {
       )
       .all(id);
   }
+  #withCancellationFile(run) {
+    try {
+      const fd = openSync(
+        this.cancelPath,
+        constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+        0o600,
+      );
+      try {
+        const file = fstatSync(fd);
+        if (
+          file.isFile() &&
+          file.nlink === 1 &&
+          file.uid === process.getuid() &&
+          !(file.mode & 0o077)
+        )
+          return run(fd);
+      } finally {
+        closeSync(fd);
+      }
+    } catch {
+      // Wakeups are optional. The durable state and heartbeat still govern cancellation.
+    }
+  }
+  watchCancellation(onWake) {
+    return this.#withCancellationFile(() => {
+      const watcher = watch(this.cancelPath, { persistent: false }, onWake);
+      watcher.on('error', () => watcher.close());
+      return watcher;
+    });
+  }
   set(id, control) {
     if (!['enabled', 'paused', 'cancelled'].includes(control))
       throw Error('Invalid control state.');
@@ -176,6 +216,7 @@ export class ControlRegistry {
         .run(control, id).changes
     )
       throw Error('Agent has already ended.');
+    if (control === 'cancelled') this.#withCancellationFile((fd) => writeSync(fd, '1', 0, 'utf8'));
   }
   begin(agent, adapter, intent) {
     this.db.exec('BEGIN IMMEDIATE');

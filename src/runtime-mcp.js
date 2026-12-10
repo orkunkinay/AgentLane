@@ -240,6 +240,8 @@ try {
       /* The next admission still verifies the registry. */
     }
   }
+  const readCancellation = () => checkCancellation((id) => registry.controlState(id));
+  const cancellationWatcher = registry?.watchCancellation(readCancellation);
   const heartbeat = registry
     ? setInterval(() => checkCancellation((id) => registry.heartbeat(id)), 2500)
     : null;
@@ -252,10 +254,7 @@ try {
     const id = registry?.begin(identity, adapter, intent);
     inFlight++;
     if (registry && inFlight === 1) {
-      cancellationPoll = setInterval(
-        () => checkCancellation((id) => registry.controlState(id)),
-        250,
-      );
+      cancellationPoll = setInterval(readCancellation, 250);
       cancellationPoll.unref();
     }
     try {
@@ -281,7 +280,7 @@ try {
       inFlight--;
       if (!inFlight) {
         clearInterval(cancellationPoll);
-        if (registry) checkCancellation((id) => registry.controlState(id));
+        if (registry) readCancellation();
       }
     }
   }
@@ -587,6 +586,7 @@ try {
     if (closing) return;
     closing = true;
     ending.abort();
+    cancellationWatcher?.close();
     clearInterval(heartbeat);
     clearInterval(cancellationPoll);
     await browserTargets?.close();
@@ -601,6 +601,7 @@ try {
   }
   process.stdin.once('end', shutdown);
   for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, shutdown);
+  if (registry) readCancellation();
 } catch (error) {
   await Promise.allSettled([...clients.values()].map((c) => c.close()));
   throw error;
