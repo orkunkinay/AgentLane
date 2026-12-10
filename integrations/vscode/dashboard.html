@@ -21,6 +21,7 @@ window.addEventListener('message',({data})=>{
    if(section?.dataset.signature===sig)continue;
    const next=el('section','');next.dataset.signature=sig;next.append(el('h2',s.name));
    if(!s.rows.length){const empty=el('p',s.empty);empty.className='empty';next.append(empty);}
+   if(s.summary){const summary=el('p',s.summary);summary.className='empty';next.append(summary);}
    for(const row of s.rows){const node=el('div','');node.className='row';node.append(el('strong',row.label),el('span',row.detail));if(row.button){const button=el('button',row.button);button.dataset.key=row.token;node.append(button);}next.append(node);}
    if(section)section.replaceWith(next);else sections.append(next);
  }

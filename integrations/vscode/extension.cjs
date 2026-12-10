@@ -4,6 +4,22 @@ const { captureBuffer, reviewBuffer, applyReview } = require('./buffer.cjs');
 const { bindCreatedResource, openSelection } = require('./resource-selection.cjs');
 const { join } = require('node:path');
 
+const workspaceJobStates = ['waiting_for_approval', 'running', 'suspended', 'queued'];
+const queueJobStates = ['running', 'cancelling', 'outcome_unknown', 'suspended', 'queued'];
+const dashboardJobLimit = 32;
+
+function groupJobs(jobs, states) {
+  const byState = new Map(states.map((state) => [state, []]));
+  const history = [];
+  for (const job of jobs) (byState.get(job.state) ?? history).push(job);
+  return { pending: Array.from(byState.values()).flatMap((jobs) => jobs.reverse()), history };
+}
+
+function undisplayedJobs(total, label) {
+  const remaining = total - dashboardJobLimit;
+  if (remaining > 0) return remaining + ' more ' + label + (remaining === 1 ? ' job' : ' jobs');
+}
+
 exports.activate = async function (context) {
   const load = (name) => import(pathToFileURL(join(context.extensionPath, 'runtime', name)).href);
   const debugObservation = new (require('./debug.cjs').DebugObservation)();
@@ -213,7 +229,8 @@ exports.activate = async function (context) {
           };
           return item;
         });
-        const commands = (queued.data?.jobs ?? []).map((job) => {
+        const queueJobs = groupJobs(queued.data?.jobs ?? [], queueJobStates);
+        const commandItem = (job) => {
           const item = new vscode.TreeItem(
             (queued.data.kind === 'browser' ? 'Chrome · ' : 'Shell · ') + job.id.slice(0, 8),
           );
@@ -222,6 +239,7 @@ exports.activate = async function (context) {
           item.contextValue = 'shellJob';
           item.queue = shellQueue;
           item.jobId = job.id;
+          item.id = 'queue:' + queueGeneration + ':' + job.id;
           item.iconPath = new vscode.ThemeIcon('terminal');
           item.command = {
             command: 'agentlane.shellJob',
@@ -229,8 +247,11 @@ exports.activate = async function (context) {
             arguments: [item],
           };
           return item;
-        });
-        if (!staged.data) return [firewallItem(), ...notices, ...handoffs, ...agents, ...commands];
+        };
+        const prefix = [firewallItem(), ...notices, ...handoffs, ...agents];
+        const pendingCommands = queueJobs.pending.map(commandItem);
+        const commandHistory = queueJobs.history.map(commandItem);
+        if (!staged.data) return [...prefix, ...pendingCommands, ...commandHistory];
         const documents = staged.data.documents.map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
@@ -244,16 +265,18 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('file');
           return item;
         });
-        const tasks = staged.data.tasks.map((job) => {
+        const stagedJobs = groupJobs(staged.data.tasks, workspaceJobStates);
+        const taskItem = (job) => {
           const item = new vscode.TreeItem(job.id);
           item.description = job.state + ' · ' + job.progress + '/' + job.total;
           item.tooltip = job.error || 'Priority ' + job.priority;
           item.contextValue = 'job';
           item.generation = generation;
           item.jobId = job.id;
+          item.id = 'workspace:' + generation + ':' + job.id;
           item.iconPath = new vscode.ThemeIcon('tasklist');
           return item;
-        });
+        };
         const sample = staged.data.worker;
         const worker = new vscode.TreeItem(
           sample.state === 'recent'
@@ -267,14 +290,14 @@ exports.activate = async function (context) {
           : '';
         worker.iconPath = new vscode.ThemeIcon('server-process');
         return [
-          firewallItem(),
-          ...notices,
-          ...handoffs,
-          ...agents,
-          ...commands,
+          ...prefix,
+          ...stagedJobs.pending.filter(({ state }) => state === 'waiting_for_approval').map(taskItem),
+          ...pendingCommands,
+          ...stagedJobs.pending.filter(({ state }) => state !== 'waiting_for_approval').map(taskItem),
           worker,
-          ...tasks,
           ...documents,
+          ...stagedJobs.history.map(taskItem),
+          ...commandHistory,
         ];
       },
     },
@@ -302,6 +325,14 @@ exports.activate = async function (context) {
         return { documents, tasks: jobs.list(), worker: jobs.workerStatus(), held: workspace.isHeld(), preview };
       });
       const { worker, held, preview = null } = staged.data ?? {};
+      const stagedJobs = groupJobs(staged.data?.tasks ?? [], workspaceJobStates);
+      const queuedJobs = groupJobs(queued.data?.jobs ?? [], queueJobStates);
+      const workspaceJobs = [...stagedJobs.pending, ...stagedJobs.history];
+      const queueJobs = [...queuedJobs.pending, ...queuedJobs.history];
+      const moreJobs = [
+        undisplayedJobs(workspaceJobs.length, 'staged'),
+        undisplayedJobs(queueJobs.length, 'background'),
+      ].filter(Boolean).join(' and ');
       const notices = [message, staged.message, queued.message].filter(Boolean);
       const connectionSections = [
         {
@@ -333,17 +364,17 @@ exports.activate = async function (context) {
           empty: staged.message || queued.message
             ? 'Some job data is unavailable.'
             : 'No jobs in the selected resources.',
+          summary: moreJobs ? moreJobs + ' in the tree.' : undefined,
           rows: [
-            ...(staged.data?.tasks ?? []).slice(0, 32).map((j) => ({
+            ...workspaceJobs.slice(0, dashboardJobLimit).map((j) => ({
               label: j.id,
               detail: j.state + ' · ' + j.progress + '/' + j.total,
-              button: ['queued', 'running', 'waiting_for_approval', 'suspended'].includes(j.state)
-                ? 'Manage'
-                : undefined,
+              button: j.state === 'waiting_for_approval' ? 'Review'
+                : workspaceJobStates.includes(j.state) ? 'Manage' : undefined,
               binding: [generation, j.id],
               action: { command: 'control', item: { jobId: j.id, generation } },
             })),
-            ...(queued.data?.jobs ?? []).slice(0, 32).map((j) => ({
+            ...queueJobs.slice(0, dashboardJobLimit).map((j) => ({
               label: queued.data.kind + ' · ' + j.id.slice(0, 8),
               detail: j.state,
               button: 'Inspect',

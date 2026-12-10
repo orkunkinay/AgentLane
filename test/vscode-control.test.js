@@ -61,6 +61,17 @@ test('moving active workspace and queue files revokes pending editor and result 
   assert.equal(JSON.parse(output).explicitReselectionVerified, true);
 });
 
+test('full job histories keep older pending decisions visible and advance after a decision', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-job-attention.mjs', '--require-attention'],
+    { encoding: 'utf8', timeout: 15000 },
+  );
+  const report = JSON.parse(output);
+  assert.equal(report.nextReviewAdvanced, true);
+  assert.equal(report.nextPausedJobAdvanced, true);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,

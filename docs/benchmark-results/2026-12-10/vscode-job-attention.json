@@ -1,0 +1,138 @@
+{
+  "baselineRevision": "bec2bed",
+  "fixture": "experiments/vscode-job-attention.mjs",
+  "candidateFlag": "--require-attention",
+  "measurementFlag": "--measure",
+  "renderFlag": "--render",
+  "render": {
+    "viewportWidths": [
+      1100,
+      390
+    ],
+    "focusRetainedAtBothWidths": true
+  },
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "dashboardRows": 64,
+        "dashboardReviews": 0,
+        "dashboardPausedQueue": 0,
+        "runningQueueJobShown": false,
+        "uncertainQueueJobShown": false,
+        "oldestReviewShown": false,
+        "oldestPausedJobShown": false,
+        "firstWorkspaceTreeJob": "resolved-511",
+        "firstQueueTreeJob": "00000512-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+        "treeJobs": 1024,
+        "dashboardRefresh25Ms": [
+          19.929499999999962,
+          19.348666999999978,
+          19.28129100000001,
+          18.500292000000172,
+          18.640874999999824
+        ],
+        "treeRead25Ms": [
+          24.457791999999927,
+          24.675917000000027,
+          23.314666999999872,
+          26.060416999999916,
+          24.708040999999866
+        ]
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "dashboardRows": 64,
+        "dashboardReviews": 32,
+        "dashboardPausedQueue": 30,
+        "runningQueueJobShown": true,
+        "uncertainQueueJobShown": true,
+        "oldestReviewShown": true,
+        "oldestPausedJobShown": true,
+        "summary": "480 more staged jobs and 480 more background jobs in the tree.",
+        "firstWorkspaceTreeJob": "review-0",
+        "firstQueueTreeJob": "00000038-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+        "treeJobs": 1024,
+        "dashboardRefresh25Ms": [
+          23.008749999999964,
+          21.826416999999992,
+          19.50912500000004,
+          19.306500000000142,
+          20.576917000000094
+        ],
+        "treeRead25Ms": [
+          26.497333000000026,
+          25.85416700000019,
+          22.71908399999984,
+          23.869458000000122,
+          25.239833999999973
+        ],
+        "nextReviewAdvanced": true,
+        "nextPausedJobAdvanced": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "dashboardRows": 64,
+        "dashboardReviews": 32,
+        "dashboardPausedQueue": 30,
+        "runningQueueJobShown": true,
+        "uncertainQueueJobShown": true,
+        "oldestReviewShown": true,
+        "oldestPausedJobShown": true,
+        "summary": "480 more staged jobs and 480 more background jobs in the tree.",
+        "firstWorkspaceTreeJob": "review-0",
+        "firstQueueTreeJob": "00000038-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+        "treeJobs": 1024,
+        "dashboardRefresh25Ms": [
+          20.47416599999997,
+          19.428708999999913,
+          18.56858299999999,
+          20.411166000000094,
+          20.982500000000073
+        ],
+        "treeRead25Ms": [
+          25.915666999999985,
+          24.348541999999952,
+          23.148750000000064,
+          23.831208999999944,
+          25.149415999999974
+        ],
+        "nextReviewAdvanced": true,
+        "nextPausedJobAdvanced": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "dashboardRows": 64,
+        "dashboardReviews": 0,
+        "dashboardPausedQueue": 0,
+        "runningQueueJobShown": false,
+        "uncertainQueueJobShown": false,
+        "oldestReviewShown": false,
+        "oldestPausedJobShown": false,
+        "firstWorkspaceTreeJob": "resolved-511",
+        "firstQueueTreeJob": "00000512-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+        "treeJobs": 1024,
+        "dashboardRefresh25Ms": [
+          18.1243750000001,
+          18.44512500000019,
+          17.332666000000017,
+          16.872208,
+          17.814000000000078
+        ],
+        "treeRead25Ms": [
+          22.614874999999984,
+          23.627792,
+          21.13691700000004,
+          21.578457999999955,
+          24.18187499999999
+        ]
+      }
+    }
+  ]
+}
