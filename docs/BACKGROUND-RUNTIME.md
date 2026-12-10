@@ -619,7 +619,8 @@ The view refreshes while visible and shows staged worker heartbeat age and RSS.
 The Attention Firewall section summarizes retained dispatch outcomes, including
 registered operator holds, human handoffs and classified browser refusals.
 Known browser refusals include `observation required`, `capability refusal` and
-`resource refusal`. Use the structured error's `mayHaveExecuted` field and
+`resource refusal`. Browser bridge connection and in-flight request limits are
+recorded as `resource refusal`. Use the structured error's `mayHaveExecuted` field and
 verify effects before retrying operations recorded as `unknown`.
 Counts describe managed operations, and the totals expire with the bounded
 history. The operator CLI also exposes them with `attention DIRECTORY`.

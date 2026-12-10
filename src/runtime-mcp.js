@@ -277,7 +277,8 @@ try {
           if (code === 'OPERATION_OUTCOME_UNKNOWN' || mayHaveExecuted === true) outcome = 'unknown';
           else if (code === 'RUNTIME_CANCELLED') outcome = 'operator cancellation';
           else if (code === 'RUNTIME_CONNECTION_ENDED') outcome = 'connection ended';
-          else if (code === 'RESOURCE_BUSY') outcome = 'resource refusal';
+          else if (code === 'RESOURCE_BUSY' || code === 'BROWSER_BROKER_CAPACITY')
+            outcome = 'resource refusal';
           else if (code === 'FOCUS_ISOLATION_UNSUPPORTED') outcome = 'focus guard';
           else if (code === 'OBSERVATION_REQUIRED') outcome = 'observation required';
           else if (code === 'CAPABILITY_DENIED') outcome = 'capability refusal';
