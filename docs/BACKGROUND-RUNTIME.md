@@ -675,6 +675,11 @@ Use the returned opaque `id` as the optional `target` on subsequent browser
 `runtime_execute` calls. Omit it to use the primary tab. List these handles
 with `runtime_browser_targets`. Let pending companion opens finish and close
 the companions before closing the primary.
+Match the first eight characters of a companion's `surfaceId` to the short
+label in Chrome's AgentLane popup when asking the operator to act on that tab.
+The opaque `id` remains the handle for runtime calls. Popup **Take control**
+pauses the selected tab. Runtime browser assistance pauses dispatch across the
+primary and companions on that connection.
 When runtime assistance hands the browser adapter back, take a fresh pixel
 screenshot on each tab you intend to navigate or interact with. A new
 companion also requires a fresh screenshot of the primary.

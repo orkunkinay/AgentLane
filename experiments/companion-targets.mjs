@@ -89,7 +89,7 @@ const app = createServer((req, res) => {
     }
     res.setHeader('Content-Type', 'text/html');
     res.end(
-      "<button style=\"position:absolute;left:0;top:0;width:200px;height:80px\" onclick=\"fetch('/redeem',{method:'POST',body:'" +
+      "<title>Companion sign-in fixture</title><button style=\"position:absolute;left:0;top:0;width:200px;height:80px\" onclick=\"fetch('/redeem',{method:'POST',body:'" +
         verifier +
         "'}).then(r=>{if(r.ok)document.body.textContent='Complete'})\">Complete fixture</button>",
     );
@@ -244,7 +244,13 @@ try {
   } finally {
     await rig.worker.evaluate(() => globalThis.releaseCompanionStatus());
   }
-  const child = JSON.parse(ok(await pending).content[0].text).id;
+  const { id: child, surfaceId: childSurface } = JSON.parse(ok(await pending).content[0].text);
+  assert(childSurface && childSurface !== child && childSurface !== surface);
+  const [listedCompanion] = JSON.parse(
+    ok(await a.callTool({ name: 'runtime_browser_targets', arguments: {} })).content[0].text,
+  );
+  assert.equal(listedCompanion.id, child);
+  assert.equal(listedCompanion.surfaceId, childSurface);
   assert.ok(callback);
   assert.ok((await exec(b, 'observe', {}, child)).isError);
   assert.ok((await exec(a, 'close')).isError);
@@ -261,6 +267,23 @@ try {
   ok(await exec(a, 'observe', {}, child));
   assert.ok(redeemed);
   await primary.waitForFunction(() => document.querySelector('output').textContent === 'complete');
+  await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
+  const primaryRow = rig.human2.locator('.session-row').filter({ hasText: surface.slice(0, 8) });
+  const companionRow = rig.human2
+    .locator('.session-row')
+    .filter({ hasText: childSurface.slice(0, 8) });
+  await primaryRow.getByRole('button', { name: 'Take control', exact: true }).click();
+  const handBack = primaryRow.getByRole('button', { name: 'Hand back to agent', exact: true });
+  await handBack.waitFor();
+  const popupStatus = ok(await exec(a, 'open', { action: 'status' }));
+  assert.equal(popupStatus.structuredContent.surface.id, surface);
+  assert.equal(popupStatus.structuredContent.surface.control, 'HUMAN_CONTROL');
+  assert.equal((await exec(a, 'observe')).isError, true);
+  await companionRow.getByText(/Agent in control/).waitFor();
+  ok(await exec(a, 'observe', {}, child));
+  assert.match((await companion(deniedDestination)).content[0].text, /requires interaction access/);
+  await handBack.click();
+  await primaryRow.getByRole('button', { name: 'Take control', exact: true }).waitFor();
   await rig.worker.evaluate(() => {
     const lane = globalThis.benchLane;
     const execute = lane.execute.bind(lane);
@@ -300,11 +323,12 @@ try {
   const preHandoffHistory = registry.history(request.agent);
   assert.equal(
     preHandoffHistory.filter((entry) => entry.outcome === 'capability refusal').length,
-    3,
+    4,
   );
   assert.equal(preHandoffHistory.filter((entry) => entry.outcome === 'resource refusal').length, 2);
   registry.decideHandoff(request.agent, request.request, 'take');
   assert.ok((await exec(a, 'observe')).isError);
+  assert.ok((await exec(a, 'observe', {}, child)).isError);
   await rig.human2.goto(origin + '/manual');
   const popupWaiting = rig.human2.waitForEvent('popup');
   await rig.human2.getByRole('button').click();
@@ -353,6 +377,8 @@ try {
       deniedDestinationRequests,
       primaryCloseFencedDuringCompanionStatus: true,
       assistanceWaitedForOutstandingObservation: true,
+      popupTakeoverScopedToExactTab: true,
+      companionIdentifierMatchedPopupRow: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
       recentHandoffOutcomes,
       foreignHandleRefused: true,

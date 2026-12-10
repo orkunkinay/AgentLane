@@ -4,6 +4,10 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CoordinationError } from '../extension/errors.js';
 
+function describeTarget(id, { state, surfaceId }) {
+  return { id, parent: 'primary', state, ...(surfaceId ? { surfaceId } : {}) };
+}
+
 // Each child gets a separate broker-assigned connection. Handles never address Chrome tab IDs.
 export class BrowserTargets {
   constructor(env) {
@@ -13,7 +17,7 @@ export class BrowserTargets {
     this.closed = false;
   }
   list() {
-    return [...this.targets].map(([id, { state }]) => ({ id, parent: 'primary', state }));
+    return [...this.targets].map(([id, target]) => describeTarget(id, target));
   }
   async open(url, signal) {
     if (this.closed || this.targets.size >= 2)
@@ -42,8 +46,10 @@ export class BrowserTargets {
       }
       target.state = 'open';
       target.busy = false;
+      if (typeof result.structuredContent?.id === 'string')
+        target.surfaceId = result.structuredContent.id;
       return {
-        content: [{ type: 'text', text: JSON.stringify({ id, parent: 'primary', state: 'open' }) }],
+        content: [{ type: 'text', text: JSON.stringify(describeTarget(id, target)) }],
       };
     } catch (error) {
       this.targets.delete(id);
