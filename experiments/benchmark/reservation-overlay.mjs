@@ -15,7 +15,7 @@ async function patch(root, file, changes) {
   await writeFile(path, source);
 }
 
-export async function reservationOverlay(source) {
+export async function reservationOverlay(source, { selective = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'al-reserve-src-'));
   try {
     await Promise.all(
@@ -28,6 +28,14 @@ export async function reservationOverlay(source) {
       new URL('./frame-reservations.mjs', import.meta.url),
       join(root, 'src/frame-reservations.mjs'),
     );
+    if (selective) {
+      await patch(root, 'src/mcp.js', [
+        [
+          '    allowLaneSelection: z.boolean().optional(),',
+          '    allowLaneSelection: z.boolean().optional(),\n    benchmarkReserveInput: z.boolean().optional(),',
+        ],
+      ]);
+    }
     await patch(root, 'src/attention-firewall.js', [
       ['this.budget = burst;', 'this.budget = burst;\n    this.heldCredits = 0;'],
       [
@@ -52,7 +60,7 @@ export async function reservationOverlay(source) {
       [
         'const store = await openBrokerStore(stateDir);',
         `const store = await openBrokerStore(stateDir);
-const reservations = frameReservations(firewall, (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n'));
+const reservations = frameReservations(firewall, (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n'), { selective: ${selective} });
 firewall.hasReservation = reservations.has;
 watch(stateDir, { persistent: false }, (_, file) => {
   if ((!file || file === 'attention-paused') && firewall.suspension()) reservations.pause();
@@ -68,7 +76,7 @@ watch(stateDir, { persistent: false }, (_, file) => {
       ],
       [
         'firewall.require(m.op, { owner: client, competing: clients.size > 1 });',
-        'reservations.admit(m, client, session, clients.size > 1);',
+        "reservations.admit(m, client, session, clients.size > 1);\n        if (m.op === 'screenshot') delete m.args?.benchmarkReserveInput;",
       ],
       [
         '    clients.delete(socket);',

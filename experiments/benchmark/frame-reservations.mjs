@@ -1,9 +1,9 @@
-const lifetimeMs = 1500;
+export const reservationLifetimeMs = 1500;
 const captureDeadlineMs = 30000;
 const inputs = new Set(['click', 'type', 'key', 'scroll']);
 
 // This module is copied into the disposable broker. It reserves budget, never authority.
-export function frameReservations(firewall, record = () => {}) {
+export function frameReservations(firewall, record = () => {}, { selective = false } = {}) {
   const held = new Map();
 
   function finish(owner, reason) {
@@ -44,7 +44,7 @@ export function frameReservations(firewall, record = () => {}) {
       const prepaid =
         inputs.has(op) && !args?.gesture && entry?.frame && entry.frame === args?.frame;
       if (!prepaid && !['status', 'structure'].includes(op)) finish(owner, 'replaced');
-      const reserve = op === 'screenshot';
+      const reserve = op === 'screenshot' && (!selective || args?.benchmarkReserveInput === true);
       firewall.require(op, {
         owner,
         competing,
@@ -66,7 +66,7 @@ export function frameReservations(firewall, record = () => {}) {
       if (performance.now() >= entry.expiresAt) return finish(owner, entry.expiryReason);
       if (!frame) return finish(owner, 'captureFailed');
       entry.frame = frame;
-      arm(owner, entry, lifetimeMs, 'expired');
+      arm(owner, entry, reservationLifetimeMs, 'expired');
     },
     invalidate(session, frame) {
       for (const [owner, entry] of held) {

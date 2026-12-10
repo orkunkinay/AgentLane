@@ -11,6 +11,8 @@ import { reservationOverlay } from './benchmark/reservation-overlay.mjs';
 
 let rig, peer, sourceRoot;
 let clicks = 0;
+const selective = process.argv.includes('--selective');
+const captureArgs = selective ? { benchmarkReserveInput: true } : {};
 const server = createServer((req, res) => {
   if (req.method === 'POST') clicks++;
   res.setHeader('Content-Type', 'text/html');
@@ -21,7 +23,7 @@ const server = createServer((req, res) => {
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 try {
-  sourceRoot = await reservationOverlay(process.cwd());
+  sourceRoot = await reservationOverlay(process.cwd(), { selective });
   rig = await createRig(origin, { backend: 'agentlane', sourceRoot, timeout: 15000 });
   async function events() {
     return (await readFile(join(rig.bridgeState, 'reservations.jsonl'), 'utf8'))
@@ -38,7 +40,12 @@ try {
     throw Error(`Expected ${reason}, observed: ${(await events()).slice(baseline).join(', ')}`);
   }
   const input = (frame) => rig.call('click', { frame, x: 50, y: 50 });
-  const original = await rig.call('screenshot');
+  if (selective) {
+    assert.ok((await rig.call('screenshot')).frame);
+    await assert.rejects(events(), { code: 'ENOENT' });
+  }
+  const capture = () => rig.call('screenshot', captureArgs);
+  const original = await capture();
   peer = new Client({ name: 'reservation-boundary-peer', version: '1' });
   await peer.connect(
     new StdioClientTransport({
@@ -65,30 +72,30 @@ try {
   await reached('invalidated', baseline);
   await assert.rejects(input(original.frame));
 
-  const pausedFrame = (await rig.call('screenshot')).frame;
+  const pausedFrame = (await capture()).frame;
   baseline = (await events()).length;
   attentionControl('pause', rig.bridgeState);
   await reached('paused', baseline);
   await assert.rejects(input(pausedFrame));
   attentionControl('resume', rig.bridgeState);
 
-  await rig.call('screenshot');
+  await capture();
   baseline = (await events()).length;
   await reached('expired', baseline);
 
-  assert.ok(!(await peerCall('screenshot')).isError);
+  assert.ok(!(await peerCall('screenshot', captureArgs)).isError);
   baseline = (await events()).length;
   await peer.close();
   await reached('disconnected', baseline);
 
-  const finalFrame = (await rig.call('screenshot')).frame;
+  const finalFrame = (await capture()).frame;
   await input(finalFrame);
   await assert.rejects(input(finalFrame));
   const clickDeadline = performance.now() + 3000;
   while (clicks === 0 && performance.now() < clickDeadline) await delay(20);
   assert.equal(clicks, 1);
 
-  const movedFrame = (await rig.call('screenshot')).frame;
+  const movedFrame = (await capture()).frame;
   baseline = (await events()).length;
   const tabId = await rig.worker.evaluate(async (windowId) => {
     const owner = [...globalThis.benchLane.sessions.values()].find((candidate) => candidate.frame);

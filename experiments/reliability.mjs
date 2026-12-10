@@ -12,6 +12,7 @@ import { quantile } from './benchmark/statistics.mjs';
 import { admissionPacer } from './benchmark/admission.mjs';
 import { inputRefusalGaps } from './benchmark/admission-trace.mjs';
 import { reservationOverlay } from './benchmark/reservation-overlay.mjs';
+import { reservationLifetimeMs } from './benchmark/frame-reservations.mjs';
 import { descendants } from './benchmark/resources.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -97,7 +98,11 @@ if (adaptive && (physical || staggerMs))
   throw Error('Adaptive pacing is a separate synthetic treatment.');
 const traceAdmission = process.env.AGENTLANE_TRACE_ADMISSION === '1';
 if (traceAdmission && physical) throw Error('Admission tracing is a synthetic treatment.');
-const reserveInput = process.env.AGENTLANE_RESERVATION_FIXTURE === '1';
+const reservationMode = process.env.AGENTLANE_RESERVATION_FIXTURE ?? '0';
+if (!['0', '1', 'selective'].includes(reservationMode))
+  throw Error('Reservation fixture must be 0, 1, or selective.');
+const reserveInput = reservationMode !== '0';
+const selective = reservationMode === 'selective';
 if (reserveInput && physical) throw Error('Reservation prototype is a synthetic treatment.');
 const readers = Number(process.env.AGENTLANE_READER_CLIENTS ?? 0);
 if (!Number.isInteger(readers) || readers < 0 || counts.some((count) => readers >= count))
@@ -142,7 +147,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
 let rig, sourceRoot;
 try {
-  if (reserveInput) sourceRoot = await reservationOverlay(process.cwd());
+  if (reserveInput) sourceRoot = await reservationOverlay(process.cwd(), { selective });
   rig = await createRig(origin, {
     backend: 'agentlane',
     timeout: 60000,
@@ -247,10 +252,11 @@ try {
           : Promise.resolve({ cycles: 0, value: 'human-preserved' });
       // The writers click, type and submit distinct values. Readers collect the
       // same number of screenshots without touching the record.
-      const shot = (c, willUseInput = true) =>
-        pacer
-          ? pacer.observe(() => call(c, 'screenshot'), willUseInput ? 3 : 2)
-          : call(c, 'screenshot');
+      const shot = (c, willUseInput = true) => {
+        const hint = selective && willUseInput && thinkMs < reservationLifetimeMs;
+        const capture = () => call(c, 'screenshot', hint ? { benchmarkReserveInput: true } : {});
+        return pacer ? pacer.observe(capture, willUseInput ? 3 : 2) : capture();
+      };
       const frameForInput = async (c) => {
         const { frame } = await shot(c);
         if (thinkMs) await delay(thinkMs, undefined, { signal: scheduled.signal });
@@ -411,6 +417,7 @@ try {
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,
+            ...(reserveInput ? { reservationMode } : {}),
             ...(thinkMs ? { thinkMs } : {}),
             admissionTrace,
             reservationEvents,

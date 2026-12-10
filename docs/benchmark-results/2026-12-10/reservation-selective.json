@@ -1,0 +1,1398 @@
+{
+  "smoke": {
+    "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+    "sourceDirty": true,
+    "sourceHashes": {
+      "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+      "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+      "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+      "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+      "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+      "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+      "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+      "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+      "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+      "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+      "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+      "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+      "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+      "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+      "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+      "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+      "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+      "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+      "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+      "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+      "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+      "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+      "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+    },
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/159.0.8154.6",
+      "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "jsVersion": "15.9.128.1"
+    },
+    "requestedResourceMode": "conserve",
+    "adaptivePacing": true,
+    "reservationMode": "selective",
+    "thinkMs": 0,
+    "holds": {
+      "reserved": 6,
+      "used": 6
+    },
+    "results": [
+      {
+        "agents": 2,
+        "readers": 1,
+        "readerScreenshots": 4,
+        "completedReaders": 1,
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 12,
+          "rssKiB": 944544,
+          "lifetimeCpuPercent": 87.19999999999999
+        },
+        "resourcesAfter": {
+          "processes": 14,
+          "rssKiB": 1076752,
+          "lifetimeCpuPercent": 23.700000000000003
+        },
+        "ok": true,
+        "sideEffects": 1,
+        "durationMs": 1792.9469170000002,
+        "screenshotP50Ms": 271.26985449999984,
+        "screenshotP95Ms": 373.0230953999997,
+        "admission": {
+          "pacedWaits": 0,
+          "pacedMs": 0,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      },
+      {
+        "agents": 2,
+        "readers": 1,
+        "readerScreenshots": 4,
+        "completedReaders": 1,
+        "activity": "renderer-active",
+        "simulatedHumanCycles": 29,
+        "humanAcceptance": "renderer surrogate",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 12,
+          "rssKiB": 930016,
+          "lifetimeCpuPercent": 73.5
+        },
+        "resourcesAfter": {
+          "processes": 14,
+          "rssKiB": 1015520,
+          "lifetimeCpuPercent": 11.4
+        },
+        "ok": true,
+        "sideEffects": 1,
+        "durationMs": 2012.427667,
+        "screenshotP50Ms": 301.2598960000005,
+        "screenshotP95Ms": 453.1981893499995,
+        "admission": {
+          "pacedWaits": 0,
+          "pacedMs": 0,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      }
+    ],
+    "unattempted": []
+  },
+  "boundaries": {
+    "clicks": 1,
+    "events": [
+      "reserved",
+      "invalidated",
+      "reserved",
+      "paused",
+      "reserved",
+      "expired",
+      "reserved",
+      "disconnected",
+      "reserved",
+      "used",
+      "reserved",
+      "invalidated"
+    ]
+  },
+  "runs": [
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "0",
+      "thinkMs": 0,
+      "holds": {},
+      "results": [
+        {
+          "agents": 10,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1459120,
+            "lifetimeCpuPercent": 107.6
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 1961952,
+            "lifetimeCpuPercent": 5.299999999999999
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9047.544834,
+          "screenshotP50Ms": 256.50833349999994,
+          "screenshotP95Ms": 1002.5431264499996,
+          "admission": {
+            "pacedWaits": 29,
+            "pacedMs": 5774,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "desktopAcceptance": "NOT_MEASURED",
+          "agents": 10,
+          "activity": "renderer-active",
+          "ok": false,
+          "sideEffects": 0,
+          "durationMs": 4474.5705,
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1492416,
+            "lifetimeCpuPercent": 110.4
+          },
+          "failure": {
+            "operation": "type",
+            "message": "Attention Firewall: rate limited",
+            "code": "RESOURCE_BUSY",
+            "retrySafe": true,
+            "mayHaveExecuted": false,
+            "resource": {
+              "mode": "conserve",
+              "scope": "shared",
+              "retryAfterMs": 25
+            }
+          },
+          "sideEffectsAtClientClose": 0,
+          "admission": {
+            "pacedWaits": 7,
+            "pacedMs": 1621,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "thinkMs": 0,
+      "holds": {
+        "reserved": 60,
+        "used": 60
+      },
+      "results": [
+        {
+          "agents": 10,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1484144,
+            "lifetimeCpuPercent": 123.10000000000001
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2276528,
+            "lifetimeCpuPercent": 4.6000000000000005
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 8587.125625,
+          "screenshotP50Ms": 251.37760400000025,
+          "screenshotP95Ms": 1128.6958118999999,
+          "admission": {
+            "pacedWaits": 27,
+            "pacedMs": 5803,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 225,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1562832,
+            "lifetimeCpuPercent": 117.7
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2239136,
+            "lifetimeCpuPercent": 6.1000000000000005
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 10680.152291,
+          "screenshotP50Ms": 489.65935400000035,
+          "screenshotP95Ms": 1077.1934996999971,
+          "admission": {
+            "pacedWaits": 30,
+            "pacedMs": 6415,
+            "observationRefusals": 3,
+            "observationRetries": 3
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "1",
+      "thinkMs": 0,
+      "holds": {
+        "reserved": 80,
+        "used": 60,
+        "expired": 11,
+        "replaced": 9
+      },
+      "results": [
+        {
+          "agents": 10,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1631936,
+            "lifetimeCpuPercent": 114.5
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2282496,
+            "lifetimeCpuPercent": 2.3000000000000003
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 8902.876499999998,
+          "screenshotP50Ms": 309.49537499999997,
+          "screenshotP95Ms": 1218.9750377999994,
+          "admission": {
+            "pacedWaits": 27,
+            "pacedMs": 5747,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 203,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1547200,
+            "lifetimeCpuPercent": 117.6
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2262432,
+            "lifetimeCpuPercent": 4.3999999999999995
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 10494.747791,
+          "screenshotP50Ms": 550.9634375000023,
+          "screenshotP95Ms": 2286.6929749999995,
+          "admission": {
+            "pacedWaits": 25,
+            "pacedMs": 5140,
+            "observationRefusals": 1,
+            "observationRetries": 1
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "0",
+      "thinkMs": 0,
+      "holds": {},
+      "results": [
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1625088,
+            "lifetimeCpuPercent": 88.30000000000001
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2197920,
+            "lifetimeCpuPercent": 3.8
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 6727.102792000001,
+          "screenshotP50Ms": 903.4463329999999,
+          "screenshotP95Ms": 1332.8623499999997,
+          "admission": {
+            "pacedWaits": 15,
+            "pacedMs": 2571,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "desktopAcceptance": "NOT_MEASURED",
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 13,
+          "completedReaders": 0,
+          "activity": "renderer-active",
+          "ok": false,
+          "sideEffects": 0,
+          "durationMs": 3859.9567910000005,
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1537968,
+            "lifetimeCpuPercent": 116.89999999999999
+          },
+          "failure": {
+            "operation": "type",
+            "message": "Attention Firewall: rate limited",
+            "code": "RESOURCE_BUSY",
+            "retrySafe": true,
+            "mayHaveExecuted": false,
+            "resource": {
+              "mode": "conserve",
+              "scope": "shared",
+              "retryAfterMs": 45
+            }
+          },
+          "sideEffectsAtClientClose": 0,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "thinkMs": 0,
+      "holds": {
+        "reserved": 18,
+        "used": 18
+      },
+      "results": [
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1621440,
+            "lifetimeCpuPercent": 123.9
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2217856,
+            "lifetimeCpuPercent": 6.800000000000001
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 6778.937084000001,
+          "screenshotP50Ms": 1012.2122914999995,
+          "screenshotP95Ms": 1285.0112294499997,
+          "admission": {
+            "pacedWaits": 13,
+            "pacedMs": 2062,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 142,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1549728,
+            "lifetimeCpuPercent": 118.00000000000001
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2170048,
+            "lifetimeCpuPercent": 8.6
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 7643.279000000002,
+          "screenshotP50Ms": 564.0117289999998,
+          "screenshotP95Ms": 1177.8549062500006,
+          "admission": {
+            "pacedWaits": 18,
+            "pacedMs": 3030,
+            "observationRefusals": 3,
+            "observationRetries": 3
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "1",
+      "thinkMs": 0,
+      "holds": {
+        "reserved": 80,
+        "replaced": 52,
+        "used": 18,
+        "expired": 10
+      },
+      "results": [
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1457856,
+            "lifetimeCpuPercent": 111.89999999999999
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2222256,
+            "lifetimeCpuPercent": 4.5
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 7356.765458,
+          "screenshotP50Ms": 1091.7703119999996,
+          "screenshotP95Ms": 1391.5638479499999,
+          "admission": {
+            "pacedWaits": 13,
+            "pacedMs": 2085,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 163,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1548656,
+            "lifetimeCpuPercent": 117.6
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2126480,
+            "lifetimeCpuPercent": 6.399999999999999
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 8203.429417,
+          "screenshotP50Ms": 898.0731250000008,
+          "screenshotP95Ms": 2303.1981249999994,
+          "admission": {
+            "pacedWaits": 6,
+            "pacedMs": 1070,
+            "observationRefusals": 1,
+            "observationRetries": 1
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "1",
+      "thinkMs": 1800,
+      "holds": {
+        "reserved": 80,
+        "replaced": 48,
+        "expired": 32
+      },
+      "results": [
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1400816,
+            "lifetimeCpuPercent": 117.3
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 1909648,
+            "lifetimeCpuPercent": 10.799999999999997
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 9581.926125,
+          "screenshotP50Ms": 759.4977920000001,
+          "screenshotP95Ms": 1077.6021893,
+          "admission": {
+            "pacedWaits": 5,
+            "pacedMs": 887,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 218,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1494672,
+            "lifetimeCpuPercent": 116.3
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 1885392,
+            "lifetimeCpuPercent": 10.3
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 10125.800083999999,
+          "screenshotP50Ms": 887.2197294999996,
+          "screenshotP95Ms": 1354.7088666999998,
+          "admission": {
+            "pacedWaits": 1,
+            "pacedMs": 185,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "thinkMs": 1800,
+      "holds": {},
+      "results": [
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1533008,
+            "lifetimeCpuPercent": 119.89999999999999
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2237392,
+            "lifetimeCpuPercent": 8.399999999999999
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 10100.4385,
+          "screenshotP50Ms": 852.607375,
+          "screenshotP95Ms": 1383.9813351000003,
+          "admission": {
+            "pacedWaits": 1,
+            "pacedMs": 237,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 211,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1560608,
+            "lifetimeCpuPercent": 117.4
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2104944,
+            "lifetimeCpuPercent": 5.499999999999999
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 9676.794957999999,
+          "screenshotP50Ms": 735.1238955000008,
+          "screenshotP95Ms": 1078.0762582999987,
+          "admission": {
+            "pacedWaits": 7,
+            "pacedMs": 964,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "0",
+      "thinkMs": 1800,
+      "holds": {},
+      "results": [
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1629904,
+            "lifetimeCpuPercent": 120
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2205920,
+            "lifetimeCpuPercent": 8.1
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 9996.513832999999,
+          "screenshotP50Ms": 850.3469795000001,
+          "screenshotP95Ms": 1217.9285444,
+          "admission": {
+            "pacedWaits": 2,
+            "pacedMs": 308,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "readers": 7,
+          "readerScreenshots": 28,
+          "completedReaders": 7,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 202,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1539584,
+            "lifetimeCpuPercent": 117.8
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2120208,
+            "lifetimeCpuPercent": 6.9
+          },
+          "ok": true,
+          "sideEffects": 3,
+          "durationMs": 10563.562708,
+          "screenshotP50Ms": 882.6365830000004,
+          "screenshotP95Ms": 1249.326856549999,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "1",
+      "thinkMs": 1800,
+      "holds": {
+        "reserved": 80,
+        "expired": 60,
+        "replaced": 20
+      },
+      "results": [
+        {
+          "agents": 10,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1554928,
+            "lifetimeCpuPercent": 116.4
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2292672,
+            "lifetimeCpuPercent": 14.899999999999997
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9361.240375,
+          "screenshotP50Ms": 339.6908959999996,
+          "screenshotP95Ms": 914.8155877999993,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 194,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1552016,
+            "lifetimeCpuPercent": 115.9
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2342688,
+            "lifetimeCpuPercent": 10.2
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9356.050958,
+          "screenshotP50Ms": 321.35135400000036,
+          "screenshotP95Ms": 793.1733169499979,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "selective",
+      "thinkMs": 1800,
+      "holds": {},
+      "results": [
+        {
+          "agents": 10,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1624032,
+            "lifetimeCpuPercent": 114.6
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2424336,
+            "lifetimeCpuPercent": 9.599999999999998
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9697.03375,
+          "screenshotP50Ms": 309.26341649999995,
+          "screenshotP95Ms": 1276.5739273999998,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 209,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1557664,
+            "lifetimeCpuPercent": 117
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2247888,
+            "lifetimeCpuPercent": 14.399999999999999
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9101.035499999998,
+          "screenshotP50Ms": 267.9836040000009,
+          "screenshotP95Ms": 1008.1027038499999,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    },
+    {
+      "sourceRevision": "85099826a6fb4924537c2cc49e69e0d9da2211b0",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6",
+        "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+        "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+        "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+        "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+        "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+        "experiments/benchmark/frame-reservations.mjs": "755a87ebebd9ec9f7a2e74f228398a610494f3d5694496c2eb206d301c1dde29",
+        "experiments/benchmark/reservation-overlay.mjs": "863ede4908e9d9db2e74429a26b3771743a760277b8e01f4d7d29c158950b274",
+        "experiments/reliability.mjs": "7fadd50b1ed84a6ae219a7d9963c1bf5a9efd27e0aacc7e8240759d89f63121c",
+        "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+        "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+        "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+        "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+        "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+        "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+        "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+        "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+        "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+        "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+        "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+        "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+        "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+        "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "requestedResourceMode": "conserve",
+      "adaptivePacing": true,
+      "reservationMode": "0",
+      "thinkMs": 1800,
+      "holds": {},
+      "results": [
+        {
+          "agents": 10,
+          "activity": "idle",
+          "simulatedHumanCycles": 0,
+          "humanAcceptance": "idle human fixture",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1468464,
+            "lifetimeCpuPercent": 115.39999999999999
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2295520,
+            "lifetimeCpuPercent": 12.799999999999997
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9570.809792,
+          "screenshotP50Ms": 361.55412500000057,
+          "screenshotP95Ms": 1121.4356139499992,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        },
+        {
+          "agents": 10,
+          "activity": "renderer-active",
+          "simulatedHumanCycles": 170,
+          "humanAcceptance": "renderer surrogate",
+          "desktopAcceptance": "NOT_MEASURED",
+          "resourcesBefore": {
+            "processes": 20,
+            "rssKiB": 1536192,
+            "lifetimeCpuPercent": 111.7
+          },
+          "resourcesAfter": {
+            "processes": 30,
+            "rssKiB": 2314896,
+            "lifetimeCpuPercent": 8.1
+          },
+          "ok": true,
+          "sideEffects": 10,
+          "durationMs": 9543.397917000002,
+          "screenshotP50Ms": 349.52916650000043,
+          "screenshotP95Ms": 1040.7084455000002,
+          "admission": {
+            "pacedWaits": 0,
+            "pacedMs": 0,
+            "observationRefusals": 0,
+            "observationRetries": 0
+          }
+        }
+      ],
+      "unattempted": []
+    }
+  ]
+}
