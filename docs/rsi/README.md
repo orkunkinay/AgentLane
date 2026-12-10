@@ -41,6 +41,10 @@ that explicit handback still restores valid work.
 For crash recovery, interrupt immediately before and after publication.
 Verify the committed state independently of the failed process's reply.
 Exercise cleanup with a live writer and with unrelated files present.
+For a mixed workload, time the control command, refusal, result and
+independent effect separately for each adapter. Check input delivery and
+the selected human tab in every measured cycle. Label scripted browser
+input separately from physical participation.
 
 ## Human attention measures
 

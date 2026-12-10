@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +8,18 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ControlRegistry } from '../src/control-registry.js';
 import { Workspace } from '../src/workspace.js';
+
+test('a staged edit retries brief commit-fence contention within its original authority', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/workspace-commit-fence-retry.mjs', '--require-retry'],
+    { encoding: 'utf8', timeout: 15000 },
+  );
+  const { cases } = JSON.parse(output);
+  assert.equal(cases.filter(({ originalEditCommitted }) => originalEditCommitted).length, 1);
+  assert.equal(cases.find(({ mode }) => mode === 'sustained').lateFenceRefusals, 4);
+  assert(cases.every(({ peerCommitted }) => peerCommitted));
+});
 
 test('runtime reports failed control registration without advertising adapter access', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'runtime-unregistered-'));

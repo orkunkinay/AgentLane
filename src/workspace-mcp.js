@@ -44,19 +44,45 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
     });
   editActive = true;
   let unlock;
+  let observedEpoch = epoch;
+  let registryBusy;
+  let registryRetries = 0;
   try {
     const signal = requestSignal
       ? AbortSignal.any([requestSignal, lifetime.signal])
       : lifetime.signal;
-    return await workspace.transactionWhenAvailable(() => {
-      firewall.requireAdmissionFence(generation);
-      const edit = workspace.edit(name, version, body, false, epoch);
-      // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
-      unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
-      firewall.requireAdmissionFence(generation);
-      lease?.requireActive();
-      return edit;
-    }, signal);
+    return await workspace.transactionWhenAvailable(
+      () => {
+        firewall.requireAdmissionFence(generation);
+        const currentEpoch = workspace.ownershipEpoch();
+        observedEpoch ??= currentEpoch;
+        if (registryBusy && observedEpoch !== currentEpoch)
+          throw new CoordinationError(
+            'OPERATION_CANCELLED',
+            'Workspace ownership changed while the staged edit waited.',
+          );
+        const edit = workspace.edit(name, version, body, false, observedEpoch);
+        // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
+        try {
+          unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
+        } catch (error) {
+          if (error.details?.code === 'RESOURCE_BUSY') registryBusy = error;
+          throw error;
+        }
+        firewall.requireAdmissionFence(generation);
+        lease?.requireActive();
+        return edit;
+      },
+      signal,
+      {
+        retryAfterRollback(error) {
+          // Only retry failed fence acquisition. A failed COMMIT follows a separate refusal path.
+          if (error !== registryBusy || registryRetries >= 3) return false;
+          registryRetries++;
+          return true;
+        },
+      },
+    );
   } finally {
     editActive = false;
     unlock?.();

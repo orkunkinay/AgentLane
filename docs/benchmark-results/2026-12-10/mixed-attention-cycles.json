@@ -1,0 +1,3246 @@
+{
+  "baselineRevision": "ca9df83",
+  "targetedFixture": "experiments/workspace-commit-fence-retry.mjs",
+  "candidateFlag": "--require-retry",
+  "mixedFixture": "experiments/mixed-attention-cycles.mjs",
+  "matched": [
+    {
+      "variant": "baseline-a",
+      "targeted": {
+        "cases": [
+          {
+            "mode": "release",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "global-pause",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "workspace-takeover",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "version-changed",
+            "targetVersion": 2,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "sustained",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          }
+        ]
+      },
+      "mixed": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.158832999999504,
+            "resumePublishedMs": 1.590291999999863,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.862457999999606
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.518290999999408
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 19.38499999999931
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 5.870041000000128
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 363.56837499999983,
+                "effectMs": 362.37158400000044
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 362.9375,
+                "effectMs": 362.17908400000033
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 51.321249999999964,
+                "effectMs": 53.74212499999976
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 29.465791999999965,
+                "effectMs": 29.557042000000365
+              }
+            ],
+            "humanInputs": 24
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.3467499999997017,
+            "resumePublishedMs": 0.7591249999995853,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 39.10649999999987
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.720833000000312
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.50824999999986
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.839750000000095
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 239.91824999999972,
+                "effectMs": 239.0449580000004
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 250.66279200000008,
+                "effectMs": 249.56695800000034
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 27.587249999999585,
+                "effectMs": 27.627916999999798
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 14.916167000000314,
+                "effectMs": 14.344874999999774
+              }
+            ],
+            "humanInputs": 19
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.3394589999998061,
+            "resumePublishedMs": 0.7285419999998339,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.7764590000006137
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 26.245750000000044
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.008292000000438
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.400375000000167
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 326.35149999999976,
+                "effectMs": 325.5684169999995
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 337.53270799999973,
+                "effectMs": 336.77579199999946
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.629874999999629,
+                "effectMs": 4.426457999999911
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 22.762582999999722,
+                "effectMs": 24.071750000000065
+              }
+            ],
+            "humanInputs": 27
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.3302080000003116,
+            "resumePublishedMs": 0.6932499999993524,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.0226250000005166
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 26.624375000000327
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 38.770958000000064
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.551666000000296
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 311.21337499999936,
+                "effectMs": 310.20295799999985
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 300.10275,
+                "effectMs": 298.7440829999996
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 25.9273749999993,
+                "effectMs": 29.784499999999753
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 48.42524999999932,
+                "effectMs": 49.853124999999636
+              }
+            ],
+            "humanInputs": 26
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.3874999999998181,
+            "resumePublishedMs": 0.8604999999997744,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.7426249999998618
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 45.7880839999998
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 35.19962499999929
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 23.111041999999543
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 264.48049999999967,
+                "effectMs": 263.79370800000015
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 268.0035829999997,
+                "effectMs": 267.1647499999999
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 46.649625000000015,
+                "effectMs": 16.024457999999868
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 25.86883299999954,
+                "effectMs": 25.47766700000011
+              }
+            ],
+            "humanInputs": 24
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.3702499999999418,
+            "resumePublishedMs": 0.7497920000005251,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.967250000000604
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.24341700000059
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 12.459584000000177
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 24.980583999999908
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 247.59291699999994,
+                "effectMs": 246.36954200000037
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 234.7397089999995,
+                "effectMs": 233.8119170000009
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 15.457000000000335,
+                "effectMs": 14.886625000000095
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 25.7001250000003,
+                "effectMs": 27.708959000000505
+              }
+            ],
+            "humanInputs": 20
+          }
+        ],
+        "human": {
+          "deliveredInputs": 140,
+          "longestInputMs": 89.93708300000071,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "targeted": {
+        "cases": [
+          {
+            "mode": "release",
+            "targetVersion": 2,
+            "originalEditCommitted": true,
+            "peerCommitted": true,
+            "code": "OK",
+            "outcome": "acknowledged",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "global-pause",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "OPERATION_CANCELLED",
+            "outcome": "failed",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "workspace-takeover",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "OPERATION_CANCELLED",
+            "outcome": "failed",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "version-changed",
+            "targetVersion": 2,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "REFUSED",
+            "outcome": "failed",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "sustained",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 4
+          }
+        ]
+      },
+      "mixed": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 5.387958000000253,
+            "resumePublishedMs": 2.7020830000001297,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 21.371667000000343
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 11.934124999999767
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 28.47308299999986
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 20.64733299999989
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 346.18745800000033,
+                "effectMs": 344.53212500000063
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 354.3174170000002,
+                "effectMs": 352.9737500000001
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 21.615583000000697,
+                "effectMs": 21.682833000000755
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 35.49370799999997,
+                "effectMs": 35.57525000000078
+              }
+            ],
+            "humanInputs": 20
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.37729200000012497,
+            "resumePublishedMs": 0.8640829999994821,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 16.630750000000262
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.4642919999996593
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 28.41979199999969
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 3.112167000000227
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 182.98183299999982,
+                "effectMs": 179.53787499999999
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 199.11404199999924,
+                "effectMs": 198.11716699999943
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 25.911833000000115,
+                "effectMs": 27.41937499999949
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 14.746416999999383,
+                "effectMs": 13.987583000000086
+              }
+            ],
+            "humanInputs": 23
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.40041699999983393,
+            "resumePublishedMs": 1.0912080000007336,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 24.119708000000173
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.6361249999999927
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.951000000000022
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.728667000000314
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 396.13866600000074,
+                "effectMs": 395.5220410000002
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 388.64866600000005,
+                "effectMs": 381.29079100000035
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 8.043666000000485,
+                "effectMs": 6.1947500000005675
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 40.88954100000046,
+                "effectMs": 43.593958000000384
+              }
+            ],
+            "humanInputs": 25
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.4249999999992724,
+            "resumePublishedMs": 0.97454099999959,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 36.81537500000013
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 59.32933400000002
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.494833999999173
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.949000000000524
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 328.0952500000003,
+                "effectMs": 327.3355410000004
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 339.30441600000086,
+                "effectMs": 338.6000409999997
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 45.82225000000108,
+                "effectMs": 45.58995800000048
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 45.76433300000099,
+                "effectMs": 45.64612500000112
+              }
+            ],
+            "humanInputs": 28
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.3352080000004207,
+            "resumePublishedMs": 0.8410420000000158,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 24.62170800000058
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 37.1518329999999
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 47.69120800000019
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 44.72574999999961
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 226.94454199999927,
+                "effectMs": 226.1460419999985
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 413.61254199999894,
+                "effectMs": 412.6732499999998
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 13.894916999999623,
+                "effectMs": 13.955207999999402
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 34.72045799999978,
+                "effectMs": 36.009916999999405
+              }
+            ],
+            "humanInputs": 26
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.34870800000135205,
+            "resumePublishedMs": 0.7850409999991825,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.2658750000009604
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.258208000001105
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 36.135042000001704
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 44.11341700000048
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 184.1698749999996,
+                "effectMs": 183.24462499999936
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 211.30654099999992,
+                "effectMs": 210.1708749999998
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.39812499999971,
+                "effectMs": 26.242333000000144
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 14.315875000000233,
+                "effectMs": 15.50841600000058
+              }
+            ],
+            "humanInputs": 22
+          }
+        ],
+        "human": {
+          "deliveredInputs": 144,
+          "longestInputMs": 63.8472499999998,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "targeted": {
+        "cases": [
+          {
+            "mode": "release",
+            "targetVersion": 2,
+            "originalEditCommitted": true,
+            "peerCommitted": true,
+            "code": "OK",
+            "outcome": "acknowledged",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "global-pause",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "OPERATION_CANCELLED",
+            "outcome": "failed",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "workspace-takeover",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "OPERATION_CANCELLED",
+            "outcome": "failed",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "version-changed",
+            "targetVersion": 2,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "REFUSED",
+            "outcome": "failed",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "sustained",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 4
+          }
+        ]
+      },
+      "mixed": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 2.511167000000569,
+            "resumePublishedMs": 2.734582999999475,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 8.563834000000497
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 31.225500000000466
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 22.899374999999964
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 42.645792000000256
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 212.7732079999996,
+                "effectMs": 211.29858299999978
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 201.6168749999997,
+                "effectMs": 200.50062499999967
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 52.1230829999995,
+                "effectMs": 52.19574999999986
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 67.80504199999996,
+                "effectMs": 67.9082499999995
+              }
+            ],
+            "humanInputs": 20
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.40599999999994907,
+            "resumePublishedMs": 1.6429159999997864,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 23.90625
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 13.066541000000143
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.87183300000015
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 3.8563330000006317
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 315.81304099999943,
+                "effectMs": 315.1222909999997
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 321.94754099999955,
+                "effectMs": 321.0462499999994
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 6.6104999999997744,
+                "effectMs": 6.4111659999998665
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 27.29808299999968,
+                "effectMs": 28.652790999999525
+              }
+            ],
+            "humanInputs": 23
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.3634589999992386,
+            "resumePublishedMs": 0.9422080000003916,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.0841669999999795
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 13.1440419999999
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.571500000000015
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 3.293416999999863
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 313.6705000000002,
+                "effectMs": 313.0676660000008
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 325.5469580000008,
+                "effectMs": 324.8091250000007
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 28.561666000000514,
+                "effectMs": 29.277750000000196
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 4.682875000000422,
+                "effectMs": 6.1065000000007785
+              }
+            ],
+            "humanInputs": 27
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.30291699999997945,
+            "resumePublishedMs": 0.7487089999995078,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 26.36620800000037
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.747624999999971
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.949916999999914
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 38.11737499999981
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 299.07879199999934,
+                "effectMs": 298.2522920000001
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 292.69466699999975,
+                "effectMs": 288.75925000000007
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.51008399999955,
+                "effectMs": 27.856958999999733
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 14.096708999999464,
+                "effectMs": 15.579458999999588
+              }
+            ],
+            "humanInputs": 27
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.30545900000015536,
+            "resumePublishedMs": 0.710041999999703,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.014166999999361
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.6837500000001455
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.45824999999968
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 37.928499999999985
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 326.8837080000003,
+                "effectMs": 325.947541999999
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 337.47020799999973,
+                "effectMs": 336.6225000000004
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 27.56395799999973,
+                "effectMs": 30.17766699999993
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 47.18929200000002,
+                "effectMs": 48.50995799999964
+              }
+            ],
+            "humanInputs": 27
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.37524999999914144,
+            "resumePublishedMs": 0.8028750000012224,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.174582999999984
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.49462499999936
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 38.867041999999856
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.733416999999463
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 298.7579590000005,
+                "effectMs": 297.9942090000004
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 305.5008340000004,
+                "effectMs": 304.9373340000002
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.9335840000003373,
+                "effectMs": 4.972917000000962
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.517875000001368,
+                "effectMs": 24.5625
+              }
+            ],
+            "humanInputs": 24
+          }
+        ],
+        "human": {
+          "deliveredInputs": 148,
+          "longestInputMs": 13.75879200000054,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "targeted": {
+        "cases": [
+          {
+            "mode": "release",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "global-pause",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "workspace-takeover",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "version-changed",
+            "targetVersion": 2,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          },
+          {
+            "mode": "sustained",
+            "targetVersion": 1,
+            "originalEditCommitted": false,
+            "peerCommitted": true,
+            "code": "RESOURCE_BUSY",
+            "outcome": "resource refusal",
+            "lateFenceRefusals": 1
+          }
+        ]
+      },
+      "mixed": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.1660409999999501,
+            "resumePublishedMs": 1.3833749999998872,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.6109999999998763
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 16.29262499999959
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 5.993665999999848
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 17.19491599999992
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 263.1101249999997,
+                "effectMs": 261.9719170000003
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 273.60829200000035,
+                "effectMs": 272.65324999999984
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.533457999999882,
+                "effectMs": 26.28383299999996
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 38.86758299999974,
+                "effectMs": 40.23933299999999
+              }
+            ],
+            "humanInputs": 24
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.337083999999777,
+            "resumePublishedMs": 0.75841599999967,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 13.066667000000052
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 47.25120900000002
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.360125000000153
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 39.326584000000366
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 309.1562909999993,
+                "effectMs": 307.87341599999945
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 295.21016599999984,
+                "effectMs": 294.0154160000002
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.39183299999968,
+                "effectMs": 27.284874999999374
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 2.7585410000001502,
+                "effectMs": 5.355749999999716
+              }
+            ],
+            "humanInputs": 24
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.37358300000050804,
+            "resumePublishedMs": 0.8600830000004862,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.473417000000154
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 25.525292000000263
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.011500000000524
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.100083000000268
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 190.2364580000003,
+                "effectMs": 189.26995799999986
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 197.4275000000007,
+                "effectMs": 196.5707080000002
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 15.74920800000018,
+                "effectMs": 17.96112499999981
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 26.799042000000554,
+                "effectMs": 26.85674999999992
+              }
+            ],
+            "humanInputs": 20
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.3732079999999769,
+            "resumePublishedMs": 0.7524159999993572,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 45.96608300000025
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 35.23858299999938
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.042625000000044
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 57.08429100000012
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 204.3189999999995,
+                "effectMs": 203.5004999999992
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 224.36862500000007,
+                "effectMs": 223.23320799999965
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.61449999999968,
+                "effectMs": 4.675707999999759
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 36.358290999999554,
+                "effectMs": 36.134250000000065
+              }
+            ],
+            "humanInputs": 26
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.3214169999992009,
+            "resumePublishedMs": 0.763875000000553,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 22.02624999999989
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 37.488499999999476
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.9730839999992895
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 24.920749999999316
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 293.38824999999997,
+                "effectMs": 292.70516600000064
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 305.1170000000002,
+                "effectMs": 304.44191599999976
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.82537500000035,
+                "effectMs": 26.887375000000247
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 14.217208000000028,
+                "effectMs": 14.263625000000502
+              }
+            ],
+            "humanInputs": 22
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.305833999999777,
+            "resumePublishedMs": 0.8042910000003758,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.6655000000000655
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 25.06854199999998
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 37.54645900000014
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.088041999999405
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 247.34645799999998,
+                "effectMs": 246.55629099999987
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 257.5488750000004,
+                "effectMs": 256.92229099999986
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.605540999999903,
+                "effectMs": 29.39195800000016
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 36.80966600000011,
+                "effectMs": 39.168000000000575
+              }
+            ],
+            "humanInputs": 22
+          }
+        ],
+        "human": {
+          "deliveredInputs": 138,
+          "longestInputMs": 8.357707999999548,
+          "selectedTabPreserved": true
+        }
+      }
+    }
+  ],
+  "diagnostics": [
+    {
+      "variant": "trial",
+      "report": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.236417000000074,
+            "resumePublishedMs": 1.3880840000001626,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 4.189375000000837
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 16.61791700000049
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 6.540000000000873
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 36.226167000000714
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 275.4883749999999,
+                "effectMs": 274.5559170000006
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 281.56166699999994,
+                "effectMs": 269.5130420000005
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 32.685209000000214,
+                "effectMs": 33.853250000000116
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 48.360083999999915,
+                "effectMs": 50.54620900000009
+              }
+            ]
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.3462499999995998,
+            "resumePublishedMs": 0.8524579999993875,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.3706249999995634
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.955082999999831
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.694042000000081
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 27.082749999999578
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 276.83258299999943,
+                "effectMs": 273.52608299999974
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 276.63174999999956,
+                "effectMs": 273.2323329999999
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 3.2692499999993743,
+                "effectMs": 4.3683750000000146
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 46.52416599999924,
+                "effectMs": 14.335665999999947
+              }
+            ]
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.3629579999997077,
+            "resumePublishedMs": 0.9069170000002487,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 24.237499999999272
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.053541999999652
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 12.916707999999744
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.04699999999957
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 305.7016249999997,
+                "effectMs": 305.0159999999996
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 295.48825000000033,
+                "effectMs": 294.86883299999954
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 13.842208000000028,
+                "effectMs": 16.495750000000044
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.656833000000006,
+                "effectMs": 24.70391699999982
+              }
+            ]
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.4805420000002414,
+            "resumePublishedMs": 0.8235839999997552,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 25.439167000000452
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 13.87579199999982
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 4.363374999999905
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 25.75762500000019
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 227.10499999999956,
+                "effectMs": 225.69674999999916
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 209.10395900000003,
+                "effectMs": 208.41841699999986
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 3.4880419999999503,
+                "effectMs": 5.314583999999741
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 28.730083999999806,
+                "effectMs": 28.9443339999998
+              }
+            ]
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.31674999999995634,
+            "resumePublishedMs": 0.6966659999998228,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.4628750000001673
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 28.50237500000003
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 3.614249999999629
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 13.491624999999658
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 238.12904100000014,
+                "effectMs": 237.39524999999958
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 223.72908300000017,
+                "effectMs": 222.98312499999975
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 13.240915999999743,
+                "effectMs": 14.58587499999976
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 37.40720799999963,
+                "effectMs": 37.466457999999875
+              }
+            ]
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.32391699999971024,
+            "resumePublishedMs": 0.7293330000002243,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 14.221833999999944
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.055583999999726
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 37.94158400000015
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.308834000000388
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 217.54683300000033,
+                "effectMs": 216.44858300000033
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 205.25137500000073,
+                "effectMs": 204.3902080000007
+              },
+              {
+                "agent": "workspace-1",
+                "code": "RESOURCE_BUSY",
+                "responseMs": 14.293000000000575,
+                "retrySafe": true
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 13.717750000000706,
+                "effectMs": 15.550625000000764
+              }
+            ]
+          }
+        ],
+        "human": {
+          "deliveredInputs": 160,
+          "longestInputMs": 15.194040999999743,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "registry-b",
+      "report": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.162666999999601,
+            "resumePublishedMs": 1.162666999999601,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 15.564792000000125
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.9749579999997877
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 29.46520799999962
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 6.177249999999731
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 226.38458399999945,
+                "effectMs": 225.15266699999938
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 226.82466699999986,
+                "effectMs": 226.12462499999947
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 27.450417000000016,
+                "effectMs": 30.06183400000009
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 51.538666999999805,
+                "effectMs": 53.677834000000075
+              }
+            ],
+            "humanInputs": 23
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.3710000000000946,
+            "resumePublishedMs": 1.2764170000000377,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 15.26404199999979
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.629791999999725
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 40.01258299999972
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 28.653207999999722
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 227.05624999999964,
+                "effectMs": 226.0280419999999
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 214.23399999999947,
+                "effectMs": 212.71170799999982
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 15.8715830000001,
+                "effectMs": 15.93041699999958
+              },
+              {
+                "agent": "workspace-2",
+                "code": "RESOURCE_BUSY",
+                "failure": "The runtime control registry is busy.",
+                "recovery": "Read the current document before retrying the staged edit.",
+                "responseMs": 16.469707999999628,
+                "retrySafe": true
+              }
+            ],
+            "humanInputs": 82
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.4009169999999358,
+            "resumePublishedMs": 0.8140409999996336,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 37.864582999999584
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.023207999999613
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 26.543541999999434
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 24.700957999999446
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 183.28429099999994,
+                "effectMs": 182.3227909999996
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 326.25654099999974,
+                "effectMs": 325.41862500000025
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 27.512499999999818,
+                "effectMs": 28.837625000000116
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 15.231582999999773,
+                "effectMs": 15.269290999999612
+              }
+            ],
+            "humanInputs": 26
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.5625420000005761,
+            "resumePublishedMs": 1.302082999999584,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.9002500000005966
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 27.64837500000067
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 16.003750000000764
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 41.00183300000026
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 304.8343329999998,
+                "effectMs": 303.8546669999996
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 313.9445419999993,
+                "effectMs": 313.0599169999996
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 27.64245799999935,
+                "effectMs": 29.013957999999548
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 17.656582999999955,
+                "effectMs": 20.654999999999745
+              }
+            ],
+            "humanInputs": 23
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.3237090000002354,
+            "resumePublishedMs": 0.8099999999994907,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.0072089999994205
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 26.273999999999432
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.554000000000087
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 37.90491699999984
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 250.24033299999974,
+                "effectMs": 248.92220799999996
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 256.449208,
+                "effectMs": 242.58766599999944
+              },
+              {
+                "agent": "workspace-1",
+                "code": "RESOURCE_BUSY",
+                "failure": "The runtime control registry is busy.",
+                "recovery": "Read the current document before retrying the staged edit.",
+                "responseMs": 24.807208000000173,
+                "retrySafe": true
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 20.359957999999097,
+                "effectMs": 20.251249999999345
+              }
+            ],
+            "humanInputs": 88
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 1.089958000000479,
+            "resumePublishedMs": 0.7522090000002208,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 25.64916599999924
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 6.695540999999139
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 16.22008300000016
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 27.22795799999949
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 273.8842089999998,
+                "effectMs": 273.0632089999999
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 282.7135419999995,
+                "effectMs": 282.03091700000004
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.7826249999998254,
+                "effectMs": 5.180666999998721
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.963458999998693,
+                "effectMs": 24.26941699999952
+              }
+            ],
+            "humanInputs": 94
+          }
+        ],
+        "human": {
+          "deliveredInputs": 336,
+          "longestInputMs": 16.533124999999927,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "no-registry-a",
+      "report": {
+        "registryEnabled": false,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.5821249999999054,
+            "resumePublishedMs": 2.992374999999811,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.897458999999799
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 4.148416999999881
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 9.26516700000002
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 10.22866699999986
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 180.441417,
+                "effectMs": 179.88933300000008
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 206.4069169999998,
+                "effectMs": 205.83141699999987
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 20.0885830000002,
+                "effectMs": 21.55933300000015
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 40.58966700000019,
+                "effectMs": 40.650666999999885
+              }
+            ],
+            "humanInputs": 21
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.7147920000002159,
+            "resumePublishedMs": 1.6289999999999054,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.1382920000000922
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 3.084542000000056
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 3.3853330000001733
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 3.175542000000405
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 280.6516670000001,
+                "effectMs": 279.93925000000036
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 177.46629200000007,
+                "effectMs": 179.24708400000054
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 3.8727090000002136,
+                "effectMs": 5.304791999999907
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 4.622584000000188,
+                "effectMs": 5.407333999999992
+              }
+            ],
+            "humanInputs": 20
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.3663329999999405,
+            "resumePublishedMs": 0.9991250000002765,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.6167919999998048
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.5295420000002196
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.5862919999999576
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.6381250000004002
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 252.30083399999967,
+                "effectMs": 252.05445899999995
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 226.98616700000002,
+                "effectMs": 226.4581250000001
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 24.99791699999969,
+                "effectMs": 28.502416999999696
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 3.1859590000003664,
+                "effectMs": 5.863167000000431
+              }
+            ],
+            "humanInputs": 18
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.3332909999999174,
+            "resumePublishedMs": 0.9035420000000158,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.265625
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.3187499999994543
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.6355409999996482
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.5559999999995853
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 360.64295800000036,
+                "effectMs": 360.3122920000005
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 360.4604580000005,
+                "effectMs": 360.13566700000047
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 4.788875000000189,
+                "effectMs": 5.911042000000634
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 25.197791999999936,
+                "effectMs": 29.395583000000443
+              }
+            ],
+            "humanInputs": 22
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.37616699999944103,
+            "resumePublishedMs": 0.7912910000004558,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.44208400000025
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.489542000000256
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.3840000000000146
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.460124999999607
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 203.54779099999996,
+                "effectMs": 203.62333300000046
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 203.9749580000007,
+                "effectMs": 203.77212500000041
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 24.621541000000434,
+                "effectMs": 24.69695800000045
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 2.1867910000000848,
+                "effectMs": 4.869375000000218
+              }
+            ],
+            "humanInputs": 19
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.30749999999989086,
+            "resumePublishedMs": 0.7603750000007494,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.2187080000003334
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.238083000000188
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.1546660000003612
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.1844160000000556
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 189.79512500000055,
+                "effectMs": 189.37854200000038
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 353.569125,
+                "effectMs": 352.89658300000065
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.0329170000004524,
+                "effectMs": 5.895625000000109
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.130167000000256,
+                "effectMs": 24.17712500000016
+              }
+            ],
+            "humanInputs": 23
+          }
+        ],
+        "human": {
+          "deliveredInputs": 123,
+          "longestInputMs": 15.090416999999889,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "no-registry-b",
+      "report": {
+        "registryEnabled": false,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.5871250000000146,
+            "resumePublishedMs": 1.239292000000205,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 4.187000000000353
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 4.661750000000211
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 6.3582500000002256
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 6.293208999999933
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 182.1976249999998,
+                "effectMs": 181.7617919999998
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 198.98424999999997,
+                "effectMs": 197.65554199999997
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 16.57450000000017,
+                "effectMs": 18.834709000000203
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 38.83633400000008,
+                "effectMs": 41.49549999999999
+              }
+            ],
+            "humanInputs": 14
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.3985419999999067,
+            "resumePublishedMs": 0.934208000000126,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.4623750000000655
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.408958999999868
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.6474169999996775
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.7050420000000486
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 252.145125,
+                "effectMs": 251.45304099999976
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 252.74579099999983,
+                "effectMs": 251.67274999999972
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.6460830000000897,
+                "effectMs": 6.538540999999896
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.855540999999903,
+                "effectMs": 24.748790999999983
+              }
+            ],
+            "humanInputs": 20
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.5725409999995463,
+            "resumePublishedMs": 1.3948340000001735,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.907249999999749
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.9828749999996944
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 2.0234999999997854
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 2.4229159999999865
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 267.89945899999975,
+                "effectMs": 267.3250000000003
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 267.5000839999998,
+                "effectMs": 267.1755420000004
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 25.135375000000295,
+                "effectMs": 27.671041999999943
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 3.836416999999983,
+                "effectMs": 5.241125000000011
+              }
+            ],
+            "humanInputs": 21
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.4556669999992664,
+            "resumePublishedMs": 0.9891250000000582,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.4887919999991936
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.6277089999994132
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.8429589999996097
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.6029169999992519
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 194.66200000000026,
+                "effectMs": 193.80241699999988
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 194.1551669999999,
+                "effectMs": 192.98433300000033
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 23.353833000000122,
+                "effectMs": 26.640333000000282
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 3.0227500000000873,
+                "effectMs": 4.605792000000292
+              }
+            ],
+            "humanInputs": 22
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.4862090000005992,
+            "resumePublishedMs": 0.7270829999997659,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.3502500000004147
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.31512500000008
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.3852090000000317
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.4329170000000886
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 307.0250409999999,
+                "effectMs": 306.66100000000006
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 307.4517080000005,
+                "effectMs": 306.89666599999964
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 23.279875000000175,
+                "effectMs": 25.867707999999766
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 2.161833000000115,
+                "effectMs": 5.382166000000325
+              }
+            ],
+            "humanInputs": 21
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.37358299999959854,
+            "resumePublishedMs": 0.7979580000001079,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.390082999999322
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.0504999999993743
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.464916999999332
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 1.512416999999914
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 193.03962500000034,
+                "effectMs": 191.91862500000025
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 194.36304199999995,
+                "effectMs": 194.11870799999997
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 2.638500000000022,
+                "effectMs": 5.245208000000275
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.1553329999997,
+                "effectMs": 26.909875000000284
+              }
+            ],
+            "humanInputs": 18
+          }
+        ],
+        "human": {
+          "deliveredInputs": 116,
+          "longestInputMs": 30.68662499999982,
+          "selectedTabPreserved": true
+        }
+      }
+    },
+    {
+      "variant": "registry-c",
+      "report": {
+        "registryEnabled": true,
+        "clients": 4,
+        "cycles": [
+          {
+            "cycle": 1,
+            "pausePublishedMs": 1.3525419999996302,
+            "resumePublishedMs": 1.3241659999998774,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 27.36345799999981
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 4.178207999999813
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 18.442249999999603
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 6.035249999999905
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 249.10233299999982,
+                "effectMs": 248.27820799999972
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 262.4790409999996,
+                "effectMs": 261.23633299999983
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 51.92079100000001,
+                "effectMs": 51.02191599999969
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 30.244582999999693,
+                "effectMs": 32.82533299999977
+              }
+            ],
+            "humanInputs": 19
+          },
+          {
+            "cycle": 2,
+            "pausePublishedMs": 0.3473340000000462,
+            "resumePublishedMs": 0.8794580000003407,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 25.08862500000032
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.1420420000004015
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 12.761124999999993
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.339917000000241
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 188.07316600000013,
+                "effectMs": 176.13637500000004
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 183.00033299999996,
+                "effectMs": 181.48520800000006
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 37.76395799999955,
+                "effectMs": 37.808624999999665
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 24.932082999999693,
+                "effectMs": 24.100290999999743
+              }
+            ],
+            "humanInputs": 22
+          },
+          {
+            "cycle": 3,
+            "pausePublishedMs": 0.3326660000002448,
+            "resumePublishedMs": 1.0627919999997175,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 1.8911660000003394
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 24.405166000000463
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 12.691416000000572
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.344125000000531
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 359.6506669999999,
+                "effectMs": 358.60304199999973
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 359.2260419999993,
+                "effectMs": 358.4846669999997
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 3.5042499999999563,
+                "effectMs": 6.1284999999998035
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 36.891874999999345,
+                "effectMs": 36.94404199999917
+              }
+            ],
+            "humanInputs": 24
+          },
+          {
+            "cycle": 4,
+            "pausePublishedMs": 0.36466699999982666,
+            "resumePublishedMs": 0.7852080000002388,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 35.98145899999963
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 24.98133400000006
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 2.8981669999993755
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.655208999999559
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 328.6360829999994,
+                "effectMs": 327.82645799999955
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 313.87541599999986,
+                "effectMs": 313.4692500000001
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 13.077874999999949,
+                "effectMs": 15.41741600000023
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 28.059540999999626,
+                "effectMs": 29.274499999999534
+              }
+            ],
+            "humanInputs": 22
+          },
+          {
+            "cycle": 5,
+            "pausePublishedMs": 0.39262499999949796,
+            "resumePublishedMs": 1.0162909999999101,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 12.814457999999831
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 2.337541999999303
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.307457999999315
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 24.887582999999722
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 300.4034579999998,
+                "effectMs": 299.4862499999999
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 287.1174999999994,
+                "effectMs": 286.3907079999999
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 26.35345799999959,
+                "effectMs": 26.390957999999955
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 16.329165999999532,
+                "effectMs": 18.999707999999373
+              }
+            ],
+            "humanInputs": 23
+          },
+          {
+            "cycle": 6,
+            "pausePublishedMs": 0.524000000000342,
+            "resumePublishedMs": 1.0435420000003433,
+            "refusals": [
+              {
+                "agent": "browser-1",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 4.552958000000217
+              },
+              {
+                "agent": "browser-2",
+                "code": "OPERATION_CANCELLED",
+                "elapsedMs": 26.658457999999882
+              },
+              {
+                "agent": "workspace-1",
+                "code": "SUSPENDED",
+                "elapsedMs": 15.341707999999926
+              },
+              {
+                "agent": "workspace-2",
+                "code": "SUSPENDED",
+                "elapsedMs": 14.802208000000064
+              }
+            ],
+            "resumed": [
+              {
+                "agent": "browser-1",
+                "code": "OK",
+                "responseMs": 238.6454590000003,
+                "effectMs": 238.24595900000077
+              },
+              {
+                "agent": "browser-2",
+                "code": "OK",
+                "responseMs": 197.72583400000076,
+                "effectMs": 197.08391699999993
+              },
+              {
+                "agent": "workspace-1",
+                "code": "OK",
+                "responseMs": 25.46833400000014,
+                "effectMs": 28.584709000000657
+              },
+              {
+                "agent": "workspace-2",
+                "code": "OK",
+                "responseMs": 38.03662500000064,
+                "effectMs": 40.33354200000031
+              }
+            ],
+            "humanInputs": 24
+          }
+        ],
+        "human": {
+          "deliveredInputs": 134,
+          "longestInputMs": 56.17841700000008,
+          "selectedTabPreserved": true
+        }
+      }
+    }
+  ]
+}

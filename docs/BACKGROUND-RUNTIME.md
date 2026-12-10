@@ -90,9 +90,12 @@ every 250 ms and idle runtimes use the ordinary heartbeat. The router checks
 again when its last active request settles. Direct staged edits and
 AppKit inserts serialize their commit with the operator's cancellation in the
 registry. Waiting for a workspace writer is interruptible and bounded to two
-seconds. A competing edit, reader or control-registry writer can cause a
-retryable resource refusal. An edit that reached the commit boundary is never
-replayed automatically. The history records `operator cancellation` when the
+seconds. If the control registry is briefly busy before commit, the adapter
+rolls back the staged edit and can try the fence up to three more times
+within that same wait. Each attempt checks the original pause generation,
+workspace ownership and document version. Sustained contention returns a
+retryable resource refusal. A failed COMMIT returns its outcome without
+automatically sending another write. The history records `operator cancellation` when the
 registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.

@@ -207,23 +207,27 @@ export class Workspace {
   setReview(required) {
     this.db.prepare('UPDATE permission SET review=? WHERE id=1').run(required ? 1 : 0);
   }
-  async transactionWhenAvailable(run, signal) {
+  async transactionWhenAvailable(run, signal, { retryAfterRollback } = {}) {
     const deadline = performance.now() + busyTimeoutMs;
     let retryDelay = 20;
-    let writerBusy;
+    let retryableRefusal;
     for (;;) {
       if (signal?.aborted)
         throw new CoordinationError(
           'OPERATION_CANCELLED',
           'The staged edit was cancelled before writing.',
         );
-      if (writerBusy && performance.now() >= deadline) throw writerBusy;
+      if (retryableRefusal && performance.now() >= deadline) throw retryableRefusal;
       try {
         return this.transaction(run, { waitForWriter: false, waitForCommit: false });
       } catch (error) {
         const remaining = deadline - performance.now();
-        if (!(error instanceof WorkspaceWriterBusy) || remaining <= 0) throw error;
-        writerBusy = error;
+        if (
+          remaining <= 0 ||
+          (!(error instanceof WorkspaceWriterBusy) && !retryAfterRollback?.(error))
+        )
+          throw error;
+        retryableRefusal = error;
         try {
           await delay(Math.min(retryDelay, remaining), undefined, { signal });
         } catch (waitError) {
