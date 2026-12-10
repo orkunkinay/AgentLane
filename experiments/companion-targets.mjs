@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ControlRegistry } from '../src/control-registry.js';
@@ -19,9 +20,20 @@ let issued = false,
   redeemed = false,
   callback = false,
   deniedDestinationRequests = 0;
+let nextAdapterStart;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
   if (path.pathname === '/observe-only-check') deniedDestinationRequests++;
+  if (path.pathname === '/fixture/adapter-start') {
+    const gate = nextAdapterStart;
+    nextAdapterStart = undefined;
+    if (!gate) res.writeHead(204).end();
+    else {
+      gate.arrived();
+      void gate.released.then(() => res.writeHead(204).end());
+    }
+    return;
+  }
   if (path.pathname === '/sign-in.js') {
     res.setHeader('Content-Type', 'text/javascript');
     res.end(signInModule);
@@ -161,13 +173,26 @@ try {
   const control = join(root, 'control');
   registry = new ControlRegistry(control, true);
   await writeFile(config, JSON.stringify({ browser: { companions: true }, control }));
+  const preload = join(root, 'hold-adapter-start.mjs');
+  await writeFile(
+    preload,
+    `
+    import { StdioClientTransport } from ${JSON.stringify(import.meta.resolve('@modelcontextprotocol/sdk/client/stdio.js'))};
+    const start = StdioClientTransport.prototype.start;
+    StdioClientTransport.prototype.start = async function () {
+      const response = await fetch(${JSON.stringify(origin + '/fixture/adapter-start')}, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw Error('The adapter startup fixture did not release its gate.');
+      return start.call(this);
+    };
+  `,
+  );
   async function client() {
     const c = new Client({ name: 'companion-trial', version: '1' });
     clients.push(c);
     await c.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ['src/runtime-mcp.js', config],
+        args: ['--import', preload, 'src/runtime-mcp.js', config],
         env: { AGENTLANE_STATE_DIR: rig.bridgeState },
       }),
     );
@@ -187,6 +212,24 @@ try {
   const companion = (url) =>
     a.callTool({ name: 'runtime_browser_open_companion', arguments: { url } });
   const deniedDestination = origin + '/observe-only-check';
+  async function changePrimaryDuringChildStartup(change) {
+    const arrival = Promise.withResolvers();
+    const release = Promise.withResolvers();
+    nextAdapterStart = { arrived: arrival.resolve, released: release.promise };
+    const pending = companion(deniedDestination);
+    try {
+      const reached = await Promise.race([
+        arrival.promise.then(() => true),
+        delay(5000, false, { ref: false }),
+      ]);
+      assert(reached, 'The child transport did not reach its startup gate.');
+      await change();
+    } finally {
+      nextAdapterStart = undefined;
+      release.resolve();
+    }
+    return pending;
+  }
   const empty = ok(await exec(a, 'open', { action: 'status' }));
   assert.equal(empty.structuredContent.surface, null);
   assert.match((await companion(deniedDestination)).content[0].text, /Open the primary/);
@@ -435,6 +478,31 @@ try {
   assert.ok((await exec(a, 'observe', {}, child)).isError);
   ok(await exec(a, 'navigate', { url: origin + '/manual-status' }));
   await primary.waitForFunction(() => document.body.textContent.trim() === 'complete');
+  await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
+  const takeControl = primaryRow.getByRole('button', { name: 'Take control', exact: true });
+  const completedHandback = await changePrimaryDuringChildStartup(async () => {
+    await takeControl.click();
+    await handBack.click();
+    await takeControl.waitFor();
+  });
+  assert.equal(completedHandback.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(completedHandback.structuredContent?.mayHaveExecuted, false);
+
+  const changedOwner = await changePrimaryDuringChildStartup(async () => {
+    await takeControl.click();
+    await primaryRow.getByRole('button', { name: 'Release tab to me', exact: true }).click();
+    await primaryRow.waitFor({ state: 'detached' });
+    const replacement = ok(await exec(a, 'open', { url: origin + '/replacement-primary' }));
+    assert.notEqual(replacement.structuredContent.id, surface);
+  });
+  assert.equal(changedOwner.structuredContent?.code, 'TARGET_OWNERSHIP_CONFLICT');
+  assert.equal(changedOwner.structuredContent?.mayHaveExecuted, false);
+  assert.equal(deniedDestinationRequests, 0);
+  const remainingCompanions = ok(
+    await a.callTool({ name: 'runtime_browser_targets', arguments: {} }),
+  );
+  assert.deepEqual(JSON.parse(remainingCompanions.content[0].text), []);
+  assert.equal(await primary.locator('body').textContent(), 'complete');
   ok(await exec(a, 'close'));
   console.log(
     JSON.stringify({
@@ -448,6 +516,8 @@ try {
       popupTakeoverScopedToExactTab: true,
       takeoverDuringStartupRefusedPendingCompanion: true,
       restoredAccessDidNotReuseAnEarlierStartupCheck: true,
+      completedHandbackInvalidatedStartup: true,
+      releasedPrimarySurvivedReplacement: true,
       companionIdentifierMatchedPopupRow: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
       recentHandoffOutcomes,
