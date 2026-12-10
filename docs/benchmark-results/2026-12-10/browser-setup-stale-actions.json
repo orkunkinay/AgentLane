@@ -1,0 +1,26 @@
+{
+  "fixture": "experiments/browser-setup-cross-view.mjs --stale-actions",
+  "baselineRevision": "b752e2a",
+  "environment": "Headless Chrome/159.0.8154.6, two real extension setup views, synthetic MCP-owned tab",
+  "baseline": {
+    "staleGrantAccepted": true,
+    "accessAfterStaleGrant": "interact",
+    "inputAfterStaleGrant": "accepted",
+    "staleReleaseAccepted": true,
+    "ownedAfterStaleRelease": false
+  },
+  "candidate": {
+    "staleGrantAccepted": false,
+    "accessAfterStaleGrant": "observe",
+    "inputAfterStaleGrant": "CAPABILITY_DENIED",
+    "staleReleaseAccepted": false,
+    "ownedAfterStaleRelease": true,
+    "controlAfterStaleRelease": "HUMAN_CONTROL",
+    "freshReleaseAccepted": true,
+    "protectiveRestrictionAcrossEpochChange": true,
+    "protectiveTakeoverAcrossEpochChange": true
+  },
+  "releasedTabAndDraftPreserved": true,
+  "separateSyntheticHumanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}

@@ -308,7 +308,14 @@ function renderSessions() {
       button.addEventListener('click', async () => {
         if (preparing || activeActions.has(session.id)) return;
         button.disabled = true;
-        await runAction({ op, session: session.id, ...extra });
+        await runAction({
+          op,
+          session: session.id,
+          setupInstance,
+          surfaceId: session.surfaceId,
+          controlEpoch: session.controlEpoch,
+          ...extra,
+        });
       });
       row.append(button);
     };
@@ -329,12 +336,7 @@ function renderSessions() {
         add('Sign in at ' + session.signInOrigin + ' in my window', 'openSignIn', {
           origin: session.signInOrigin,
         });
-      if (!session.staged)
-        add('Hand back to agent', 'resume', {
-          setupInstance,
-          surfaceId: session.surfaceId,
-          controlEpoch: session.controlEpoch,
-        });
+      if (!session.staged) add('Hand back to agent', 'resume');
       if (session.reofferOrigin)
         add('Offer to another agent at ' + session.reofferOrigin, 'offer', {
           origin: session.reofferOrigin,

@@ -345,6 +345,21 @@ async function setupState() {
     ),
   };
 }
+function requireSetupControl(message) {
+  const owner = lane.sessions.get(message.session);
+  // A user can take control or restrict the same tab even after its epoch changes.
+  const restrictive =
+    message.op === 'pause' || (message.op === 'access' && message.access === 'observe');
+  if (
+    !owner ||
+    message.setupInstance !== setupVersion.instance ||
+    message.surfaceId !== owner.surfaceId ||
+    (!restrictive && message.controlEpoch !== owner.controlEpoch)
+  )
+    throw Error(
+      'Control changed since this view was refreshed. Review the tab before trying again.',
+    );
+}
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('setup.html')) return;
   if (
@@ -354,6 +369,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
   ) {
     (async () => {
       await runtimeReady;
+      if (['pause', 'resume', 'access', 'release'].includes(m.op)) requireSetupControl(m);
       if (m.op === 'stageTab') {
         if (!accessConsent) throw Error('Accept the current browser access disclosure first.');
         await lane.run({
@@ -363,14 +379,6 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           args: { url: m.url },
         });
       } else if (m.op === 'resume') {
-        if (
-          m.setupInstance !== setupVersion.instance ||
-          typeof m.surfaceId !== 'string' ||
-          !Number.isSafeInteger(m.controlEpoch)
-        )
-          throw Error(
-            'Control changed since this view was refreshed. Review the tab before handing it back.',
-          );
         await lane.resume(m.session, { surfaceId: m.surfaceId, controlEpoch: m.controlEpoch });
       } else if (m.op === 'access') {
         lane.setAccess(m.session, m.access);

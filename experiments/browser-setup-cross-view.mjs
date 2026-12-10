@@ -7,6 +7,7 @@ import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 
 const required = process.argv.includes('--require-convergence');
+const staleActions = process.argv.includes('--stale-actions');
 const server = createServer((_, reply) => {
   reply.setHeader('Content-Type', 'text/html; charset=utf-8');
   reply.end('<title>Shared setup fixture</title><input aria-label="Draft">');
@@ -30,7 +31,14 @@ try {
   await second.addInitScript(() => {
     if (!globalThis.chrome?.runtime?.sendMessage) return;
     const rawSend = chrome.runtime.sendMessage;
-    const probe = { holds: {}, held: {}, notifications: 0, handbacks: 0, staleRenders: 0 };
+    const probe = {
+      holds: {},
+      held: {},
+      replies: {},
+      notifications: 0,
+      handbacks: 0,
+      staleRenders: 0,
+    };
     globalThis.crossViewProbe = probe;
     chrome.runtime.onMessage.addListener((message) => {
       if (message.op === 'stateChanged') probe.notifications++;
@@ -38,6 +46,10 @@ try {
     chrome.runtime.sendMessage = async function (message, ...args) {
       const hold = probe.holds[message?.op];
       const result = await rawSend.call(this, message, ...args);
+      if (['access', 'release', 'pause'].includes(message?.op)) {
+        const previous = probe.replies[message.op]?.count ?? 0;
+        probe.replies[message.op] = { count: previous + 1, error: result?.error ?? null };
+      }
       if (message?.op === 'resume') {
         probe.handbacks++;
         probe.lastHandbackError = result?.error ?? null;
@@ -101,6 +113,7 @@ try {
     const probe = globalThis.crossViewProbe;
     probe.watchForHumanControls = true;
     probe.holds.status = true;
+    probe.holds.pause = false;
     probe.held.pause.release();
   });
   await second.waitForFunction(() => Boolean(globalThis.crossViewProbe.held.status));
@@ -161,6 +174,131 @@ try {
     assert.equal(await authoritativeControl(), 'AGENT_CONTROL');
   }
 
+  let staleActionResults = null;
+  if (staleActions) {
+    if ((await authoritativeControl()) === 'HUMAN_CONTROL') await handBack(first).click();
+    await take(first).waitFor();
+    await take(second).waitFor();
+    const button = (view, name) => view.getByRole('button', { name, exact: true });
+    const observe = (view) => button(view, 'Observe only');
+    const interact = (view) => button(view, 'Allow interaction');
+    const release = (view) => button(view, 'Release tab to me');
+    const freezeSecond = async (title) => {
+      await second.evaluate(() => {
+        const probe = globalThis.crossViewProbe;
+        delete probe.held.status;
+        probe.holds.status = true;
+      });
+      await page.evaluate((title) => (document.title = title), title);
+      await second.waitForFunction(
+        (title) => globalThis.crossViewProbe.held.status?.result?.sessions?.[0]?.title === title,
+        title,
+      );
+    };
+    const thawSecond = () =>
+      second.evaluate(() => {
+        const probe = globalThis.crossViewProbe;
+        probe.holds.status = false;
+        probe.held.status.release();
+      });
+    const clickSecond = async (control, op) => {
+      const count = await second.evaluate(
+        (op) => globalThis.crossViewProbe.replies[op]?.count ?? 0,
+        op,
+      );
+      await control.click();
+      await second.waitForFunction(
+        ({ op, count }) => globalThis.crossViewProbe.replies[op]?.count > count,
+        {
+          op,
+          count,
+        },
+      );
+      return second.evaluate((op) => globalThis.crossViewProbe.replies[op].error, op);
+    };
+    const authoritativeAccess = () =>
+      rig.worker.evaluate(() => [...globalThis.benchLane.sessions.values()][0]?.access);
+
+    await observe(first).click();
+    await interact(second).waitFor();
+    await freezeSecond('Held permission view');
+    await interact(first).click();
+    await observe(first).waitFor();
+    await observe(first).click();
+    await interact(first).waitFor();
+    const staleGrantError = await clickSecond(interact(second), 'access');
+    const accessAfterStaleGrant = await authoritativeAccess();
+    const observation = await client.callTool({ name: 'lane_screenshot', arguments: {} });
+    assert(!observation.isError, JSON.stringify(observation.structuredContent));
+    const { frame } = JSON.parse(observation.content[1].text);
+    const input = await client.callTool({
+      name: 'lane_click',
+      arguments: { frame, x: 20, y: 15 },
+    });
+    const inputAfterStaleGrant = input.structuredContent?.code ?? 'accepted';
+    if (required) {
+      assert.match(staleGrantError, /Control changed/);
+      assert.equal(accessAfterStaleGrant, 'observe');
+      assert.equal(inputAfterStaleGrant, 'CAPABILITY_DENIED');
+    }
+    await thawSecond();
+    if (accessAfterStaleGrant === 'observe') {
+      await interact(first).click();
+      await observe(first).waitFor();
+    }
+    await observe(second).waitFor();
+
+    await freezeSecond('Held protective controls');
+    await observe(first).click();
+    await interact(first).waitFor();
+    await interact(first).click();
+    await observe(first).waitFor();
+    assert.equal(await clickSecond(observe(second), 'access'), null);
+    const protectiveAccess = await authoritativeAccess();
+    assert.equal(protectiveAccess, 'observe');
+    await interact(first).waitFor();
+    await interact(first).click();
+    await observe(first).waitFor();
+    await observe(first).click();
+    await interact(first).waitFor();
+    assert.equal(await clickSecond(take(second), 'pause'), null);
+    const protectiveControl = await authoritativeControl();
+    assert.equal(protectiveControl, 'HUMAN_CONTROL');
+    await thawSecond();
+    await release(second).waitFor();
+
+    await page.locator('input').fill('owned draft survives release');
+    await freezeSecond('Held release view');
+    await handBack(first).click();
+    await take(first).waitFor();
+    await take(first).click();
+    await handBack(first).waitFor();
+    await page.evaluate(() => (document.title = 'Current release view'));
+    const staleReleaseError = await clickSecond(release(second), 'release');
+    const controlAfterStaleRelease = (await authoritativeControl()) ?? null;
+    if (required) {
+      assert.match(staleReleaseError, /Control changed/);
+      assert.equal(controlAfterStaleRelease, 'HUMAN_CONTROL');
+    }
+    await thawSecond();
+    if (required) {
+      await second.getByText(/Current release view.*Your turn/).waitFor();
+      assert.equal(await clickSecond(release(second), 'release'), null);
+    }
+    assert.equal(await authoritativeControl(), undefined);
+    assert.equal(await page.locator('input').inputValue(), 'owned draft survives release');
+    staleActionResults = {
+      staleGrantError,
+      accessAfterStaleGrant,
+      inputAfterStaleGrant,
+      protectiveAccess,
+      protectiveControl,
+      staleReleaseError,
+      controlAfterStaleRelease,
+      releasedTabAndDraftPreserved: true,
+    };
+  }
+
   assert.equal(await rig.human.locator('input').inputValue(), 'synthetic human draft');
   console.log(
     JSON.stringify({
@@ -170,6 +308,7 @@ try {
       staleHandbackError,
       converged: true,
       freshHandbackValidated: required,
+      staleActionResults,
       humanFieldPreserved: true,
     }),
   );
