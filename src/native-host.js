@@ -88,11 +88,14 @@ decoder.on('data', (m) => {
         id: m.id,
         error:
           'Operation acknowledgement could not be recorded; outcome is unknown. Do not replay.',
-        details: new CoordinationError(
-          'OPERATION_OUTCOME_UNKNOWN',
-          'Journal write failed after dispatch.',
-          { mayHaveExecuted: true },
-        ).details,
+        details: {
+          ...new CoordinationError(
+            'OPERATION_OUTCOME_UNKNOWN',
+            'Journal write failed after dispatch.',
+            { mayHaveExecuted: true, operationId: m.id },
+          ).details,
+          operationIdSource: 'journal',
+        },
       };
     }
   }

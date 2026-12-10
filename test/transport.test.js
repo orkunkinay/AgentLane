@@ -101,6 +101,8 @@ test(
     assert.equal(uncertainty.code, 'OPERATION_OUTCOME_UNKNOWN');
     assert.equal(uncertainty.mayHaveExecuted, true);
     assert.equal(uncertainty.retrySafe, false);
+    assert.equal(uncertainty.operationId, acknowledged.id);
+    assert.equal(uncertainty.operationIdSource, 'journal');
     journal.exec('ROLLBACK');
 
     peer.write(JSON.stringify({ id: 'observation', op: 'status' }) + '\n');

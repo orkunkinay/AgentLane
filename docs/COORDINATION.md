@@ -130,6 +130,12 @@ errors identify the journal operation ID with `operationIdSource: "journal"`. In
 one record locally with `node scripts/operation-status.mjs <journal-operation-id>`.
 This read-only diagnostic is not proof of a website effect and never retries work.
 
+If recording an acknowledgement fails, the caller receives the journal ID with
+`OPERATION_OUTCOME_UNKNOWN`. The row can remain `RUNNING` until the next journaled
+request or broker restart records the unknown result. A new request refused with
+`BROWSER_JOURNAL_UNAVAILABLE` was stopped before dispatch. Inspect the website
+before acting on the earlier operation.
+
 ## Human control and observation-only access
 
 When an agent asks for MFA/CAPTCHA or another human action, open AgentLane's popup.

@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { dirname, resolve, join } from 'node:path';
 import { mkdir, writeFile, readFile, rename } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -31,6 +32,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 let rig, client;
 const results = {};
+const journalContention = process.argv.includes('--journal-contention');
 try {
   rig = await createRig(origin, { backend: 'agentlane', timeout: 15000, headed: false });
   await rig.call('close');
@@ -73,6 +75,23 @@ try {
     process.kill(pid, 'SIGTERM');
     await wait(() => rig.worker.evaluate(() => globalThis.benchBridge() === 'disconnected'));
   };
+  const holdClickAcknowledgement = () =>
+    rig.worker.evaluate(() => {
+      const lane = globalThis.benchLane;
+      const original = lane.run.bind(lane);
+      globalThis.benchAckReady = false;
+      lane.run = async (m) => {
+        const result = await original(m);
+        if (m.op === 'click') {
+          lane.run = original;
+          globalThis.benchAckReady = true;
+          await new Promise((resolve) => {
+            globalThis.benchReleaseAck = resolve;
+          });
+        }
+        return result;
+      };
+    });
   client = await connect();
   await call('open', { url: origin + '/agent' });
   let shot = await call('screenshot');
@@ -122,22 +141,7 @@ try {
   for (const [index, kind] of kinds.entries()) {
     delayForm = kind === 'form';
     releaseCommit = null;
-    await rig.worker.evaluate(() => {
-      const lane = globalThis.benchLane;
-      const original = lane.run.bind(lane);
-      globalThis.benchAckReady = false;
-      lane.run = async (m) => {
-        const result = await original(m);
-        if (m.op === 'click') {
-          lane.run = original;
-          globalThis.benchAckReady = true;
-          await new Promise((resolve) => {
-            globalThis.benchReleaseAck = resolve;
-          });
-        }
-        return result;
-      };
-    });
+    await holdClickAcknowledgement();
     shot = await call('screenshot');
     const pendingClick = raw(client, 'click', { frame: shot.frame, x: 120 + 200 * index, y: 160 });
     await wait(() => rig.worker.evaluate(() => globalThis.benchAckReady));
@@ -162,6 +166,48 @@ try {
   results.committedEffectNotReplayed = true;
   results.fiveMutationKindsExactlyOnceInFixture = true;
   results.lossBeforeServerCommit = true;
+  if (journalContention) {
+    await holdClickAcknowledgement();
+    shot = await call('screenshot');
+    const pendingClick = raw(client, 'click', { frame: shot.frame, x: 320, y: 160 });
+    await wait(() => rig.worker.evaluate(() => globalThis.benchAckReady));
+    await wait(() => effectsByKind.record === 2);
+    const journal = new DatabaseSync(join(rig.bridgeState, 'operations.sqlite'));
+    try {
+      journal.exec('BEGIN IMMEDIATE');
+      const acknowledgementAt = performance.now();
+      await rig.worker.evaluate(() => globalThis.benchReleaseAck());
+      const result = await pendingClick;
+      const acknowledgementMs = performance.now() - acknowledgementAt;
+      assert.equal(result.structuredContent.code, 'OPERATION_OUTCOME_UNKNOWN');
+      assert.equal(result.structuredContent.retrySafe, false);
+      assert.equal(result.structuredContent.mayHaveExecuted, true);
+      assert.equal(result.structuredContent.operationIdSource, 'journal');
+      const { operationId } = result.structuredContent;
+      assert.match(operationId ?? '', /^[\da-f-]{36}$/i, 'Caller needs the journal receipt ID');
+      const state = journal.prepare('SELECT state FROM operations WHERE id=?');
+      assert.equal(state.get(operationId)?.state, 'RUNNING');
+      const blocked = await raw(client, 'open', { action: 'status' });
+      assert.equal(blocked.structuredContent.code, 'BROWSER_JOURNAL_UNAVAILABLE');
+      assert.equal(blocked.structuredContent.mayHaveExecuted, false);
+      journal.exec('ROLLBACK');
+
+      const unlockedAt = performance.now();
+      await call('open', { action: 'status' });
+      const nextStatusMs = performance.now() - unlockedAt;
+      assert.equal(state.get(operationId)?.state, 'OUTCOME_UNKNOWN');
+      await call('screenshot');
+      assert.equal(effectsByKind.record, 2);
+      results.journalContention = {
+        acknowledgementMs,
+        nextStatusMs,
+        effectsDuringFault: effectsByKind.record - 1,
+        receiptLookup: 'OUTCOME_UNKNOWN',
+      };
+    } finally {
+      journal.close();
+    }
+  }
   // Verify the manual fallback after automatic attempts fail with an owned tab.
   const manifest = join(
     dirname(rig.bridgeState),

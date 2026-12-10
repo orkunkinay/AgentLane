@@ -1,0 +1,73 @@
+{
+  "source": "2f7cd4316d9c3bb93d9b71bb2edc9be324a23e15",
+  "sha256": {
+    "experiments/recovery.mjs": "ff019430733dca75b62cf54ead24d08601a2d6d0c7df53f2c3948f5f4232530b",
+    "src/native-host.js": "3a4fbdcd4fe103c4c930d843c246bccd9310da7ca0bc77c28901c839cbc248e6"
+  },
+  "browser": "Chrome/159.0.8154.6",
+  "mode": "disposable headless",
+  "baseline": {
+    "applicationEffectWitnessed": true,
+    "outcome": "OPERATION_OUTCOME_UNKNOWN",
+    "receiptIdReturned": false
+  },
+  "runs": [
+    {
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 233.15687500000058,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 747.5490829999999,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "journalContention": {
+        "acknowledgementMs": 0.9003750000010768,
+        "nextStatusMs": 4.671082999999271,
+        "effectsDuringFault": 1,
+        "receiptLookup": "OUTCOME_UNKNOWN"
+      },
+      "manualFallbackPreservedExactTab": true,
+      "lostRegistryFailsClosed": true
+    },
+    {
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 222.82225000000017,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 776.3030840000001,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "journalContention": {
+        "acknowledgementMs": 15.929833999998664,
+        "nextStatusMs": 5.249374999999418,
+        "effectsDuringFault": 1,
+        "receiptLookup": "OUTCOME_UNKNOWN"
+      },
+      "manualFallbackPreservedExactTab": true,
+      "lostRegistryFailsClosed": true
+    },
+    {
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 390.3300419999996,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 759.635792,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "journalContention": {
+        "acknowledgementMs": 1.2778339999986201,
+        "nextStatusMs": 4.18829199999891,
+        "effectsDuringFault": 1,
+        "receiptLookup": "OUTCOME_UNKNOWN"
+      },
+      "manualFallbackPreservedExactTab": true,
+      "lostRegistryFailsClosed": true
+    }
+  ]
+}
