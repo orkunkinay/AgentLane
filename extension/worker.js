@@ -35,6 +35,7 @@ const runtimeReady = settingsReady.then(async () => {
   continuity = new Continuity(lane, chrome, environmentId, settings);
   await continuity.restore();
   lane.checkpoint = () => continuity.save();
+  if (lane.sessions.size) notifySetup();
 });
 
 let port;
@@ -43,6 +44,7 @@ let bridgeStartupError;
 let connectionAttempt;
 let bridgeEpoch = 0;
 let lastBadge;
+let tracksTabState = false;
 const reconnectDelays = [300, 1000, 2500];
 const startupMessages = {
   JOURNAL_STARTUP_FAILED:
@@ -50,7 +52,21 @@ const startupMessages = {
   BROKER_ALREADY_RUNNING:
     'Another AgentLane host is using this state directory. Use the Chrome profile already connected to it.',
 };
+function onOwnedTabUpdated(tabId, change) {
+  if (!('title' in change || 'url' in change || 'status' in change)) return;
+  for (const session of lane.sessions.values())
+    if (session.tabId === tabId) {
+      notifySetup();
+      break;
+    }
+}
 function notifySetup() {
+  const shouldTrack = lane.sessions.size > 0;
+  if (tracksTabState !== shouldTrack) {
+    if (shouldTrack) chrome.tabs.onUpdated.addListener(onOwnedTabUpdated);
+    else chrome.tabs.onUpdated.removeListener(onOwnedTabUpdated);
+    tracksTabState = shouldTrack;
+  }
   chrome.runtime.sendMessage({ op: 'stateChanged' }).catch(() => {});
   const waiting = [...lane.sessions.values()].filter(
     (s) => s.intervention?.state === 'REQUESTED' && s.control === 'HUMAN_CONTROL',
@@ -414,9 +430,10 @@ chrome.debugger.onDetach.addListener(({ tabId }, reason) => {
     }
   lane.invalidate(tabId, 'Debugger detached');
   lane.checkpoint().catch(() => {});
+  notifySetup();
 });
 chrome.debugger.onEvent.addListener((source, method, params) => {
-  if (method === 'Target.attachedToTarget') lane.attachFrame(source, params);
+  if (method === 'Target.attachedToTarget') lane.attachFrame(source, params)?.catch(notifySetup);
   if (method === 'Runtime.bindingCalled' && params.name === '__agentlanePickerBlocked') {
     for (const session of lane.sessions.values())
       if (session.tabId === source.tabId) session.pickerBlocked = true;
@@ -428,7 +445,7 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
     method === 'Page.navigatedWithinDocument'
   )
     lane.invalidate(source.tabId, method);
-  lane.safety.event(source, method, params).finally(notifySetup);
+  lane.safety.event(source, method, params, notifySetup);
 });
 chrome.windows.onRemoved.addListener((windowId) => {
   lane.windowRemoved(windowId);

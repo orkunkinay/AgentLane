@@ -105,7 +105,7 @@ export class BrowserSafety {
       ],
     });
   }
-  async event(source, method, p) {
+  async event(source, method, p, notifySetup = () => {}) {
     if (
       ![
         'Fetch.requestPaused',
@@ -134,13 +134,15 @@ export class BrowserSafety {
         clearTimeout(timer);
       }
     };
+    let changed = false;
     const block = (reason) => {
+      changed = true;
       s.safetyBlock = reason;
       lane.invalidate(s.tabId, reason);
     };
     const handoff = () => {
       if (['AGENT_CONTROL', 'DISCONNECTED'].includes(s.control))
-        lane.pause(s.session, 'native_dialog').catch(() => {});
+        lane.pause(s.session, 'native_dialog').then(notifySetup, () => {});
     };
     try {
       if (method === 'Fetch.authRequired') {
@@ -195,6 +197,7 @@ export class BrowserSafety {
         }
       }
     } catch {
+      changed = true;
       s.failed =
         'Browser safety interception failed; release this tab for human review. No operation will be replayed.';
       lane.checkpoint?.().catch(() => {});
@@ -203,6 +206,8 @@ export class BrowserSafety {
           requestId: p.requestId,
           errorReason: 'BlockedByClient',
         }).catch(() => {});
+    } finally {
+      if (changed) notifySetup();
     }
   }
 }

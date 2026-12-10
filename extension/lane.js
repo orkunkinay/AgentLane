@@ -341,6 +341,7 @@ export class Lane {
         owner.preparations.delete(preparation);
         this.framePreparations.delete(preparation);
       });
+    return preparation;
   }
   assertDocumentSettled(tab) {
     if (!tab.pendingUrl) return;

@@ -1,0 +1,35 @@
+{
+  "fixture": "experiments/browser-child-coexistence.mjs",
+  "baselineRevision": "0ac2e87",
+  "environment": "Headless Chrome/159.0.8154.6, two actual MCP owners, disposable profile, conserve resource mode",
+  "measurementWindow": "Five paired observations and clicks, plus a successful fresh read after the last child commits. Title, file chooser, and listener checks ran afterward.",
+  "baseline": {
+    "debuggerEvents": 88,
+    "setupRefreshMessages": 110,
+    "pairedSnapshotMs": [404.614, 372.930, 376.841, 393.241, 295.848],
+    "peerClickToReceiptMs": [11.775, 5.442, 5.703, 4.175, 5.295],
+    "busyOldFrameRefusals": 5,
+    "peerReads": 5,
+    "busyReadsAfterChildSettlement": 1,
+    "busyReadsAfterFreshObservationWithChildPending": 1,
+    "liveTitleRefreshedWithoutMcpRequest": false,
+    "modalHandoffRendered": true
+  },
+  "candidate": {
+    "debuggerEvents": 85,
+    "setupRefreshMessages": 33,
+    "pairedSnapshotMs": [420.024, 397.557, 334.320, 357.805, 295.924],
+    "peerClickToReceiptMs": [14.202, 4.619, 4.579, 3.691, 4.013],
+    "busyOldFrameRefusals": 5,
+    "peerReads": 5,
+    "busyReadsAfterChildSettlement": 1,
+    "busyReadsAfterFreshObservationWithChildPending": 1,
+    "liveTitleRefreshedWithoutMcpRequest": true,
+    "modalHandoffRendered": true,
+    "tabUpdateListenerWhileOwned": true,
+    "tabUpdateListenerWhileIdle": false
+  },
+  "humanFieldPreserved": true,
+  "physicalFocusMeasured": false,
+  "cpuAndMemoryMeasured": false
+}
