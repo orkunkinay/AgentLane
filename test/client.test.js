@@ -109,6 +109,44 @@ test('an older native bridge is detected before any browser operation is dispatc
   }
 });
 
+test('a full broker refuses negotiation without dispatch and accepts a fresh request when ready', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  const observed = [];
+  let full = true;
+  const server = net.createServer((socket) =>
+    socket.on('data', (chunk) => {
+      const request = JSON.parse(chunk.toString());
+      observed.push(request.op);
+      if (full) socket.end('{"event":"capacity"}\n');
+      else {
+        const result =
+          request.op === '__hello' ? { protocol: 2, collaboration: true } : { surface: null };
+        socket.write(JSON.stringify({ id: request.id, result }) + '\n');
+      }
+    }),
+  );
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  const client = new BrowserClient({ ephemeral: true });
+  try {
+    await assert.rejects(
+      client.call('status'),
+      (error) =>
+        error.details?.code === 'BROWSER_BROKER_CAPACITY' &&
+        error.details.mayHaveExecuted === false &&
+        error.details.retrySafe === true &&
+        error.details.humanActionRequired === false,
+    );
+    assert.deepEqual(observed, ['__hello']);
+    full = false;
+    assert.deepEqual(await client.call('status'), { surface: null });
+    assert.deepEqual(observed, ['__hello', '__hello', 'status']);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('a bound client waits for browser identity after native startup and refuses a different environment', async () => {
   await mkdir(dir, { mode: 0o700 });
   let helloCount = 0;

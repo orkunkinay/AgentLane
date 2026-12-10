@@ -35,6 +35,7 @@ export async function traceAdmission(firewallUrl, path) {
             operation: latest !== previous ? latest.operation : 'unknown',
             decision: latest !== previous ? latest.decision : 'unavailable',
             owner,
+            competing: context?.competing,
             mode,
             availableAfter: this.budget,
             refusal: error?.details?.resource,

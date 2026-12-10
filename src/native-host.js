@@ -33,6 +33,12 @@ const pending = new Map();
 const deferredReceipts = new Map();
 const deferredClosures = new Set();
 const clients = new Set();
+const clientLimit = 64;
+const negotiationMs = 5000;
+const refusalLimit = 16;
+const refusalMs = 250;
+let refusalsInProgress = 0;
+let establishedClients = 0;
 const leases = new Map();
 function journalUnavailable(message) {
   return new CoordinationError('BROWSER_JOURNAL_UNAVAILABLE', message, {
@@ -163,11 +169,31 @@ decoder.on('data', (m) => {
   if (!p.socket.destroyed) p.socket.write(JSON.stringify({ ...m, id: p.requestId }) + '\n');
 });
 const server = net.createServer((socket) => {
-  if (clients.size >= 64) return socket.destroy();
+  socket.on('error', () => {});
+  if (clients.size >= clientLimit) {
+    if (refusalsInProgress >= refusalLimit) return socket.destroy();
+    refusalsInProgress++;
+    const deadline = setTimeout(() => socket.destroy(), refusalMs).unref();
+    socket.once('close', () => {
+      clearTimeout(deadline);
+      refusalsInProgress--;
+    });
+    // Let the client enter negotiation before replying. Keep draining until close.
+    socket.once('data', () => socket.end('{"event":"capacity"}\n'));
+    return;
+  }
   clients.add(socket);
   socket.setEncoding('utf8');
   let session = randomUUID();
   const client = { busy: false, persistent: false, recover: false };
+  // A greeting alone does not claim an established slot.
+  let provisional = setTimeout(() => socket.destroy(), negotiationMs).unref();
+  function establish() {
+    if (!provisional) return;
+    clearTimeout(provisional);
+    provisional = undefined;
+    establishedClients++;
+  }
   let buffer = '';
   socket.on('data', (chunk) => {
     buffer += chunk.toString();
@@ -241,6 +267,7 @@ const server = net.createServer((socket) => {
           client.transient = transient;
           client.opened = Boolean(record.opened) && !deferredClosures.has(session);
           client.recover = client.opened;
+          establish();
           socket.write(
             JSON.stringify({
               id: m.id,
@@ -272,7 +299,7 @@ const server = net.createServer((socket) => {
             'TARGET_OWNERSHIP_CONFLICT',
             'The confirmed browser tab changed.',
           );
-        if (pending.size >= 64) throw Error('Broker request capacity exceeded');
+        if (pending.size >= clientLimit) throw Error('Broker request capacity exceeded');
         const guarded = browserPauseRequired(m.op);
         const pauseGeneration = guarded
           ? Object.hasOwn(m, 'pauseGeneration')
@@ -281,7 +308,10 @@ const server = net.createServer((socket) => {
           : undefined;
         const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
-        firewall.require(m.op, { owner: client, competing: clients.size > 1 });
+        firewall.require(m.op, {
+          owner: client,
+          competing: establishedClients > Number(!provisional),
+        });
         let journaled = journalEnabled;
         const priorOpened = client.opened;
         const markOpened =
@@ -303,6 +333,7 @@ const server = net.createServer((socket) => {
           }
         }
         id ??= randomUUID();
+        establish();
         if (markOpened) client.opened = true;
         client.busy = true;
         client.requestId = m.id;
@@ -347,9 +378,13 @@ const server = net.createServer((socket) => {
       }
     }
   });
-  socket.on('error', () => {});
   socket.on('close', () => {
     clients.delete(socket);
+    if (provisional) {
+      clearTimeout(provisional);
+      return;
+    }
+    establishedClients--;
     for (const [id, p] of pending)
       if (p.socket === socket) {
         clearTimeout(p.timer);

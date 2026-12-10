@@ -1,0 +1,86 @@
+{
+  "baselineRevision": "8e58067",
+  "baseline": {
+    "refusalCode": "BROWSER_CONNECTION_LOST",
+    "refusalMs": 3.9792919999999867,
+    "handoffMs": 6.97045799999978,
+    "provisionalPeersExpired": false,
+    "elapsedMs": 6359.791166999999,
+    "recoveryMs": 1.8742920000004233,
+    "contenderRecovered": false,
+    "establishedTabPreserved": true
+  },
+  "earlyResponder": {
+    "refusalCode": "BROWSER_CONNECTION_LOST",
+    "refusalMs": 4.315333000000464,
+    "handoffMs": 4.9884580000016285,
+    "provisionalPeersExpired": true,
+    "elapsedMs": 5027.006042000001,
+    "recoveryMs": 4.86358300000029,
+    "contenderRecovered": true,
+    "establishedTabPreserved": true
+  },
+  "sourceHashes": {
+    "src/native-host.js": "030f8a5416d9004a7559a5b7403087d5b39cdd144a71d8fbd3bdca74de4ba720",
+    "src/client.js": "1cf850faef19a5224780be137c6c389f093de89e11497852817df8b5e9afc9ff",
+    "experiments/browser-connection-capacity.mjs": "5c72f3ae76571e77bc94821d1554d9a0a5ded1320e2eaa41668cf44fbf569b66",
+    "experiments/benchmark/admission-trace.mjs": "58afd44cbddc5c68455adf3b3c6fef2c5081a4b93e143be02793ec5e64fb80c7",
+    "test/client.test.js": "5b543c5f009f5ef75a9f833d11e4effbb5f9f184077ca53e77bedfb2ffa2a519"
+  },
+  "provisional": [
+    {
+      "refusalCode": "BROWSER_BROKER_CAPACITY",
+      "refusalMs": 4.007832999999664,
+      "handoffMs": 5.75354199999947,
+      "establishedCohort": false,
+      "competing": false,
+      "provisionalPeersExpired": true,
+      "elapsedMs": 5038.752667000001,
+      "recoveryMs": 12.992917000001398,
+      "contenderRecovered": true,
+      "establishedTabPreserved": true,
+      "chromeDisconnects": 0
+    },
+    {
+      "refusalCode": "BROWSER_BROKER_CAPACITY",
+      "refusalMs": 3.681999999999789,
+      "handoffMs": 5.164041999999881,
+      "establishedCohort": false,
+      "competing": false,
+      "provisionalPeersExpired": true,
+      "elapsedMs": 5014.438291,
+      "recoveryMs": 3.7747499999995853,
+      "contenderRecovered": true,
+      "establishedTabPreserved": true,
+      "chromeDisconnects": 0
+    }
+  ],
+  "established": [
+    {
+      "refusalCode": "BROWSER_BROKER_CAPACITY",
+      "refusalMs": 3.801042000000052,
+      "handoffMs": 101.30454199999986,
+      "establishedCohort": true,
+      "competing": true,
+      "provisionalPeersExpired": null,
+      "elapsedMs": 5636.532209000001,
+      "recoveryMs": 15.156167000000096,
+      "contenderRecovered": true,
+      "establishedTabPreserved": true,
+      "chromeDisconnects": 1
+    },
+    {
+      "refusalCode": "BROWSER_BROKER_CAPACITY",
+      "refusalMs": 3.7696670000000267,
+      "handoffMs": 4.836499999999887,
+      "establishedCohort": true,
+      "competing": true,
+      "provisionalPeersExpired": null,
+      "elapsedMs": 5459.901833,
+      "recoveryMs": 5.83141599999999,
+      "contenderRecovered": true,
+      "establishedTabPreserved": true,
+      "chromeDisconnects": 1
+    }
+  ]
+}

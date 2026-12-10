@@ -52,6 +52,19 @@ export class BrowserClient {
         if (!p || p.socket !== socket) continue;
         try {
           const m = JSON.parse(line);
+          if (p.hello && m.event === 'capacity') {
+            this.pending = null;
+            clearTimeout(p.timer);
+            p.reject(
+              new CoordinationError(
+                'BROWSER_BROKER_CAPACITY',
+                'The browser bridge has reached its connection limit.',
+                { retrySafe: true, recovery: 'Retry when a browser connection becomes available.' },
+              ),
+            );
+            socket.destroy();
+            return;
+          }
           // Unrelated/late acknowledgements must never complete a newer operation.
           if (m.id !== p.id) {
             if (p.hello) {

@@ -49,6 +49,11 @@ then use **Connect browser** to retry the same window after resolving the issue.
 the broker lock held by another process. Use the Chrome profile already
 connected to that state directory.
 
+**`BROWSER_BROKER_CAPACITY`.** The bridge has reached its connection limit.
+An established client can still inspect or hand off its own tab. A new client
+can retry after a slot becomes free. Connections still negotiating expire
+after five seconds. Established connections keep their slots while connected.
+
 **`BROWSER_JOURNAL_UNAVAILABLE` during a task.** Use `lane_open` with
 `action: "status"` to inspect control. With the updated extension, host, and client,
 `action: "handoff"` and `lane_close` can still act on the tab confirmed

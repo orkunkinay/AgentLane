@@ -39,8 +39,11 @@ flowchart LR
 Renderer-targeted input and navigation on independent tabs can overlap. Screenshot
 capture, opening and closing share a FIFO mutex because the lane window has one
 selected-tab surface. This is not parallel screenshot capture. Each client has one
-in-flight socket request; host clients/pending requests are capped at 64, adapter and
-lane queues at 128. Chrome can impose a profile-wide tab edit lock during dragging;
+in-flight socket request. The host admits up to 64 connections and pending
+requests. A connection has five seconds to bind an identity or dispatch its
+first operation. Established connections keep their slots until disconnect.
+Only established peers affect the per-owner allowance. The adapter and lane
+queues are capped at 128. Chrome can impose a profile-wide tab edit lock during dragging;
 only its explicit pre-dispatch refusal is retried, boundedly.
 
 ## Optional logical sessions across MCP/native-host restarts
