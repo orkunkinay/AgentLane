@@ -1,0 +1,86 @@
+{
+  "baselineRevision": "ea433df",
+  "fixture": "experiments/benchmark/native-frame-decode.mjs",
+  "method": "ABBA in one Node process. Exclude one warm-up per block. Measure writes to decoder, JSON parsing, and emitted values. Does not include Chrome or native pipe latency.",
+  "frameBytes": 614416,
+  "fragmentBytes": 4096,
+  "framesPerTrial": 3,
+  "cohorts": {
+    "baseline": {
+      "medianElapsedMs": 21.527,
+      "medianCpuMs": 24.076,
+      "samples": [
+        {
+          "elapsedMs": 35.978,
+          "cpuMs": 22.636
+        },
+        {
+          "elapsedMs": 24.024,
+          "cpuMs": 20.085
+        },
+        {
+          "elapsedMs": 15.701,
+          "cpuMs": 24.969
+        },
+        {
+          "elapsedMs": 35.941,
+          "cpuMs": 18.759
+        },
+        {
+          "elapsedMs": 28.761,
+          "cpuMs": 28.116
+        },
+        {
+          "elapsedMs": 14.251,
+          "cpuMs": 23.183
+        },
+        {
+          "elapsedMs": 18.611,
+          "cpuMs": 26.501
+        },
+        {
+          "elapsedMs": 19.031,
+          "cpuMs": 26.948
+        }
+      ]
+    },
+    "candidate": {
+      "medianElapsedMs": 2.447,
+      "medianCpuMs": 1.65,
+      "samples": [
+        {
+          "elapsedMs": 3.525,
+          "cpuMs": 4.813
+        },
+        {
+          "elapsedMs": 2.937,
+          "cpuMs": 3.308
+        },
+        {
+          "elapsedMs": 1.417,
+          "cpuMs": 1.459
+        },
+        {
+          "elapsedMs": 3.019,
+          "cpuMs": 5.691
+        },
+        {
+          "elapsedMs": 1.405,
+          "cpuMs": 1.407
+        },
+        {
+          "elapsedMs": 1.678,
+          "cpuMs": 1.586
+        },
+        {
+          "elapsedMs": 1.956,
+          "cpuMs": 1.713
+        },
+        {
+          "elapsedMs": 2.976,
+          "cpuMs": 1.566
+        }
+      ]
+    }
+  }
+}

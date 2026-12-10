@@ -9,17 +9,45 @@ export function nativeFrame(value) {
 export class NativeDecoder extends Transform {
   constructor() {
     super({ readableObjectMode: true });
-    this.buffer = Buffer.alloc(0);
+    this.header = Buffer.alloc(4);
+    this.headerBytes = 0;
+    this.body = Buffer.alloc(0);
+    this.bodyBytes = 0;
+    this.expectedBytes = null;
   }
   _transform(chunk, _, done) {
     try {
-      this.buffer = Buffer.concat([this.buffer, chunk]);
-      while (this.buffer.length >= 4) {
-        const n = this.buffer.readUInt32LE();
-        if (n > 16 * 1024 * 1024) throw Error('Native inbound message too large');
-        if (this.buffer.length < 4 + n) break;
-        this.push(JSON.parse(this.buffer.subarray(4, 4 + n)));
-        this.buffer = this.buffer.subarray(4 + n);
+      let offset = 0;
+      while (offset < chunk.length) {
+        if (this.expectedBytes === null) {
+          const end = Math.min(chunk.length, offset + this.header.length - this.headerBytes);
+          this.headerBytes += chunk.copy(this.header, this.headerBytes, offset, end);
+          offset = end;
+          if (this.headerBytes < this.header.length) break;
+          this.expectedBytes = this.header.readUInt32LE();
+          if (this.expectedBytes > 16 * 1024 * 1024)
+            throw Error('Native inbound message too large');
+        }
+
+        const end = Math.min(chunk.length, offset + this.expectedBytes - this.bodyBytes);
+        const required = this.bodyBytes + end - offset;
+        if (required > this.body.length) {
+          // Grow from bytes received, not the declared size of a partial frame.
+          const capacity = Math.min(this.expectedBytes, Math.max(required, this.body.length * 2));
+          const grown = Buffer.alloc(capacity);
+          this.body.copy(grown, 0, 0, this.bodyBytes);
+          this.body = grown;
+        }
+        this.bodyBytes += chunk.copy(this.body, this.bodyBytes, offset, end);
+        offset = end;
+        if (this.bodyBytes === this.expectedBytes) {
+          const value = JSON.parse(this.body.subarray(0, this.bodyBytes));
+          this.headerBytes = 0;
+          this.body = Buffer.alloc(0);
+          this.bodyBytes = 0;
+          this.expectedBytes = null;
+          this.push(value);
+        }
       }
       done();
     } catch (e) {
