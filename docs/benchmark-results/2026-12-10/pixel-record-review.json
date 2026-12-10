@@ -1,0 +1,118 @@
+{
+  "baselineRevision": "98c5976",
+  "tesseract": "5.5.1",
+  "sourceHashes": {
+    "experiments/session-collaboration.mjs": "e2bc970b558f50ef5e4ef4219bbbc01392c07f098b5fca342645e5ac16d56b37",
+    "experiments/benchmark/pixel-record-review.mjs": "cdcbef096c0884fd349aa2c9bf5a3a8369d66390394b7ea2572bc83965db2c98",
+    "src/mcp.js": "f36c102d7c46566fe42c725ab80619d9116348b23eaa5b5dcd9b71f6d55dfd96"
+  },
+  "results": {
+    "fixed-coordinate": {
+      "layout": "fixed-coordinate",
+      "draftPreserved": false,
+      "writesAfterHandback": 0
+    },
+    "compact": {
+      "layout": "compact",
+      "status": "confirmed",
+      "inputDispatched": true,
+      "saved": {
+        "value": "third",
+        "revision": 3
+      },
+      "captures": [
+        {
+          "captureMs": 332.08791699999983,
+          "recognitionMs": 224.67112499999985
+        },
+        {
+          "captureMs": 288.2010829999999,
+          "recognitionMs": 123.63704199999938
+        },
+        {
+          "captureMs": 276.3192909999998,
+          "recognitionMs": 120.19054200000028
+        }
+      ],
+      "elapsedMs": 1438.895625,
+      "draftPreserved": true,
+      "writesAfterHandback": 0
+    },
+    "moved": {
+      "layout": "moved",
+      "status": "confirmed",
+      "inputDispatched": true,
+      "saved": {
+        "value": "third",
+        "revision": 3
+      },
+      "captures": [
+        {
+          "captureMs": 185.82387499999913,
+          "recognitionMs": 153.2534170000008
+        },
+        {
+          "captureMs": 386.6750000000002,
+          "recognitionMs": 135.71512499999972
+        }
+      ],
+      "elapsedMs": 940.5845830000007,
+      "draftPreserved": true,
+      "writesAfterHandback": 0
+    },
+    "ambiguous": {
+      "layout": "ambiguous",
+      "status": "needs_review",
+      "inputDispatched": false,
+      "captures": [
+        {
+          "captureMs": 224.00754200000029,
+          "recognitionMs": 159.12933299999986
+        }
+      ],
+      "elapsedMs": 383.3923329999998,
+      "draftPreserved": true,
+      "writesAfterHandback": 0
+    },
+    "missing": {
+      "layout": "missing",
+      "status": "needs_review",
+      "inputDispatched": false,
+      "captures": [
+        {
+          "captureMs": 207.01733299999978,
+          "recognitionMs": 182.52879200000007
+        }
+      ],
+      "elapsedMs": 389.868958,
+      "draftPreserved": true,
+      "writesAfterHandback": 0
+    },
+    "unavailable": {
+      "layout": "unavailable",
+      "status": "needs_review",
+      "inputDispatched": true,
+      "captures": [
+        {
+          "captureMs": 223.43254100000013,
+          "recognitionMs": 801.6851669999996
+        },
+        {
+          "captureMs": 289.88416700000016,
+          "recognitionMs": 125.23841600000014
+        },
+        {
+          "captureMs": 267.0798330000007,
+          "recognitionMs": 120.0406669999993
+        },
+        {
+          "captureMs": 268.5882499999989,
+          "recognitionMs": 258.53633400000035
+        }
+      ],
+      "elapsedMs": 2358.9682080000002,
+      "draftPreserved": true,
+      "writesAfterHandback": 0
+    }
+  }
+}

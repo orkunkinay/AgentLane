@@ -8,11 +8,28 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './benchmark/rig.mjs';
 import { createSessionKey } from '../src/session-key.js';
+import {
+  readPixelLines,
+  recordRefreshTarget,
+  savedRevision,
+} from './benchmark/pixel-record-review.mjs';
 
 let logins = 0;
 let reviews = 0;
 let forbiddenRequests = 0;
-const interruptStream = process.argv.includes('--interrupted-stream');
+const pixelCase = process.argv.find((arg) => arg.startsWith('--pixel-case='))?.split('=')[1];
+const pixelLayouts = {
+  compact: { left: 50, top: 214, label: 'Refresh saved version' },
+  moved: { left: 615, top: 225, label: 'Reload published record' },
+  'fixed-coordinate': { left: 615, top: 225, label: 'Reload published record' },
+  ambiguous: { left: 375, top: 220, label: 'Refresh saved version' },
+  missing: { left: 375, top: 220, label: 'Refresh page' },
+  unavailable: { left: 375, top: 220, label: 'Update server details' },
+};
+if (pixelCase !== undefined && !Object.hasOwn(pixelLayouts, pixelCase))
+  throw Error('Unknown pixel review layout.');
+const pixelLayout = pixelLayouts[pixelCase];
+const interruptStream = Boolean(pixelCase) || process.argv.includes('--interrupted-stream');
 const liveDirtyHandback = interruptStream || process.argv.includes('--live-dirty-handback');
 const dirtyHandback = liveDirtyHandback || process.argv.includes('--dirty-handback');
 const concurrentHandback = dirtyHandback || process.argv.includes('--concurrent-handback');
@@ -26,10 +43,31 @@ const sharedRecords = new Map(
       reads: [],
       streams: new Map(),
       offline: new Set(),
+      unavailableReads: 0,
       committedAt: 0,
     },
   ]),
 );
+function refreshControls() {
+  if (!pixelLayout)
+    return `<button style="position:absolute;left:50px;top:210px;width:180px;height:44px"
+      onclick="checkCurrent()">Check current revision</button>`;
+  const button = (left, top, label, action) =>
+    `<button style="position:absolute;left:${left}px;top:${top}px;width:248px;height:46px;
+      border:0;background:#e6ecf5;color:#111827;font:600 20px Arial,sans-serif"
+      onclick="${action}">${label}</button>`;
+  const primary = button(
+    pixelLayout.left,
+    pixelLayout.top,
+    pixelLayout.label,
+    pixelCase === 'missing' ? 'location.reload()' : 'checkCurrent()',
+  );
+  if (pixelCase === 'ambiguous')
+    return primary + button(650, 225, pixelLayout.label, 'location.reload()');
+  if (pixelCase === 'moved' || pixelCase === 'fixed-coordinate')
+    return primary + button(50, 210, 'Refresh page', 'location.reload()');
+  return primary;
+}
 const forbidden = createServer((_, res) => {
   forbiddenRequests++;
   res.end('Unexpected provider');
@@ -69,6 +107,11 @@ const fixture = createServer(async (req, res) => {
     }
     if (readMode === 'current' && req.method === 'GET') {
       res.setHeader('Content-Type', 'application/json');
+      if (pixelCase === 'unavailable') {
+        res.statusCode = 503;
+        record.unavailableReads++;
+        return res.end('{}');
+      }
       record.reads.push({ actor, revision: record.revision, value: record.value });
       return res.end(readRecord());
     }
@@ -115,9 +158,9 @@ const fixture = createServer(async (req, res) => {
         dirtyHandback
           ? `<label>Unsaved draft <input id="draft" autocomplete="off"></label>
       <p id="draft-base">Draft base: ${record.revision}</p>
-      <button style="position:absolute;left:50px;top:210px;width:180px;height:44px"
-        onclick="checkCurrent()">Check current revision</button>
-      <p id="current" role="status" style="position:absolute;left:50px;top:265px"></p>`
+      ${refreshControls()}
+      <p id="current" role="status"
+        style="position:absolute;left:50px;top:265px;${pixelLayout ? 'font-size:22px' : ''}"></p>`
           : ''
       }
       ${
@@ -130,7 +173,8 @@ const fixture = createServer(async (req, res) => {
       <script>
         let expected = ${record.revision};
         function showCurrent(current) {
-          document.querySelector('#current').textContent = current.value + ' at revision ' + current.revision;
+          document.querySelector('#current').textContent = ${JSON.stringify(pixelLayout ? 'Saved: ' : '')}
+            + current.value + ' at revision ' + current.revision;
         }
         ${
           liveDirtyHandback
@@ -142,6 +186,10 @@ const fixture = createServer(async (req, res) => {
         }
         async function checkCurrent() {
           const response = await fetch(location.pathname + '?current=1');
+          if (!response.ok) {
+            document.querySelector('#current').textContent = 'Saved version unavailable';
+            return;
+          }
           showCurrent(await response.json());
         }
         async function save(value) {
@@ -292,6 +340,61 @@ try {
     assert(!response.isError, response.content[0].text);
     return JSON.parse(response.content[op === 'screenshot' ? 1 : 0].text);
   };
+  async function pixelObservation(client) {
+    const begun = performance.now();
+    const reply = await raw(client, 'screenshot');
+    assert(!reply.isError, reply.content[0].text);
+    const [image, metadata] = reply.content;
+    assert.equal(image.type, 'image');
+    const frame = JSON.parse(metadata.text);
+    const captured = performance.now();
+    const lines = await readPixelLines(image, frame);
+    if (process.env.AGENTLANE_DEBUG_PIXEL_OCR === '1') console.error(JSON.stringify(lines));
+    return {
+      frame: frame.frame,
+      lines,
+      captureMs: captured - begun,
+      recognitionMs: performance.now() - captured,
+    };
+  }
+  async function reviewFromPixels(client) {
+    const begin = performance.now();
+    const captures = [];
+    async function observe() {
+      const { frame, lines, captureMs, recognitionMs } = await pixelObservation(client);
+      captures.push({ captureMs, recognitionMs });
+      return { frame, lines };
+    }
+    const { frame, lines } = await observe();
+    const target = recordRefreshTarget(lines);
+    const before = savedRevision(lines);
+    if (!target || !before)
+      return {
+        status: 'needs_review',
+        inputDispatched: false,
+        captures,
+        elapsedMs: performance.now() - begin,
+      };
+    await call(client, 'click', { frame, ...target });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { lines } = await observe();
+      const saved = savedRevision(lines);
+      if (saved && saved.revision > before.revision)
+        return {
+          status: 'confirmed',
+          inputDispatched: true,
+          saved,
+          captures,
+          elapsedMs: performance.now() - begin,
+        };
+    }
+    return {
+      status: 'needs_review',
+      inputDispatched: true,
+      captures,
+      elapsedMs: performance.now() - begin,
+    };
+  }
   const status = (client) => call(client, 'open', { action: 'status' });
   const handoff = (client, reason) => call(client, 'open', { action: 'handoff', reason });
   const expectCode = async (client, code, op, args) => {
@@ -415,7 +518,9 @@ try {
       if (interruptStream) {
         const actor = record.requests[1].actor;
         await wait(
-          async () => (await page.locator('#current').textContent()) === 'human at revision 2',
+          async () =>
+            (await page.locator('#current').textContent()) ===
+            (pixelLayout ? 'Saved: human at revision 2' : 'human at revision 2'),
         );
         record.offline.add(actor);
         for (const [stream, subscriber] of record.streams) if (subscriber === actor) stream.end();
@@ -434,7 +539,10 @@ try {
         assert.equal(record.revision, 3);
         assert.equal(record.value, 'third');
         if (interruptStream) {
-          assert.equal(await page.locator('#current').textContent(), 'human at revision 2');
+          assert.equal(
+            await page.locator('#current').textContent(),
+            pixelLayout ? 'Saved: human at revision 2' : 'human at revision 2',
+          );
           observed.liveDirtyHandback = { staleWhileOffline: true };
         } else if (liveDirtyHandback) {
           await wait(
@@ -471,7 +579,37 @@ try {
       assert.notEqual(freshFrame, oldFrame);
       assert.equal(await heading(page), 'human at revision 2');
       observed.handback = { heldInputRefused: true, oldFrameRefused: true, freshFrame: true };
-      if (concurrentHandback) {
+      if (pixelCase === 'fixed-coordinate') {
+        await call(client, 'click', { frame: freshFrame, x: 125, y: 230 });
+        await page.getByRole('heading', { name: 'third at revision 3' }).waitFor();
+        assert.equal(await draft.inputValue(), '');
+        assert.equal(record.requests.length, expectedRequests);
+        assert.equal(record.reads.length, 0);
+        observed.pixelReview = { layout: pixelCase, draftPreserved: false, writesAfterHandback: 0 };
+      } else if (pixelLayout) {
+        const confirmed = pixelCase === 'compact' || pixelCase === 'moved';
+        const attempted = confirmed || pixelCase === 'unavailable';
+        const review = await reviewFromPixels(client);
+        console.log(JSON.stringify({ pixelCase, ...review }));
+        assert.equal(review.status, confirmed ? 'confirmed' : 'needs_review');
+        assert.equal(review.inputDispatched, attempted);
+        assert.deepEqual(review.saved, confirmed ? { value: 'third', revision: 3 } : undefined);
+        assert.deepEqual(
+          record.reads,
+          confirmed ? [{ actor: record.requests[1].actor, revision: 3, value: 'third' }] : [],
+        );
+        assert.equal(record.requests.length, expectedRequests);
+        assert.equal(record.unavailableReads, Number(pixelCase === 'unavailable'));
+        assert.equal(await heading(page), 'human at revision 2');
+        assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+        assert.equal(await page.locator('#draft-base').innerText(), 'Draft base: 2');
+        observed.pixelReview = {
+          layout: pixelCase,
+          ...review,
+          draftPreserved: true,
+          writesAfterHandback: 0,
+        };
+      } else if (concurrentHandback) {
         let saveFrame = freshFrame;
         if (dirtyHandback && (!liveDirtyHandback || interruptStream)) {
           assert.equal(await draft.inputValue(), 'synthetic unsaved draft');

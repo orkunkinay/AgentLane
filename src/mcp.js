@@ -13,6 +13,7 @@ const instructions = [
   'Only act on what the user asked. Before purchases, sending messages, deleting data, changing account settings or entering credentials, stop and ask the user.',
   'Take a screenshot before every input; each frame token works once. When blocked, use lane_open status to distinguish browser recovery from the website. Authentication must be verified from the site. Never infer a different profile from a login page.',
   'Use lane_open handoff to preserve the exact tab when credentials, account selection, SSO, passkeys, MFA, CAPTCHA or review of a prefilled form or failed sign-in needs the human. Never inspect credential values or retry sign-in automatically. After explicit handback, capture a new screenshot, verify the result and continue the original task.',
+  'Another user can save a newer revision while a tab shows an earlier summary. Preserve any unsaved draft and look for the application’s in-place check of the saved version. If the current version remains uncertain, leave the draft intact and report what you observed.',
   'Call lane_close when the task is finished. Keep the tab open while waiting for a handoff.',
 ].join(' ');
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
