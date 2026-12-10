@@ -5,6 +5,39 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { ControlRegistry } from '../src/control-registry.js';
 
+test('registry admissions roll back on a busy commit and heartbeats can still read cancellation', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'agentlane-registry-busy-'));
+  const directory = join(root, 'control');
+  const runtime = new ControlRegistry(directory, true);
+  const operator = new ControlRegistry(directory);
+  t.after(() => {
+    operator.close();
+    runtime.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const id = runtime.start(['workspace']);
+  operator.db.exec('BEGIN');
+  try {
+    assert.equal(operator.controlState(id), 'enabled');
+    assert.throws(
+      () => runtime.begin(id, 'workspace', 'edit'),
+      (error) => error.details?.code === 'RESOURCE_BUSY' && error.details?.retrySafe === true,
+    );
+  } finally {
+    operator.db.exec('ROLLBACK');
+  }
+  assert.deepEqual(runtime.history(id), []);
+  operator.set(id, 'cancelled');
+  operator.db.exec('BEGIN IMMEDIATE');
+  try {
+    assert.equal(runtime.heartbeat(id), 'cancelled');
+  } finally {
+    operator.db.exec('ROLLBACK');
+  }
+  assert.throws(() => runtime.begin(id, 'workspace', 'edit'), /suspended by operator cancellation/);
+  assert.equal(runtime.history(id)[0].outcome, 'operator cancellation');
+});
+
 test('a stale operator picker cannot change a handoff after the connection ends', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-handoff-'));
   const directory = join(root, 'control');

@@ -1,0 +1,75 @@
+{
+  "baselineRevision": "f6c29e9",
+  "fixture": "experiments/runtime-registry-contention.mjs",
+  "candidateFlag": "--require-responsive",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "editRefusalMs": 2942.6894169999996,
+        "statusMs": 5784.019584000001,
+        "heartbeatStatusMs": 2975.274542000001,
+        "refusalCode": null,
+        "retrySafe": null,
+        "dispatchWhileLocked": false,
+        "historyEntriesForRefusedEdit": 0,
+        "cancellationMs": 29.66583400000127,
+        "peerVersion": 2
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "editRefusalMs": 77.45304199999998,
+        "statusMs": 1.4719170000000759,
+        "heartbeatStatusMs": 1.7287920000003396,
+        "refusalCode": "RESOURCE_BUSY",
+        "retrySafe": true,
+        "dispatchWhileLocked": false,
+        "historyEntriesForRefusedEdit": 0,
+        "cancellationMs": 18.514124999999694,
+        "peerVersion": 2
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "editRefusalMs": 77.164625,
+        "statusMs": 1.5412089999999807,
+        "heartbeatStatusMs": 0.5730419999999867,
+        "refusalCode": "RESOURCE_BUSY",
+        "retrySafe": true,
+        "dispatchWhileLocked": false,
+        "historyEntriesForRefusedEdit": 0,
+        "cancellationMs": 13.88012499999968,
+        "peerVersion": 2
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "editRefusalMs": 2508.766041,
+        "statusMs": 4641.343583,
+        "heartbeatStatusMs": 2230.4646249999996,
+        "refusalCode": null,
+        "retrySafe": null,
+        "dispatchWhileLocked": false,
+        "historyEntriesForRefusedEdit": 0,
+        "cancellationMs": 23.228124999999636,
+        "peerVersion": 2
+      }
+    }
+  ],
+  "cancelledRequest": {
+    "editRefusalMs": 77.36908299999993,
+    "statusMs": 0.39049999999997453,
+    "heartbeatStatusMs": 0.8152920000002268,
+    "refusalCode": "RESOURCE_BUSY",
+    "retrySafe": true,
+    "dispatchWhileLocked": false,
+    "historyEntriesForRefusedEdit": 0,
+    "cancellationMs": 13.998583999999937,
+    "peerVersion": 2,
+    "requestCancellationVerified": true
+  }
+}

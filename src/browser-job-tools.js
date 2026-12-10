@@ -14,8 +14,8 @@ export function registerBrowserJobs(server, directory, admitted) {
   const id = z.string().uuid(),
     priority = z.number().int().min(-5).max(5).optional();
   function tool(name, description, inputSchema, run) {
-    server.registerTool('runtime_' + name, { description, inputSchema }, (args) =>
-      admitted('browser', name, async () => {
+    server.registerTool('runtime_' + name, { description, inputSchema }, (args, context) =>
+      admitted('browser', name, context.signal, async () => {
         if (name === 'browser_control') firewall.requireJobControl(name, args.action);
         else firewall.require(name);
         return { content: [{ type: 'text', text: JSON.stringify(await run(args)) }] };

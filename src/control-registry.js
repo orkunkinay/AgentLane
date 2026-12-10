@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { CoordinationError } from '../extension/errors.js';
 const busyTimeoutMs = 1500;
+const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
 export class ControlRegistry {
   constructor(directory, create = false) {
     if (create) mkdirSync(directory, { mode: 0o700 });
@@ -65,30 +66,28 @@ export class ControlRegistry {
     }
   }
   heartbeat(id) {
-    return this.db
-      .prepare('UPDATE agent SET seen=?,rss=? WHERE id=? RETURNING control')
-      .get(Date.now(), process.memoryUsage.rss(), id)?.control;
+    return this.#withoutWaiting(() => {
+      try {
+        return this.db
+          .prepare('UPDATE agent SET seen=?,rss=? WHERE id=? RETURNING control')
+          .get(Date.now(), process.memoryUsage.rss(), id)?.control;
+      } catch (error) {
+        if (!sqliteBusy(error)) throw error;
+        // A reserved writer can prevent the sample update while cancellation remains readable.
+        return this.controlState(id);
+      }
+    });
   }
   controlState(id) {
     return this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
   }
   lockActiveConnection(id, { wait = true } = {}) {
     if (wait) this.db.exec('BEGIN IMMEDIATE');
-    else {
-      this.db.exec('PRAGMA busy_timeout=0');
-      try {
-        this.db.exec('BEGIN IMMEDIATE');
-      } catch (error) {
-        if ([5, 6].includes(error.errcode & 0xff))
-          throw new CoordinationError('RESOURCE_BUSY', 'The runtime control registry is busy.', {
-            retrySafe: true,
-            recovery: 'Read the current document before retrying the staged edit.',
-          });
-        throw error;
-      } finally {
-        this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
-      }
-    }
+    else
+      this.#withoutWaiting(
+        () => this.db.exec('BEGIN IMMEDIATE'),
+        'Read the current document before retrying the staged edit.',
+      );
     const unlock = () => this.db.exec('ROLLBACK');
     try {
       const state = this.controlState(id);
@@ -235,6 +234,24 @@ export class ControlRegistry {
     if (control === 'cancelled') this.#withCancellationFile((fd) => writeSync(fd, '1', 0, 'utf8'));
   }
   begin(agent, adapter, intent) {
+    return this.#withoutWaiting(() => this.#recordAdmission(agent, adapter, intent));
+  }
+  #withoutWaiting(run, recovery = 'Retry after the control registry becomes available.') {
+    this.db.exec('PRAGMA busy_timeout=0');
+    try {
+      return run();
+    } catch (error) {
+      if (sqliteBusy(error))
+        throw new CoordinationError('RESOURCE_BUSY', 'The runtime control registry is busy.', {
+          retrySafe: true,
+          recovery,
+        });
+      throw error;
+    } finally {
+      this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);
+    }
+  }
+  #recordAdmission(agent, adapter, intent) {
     this.db.exec('BEGIN IMMEDIATE');
     let refusal, id;
     try {

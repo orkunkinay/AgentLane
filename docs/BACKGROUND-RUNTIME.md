@@ -40,7 +40,10 @@ contents and subprocess output are untrusted. Review actions with account effect
 
 Call `runtime_status` to see which configured adapters connected. An unavailable
 adapter is omitted from discovery. Other grants stay usable. Reconnect explicitly
-to test a missing adapter again. Use `runtime_observe` with an adapter and
+to test a missing adapter again. When a shared control registry cannot record
+admission after a short, interruptible wait, the runtime reports a retryable
+`RESOURCE_BUSY` before dispatch. The refusal has no action-history entry. Use
+`runtime_observe` with an adapter and
 `need` of `state`, `layout`, `interaction` or `appearance`. Structured reads
 are preferred for state. Set `allowPixels` when visual fallback is acceptable.
 Only definitive unsupported observation routes are skipped for 30 seconds.

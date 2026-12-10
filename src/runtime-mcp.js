@@ -1,6 +1,7 @@
 // Route only to packaged adapters enabled in this operator's launch configuration.
 import { constants, openSync, closeSync, fstatSync, readSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -249,26 +250,52 @@ try {
   heartbeat?.unref();
   let inFlight = 0;
   let cancellationPoll;
-  async function admitted(adapter, intent, act) {
+  function coordinationFailure(error) {
+    if (!(error instanceof CoordinationError)) throw error;
+    return {
+      isError: true,
+      content: [{ type: 'text', text: error.message }],
+      structuredContent: error.details,
+    };
+  }
+  async function reserveAdmission(adapter, intent, signal) {
+    const deadline = performance.now() + 75;
+    let refusal;
+    for (;;) {
+      signal.throwIfAborted();
+      if (refusal && performance.now() >= deadline) throw refusal;
+      try {
+        return registry?.begin(identity, adapter, intent);
+      } catch (error) {
+        const remaining = deadline - performance.now();
+        if (error.details?.code !== 'RESOURCE_BUSY' || remaining <= 0) throw error;
+        refusal = error;
+        await delay(Math.min(10, remaining), undefined, { signal });
+      }
+    }
+  }
+  async function admitted(adapter, intent, requestSignal, act) {
     if (inFlight >= 8) throw Error('Runtime in-flight limit reached.');
     const started = performance.now();
-    const id = registry?.begin(identity, adapter, intent);
+    const signal = AbortSignal.any([requestSignal, ending.signal]);
+    let id;
     inFlight++;
-    if (registry && inFlight === 1) {
-      cancellationPoll = setInterval(readCancellation, 250);
-      cancellationPoll.unref();
-    }
     try {
+      try {
+        id = await reserveAdmission(adapter, intent, signal);
+      } catch (error) {
+        return coordinationFailure(error);
+      }
+      if (registry && !cancellationPoll && !closing) {
+        cancellationPoll = setInterval(readCancellation, 250);
+        cancellationPoll.unref();
+      }
       let result;
       try {
+        signal.throwIfAborted();
         result = await act();
       } catch (error) {
-        if (!(error instanceof CoordinationError)) throw error;
-        result = {
-          isError: true,
-          content: [{ type: 'text', text: error.message }],
-          structuredContent: error.details,
-        };
+        result = coordinationFailure(error);
       }
       if (registry && !registryClosed) {
         const { code, mayHaveExecuted } = result.structuredContent ?? {};
@@ -288,13 +315,14 @@ try {
       }
       return result;
     } catch (error) {
-      if (!registryClosed) registry?.finish(id, started, 'unknown');
+      if (id !== undefined && !registryClosed) registry.finish(id, started, 'unknown');
       throw error;
     } finally {
       inFlight--;
-      if (!inFlight) {
+      if (!inFlight && cancellationPoll) {
         clearInterval(cancellationPoll);
-        if (registry) readCancellation();
+        cancellationPoll = undefined;
+        readCancellation();
       }
     }
   }
@@ -421,7 +449,7 @@ try {
         inputSchema: { url: z.string().url().max(2048) },
       },
       ({ url }, context) =>
-        admitted('browser', 'companion', async () => {
+        admitted('browser', 'companion', context.signal, async () => {
           if (primaryClosing)
             throw new CoordinationError('RESOURCE_BUSY', 'The primary browser target is closing.');
           if (needsFrame.has('browser'))
@@ -474,7 +502,7 @@ try {
       throw Error('Capability is unavailable for this connection.');
     const recordedIntent =
       adapter === 'browser' && intent === 'open' && args.action === 'release' ? 'release' : intent;
-    return admitted(adapter, recordedIntent, async () => {
+    return admitted(adapter, recordedIntent, context.signal, async () => {
       if (target) {
         if (adapter !== 'browser' || !browserTargets) throw Error('This target is unavailable.');
         return browserTargets.call(
@@ -580,14 +608,14 @@ try {
           },
         },
         ({ name, action }, context) =>
-          admitted('workspace', 'yaml', async () => {
+          admitted('workspace', 'yaml', context.signal, async () => {
             const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
             const read = await clients
               .get('workspace')
               .callTool({ name: 'workspace_read', arguments: { name } }, undefined, options);
             if (read.isError) return read;
             const { version, body } = JSON.parse(read.content[0].text);
-            const response = await admitted('terminal', 'yaml', () =>
+            const response = await admitted('terminal', 'yaml', context.signal, () =>
               clients
                 .get('terminal')
                 .callTool(
@@ -635,14 +663,14 @@ try {
           },
         },
         async ({ names, entry, breakpoint }, context) =>
-          admitted('workspace', live ? 'debug' : 'test', async () => {
+          admitted('workspace', live ? 'debug' : 'test', context.signal, async () => {
             const options = { signal: AbortSignal.any([context.signal, ending.signal]) };
             const snapshot = await clients
               .get('workspace')
               .callTool({ name: 'workspace_snapshot', arguments: { names } }, undefined, options);
             if (snapshot.isError) return snapshot;
             const rows = JSON.parse(snapshot.content[0].text);
-            const result = await admitted('terminal', live ? 'debug' : 'test', () =>
+            const result = await admitted('terminal', live ? 'debug' : 'test', context.signal, () =>
               clients.get('terminal').callTool(
                 {
                   name: live ? 'pty_debug' : 'shell_test',
