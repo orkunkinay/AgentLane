@@ -14,16 +14,32 @@ const scroll = process.argv.includes('--scroll');
 const wrongLocale = process.argv.includes('--wrong-locale');
 const spanish = variant === 'spanish';
 const spanishModel = process.argv.includes('--spanish-model');
+const cachedControl = process.argv.includes('--cached-control');
+const reordered = variant === 'reordered';
+const truncated = variant === 'truncated';
 const offscreen = variant === 'offscreen';
 const locale = spanish && !wrongLocale ? 'es' : 'en';
-const named = variant === 'multi' || spanish;
-assert(['multi', 'wrong-record', 'low-contrast', 'offscreen', 'spanish'].includes(variant));
+const multi = variant === 'multi' || reordered || truncated;
+const named = multi || spanish;
+assert(
+  [
+    'multi',
+    'wrong-record',
+    'low-contrast',
+    'offscreen',
+    'spanish',
+    'reordered',
+    'truncated',
+  ].includes(variant),
+);
+assert(!cachedControl || reordered);
 assert(!legacy || variant === 'wrong-record');
 assert(!scroll || offscreen);
 assert(!wrongLocale || spanish);
 assert(!spanishModel || spanish);
 const intended = 'ALPHA';
-const records = ['ALPHA', 'BETA'];
+const peer = truncated ? 'ALPHB' : 'BETA';
+const records = [intended, peer];
 const reads = [];
 let writes = 0;
 const witnessLabel = spanish ? 'Registro guardado:' : 'Saved record:';
@@ -31,14 +47,15 @@ const versionLabel = spanish ? 'Guardado' : 'Saved';
 const versionJoin = spanish ? ' en revisión ' : ' at revision ';
 const card = (id) => {
   const refresh = spanish ? 'Consultar registro guardado' : 'Reload published record';
-  const label = named ? refresh + ' ' + id : refresh;
-  const witness = `<p class="record-witness">${witnessLabel} ${id}</p>`;
+  const visibleId = truncated ? 'ALPH…' : id;
+  const label = named ? refresh + ' ' + visibleId : refresh;
+  const witness = `<p class="record-witness">${witnessLabel} ${visibleId}</p>`;
   return `<section id="${id}">
-    <h2>${spanish ? 'Registro' : 'Record'} ${id}</h2>
+    <h2>${spanish ? 'Registro' : 'Record'} ${visibleId}</h2>
     <label>Unsaved draft <input value="${id === intended ? 'original draft' : 'peer draft'}"></label>
     <button onclick="readSaved('${id}')">${label}</button>
     ${offscreen ? '' : witness}
-    <p class="version">${versionLabel}${named ? ' ' + id : ''}: ${spanish ? 'humano' : 'human'}${versionJoin}2</p>
+    <p class="version">${versionLabel}${named ? ' ' + visibleId : ''}: ${spanish ? 'humano' : 'human'}${versionJoin}2</p>
     ${offscreen ? '<div class="spacer"></div>' + witness : ''}
   </section>`;
 };
@@ -78,8 +95,10 @@ const fixture = createServer((request, response) => {
       color:${variant === 'low-contrast' ? '#a7afbc' : '#111827'};font:600 20px Arial,sans-serif}
     p {margin:12px 0}
     ${offscreen ? 'button,.version {position:sticky;background:#e6ecf5} button {top:16px} .version {top:76px} .spacer {height:820px}' : ''}
-  </style><main>${card(intended)}${variant === 'multi' ? card('BETA') : ''}</main>
+    ${reordered ? 'body {min-height:1400px} main {position:sticky;top:35px} main[data-reordered=true] {flex-direction:row-reverse}' : ''}
+  </style><main>${card(intended)}${multi ? card(peer) : ''}</main>
   <script>
+    ${reordered ? "addEventListener('scroll', () => {document.querySelector('main').dataset.reordered = String(scrollY > 100);});" : ''}
     async function readSaved(requested) {
       const response = await fetch('/read?record=' + requested);
       const data = await response.json();
@@ -122,7 +141,17 @@ try {
       ({ lines, frame } = await capture());
     }
   }
-  const target = recordRefreshTarget(lines, named ? intended : undefined, locale);
+  let capturedTarget;
+  if (reordered) {
+    capturedTarget = recordRefreshTarget(lines, intended, locale);
+    assert(capturedTarget);
+    await rig.call('scroll', { frame, x: 360, y: 510, deltaX: 0, deltaY: 700 });
+    await page.locator('main[data-reordered=true]').waitFor();
+    ({ lines, frame } = await capture());
+  }
+  const currentTarget = recordRefreshTarget(lines, named ? intended : undefined, locale);
+  if (reordered) assert(currentTarget && Math.abs(currentTarget.x - capturedTarget.x) > 300);
+  const target = cachedControl ? capturedTarget : currentTarget;
   const before = savedRevision(lines, expected, locale);
   let confirmed;
   if (target && before) {
@@ -142,8 +171,14 @@ try {
   assert.equal(await page.locator('#ALPHA input').inputValue(), 'original draft');
   assert.equal(await rig.human.locator('input').inputValue(), 'synthetic human field');
   assert.equal(writes, 0);
-  if (variant === 'multi') {
-    assert.equal(await page.locator('#BETA input').inputValue(), 'peer draft');
+  if (multi) assert.equal(await page.locator('#' + peer + ' input').inputValue(), 'peer draft');
+  if (cachedControl) {
+    assert.deepEqual(reads, [{ requested: 'BETA', record: 'BETA' }]);
+    assert.equal(confirmed, undefined);
+  } else if (truncated) {
+    assert.deepEqual(reads, []);
+    assert.equal(confirmed, undefined);
+  } else if (multi) {
     assert.deepEqual(reads, [{ requested: 'ALPHA', record: 'ALPHA' }]);
     assert.deepEqual(confirmed, { recordId: 'ALPHA', value: 'third', revision: 3 });
   } else if (variant === 'wrong-record') {
@@ -171,6 +206,7 @@ try {
       scroll,
       wrongLocale,
       spanishModel,
+      cachedControl,
       reads,
       writes,
       confirmed: confirmed ?? null,

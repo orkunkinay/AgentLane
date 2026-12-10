@@ -1,0 +1,40 @@
+{
+  "baselineRevision": "02cac5a",
+  "sourceHashes": {
+    "experiments/pixel-record-identity.mjs": "3ff8fe00e55406ac57c47b4d53bbaf3d958b58eb76d34ea77cc05f769a99d8c8",
+    "src/mcp.js": "2349da969147792be3c9797a1e63ec0d322a2f44381c1740849971ba9a50a598",
+    "skills/agentlane-browser/SKILL.md": "eefbb9a07e53cd2111257d0c87d440efb9238ec1285464ac59698adc97ca66ca"
+  },
+  "cases": [
+    {
+      "case": "reordered-cached-coordinate",
+      "freshFrame": true,
+      "requested": "BETA",
+      "confirmation": null,
+      "writes": 0,
+      "elapsedMs": 2362.896
+    },
+    {
+      "case": "reordered-reidentified",
+      "freshFrame": true,
+      "requested": "ALPHA",
+      "confirmedRecord": "ALPHA",
+      "revision": 3,
+      "writes": 0,
+      "elapsedMs": 2086.657
+    },
+    {
+      "case": "truncated-neighbours",
+      "reads": 0,
+      "writes": 0,
+      "confirmation": null,
+      "elapsedMs": 415.464
+    }
+  ],
+  "validation": {
+    "allDraftsPreserved": true,
+    "syntheticHumanFieldPreserved": true,
+    "unitTestsPassed": 174,
+    "physicalFocusMeasured": false
+  }
+}
