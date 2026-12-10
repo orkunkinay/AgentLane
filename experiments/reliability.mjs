@@ -10,6 +10,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { createRig } from './benchmark/rig.mjs';
 import { quantile } from './benchmark/statistics.mjs';
 import { admissionPacer } from './benchmark/admission.mjs';
+import { inputRefusalGaps } from './benchmark/admission-trace.mjs';
 import { descendants } from './benchmark/resources.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -19,6 +20,8 @@ const sourceFiles = [
   'src/attention-firewall.js',
   'src/resource-policy.js',
   'experiments/benchmark/admission.mjs',
+  'experiments/benchmark/admission-trace.mjs',
+  'experiments/benchmark/rig.mjs',
   'experiments/reliability.mjs',
   'src/client.js',
   'src/mcp.js',
@@ -89,6 +92,8 @@ if (!Number.isInteger(staggerMs) || staggerMs < 0 || staggerMs > 1000)
 const adaptive = process.env.AGENTLANE_ADAPTIVE_PACING === '1';
 if (adaptive && (physical || staggerMs))
   throw Error('Adaptive pacing is a separate synthetic treatment.');
+const traceAdmission = process.env.AGENTLANE_TRACE_ADMISSION === '1';
+if (traceAdmission && physical) throw Error('Admission tracing is a synthetic treatment.');
 const scenarios = counts.flatMap((agents) =>
   (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
     agents,
@@ -128,6 +133,8 @@ try {
     backend: 'agentlane',
     timeout: 60000,
     headed: Boolean(process.env.AGENTLANE_HEADED),
+    traceAdmission,
+    resourceMode: process.env.AGENTLANE_RESOURCE_MODE,
   });
   await rig.call('close');
   const humanSelection = await rig.worker.evaluate(
@@ -332,6 +339,13 @@ try {
 } finally {
   try {
     if (rig) {
+      const admissionTrace = traceAdmission
+        ? (await readFile(rig.admissionTrace, 'utf8'))
+            .trim()
+            .split('\n')
+            .filter(Boolean)
+            .map(JSON.parse)
+        : undefined;
       await mkdir(dirname(reportPath), { recursive: true });
       await writeFile(
         reportPath,
@@ -347,6 +361,8 @@ try {
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,
+            admissionTrace,
+            ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
             trialsPerScenario: 1,
             authenticatedCommits,
             resourceCaveat:

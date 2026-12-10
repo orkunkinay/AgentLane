@@ -1,0 +1,2429 @@
+[
+  {
+    "schema": 4,
+    "sourceRevision": "632e6e25d00e3042cc1abb1f7f1d9f9b5658bf76",
+    "sourceDirty": true,
+    "sourceHashes": {
+      "src/native-host.js": "01add09e79ef9898f5392779917bb5802d8420d798e899910c15d4b663fcfcf1",
+      "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+      "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+      "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+      "experiments/benchmark/admission-trace.mjs": "6d4e1d2852147bc5529b0e4b7ab60aeb8e45a19ec2cb61cb9b374e15cd34b3a3",
+      "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+      "experiments/reliability.mjs": "a62cc1e387be0a72dd5bfc2e7b298a9d5b3518b9e15d28297337eb05d4d7bc8c",
+      "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+      "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+      "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+      "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+      "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+      "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+      "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+      "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+      "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+      "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+      "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+      "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+      "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+      "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+    },
+    "nodeVersion": "24.18.0",
+    "sdkVersion": "1.32.2",
+    "extensionVersion": "0.2.0",
+    "requestedResourceMode": "conserve",
+    "clientStaggerMs": 0,
+    "adaptivePacing": true,
+    "admissionTrace": [
+      {
+        "at": 206.213792,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 1,
+        "mode": "conserve",
+        "availableAfter": 47
+      },
+      {
+        "at": 268.690834,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 1,
+        "availableAfter": 47
+      },
+      {
+        "at": 1564.480792,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 47
+      },
+      {
+        "at": 1565.699459,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 46.014067
+      },
+      {
+        "at": 1566.69025,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 45.026006495999994
+      },
+      {
+        "at": 1567.593667,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 44.036835499999995
+      },
+      {
+        "at": 1568.565292,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 43.04851050399999
+      },
+      {
+        "at": 1569.5245,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 42.06005499599999
+      },
+      {
+        "at": 1570.413792,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 41.07061099999999
+      },
+      {
+        "at": 1571.320084,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 40.08174549999999
+      },
+      {
+        "at": 1572.152834,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 39.09164849999999
+      },
+      {
+        "at": 1573.00925,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 38.10194350399999
+      },
+      {
+        "at": 1835.351125,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 39.25110249599999
+      },
+      {
+        "at": 1836.825125,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 37.26764499999999
+      },
+      {
+        "at": 1838.292667,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 35.285454499999986
+      },
+      {
+        "at": 1839.77625,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 33.303339503999986
+      },
+      {
+        "at": 1840.917709,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 31.316878503999988
+      },
+      {
+        "at": 1841.865167,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 29.328028999999987
+      },
+      {
+        "at": 1842.563,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 27.336338999999988
+      },
+      {
+        "at": 1843.321875,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 25.345625499999986
+      },
+      {
+        "at": 1844.187167,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 23.355879499999986
+      },
+      {
+        "at": 1844.968459,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 21.365210495999985
+      },
+      {
+        "at": 2022.520584,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 22.496575999999987
+      },
+      {
+        "at": 2024.500917,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 21.519999999999985
+      },
+      {
+        "at": 2048.257584,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 19.805243503999986
+      },
+      {
+        "at": 2062.353917,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 17.97444099599998
+      },
+      {
+        "at": 2184.170042,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 18.43624499599998
+      },
+      {
+        "at": 2199.560125,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 17.621064003999983
+      },
+      {
+        "at": 2311.230792,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 16.961188999999983
+      },
+      {
+        "at": 2388.397917,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 16.88679499599998
+      },
+      {
+        "at": 2394.875125,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 15.964547003999982
+      },
+      {
+        "at": 2563.309667,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 15.98634750399998
+      },
+      {
+        "at": 2568.54875,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 15.04884849599998
+      },
+      {
+        "at": 2569.983334,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 14.065570495999982
+      },
+      {
+        "at": 2786.203875,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 15.660870999999986
+      },
+      {
+        "at": 2787.975167,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 14.681651999999985
+      },
+      {
+        "at": 2812.876459,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 12.981075495999987
+      },
+      {
+        "at": 3043.2565,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 14.747104499999983
+      },
+      {
+        "at": 3046.183542,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 13.781314999999983
+      },
+      {
+        "at": 3062.018875,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 11.970782003999982
+      },
+      {
+        "at": 3280.344917,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 13.590200503999986
+      },
+      {
+        "at": 3281.57075,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 12.604846503999985
+      },
+      {
+        "at": 3312.093625,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 10.971646003999984
+      },
+      {
+        "at": 3487.348167,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 12.074806995999987
+      },
+      {
+        "at": 3488.70725,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 11.090366495999987
+      },
+      {
+        "at": 3562.176667,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 9.972444003999984
+      },
+      {
+        "at": 3698.443667,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 10.607910503999985
+      },
+      {
+        "at": 3750.586334,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 10.233506995999985
+      },
+      {
+        "at": 3812.439209,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 8.975536499999983
+      },
+      {
+        "at": 4005.588375,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 10.293931999999986
+      },
+      {
+        "at": 4061.771584,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 8.968630499999984
+      },
+      {
+        "at": 4305.933042,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 10.898057995999979
+      },
+      {
+        "at": 4311.009584,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 8.958311999999989
+      },
+      {
+        "at": 4532.990834,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 10.62194599999998
+      },
+      {
+        "at": 4561.337542,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 8.962443995999989
+      },
+      {
+        "at": 4727.895417,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 9.961270495999988
+      },
+      {
+        "at": 4811.520709,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 8.964347003999986
+      },
+      {
+        "at": 5019.793584,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 10.463524999999988
+      },
+      {
+        "at": 5061.584292,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 8.965434503999983
+      },
+      {
+        "at": 5291.04225,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 10.718537995999988
+      },
+      {
+        "at": 5312.268209,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 8.973600503999986
+      },
+      {
+        "at": 5494.453959,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 10.159662499999978
+      },
+      {
+        "at": 5561.541542,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 8.964906503999982
+      },
+      {
+        "at": 5758.26825,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 10.325219503999984
+      },
+      {
+        "at": 5810.68075,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 8.955095003999986
+      },
+      {
+        "at": 6004.03725,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 10.274412499999979
+      },
+      {
+        "at": 6061.320709,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 8.962099499999978
+      },
+      {
+        "at": 6256.755084,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 10.307194003999985
+      },
+      {
+        "at": 6312.116625,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 8.971722995999977
+      },
+      {
+        "at": 6561.826542,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 9.96813300399998
+      },
+      {
+        "at": 6564.680959,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 9.00210999599998
+      },
+      {
+        "at": 6729.215625,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 8.97696499599998
+      },
+      {
+        "at": 6753.36,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 8.266377995999983
+      },
+      {
+        "at": 6895.305959,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 7.969994499999977
+      },
+      {
+        "at": 7061.416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 7.963187503999981
+      },
+      {
+        "at": 7228.084042,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 7.963299995999977
+      },
+      {
+        "at": 7395.75625,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 7.975117995999977
+      },
+      {
+        "at": 7562.994125,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 7.982014999999979
+      },
+      {
+        "at": 7729.651792,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 7.9818389999999795
+      },
+      {
+        "at": 7894.469042,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 7.959970503999976
+      },
+      {
+        "at": 8061.709334,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 7.966795999999977
+      },
+      {
+        "at": 8228.713792,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8425.240042,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 2,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8426.387667,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 5,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8427.223,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 3,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8428.098167,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 6,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8429.070042,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 8,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8429.851542,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 10,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8430.607625,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 7,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8431.301792,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 4,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8432.01725,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 9,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 8432.695292,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 11,
+        "availableAfter": 7.970756999999969
+      },
+      {
+        "at": 9626.987959,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 12,
+        "mode": "conserve",
+        "availableAfter": 23.750031499999977
+      },
+      {
+        "at": 9628.258417,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 22.765050999999985
+      },
+      {
+        "at": 9629.266084,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 21.776891999999986
+      },
+      {
+        "at": 9630.346875,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 20.79038950399997
+      },
+      {
+        "at": 9631.511167,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 16,
+        "mode": "conserve",
+        "availableAfter": 19.803933003999987
+      },
+      {
+        "at": 9633.348292,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 18.825972503999985
+      },
+      {
+        "at": 9634.26,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 17.836745503999985
+      },
+      {
+        "at": 9635.096875,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 16.84684950399997
+      },
+      {
+        "at": 9635.915334,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 15.856639499999975
+      },
+      {
+        "at": 9637.38375,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 21,
+        "mode": "conserve",
+        "availableAfter": 14.874242503999971
+      },
+      {
+        "at": 9910.159209,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 16.14970850399997
+      },
+      {
+        "at": 9911.924459,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 14.168994999999985
+      },
+      {
+        "at": 9913.011917,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 16,
+        "mode": "conserve",
+        "availableAfter": 12.182145499999974
+      },
+      {
+        "at": 9924.946459,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 21,
+        "mode": "conserve",
+        "availableAfter": 10.325515499999977
+      },
+      {
+        "at": 9930.896417,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 8.39749500399998
+      },
+      {
+        "at": 9932.861709,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 6.420568999999986
+      },
+      {
+        "at": 9934.486292,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 4.440639995999981
+      },
+      {
+        "at": 9936.173625,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 2.460022995999968
+      },
+      {
+        "at": 9958.737417,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 0.7318064959999879
+      },
+      {
+        "at": 9960.373625,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 12,
+        "mode": "conserve",
+        "availableAfter": 0.7503269959999793,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 105
+        }
+      },
+      {
+        "at": 10141.974917,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 1.9297770039999715
+      },
+      {
+        "at": 10152.351584,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 0.054388999999971155
+      },
+      {
+        "at": 10187.537334,
+        "operation": "click",
+        "decision": "rate limited",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 0.4766470039999741,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 44
+        }
+      }
+    ],
+    "trialsPerScenario": 1,
+    "authenticatedCommits": 10,
+    "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+    "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+    "os": "darwin",
+    "release": "24.5.0",
+    "cpu": "Apple M4 Pro",
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/159.0.8154.6",
+      "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "jsVersion": "15.9.128.1"
+    },
+    "mode": "headless",
+    "physicalInput": "not measured",
+    "baselineComparisons": "not measured",
+    "results": [
+      {
+        "agents": 10,
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 20,
+          "rssKiB": 1569600,
+          "lifetimeCpuPercent": 113.69999999999999
+        },
+        "resourcesAfter": {
+          "processes": 30,
+          "rssKiB": 2293824,
+          "lifetimeCpuPercent": 5.999999999999999
+        },
+        "screenshotSamples": [
+          166.42491700000028,
+          168.66783300000134,
+          169.14974999999868,
+          169.1645410000001,
+          169.71500000000015,
+          170.14749999999913,
+          170.21050000000105,
+          170.24983299999985,
+          176.5540000000001,
+          181.05116699999962,
+          182.2620420000003,
+          185.7689580000001,
+          188.03566599999976,
+          189.15487499999972,
+          191.51691699999992,
+          191.5661250000012,
+          193.59037500000068,
+          195.51958300000024,
+          196.89804100000038,
+          204.50845900000058,
+          208.41691699999956,
+          221.99858399999994,
+          229.5447919999997,
+          244.2604999999994,
+          252.73879099999976,
+          348.7880419999997,
+          364.16937499999995,
+          385.9359999999997,
+          425.03308300000026,
+          552.7223749999998,
+          559.4932910000002,
+          673.5325419999999,
+          717.1797909999996,
+          733.0657080000001,
+          733.2594169999998,
+          936.0968329999996,
+          936.8092500000002,
+          949.6734580000002,
+          950.9168330000002,
+          968.9292500000001
+        ],
+        "ok": true,
+        "sideEffects": 10,
+        "durationMs": 8175.641750000001,
+        "screenshotP50Ms": 206.46268800000007,
+        "screenshotP95Ms": 949.7356267500002,
+        "admission": {
+          "pacedWaits": 29,
+          "pacedMs": 6016,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      },
+      {
+        "desktopAcceptance": "NOT_MEASURED",
+        "agents": 10,
+        "activity": "renderer-active",
+        "ok": false,
+        "sideEffects": 0,
+        "durationMs": 1690.2622919999994,
+        "resourcesBefore": {
+          "processes": 20,
+          "rssKiB": 1533264,
+          "lifetimeCpuPercent": 118
+        },
+        "failure": {
+          "operation": "click",
+          "message": "Attention Firewall: rate limited",
+          "code": "RESOURCE_BUSY",
+          "retrySafe": true,
+          "mayHaveExecuted": false,
+          "resource": {
+            "mode": "conserve",
+            "scope": "shared",
+            "retryAfterMs": 44
+          }
+        },
+        "sideEffectsAtClientClose": 0,
+        "admission": {
+          "pacedWaits": 0,
+          "pacedMs": 0,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      }
+    ],
+    "unattempted": [],
+    "inputRefusalGaps": [
+      {
+        "owner": 18,
+        "operation": "click",
+        "observationToInputMs": 276,
+        "budgetAfterObservation": 14.17,
+        "budgetAtRefusal": 0.48,
+        "otherAdmissions": 9,
+        "otherScreenshots": 8,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 44
+        }
+      }
+    ]
+  },
+  {
+    "schema": 4,
+    "sourceRevision": "632e6e25d00e3042cc1abb1f7f1d9f9b5658bf76",
+    "sourceDirty": true,
+    "sourceHashes": {
+      "src/native-host.js": "01add09e79ef9898f5392779917bb5802d8420d798e899910c15d4b663fcfcf1",
+      "src/attention-firewall.js": "75888c13c67c7a8ff55c530c48ef2993b1f9598c0b7911ff6271f8c0cb30d66e",
+      "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+      "experiments/benchmark/admission.mjs": "e8dc955f976a70e0d7dad3d37e423ac06a095f6d1a8f68e7e66dd9956e8c692a",
+      "experiments/benchmark/admission-trace.mjs": "a0dff471ea8daf35104d4301fa12a664cc799b464f620ec26b0a5767e7120799",
+      "experiments/benchmark/rig.mjs": "16f2f8dfc091ef9b12c1c8f21e6a52d22f75049028eb9e468c2a765ebf444182",
+      "experiments/reliability.mjs": "054ae47046617ef997035f18b96a54a63dbdc590ab882828ad6caab945df4ae5",
+      "src/client.js": "9ca683b096a657a61a8eb24f7d2110b3cbd7e51ccb31d4bf1577e04dd01e4d25",
+      "src/mcp.js": "f307c0ab87754ccffa4728ecf03bdf5312f4100a51c72617b7109918ac7afa66",
+      "src/broker-store.js": "1d1562d8274f939035f4056cb1131de6e372502d31b0cb7655a4dda94e93eded",
+      "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+      "extension/lane.js": "de12cd1b8619cd9a1598534b153c46233b63a941abc2d67f9914fd959d81c304",
+      "extension/worker.js": "628f7cdf636ace5b7aa5d8cd979129b860915406f8615e6bf6d4b549366ca3b9",
+      "extension/errors.js": "00421658143a0ff376c44e16ac5d31b9070c96e3dbb5bcf37625641d9d26bae8",
+      "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+      "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+      "src/framing.js": "ba2f318495c5d3b1c9e4640b7260ea62f2758e3374616530f68b078ac8aea35a",
+      "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+      "extension/browser-safety.js": "0db32e53980bf8f1d328367cc72d9ec89b44897d8276710a84de286284de0765",
+      "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+      "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+    },
+    "nodeVersion": "24.18.0",
+    "sdkVersion": "1.32.2",
+    "extensionVersion": "0.2.0",
+    "requestedResourceMode": "conserve",
+    "clientStaggerMs": 0,
+    "adaptivePacing": true,
+    "admissionTrace": [
+      {
+        "at": 186.768166,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 1,
+        "mode": "conserve",
+        "availableAfter": 47
+      },
+      {
+        "at": 246.376,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 1,
+        "availableAfter": 47
+      },
+      {
+        "at": 1548.2945,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 47
+      },
+      {
+        "at": 1549.675541,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 46.016304004
+      },
+      {
+        "at": 1550.808416,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 45.029742
+      },
+      {
+        "at": 1551.779791,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 44.041291496
+      },
+      {
+        "at": 1552.729208,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 43.052569996
+      },
+      {
+        "at": 1553.580875,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 42.062936496000006
+      },
+      {
+        "at": 1554.7005,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 41.076332996000005
+      },
+      {
+        "at": 1555.583125,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 40.087052500000006
+      },
+      {
+        "at": 1556.56375,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 39.098930496
+      },
+      {
+        "at": 1557.755333,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 38.113102496
+      },
+      {
+        "at": 1808.615333,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 39.124392996000005
+      },
+      {
+        "at": 1809.927375,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 37.139269000000006
+      },
+      {
+        "at": 1810.870666,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 35.15065250000001
+      },
+      {
+        "at": 1811.981916,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 33.163928496000004
+      },
+      {
+        "at": 1812.954791,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 31.175562004
+      },
+      {
+        "at": 1814.01925,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 29.188351004
+      },
+      {
+        "at": 1815.094666,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 27.201234000000003
+      },
+      {
+        "at": 1816.363041,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 25.216461496000004
+      },
+      {
+        "at": 1817.967166,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 23.235779000000004
+      },
+      {
+        "at": 1818.935208,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 21.247362000000003
+      },
+      {
+        "at": 2061.178166,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 23.154647504000003
+      },
+      {
+        "at": 2062.255166,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 22.166913496
+      },
+      {
+        "at": 2077.550583,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 20.350861999999996
+      },
+      {
+        "at": 2078.407875,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 18.360810995999998
+      },
+      {
+        "at": 2288.760833,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 19.885843495999996
+      },
+      {
+        "at": 2289.802208,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 18.897680499999996
+      },
+      {
+        "at": 2295.142208,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 16.962134995999996
+      },
+      {
+        "at": 2475.220416,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 18.124227495999996
+      },
+      {
+        "at": 2488.355958,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 17.2808235
+      },
+      {
+        "at": 2546.189958,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 15.974775003999998
+      },
+      {
+        "at": 2638.635666,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 16.084192499999997
+      },
+      {
+        "at": 2650.19125,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 15.222717499999995
+      },
+      {
+        "at": 2795.431416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 14.965612499999995
+      },
+      {
+        "at": 2798.656208,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 14.004109495999995
+      },
+      {
+        "at": 2807.679041,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 13.112350995999995
+      },
+      {
+        "at": 2970.598708,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 14.067788003999997
+      },
+      {
+        "at": 2972.613583,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 13.091629999999997
+      },
+      {
+        "at": 3044.912125,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 11.959414499999992
+      },
+      {
+        "at": 3171.027625,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 12.473564995999993
+      },
+      {
+        "at": 3173.846458,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 11.507218503999997
+      },
+      {
+        "at": 3296.379666,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 10.977959995999992
+      },
+      {
+        "at": 3414.928625,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 11.400102003999997
+      },
+      {
+        "at": 3416.622541,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 10.419467999999997
+      },
+      {
+        "at": 3545.255958,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 9.963597495999998
+      },
+      {
+        "at": 3598.048666,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 9.596867003999996
+      },
+      {
+        "at": 3795.842833,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 9.970575003999999
+      },
+      {
+        "at": 3799.187416,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 9.010347995999995
+      },
+      {
+        "at": 3972.09325,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 10.085868499999997
+      },
+      {
+        "at": 4046.081416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 8.974085003999999
+      },
+      {
+        "at": 4276.46975,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 10.738802995999997
+      },
+      {
+        "at": 4295.818083,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 8.970716999999999
+      },
+      {
+        "at": 4533.181875,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 10.818779503999993
+      },
+      {
+        "at": 4545.105666,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 8.993435999999999
+      },
+      {
+        "at": 4728.625041,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 10.163815496000002
+      },
+      {
+        "at": 4795.596416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 8.967764004
+      },
+      {
+        "at": 4990.991083,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 10.312237003999993
+      },
+      {
+        "at": 5046.109083,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 8.973895499999996
+      },
+      {
+        "at": 5272.284625,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 10.687833499999998
+      },
+      {
+        "at": 5296.52875,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 8.978853503999993
+      },
+      {
+        "at": 5497.117333,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 10.385714503999994
+      },
+      {
+        "at": 5546.0985,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 8.973835499999995
+      },
+      {
+        "at": 5795.663125,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 10.968640495999994
+      },
+      {
+        "at": 5796.811708,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 8.98179050399999
+      },
+      {
+        "at": 5999.007416,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 10.408369003999997
+      },
+      {
+        "at": 6045.849583,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 8.970999503999996
+      },
+      {
+        "at": 6240.715125,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 10.309753999999998
+      },
+      {
+        "at": 6296.073166,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 8.97464000399999
+      },
+      {
+        "at": 6535.324708,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 10.844195996
+      },
+      {
+        "at": 6545.1225,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 8.961872495999991
+      },
+      {
+        "at": 6711.751083,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 5,
+        "mode": "conserve",
+        "availableAfter": 8.961631503999993
+      },
+      {
+        "at": 6715.183958,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 8.002616999999997
+      },
+      {
+        "at": 6879.119708,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 8,
+        "mode": "conserve",
+        "availableAfter": 7.969933503999997
+      },
+      {
+        "at": 7045.409458,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 10,
+        "mode": "conserve",
+        "availableAfter": 7.965393500000001
+      },
+      {
+        "at": 7212.805833,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 6,
+        "mode": "conserve",
+        "availableAfter": 7.974140999999992
+      },
+      {
+        "at": 7379.137458,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 3,
+        "mode": "conserve",
+        "availableAfter": 7.971015999999992
+      },
+      {
+        "at": 7545.446833,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 7,
+        "mode": "conserve",
+        "availableAfter": 7.965841495999992
+      },
+      {
+        "at": 7711.517125,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 4,
+        "mode": "conserve",
+        "availableAfter": 7.958762003999992
+      },
+      {
+        "at": 7880.177083,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 2,
+        "mode": "conserve",
+        "availableAfter": 7.982541999999992
+      },
+      {
+        "at": 8048.212416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 9,
+        "mode": "conserve",
+        "availableAfter": 8.000072995999997
+      },
+      {
+        "at": 8213.713833,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 11,
+        "mode": "conserve",
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8478.268083,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 8,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8479.978041,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 10,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8481.139583,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 5,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8482.46225,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 4,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8483.545625,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 6,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8484.469083,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 3,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8485.452583,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 7,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8486.840375,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 9,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8487.889375,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 11,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 8488.808708,
+        "operation": "close",
+        "decision": "allowed",
+        "owner": 2,
+        "availableAfter": 7.985892996000004
+      },
+      {
+        "at": 9907.364625,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 12,
+        "mode": "conserve",
+        "availableAfter": 27.308794495999997
+      },
+      {
+        "at": 9909.135333,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 26.329642996000004
+      },
+      {
+        "at": 9910.134791,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 25.341514500000006
+      },
+      {
+        "at": 9911.153458,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 24.353863003999987
+      },
+      {
+        "at": 9912.511833,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 16,
+        "mode": "conserve",
+        "availableAfter": 23.370073996000002
+      },
+      {
+        "at": 9913.897916,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 22.386888000000003
+      },
+      {
+        "at": 9914.928875,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 21.399156500000007
+      },
+      {
+        "at": 9915.873666,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 20.41045
+      },
+      {
+        "at": 9916.802208,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 19.421592995999987
+      },
+      {
+        "at": 9917.908333,
+        "operation": "open",
+        "decision": "allowed",
+        "owner": 21,
+        "mode": "conserve",
+        "availableAfter": 18.43512550399999
+      },
+      {
+        "at": 10266.738791,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 20.625762996000006
+      },
+      {
+        "at": 10269.114291,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 18.649474
+      },
+      {
+        "at": 10270.299833,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 16.66356400399999
+      },
+      {
+        "at": 10271.429875,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 14.677013495999983
+      },
+      {
+        "at": 10272.44025,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 12.689201500000001
+      },
+      {
+        "at": 10273.297541,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 10.69932949999999
+      },
+      {
+        "at": 10274.103,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 8.709299495999991
+      },
+      {
+        "at": 10275.123375,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 16,
+        "mode": "conserve",
+        "availableAfter": 6.721639503999997
+      },
+      {
+        "at": 10276.003208,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 21,
+        "mode": "conserve",
+        "availableAfter": 4.731902995999995
+      },
+      {
+        "at": 10276.849708,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 12,
+        "mode": "conserve",
+        "availableAfter": 2.7424400039999943
+      },
+      {
+        "at": 10536.241958,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 4.855459495999994
+      },
+      {
+        "at": 10537.643958,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 3.872136495999997
+      },
+      {
+        "at": 10547.239416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 1.9871929999999898
+      },
+      {
+        "at": 10548.461708,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 0.001691495999990078
+      },
+      {
+        "at": 10797.220958,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 1.9870555040000015
+      },
+      {
+        "at": 10799.019166,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 1.008199996000001
+      },
+      {
+        "at": 10808.383958,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 1.1208045039999976,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 74
+        }
+      },
+      {
+        "at": 10904.136708,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 0.2703415039999868
+      },
+      {
+        "at": 11075.6545,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 1.3280734959999951
+      },
+      {
+        "at": 11076.719625,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 0.3404309999999875
+      },
+      {
+        "at": 11111.309458,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 0.7562795039999889,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 104
+        }
+      },
+      {
+        "at": 11153.608666,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 1.2637284960000013,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 62
+        }
+      },
+      {
+        "at": 11359.905416,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 2.7398159959999884
+      },
+      {
+        "at": 11361.760916,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 16,
+        "mode": "conserve",
+        "availableAfter": 1.7613945039999943
+      },
+      {
+        "at": 11404.544416,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 0.27501899599998225
+      },
+      {
+        "at": 11456.523708,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 0.8986664959999814,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 92
+        }
+      },
+      {
+        "at": 11603.740375,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 21,
+        "mode": "conserve",
+        "availableAfter": 1.6651335039999955
+      },
+      {
+        "at": 11605.312208,
+        "operation": "click",
+        "decision": "allowed",
+        "owner": 12,
+        "mode": "conserve",
+        "availableAfter": 0.6838739999999868
+      },
+      {
+        "at": 11655.862958,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 1.29080099999999,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 60
+        }
+      },
+      {
+        "at": 11714.013958,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 18,
+        "mode": "conserve",
+        "availableAfter": 1.9888649999999959,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 1
+        }
+      },
+      {
+        "at": 11861.164958,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 13,
+        "mode": "conserve",
+        "availableAfter": 2.754548995999988
+      },
+      {
+        "at": 11862.575916,
+        "operation": "type",
+        "decision": "allowed",
+        "owner": 14,
+        "mode": "conserve",
+        "availableAfter": 1.7711730039999942
+      },
+      {
+        "at": 11906.302958,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 16,
+        "mode": "conserve",
+        "availableAfter": 0.2962034959999924
+      },
+      {
+        "at": 11958.7975,
+        "operation": "screenshot",
+        "decision": "rate limited",
+        "owner": 19,
+        "mode": "conserve",
+        "availableAfter": 0.9262364959999883,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 90
+        }
+      },
+      {
+        "at": 12059.288458,
+        "operation": "screenshot",
+        "decision": "allowed",
+        "owner": 17,
+        "mode": "conserve",
+        "availableAfter": 0.1325045040000017
+      },
+      {
+        "at": 12065.213166,
+        "operation": "type",
+        "decision": "rate limited",
+        "owner": 15,
+        "mode": "conserve",
+        "availableAfter": 0.20330750399998704,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 67
+        }
+      },
+      {
+        "at": 12065.889041,
+        "operation": "type",
+        "decision": "rate limited",
+        "owner": 20,
+        "mode": "conserve",
+        "availableAfter": 0.21119450399998949,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 66
+        }
+      }
+    ],
+    "inputRefusalGaps": [
+      {
+        "owner": 15,
+        "operation": "type",
+        "observationToInputMs": 1161,
+        "budgetAfterObservation": 0.27,
+        "budgetAtRefusal": 0.2,
+        "otherAdmissions": 11,
+        "otherScreenshots": 3,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 67
+        }
+      },
+      {
+        "owner": 20,
+        "operation": "type",
+        "observationToInputMs": 661,
+        "budgetAfterObservation": 0.28,
+        "budgetAtRefusal": 0.21,
+        "otherAdmissions": 6,
+        "otherScreenshots": 2,
+        "refusal": {
+          "mode": "conserve",
+          "scope": "shared",
+          "retryAfterMs": 66
+        }
+      }
+    ],
+    "trialsPerScenario": 1,
+    "authenticatedCommits": 10,
+    "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+    "statisticalCaveat": "Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.",
+    "os": "darwin",
+    "release": "24.5.0",
+    "cpu": "Apple M4 Pro",
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/159.0.8154.6",
+      "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "jsVersion": "15.9.128.1"
+    },
+    "mode": "headless",
+    "physicalInput": "not measured",
+    "baselineComparisons": "not measured",
+    "results": [
+      {
+        "agents": 10,
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 20,
+          "rssKiB": 1549824,
+          "lifetimeCpuPercent": 118.8
+        },
+        "resourcesAfter": {
+          "processes": 30,
+          "rssKiB": 2308608,
+          "lifetimeCpuPercent": 8.3
+        },
+        "screenshotSamples": [
+          169.26079200000095,
+          169.47325000000092,
+          170.10166700000082,
+          170.53454099999908,
+          170.54241699999875,
+          171.47650000000067,
+          171.88087500000074,
+          173.88829199999964,
+          175.78237500000068,
+          183.6017499999998,
+          184.41945799999849,
+          194.60249999999996,
+          195.44687500000055,
+          200.6219170000004,
+          203.3823339999999,
+          226.33508299999994,
+          226.45929199999955,
+          229.9462079999994,
+          237.70137500000055,
+          239.8322909999997,
+          249.71870899999976,
+          252.70745899999974,
+          252.83899999999994,
+          253.87933299999986,
+          301.91770799999995,
+          322.05104200000096,
+          370.36662500000057,
+          479.5261250000003,
+          480.9076249999998,
+          618.9232090000005,
+          626.2456659999998,
+          663.0590419999999,
+          679.614583,
+          830.1198330000002,
+          841.6380829999998,
+          873.7396670000003,
+          892.6471250000004,
+          893.1171669999999,
+          990.1821250000003,
+          999.2300409999998
+        ],
+        "ok": true,
+        "sideEffects": 10,
+        "durationMs": 8264.948708,
+        "screenshotP50Ms": 244.77549999999974,
+        "screenshotP95Ms": 897.9704148999996,
+        "admission": {
+          "pacedWaits": 28,
+          "pacedMs": 5891,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      },
+      {
+        "desktopAcceptance": "NOT_MEASURED",
+        "agents": 10,
+        "activity": "renderer-active",
+        "ok": false,
+        "sideEffects": 0,
+        "durationMs": 3502.476625000001,
+        "resourcesBefore": {
+          "processes": 20,
+          "rssKiB": 1446736,
+          "lifetimeCpuPercent": 106.6
+        },
+        "failure": {
+          "operation": "type",
+          "message": "Attention Firewall: rate limited",
+          "code": "RESOURCE_BUSY",
+          "retrySafe": true,
+          "mayHaveExecuted": false,
+          "resource": {
+            "mode": "conserve",
+            "scope": "shared",
+            "retryAfterMs": 67
+          }
+        },
+        "sideEffectsAtClientClose": 0,
+        "admission": {
+          "pacedWaits": 6,
+          "pacedMs": 1155,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      }
+    ],
+    "unattempted": []
+  }
+]

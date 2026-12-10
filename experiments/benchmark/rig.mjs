@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { mkdtemp, cp, appendFile, mkdir, writeFile, chmod, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 const root = resolve(import.meta.dirname, '../..');
@@ -9,7 +10,7 @@ const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
 export async function createRig(origin, options) {
   const sourceRoot = options.sourceRoot ?? root;
   const profile = await mkdtemp(join(tmpdir(), 'al-bench-'));
-  let context, protocol, cdp, agent, transport, bridgeState, nativePidFile;
+  let context, protocol, cdp, agent, transport, bridgeState, nativePidFile, admissionTrace;
   try {
     const extension = join(profile, 'extension');
     await cp(join(sourceRoot, 'extension'), extension, { recursive: true });
@@ -50,9 +51,23 @@ export async function createRig(origin, options) {
         launcher = join(profile, 'host');
       await mkdir(hosts, { recursive: true });
       nativePidFile = join(profile, 'native-host.pid');
+      let preload = '';
+      if (options.traceAdmission) {
+        admissionTrace = join(profile, 'admission.jsonl');
+        const preloadPath = join(profile, 'trace-admission.mjs');
+        const tracer = new URL('./admission-trace.mjs', import.meta.url).href;
+        const firewall = pathToFileURL(join(sourceRoot, 'src/attention-firewall.js')).href;
+        await writeFile(admissionTrace, '', { mode: 0o600 });
+        await writeFile(
+          preloadPath,
+          `import { traceAdmission } from ${JSON.stringify(tracer)};\nawait traceAdmission(${JSON.stringify(firewall)}, ${JSON.stringify(admissionTrace)});\n`,
+          { mode: 0o600 },
+        );
+        preload = `--import ${quote(preloadPath)} `;
+      }
       await writeFile(
         launcher,
-        `#!/bin/sh\necho $$ > ${quote(nativePidFile)}\nAGENTLANE_STATE_DIR=${quote(state)} exec ${quote(process.execPath)} ${quote(join(sourceRoot, 'src/native-host.js'))} "$@"\n`,
+        `#!/bin/sh\necho $$ > ${quote(nativePidFile)}\nAGENTLANE_STATE_DIR=${quote(state)} ${options.resourceMode ? `AGENTLANE_RESOURCE_MODE=${quote(options.resourceMode)} ` : ''}exec ${quote(process.execPath)} ${preload}${quote(join(sourceRoot, 'src/native-host.js'))} "$@"\n`,
         { mode: 0o700 },
       );
       await chmod(launcher, 0o700);
@@ -158,6 +173,7 @@ export async function createRig(origin, options) {
       call,
       bridgeState,
       nativePidFile,
+      admissionTrace,
       context,
       human,
       human2,
