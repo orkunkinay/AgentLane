@@ -12,12 +12,13 @@ import { createSessionKey } from '../src/session-key.js';
 let logins = 0;
 let reviews = 0;
 let forbiddenRequests = 0;
-const dirtyHandback = process.argv.includes('--dirty-handback');
+const liveDirtyHandback = process.argv.includes('--live-dirty-handback');
+const dirtyHandback = liveDirtyHandback || process.argv.includes('--dirty-handback');
 const concurrentHandback = dirtyHandback || process.argv.includes('--concurrent-handback');
 const sharedRecords = new Map(
   ['blind', 'checked'].map((mode) => [
     mode,
-    { revision: 0, value: 'initial', requests: [], reads: [] },
+    { revision: 0, value: 'initial', requests: [], reads: [], streams: new Set(), committedAt: 0 },
   ]),
 );
 const forbidden = createServer((_, res) => {
@@ -36,18 +37,27 @@ const fixture = createServer(async (req, res) => {
   }
   if (req.url === '/agent')
     return res.end('<h1>' + (auth ? 'Cookie recognized' : 'Sign in') + '</h1>');
-  const recordPath = /^\/record\/(blind|checked)\/(left|right|third)(\?current=1)?$/.exec(req.url);
+  const recordPath =
+    /^\/record\/(blind|checked)\/(left|right|third)(?:\?(current|stream)=1)?$/.exec(req.url);
   if (recordPath) {
-    const [, mode, actor, currentOnly] = recordPath;
+    const [, mode, actor, readMode] = recordPath;
     const record = sharedRecords.get(mode);
     if (!auth) {
       res.statusCode = 401;
       return res.end('Synthetic session missing');
     }
-    if (currentOnly && req.method === 'GET') {
+    const readRecord = () => JSON.stringify({ revision: record.revision, value: record.value });
+    if (readMode === 'stream' && req.method === 'GET') {
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.write('data: ' + readRecord() + '\n\n');
+      record.streams.add(res);
+      res.on('close', () => record.streams.delete(res));
+      return;
+    }
+    if (readMode === 'current' && req.method === 'GET') {
       res.setHeader('Content-Type', 'application/json');
       record.reads.push({ actor, revision: record.revision, value: record.value });
-      return res.end(JSON.stringify({ revision: record.revision, value: record.value }));
+      return res.end(readRecord());
     }
     if (req.method === 'POST') {
       let body = '';
@@ -68,6 +78,8 @@ const fixture = createServer(async (req, res) => {
       if (accepted) {
         record.revision++;
         record.value = value;
+        record.committedAt = performance.now();
+        for (const subscriber of record.streams) subscriber.write('data: ' + readRecord() + '\n\n');
       }
       res.writeHead(accepted ? 200 : 409, { 'Content-Type': 'application/json' });
       record.requests.push({
@@ -78,7 +90,7 @@ const fixture = createServer(async (req, res) => {
         revision: record.revision,
         stored: record.value,
       });
-      return res.end(JSON.stringify({ revision: record.revision, value: record.value }));
+      return res.end(readRecord());
     }
     return res.end(`<!doctype html><h1>${record.value} at revision ${record.revision}</h1>
       <button style="position:absolute;left:50px;top:140px;width:160px;height:44px"
@@ -94,12 +106,26 @@ const fixture = createServer(async (req, res) => {
       <p id="current" role="status" style="position:absolute;left:50px;top:265px"></p>`
           : ''
       }
+      ${
+        liveDirtyHandback
+          ? `<button style="position:absolute;left:50px;top:310px;width:180px;height:44px"
+        onclick="save('${actor}')">Try saving the draft</button>`
+          : ''
+      }
       <script>
         let expected = ${record.revision};
+        function showCurrent(current) {
+          document.querySelector('#current').textContent = current.value + ' at revision ' + current.revision;
+        }
+        ${
+          liveDirtyHandback
+            ? `const stream = new EventSource(location.pathname + '?stream=1');
+        stream.onmessage = (event) => showCurrent(JSON.parse(event.data));`
+            : ''
+        }
         async function checkCurrent() {
           const response = await fetch(location.pathname + '?current=1');
-          const current = await response.json();
-          document.querySelector('#current').textContent = current.value + ' at revision ' + current.revision;
+          showCurrent(await response.json());
         }
         async function save(value) {
           const response = await fetch(location.pathname, {
@@ -381,6 +407,16 @@ try {
         await thirdPage.getByText('Saved third', { exact: true }).waitFor();
         assert.equal(record.revision, 3);
         assert.equal(record.value, 'third');
+        if (liveDirtyHandback) {
+          await wait(
+            async () => (await page.locator('#current').textContent()) === 'third at revision 3',
+          );
+          observed.liveDirtyHandback = {
+            notificationObservedMs: performance.now() - record.committedAt,
+          };
+          assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+          assert.equal(await page.locator('#draft-base').innerText(), 'Draft base: 2');
+        }
         await expectCode(client, 'HUMAN_CONTROL', 'click', {
           frame: oldFrame,
           x: 100,
@@ -397,7 +433,7 @@ try {
         x: 100,
         y: 160,
       });
-      const expectedRequests = concurrentHandback ? 4 : 3;
+      let expectedRequests = concurrentHandback ? 4 : 3;
       assert.equal(record.requests.length, expectedRequests);
       const freshFrame = (await call(client, 'screenshot')).frame;
       const handbackToObservationMs = performance.now() - returnAt;
@@ -407,7 +443,23 @@ try {
       assert.equal(await heading(page), 'human at revision 2');
       observed.handback = { heldInputRefused: true, oldFrameRefused: true, freshFrame: true };
       if (concurrentHandback) {
-        if (dirtyHandback) {
+        if (liveDirtyHandback) {
+          await call(client, 'click', { frame: freshFrame, x: 125, y: 330 });
+          await page.getByText('Revision conflict', { exact: true }).waitFor();
+          assert.equal(record.requests.at(-1).status, 409);
+          assert.equal(record.requests.at(-1).expected, 2);
+          assert.equal(record.revision, 3);
+          assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+          assert.equal(await page.locator('#draft-base').innerText(), 'Draft base: 2');
+          assert.equal(record.reads.length, 0);
+          expectedRequests++;
+          Object.assign(observed.liveDirtyHandback, {
+            draftPreserved: true,
+            baseRevision: 2,
+            attemptedSaveStatus: 409,
+            latestRevision: record.revision,
+          });
+        } else if (dirtyHandback) {
           assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
           await call(client, 'click', { frame: freshFrame, x: 125, y: 230 });
           await page.getByText('third at revision 3', { exact: true }).waitFor();
@@ -426,7 +478,7 @@ try {
         await page.getByRole('heading', { name: 'third at revision 3' }).waitFor();
         if (dirtyHandback) {
           assert.equal(await draft.inputValue(), '');
-          observed.dirtyHandback.draftLostOnNavigation = true;
+          (observed.liveDirtyHandback ?? observed.dirtyHandback).draftLostOnNavigation = true;
         }
         await expectCode(client, 'OBSERVATION_REQUIRED', 'click', {
           frame: freshFrame,

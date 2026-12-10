@@ -65,8 +65,9 @@ requires a decision from the human. After handback, the tab can still show the
 human's saved revision even if another writer has since edited the record.
 If the tab has an unsaved draft, use the application's in-place revision check
 when available and preserve the draft's original revision. Reopen a read view
-only when it preserves unsaved changes. Check the latest revision before
-resubmitting or editing the record.
+only when it preserves unsaved changes. A live notice can show the latest
+record while the draft still refers to an earlier revision. Use the
+application's conflict resolution before saving that draft.
 
 | Tool | Arguments | Use |
 |---|---|---|
