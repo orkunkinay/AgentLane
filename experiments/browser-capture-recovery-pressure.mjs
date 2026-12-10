@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createSessionKey } from '../src/session-key.js';
+import { createRig } from './benchmark/rig.mjs';
+import { sampleResources } from './benchmark/resources.mjs';
+
+const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
+const clientSource = process.env.AGENTLANE_TEST_CLIENT_SOURCE ?? sourceRoot;
+const probeSettling = process.argv.includes('--hold-settle');
+const clients = [];
+const server = createServer((request, response) => {
+  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  const label = request.url.match(/^\/capture-(\d{1,2})$/)?.[1] ?? 'inspection';
+  response.end(
+    `<title>Capture fixture</title><input aria-label="Draft"><main>Surface ${label}</main>`,
+  );
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const origin = 'http://127.0.0.1:' + server.address().port;
+let rig;
+
+async function connect(sessionFile) {
+  const client = new Client({ name: 'capture-pressure-fixture', version: '1' });
+  clients.push(client);
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(clientSource ?? '.', 'src/mcp.js')],
+    env: {
+      AGENTLANE_STATE_DIR: rig.bridgeState,
+      ...(sessionFile ? { AGENTLANE_SESSION_FILE: sessionFile } : {}),
+    },
+  });
+  await client.connect(transport);
+  return {
+    client,
+    pid: transport.pid,
+    call: (tool, args = {}) => client.callTool({ name: `lane_${tool}`, arguments: args }),
+  };
+}
+
+async function timed(call) {
+  const start = performance.now();
+  const reply = await call();
+  return { reply, elapsedMs: performance.now() - start };
+}
+
+try {
+  rig = await createRig(origin, {
+    backend: 'agentlane',
+    sourceRoot,
+    skipOpen: true,
+    timeout: 15000,
+    resourceMode: 'conserve',
+    traceAdmission: true,
+  });
+  await rig.human.locator('input').fill('synthetic human draft');
+  const captures = [];
+  for (let index = 0; index < 8; index++) {
+    const capture = await connect();
+    const opened = await capture.call('open', { url: `${origin}/capture-${index}` });
+    assert(!opened.isError, opened.content[0]?.text);
+    captures.push({ ...capture, surfaceId: opened.structuredContent.id });
+  }
+  const key = join(rig.bridgeState, 'recovering-owner.json');
+  await createSessionKey(key);
+  const initial = await connect(key);
+  const opened = await initial.call('open', { url: origin + '/recovery' });
+  assert(!opened.isError, opened.content[0]?.text);
+  const surface = opened.structuredContent.id;
+  await initial.client.close();
+  const recovering = await connect(key);
+  const readStatus = async () => {
+    const { reply, elapsedMs } = await timed(() => recovering.call('open', { action: 'status' }));
+    assert(!reply.isError, reply.content[0]?.text);
+    assert.equal(reply.structuredContent?.surface?.id, surface);
+    assert.equal(reply.structuredContent?.recoveryRequired, true);
+    return elapsedMs;
+  };
+  const selected = () =>
+    rig.worker.evaluate(async () =>
+      (await chrome.tabs.query({ active: true })).map(({ id }) => id).sort(),
+    );
+  const before = await selected();
+  let settlingProbe = null;
+  if (probeSettling) {
+    const [slow, available, next] = captures;
+    await rig.worker.evaluate((id) => {
+      const lane = globalThis.benchLane;
+      const owned = lane.owned.bind(lane);
+      const gate = Promise.withResolvers();
+      let reads = 0;
+      globalThis.releaseCaptureSettle = gate.resolve;
+      lane.owned = async (session, ...args) => {
+        if (lane.sessions.get(session)?.surfaceId === id && ++reads === 2) {
+          lane.owned = owned;
+          globalThis.captureSettleWaiting = true;
+          await gate.promise;
+        }
+        return owned(session, ...args);
+      };
+    }, slow.surfaceId);
+    const first = slow.call('screenshot');
+    try {
+      await rig.worker.evaluate(async () => {
+        const deadline = performance.now() + 2000;
+        while (!globalThis.captureSettleWaiting) {
+          if (performance.now() > deadline) throw Error('Held capture did not reach settling.');
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+      });
+      assert(!(await available.call('screenshot')).isError);
+      const last = timed(() => next.call('screenshot'));
+      const release = delay(650).then(() =>
+        rig.worker.evaluate(() => globalThis.releaseCaptureSettle()),
+      );
+      const [completed] = await Promise.all([last, release]);
+      assert(!completed.reply.isError, completed.reply.content[0]?.text);
+      settlingProbe = { holdMs: 650, nextCaptureMs: completed.elapsedMs };
+    } finally {
+      await rig.worker.evaluate(() => globalThis.releaseCaptureSettle());
+      assert(!(await first).isError);
+    }
+  }
+  await readStatus();
+  const idleReads = [];
+  for (let index = 0; index < 5; index++) {
+    idleReads.push(await readStatus());
+    await delay(180);
+  }
+
+  const resources = [];
+  const resourceRoots = {
+    browserPid: rig.browserPid,
+    mcpPids: [...captures, recovering].map(({ pid }) => pid),
+  };
+  const stopSamples = sampleResources(resourceRoots, (sample) => resources.push(sample));
+  const started = performance.now();
+  let active = captures.length;
+  const loadedReads = [];
+  let screenshotResults;
+  try {
+    const workload = Promise.all(
+      captures.map(async (owner) => {
+        try {
+          const samples = [];
+          for (let index = 0; index < 8; index++) {
+            const { reply, elapsedMs } = await timed(() => owner.call('screenshot'));
+            if (!reply.isError) {
+              assert.equal(reply.content[0]?.type, 'image');
+              assert(JSON.parse(reply.content[1].text).frame);
+            }
+            samples.push({
+              elapsedMs,
+              code: reply.isError ? (reply.structuredContent?.code ?? 'UNCLASSIFIED') : null,
+            });
+          }
+          return samples;
+        } finally {
+          active--;
+        }
+      }),
+    );
+    try {
+      while (active) {
+        loadedReads.push(await readStatus());
+        await delay(180);
+      }
+    } finally {
+      screenshotResults = await workload;
+    }
+  } finally {
+    await stopSamples();
+  }
+  const totalMs = performance.now() - started;
+  const trace = (await readFile(rig.admissionTrace, 'utf8')).trim().split('\n').map(JSON.parse);
+  const decisions = {};
+  for (const event of trace.filter((row) => row.operation === 'screenshot'))
+    decisions[event.decision] = (decisions[event.decision] ?? 0) + 1;
+  assert.deepEqual(await selected(), before);
+  assert.equal(await rig.human.locator('input').inputValue(), 'synthetic human draft');
+  console.log(
+    JSON.stringify({
+      browser: rig.metadata.browserVersion.product,
+      screenshotResults,
+      loadedReads,
+      idleReads,
+      totalMs,
+      decisions,
+      resources,
+      settlingProbe,
+      humanDraftPreserved: true,
+      tabSelectionPreserved: true,
+    }),
+  );
+} finally {
+  await Promise.allSettled(clients.map((client) => client.close()));
+  await rig?.close();
+  await new Promise((resolve) => server.close(resolve));
+}

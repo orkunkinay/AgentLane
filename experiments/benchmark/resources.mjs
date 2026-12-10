@@ -30,8 +30,11 @@ export function sampleResources(rig, emit, interval = 500) {
           const [pid, ppid, cpuPercent, rssKiB] = line.trim().split(/\s+/).map(Number);
           return { pid, ppid, cpuPercent, rssKiB };
         });
-      const group = (pid) => {
-        const rows = descendants(all, pid);
+      const group = (pids) => {
+        const members = new Map(
+          pids.flatMap((pid) => descendants(all, pid)).map((row) => [row.pid, row]),
+        );
+        const rows = [...members.values()];
         return rows.length
           ? {
               processes: rows.length,
@@ -42,8 +45,8 @@ export function sampleResources(rig, emit, interval = 500) {
       };
       emit({
         kind: 'resource',
-        browserTree: group(rig.browserPid),
-        mcpTree: group(rig.mcpPid),
+        browserTree: group([rig.browserPid]),
+        mcpTree: group(rig.mcpPids ?? [rig.mcpPid]),
         harness: all.find((r) => r.pid === process.pid) ?? null,
         samplingMs: performance.now() - start,
       });

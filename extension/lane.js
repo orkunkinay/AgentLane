@@ -34,8 +34,8 @@ export class Lane {
     this.tail = Promise.resolve();
     this.sessionTails = new Map();
     this.stagingTail = Promise.resolve();
-    this.captureTails = [Promise.resolve(), Promise.resolve()];
-    this.captureSlot = 0;
+    this.captureQueue = [];
+    this.capturesActive = 0;
     this.queued = 0;
     this.maxQueued = 128;
   }
@@ -117,11 +117,7 @@ export class Lane {
         // holds this mutex; renderer-targeted input on independent tabs may overlap.
         if (message.op === 'screenshot' && message.args?.allowLaneSelection !== true) {
           // Allow two acquired images to settle concurrently. Actual readback remains exclusive.
-          const slot = this.captureSlot;
-          this.captureSlot = 1 - slot;
-          const read = this.captureTails[slot].then(execute);
-          this.captureTails[slot] = read.catch(() => {});
-          return read;
+          return this.scheduleCapture(execute);
         }
         return ['open', 'adopt', 'close', 'screenshot'].includes(message.op)
           ? this.stage(execute)
@@ -157,6 +153,23 @@ export class Lane {
     const next = this.stagingTail.then(execute);
     this.stagingTail = next.catch(() => {});
     return next;
+  }
+  scheduleCapture(execute) {
+    return new Promise((resolve, reject) => {
+      const start = async () => {
+        this.capturesActive++;
+        try {
+          resolve(await execute());
+        } catch (error) {
+          reject(error);
+        } finally {
+          this.capturesActive--;
+          this.captureQueue.shift()?.();
+        }
+      };
+      if (this.capturesActive < 2) void start();
+      else this.captureQueue.push(start);
+    });
   }
   assertOwner(s) {
     const owner = s.owner || s;

@@ -1370,3 +1370,34 @@ test('independent direct captures share one readback while the first image settl
   ]);
   assert.ok(overlapped);
 });
+
+test('a held capture does not queue unrelated work behind an idle slot', async () => {
+  const f = fixture();
+  for (const id of ['a', 'b', 'c']) await f.run(id, 'open', { url: 'https://example.com' });
+  const settling = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  const owned = f.lane.owned.bind(f.lane);
+  let ownerReads = 0;
+  f.lane.owned = async (session, ...args) => {
+    if (session === 'a' && ++ownerReads === 2) {
+      settling.resolve();
+      await release.promise;
+    }
+    return owned(session, ...args);
+  };
+  const first = f.run('a', 'screenshot');
+  await settling.promise;
+  assert((await f.run('b', 'screenshot')).frame);
+  const last = f.run('c', 'screenshot');
+  let passedWhileHeld;
+  try {
+    passedWhileHeld = await Promise.race([
+      last.then((shot) => Boolean(shot.frame)),
+      new Promise((resolve) => setTimeout(resolve, 250, false)),
+    ]);
+  } finally {
+    release.resolve();
+    await Promise.all([first, last]);
+  }
+  assert.equal(passedWhileHeld, true);
+});
