@@ -160,7 +160,7 @@ const launches = {
   ],
 };
 let browserTargets,
-  primaryOpen = false,
+  openingCompanions = 0,
   primaryClosing = false;
 const clients = new Map(),
   capabilities = [],
@@ -368,13 +368,33 @@ try {
       'runtime_browser_open_companion',
       {
         description:
-          'Open an independent managed tab in this profile and retain the primary target. Supply its known approved destination. Requires an open primary target.',
+          'Open an independent managed tab in this profile and retain the primary target. Supply its known approved destination. Requires a connected primary tab with agent control and interaction access.',
         inputSchema: { url: z.string().url().max(2048) },
       },
       ({ url }, context) =>
-        admitted('browser', 'companion', () => {
-          if (!primaryOpen || primaryClosing) throw Error('Open the primary browser target first.');
-          return browserTargets.open(url, AbortSignal.any([context.signal, ending.signal]));
+        admitted('browser', 'companion', async () => {
+          if (primaryClosing) throw Error('The primary browser target is closing.');
+          const signal = AbortSignal.any([context.signal, ending.signal]);
+          openingCompanions++;
+          try {
+            const reply = await clients
+              .get('browser')
+              .callTool({ name: 'lane_open', arguments: { action: 'status' } }, undefined, {
+                signal,
+              });
+            if (reply.isError) return reply;
+            const { surface, recoveryRequired } = reply.structuredContent ?? {};
+            if (!surface?.id) throw Error('Open the primary browser target first.');
+            if (recoveryRequired || !surface.connected || surface.failed)
+              throw Error(
+                'Resolve the primary browser target recovery before opening a companion.',
+              );
+            if (surface.control !== 'AGENT_CONTROL' || surface.access !== 'interact')
+              throw Error('Opening a companion requires interaction access on the primary tab.');
+            return await browserTargets.open(url, signal);
+          } finally {
+            openingCompanions--;
+          }
         }),
     );
   }
@@ -409,13 +429,16 @@ try {
           AbortSignal.any([context.signal, ending.signal]),
         );
       }
-      if (adapter === 'browser' && intent === 'close' && browserTargets?.targets.size)
-        throw Error('Close companion targets before the primary tab.');
       if (needsFrame.has(adapter) && args.frame !== undefined)
         throw Error('Observe this adapter again after handback before sending input.');
       let result;
       const closingPrimary = adapter === 'browser' && intent === 'close';
-      if (closingPrimary) primaryClosing = true;
+      if (closingPrimary) {
+        if (primaryClosing) throw Error('The primary browser target is already closing.');
+        if (openingCompanions || browserTargets?.targets.size)
+          throw Error('Wait for pending companions and close them before closing the primary tab.');
+        primaryClosing = true;
+      }
       try {
         result = await clients
           .get(adapter)
@@ -425,8 +448,6 @@ try {
       } finally {
         if (closingPrimary) primaryClosing = false;
       }
-      if (adapter === 'browser' && !result.isError && ['open', 'close'].includes(intent))
-        primaryOpen = intent === 'open';
       if (
         needsFrame.has(adapter) &&
         !result.isError &&

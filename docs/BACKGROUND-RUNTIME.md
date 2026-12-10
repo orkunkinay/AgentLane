@@ -665,9 +665,13 @@ Enable `"browser":{"companions":true}` to open a primary tab and up to two
 independent companion tabs in the same authenticated profile. The operator must
 have a connected source bridge. Open the primary with `runtime_execute`, then
 call `runtime_browser_open_companion` with the known approved destination.
+Before starting a companion, the runtime checks that the primary tab is
+connected, has agent control and allows interaction. A primary awaiting
+recovery, under human control or set to **Observe only** cannot start a companion.
 Use the returned opaque `id` as the optional `target` on subsequent browser
 `runtime_execute` calls. Omit it to use the primary tab. List these handles
-with `runtime_browser_targets` and close companions before closing the primary.
+with `runtime_browser_targets`. Let pending companion opens finish and close
+the companions before closing the primary.
 
 Every companion has its own broker identity, ownership checks and screenshot
 tokens. Handles are valid on one runtime connection. Companions share the

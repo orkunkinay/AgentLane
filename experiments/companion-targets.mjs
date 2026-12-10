@@ -17,9 +17,11 @@ const verifier = randomBytes(32).toString('base64url'),
 const challenge = createHash('sha256').update(verifier).digest('base64url');
 let issued = false,
   redeemed = false,
-  callback = false;
+  callback = false,
+  deniedDestinationRequests = 0;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
+  if (path.pathname === '/observe-only-check') deniedDestinationRequests++;
   if (path.pathname === '/sign-in.js') {
     res.setHeader('Content-Type', 'text/javascript');
     res.end(signInModule);
@@ -182,18 +184,65 @@ try {
     assert.ok(!r.isError, r.content[0]?.text);
     return r;
   }
-  ok(await exec(a, 'open', { url: origin + '/agent' }));
+  const companion = (url) =>
+    a.callTool({ name: 'runtime_browser_open_companion', arguments: { url } });
+  const deniedDestination = origin + '/observe-only-check';
+  const empty = ok(await exec(a, 'open', { action: 'status' }));
+  assert.equal(empty.structuredContent.surface, null);
+  assert.match((await companion(deniedDestination)).content[0].text, /Open the primary/);
+  const opened = ok(await exec(a, 'open', { url: origin + '/agent' }));
+  const surface = opened.structuredContent.id;
   const primary = rig.context.pages().find((p) => p.url() === origin + '/agent');
   assert.ok(primary);
   await primary.locator('output').waitFor();
-  const child = JSON.parse(
-    ok(
-      await a.callTool({
-        name: 'runtime_browser_open_companion',
-        arguments: { url: origin + '/auth?challenge=' + challenge },
-      }),
-    ).content[0].text,
-  ).id;
+  const setAccess = (access) =>
+    rig.worker.evaluate(
+      ({ surface, access }) => {
+        const lane = globalThis.benchLane;
+        const owner = [...lane.sessions.values()].find((entry) => entry.surfaceId === surface);
+        lane.setAccess(owner.session, access);
+      },
+      { surface, access },
+    );
+  await setAccess('observe');
+  const restricted = ok(await exec(a, 'open', { action: 'status' }));
+  assert.equal(restricted.structuredContent.surface.access, 'observe');
+  ok(await exec(a, 'observe'));
+  const nav = await exec(a, 'navigate', { url: deniedDestination });
+  assert.equal(nav.structuredContent?.code, 'CAPABILITY_DENIED');
+  const blockedCompanion = await companion(deniedDestination);
+  assert.equal(blockedCompanion.isError, true);
+  assert.match(blockedCompanion.content[0].text, /requires interaction access/);
+  assert.equal(deniedDestinationRequests, 0);
+  await setAccess('interact');
+
+  await rig.worker.evaluate(() => {
+    const lane = globalThis.benchLane;
+    const status = lane.status.bind(lane);
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    globalThis.releaseCompanionStatus = release;
+    lane.status = async (...args) => {
+      lane.status = status;
+      globalThis.companionStatusWaiting = true;
+      await gate;
+      return status(...args);
+    };
+  });
+  const pending = companion(origin + '/auth?challenge=' + challenge);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (await rig.worker.evaluate(() => Boolean(globalThis.companionStatusWaiting))) break;
+      assert(attempt < 50, 'Primary status did not reach the browser.');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    const prematureClose = await exec(a, 'close');
+    assert.equal(prematureClose.isError, true);
+    assert.match(prematureClose.content[0].text, /pending companions/);
+  } finally {
+    await rig.worker.evaluate(() => globalThis.releaseCompanionStatus());
+  }
+  const child = JSON.parse(ok(await pending).content[0].text).id;
   assert.ok(callback);
   assert.ok((await exec(b, 'observe', {}, child)).isError);
   assert.ok((await exec(a, 'close')).isError);
@@ -237,6 +286,11 @@ try {
   console.log(
     JSON.stringify({
       independentTargets: true,
+      emptyStatusKeepsPrimaryUnavailable: true,
+      observeOnlyStatusAndScreenshotPreserved: true,
+      observeOnlyNavigationAndCompanionRefused: true,
+      deniedDestinationRequests,
+      primaryCloseFencedDuringCompanionStatus: true,
       foreignHandleRefused: true,
       foreignFrameRefused: true,
       syntheticAuthenticatedRedirect: true,
