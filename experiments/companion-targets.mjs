@@ -23,6 +23,7 @@ let issued = false,
   deniedDestinationRequests = 0;
 let nextAdapterStart;
 let observeNextAdapterPid;
+let holdNextAdapterInitialize = false;
 const app = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture');
   if (path.pathname === '/observe-only-check') deniedDestinationRequests++;
@@ -38,6 +39,10 @@ const app = createServer((req, res) => {
     nextAdapterStart = undefined;
     if (!gate) {
       if (observeNextAdapterPid) res.setHeader('X-Fixture-Report-Pid', '1');
+      if (holdNextAdapterInitialize) {
+        res.setHeader('X-Fixture-Hold-Initialize', '1');
+        holdNextAdapterInitialize = false;
+      }
       res.writeHead(204).end();
     } else {
       gate.arrived();
@@ -202,6 +207,7 @@ try {
     StdioClientTransport.prototype.start = async function () {
       const response = await fetch(${JSON.stringify(origin + '/fixture/adapter-start?control=' + fixtureControl)}, { signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw Error('The adapter startup fixture did not release its gate.');
+      if (response.headers.has('X-Fixture-Hold-Initialize')) this.onmessage = undefined;
       await start.call(this);
       if (response.headers.has('X-Fixture-Report-Pid')) {
         await fetch(${JSON.stringify(origin + '/fixture/adapter-pid?control=' + fixtureControl + '&pid=')} + this.pid, { signal: AbortSignal.timeout(5000) });
@@ -232,8 +238,10 @@ try {
     assert.ok(!r.isError, r.content[0]?.text);
     return r;
   }
-  const companion = (url) =>
-    a.callTool({ name: 'runtime_browser_open_companion', arguments: { url } });
+  const companion = (url, signal) =>
+    a.callTool({ name: 'runtime_browser_open_companion', arguments: { url } }, undefined, {
+      signal,
+    });
   const deniedDestination = origin + '/observe-only-check';
   async function changePrimaryDuringChildStartup(change) {
     const arrival = Promise.withResolvers();
@@ -593,6 +601,38 @@ try {
   assert.equal(changedOwner.structuredContent?.code, 'TARGET_OWNERSHIP_CONFLICT');
   assert.equal(changedOwner.structuredContent?.mayHaveExecuted, false);
   assert.equal(deniedDestinationRequests, 0);
+  const initializing = Promise.withResolvers();
+  holdNextAdapterInitialize = true;
+  observeNextAdapterPid = initializing.resolve;
+  const controller = new AbortController();
+  const cancelledLaunch = assert.rejects(companion(deniedDestination, controller.signal));
+  const initializingPid = await Promise.race([
+    initializing.promise,
+    delay(5000, null, { ref: false }),
+  ]);
+  assert(Number.isSafeInteger(initializingPid) && initializingPid > 1);
+  const cancellationStarted = performance.now();
+  controller.abort();
+  await cancelledLaunch;
+  for (let attempt = 0; ; attempt++) {
+    const targets = ok(await a.callTool({ name: 'runtime_browser_targets', arguments: {} }));
+    if (!JSON.parse(targets.content[0].text).length) break;
+    assert(attempt < 100, 'Cancelling MCP initialization kept the companion slot occupied.');
+    await delay(20);
+  }
+  const startupCancellationReleaseMs = performance.now() - cancellationStarted;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      process.kill(initializingPid, 0);
+    } catch (error) {
+      if (error.code !== 'ESRCH') throw error;
+      break;
+    }
+    assert(attempt < 100, 'The cancelled companion adapter process did not exit.');
+    await delay(20);
+  }
+  const cancelledAdapterExitMs = performance.now() - cancellationStarted;
+  assert.equal(deniedDestinationRequests, 0);
   const remainingCompanions = ok(
     await a.callTool({ name: 'runtime_browser_targets', arguments: {} }),
   );
@@ -650,6 +690,8 @@ try {
       pendingTakeoverVisibleAcrossPopupViews: true,
       releasedPrimarySurvivedReplacement: true,
       crashedAdapterReleasedCompanionHandle: true,
+      startupCancellationReleaseMs,
+      cancelledAdapterExitMs,
       crashedHandleReleaseMs,
       disconnectedCompanionDraftPreserved: true,
       companionIdentifierMatchedPopupRow: true,

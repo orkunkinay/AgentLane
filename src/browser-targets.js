@@ -7,6 +7,12 @@ import { CoordinationError } from '../extension/errors.js';
 function describeTarget(id, { state, surfaceId }) {
   return { id, parent: 'primary', state, ...(surfaceId ? { surfaceId } : {}) };
 }
+function cancelledLaunch() {
+  return new CoordinationError(
+    'OPERATION_CANCELLED',
+    'Companion launch was cancelled before opening a tab.',
+  );
+}
 
 // Each child gets a separate broker-assigned connection. Handles never address Chrome tab IDs.
 export class BrowserTargets {
@@ -20,6 +26,7 @@ export class BrowserTargets {
     return [...this.targets].map(([id, target]) => describeTarget(id, target));
   }
   async open(url, signal, { checkPrimary, parent }) {
+    if (signal.aborted) throw cancelledLaunch();
     if (this.closed || this.targets.size >= 2)
       throw Error('Background companion target limit reached.');
     const id = randomUUID();
@@ -27,6 +34,7 @@ export class BrowserTargets {
     const target = { client, state: 'opening', busy: true, needsFrame: false };
     this.targets.set(id, target);
     client.onclose = () => this.targets.delete(id);
+    let requestedOpen = false;
     try {
       await client.connect(
         new StdioClientTransport({
@@ -36,15 +44,19 @@ export class BrowserTargets {
             ? { ...this.env, AGENTLANE_COMPANION_PARENT: JSON.stringify(parent) }
             : this.env,
         }),
+        { signal },
       );
       signal.throwIfAborted();
       if (this.closed) throw Error('Runtime closing.');
-      const refusal = await checkPrimary();
+      let result = await checkPrimary();
       signal.throwIfAborted();
       if (this.closed) throw Error('Runtime closing.');
-      const result =
-        refusal ??
-        (await client.callTool({ name: 'lane_open', arguments: { url } }, undefined, { signal }));
+      if (!result) {
+        requestedOpen = true;
+        result = await client.callTool({ name: 'lane_open', arguments: { url } }, undefined, {
+          signal,
+        });
+      }
       if (result.isError) {
         this.targets.delete(id);
         await client.close();
@@ -66,6 +78,7 @@ export class BrowserTargets {
     } catch (error) {
       this.targets.delete(id);
       await client.close();
+      if (signal.aborted && !requestedOpen) throw cancelledLaunch();
       throw error;
     }
   }
