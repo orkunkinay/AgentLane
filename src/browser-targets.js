@@ -57,7 +57,7 @@ export class BrowserTargets {
     const target = this.targets.get(id);
     if (!target || target.state !== 'open' || target.busy || name === 'lane_open')
       throw Error('Target unavailable or busy.');
-    if (target.needsFrame && args.frame !== undefined)
+    if (target.needsFrame && (args.frame !== undefined || name === 'lane_navigate'))
       throw Error('Observe this target after handback before sending input.');
     target.busy = true;
     try {

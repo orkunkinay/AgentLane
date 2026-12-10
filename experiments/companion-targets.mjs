@@ -192,8 +192,7 @@ try {
   assert.match((await companion(deniedDestination)).content[0].text, /Open the primary/);
   const opened = ok(await exec(a, 'open', { url: origin + '/agent' }));
   const surface = opened.structuredContent.id;
-  const primary = rig.context.pages().find((p) => p.url() === origin + '/agent');
-  assert.ok(primary);
+  const primary = await rig.ready();
   await primary.locator('output').waitFor();
   const setAccess = (access) =>
     rig.worker.evaluate(
@@ -246,27 +245,55 @@ try {
   assert.ok(callback);
   assert.ok((await exec(b, 'observe', {}, child)).isError);
   assert.ok((await exec(a, 'close')).isError);
+  let callbackPage;
+  for (let attempt = 0; !callbackPage; attempt++) {
+    assert(attempt < 150, 'The companion callback document did not commit.');
+    callbackPage = rig.context.pages().find((page) => page.url().startsWith(origin + '/callback?'));
+    if (!callbackPage) await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  await callbackPage.getByRole('button', { name: 'Complete fixture' }).waitFor();
   const frame = JSON.parse(ok(await exec(a, 'observe', {}, child)).content[1].text).frame;
   assert.ok((await exec(a, 'point', { x: 60, y: 30, frame })).isError);
   ok(await exec(a, 'point', { x: 60, y: 30, frame }, child));
   ok(await exec(a, 'observe', {}, child));
   assert.ok(redeemed);
   await primary.waitForFunction(() => document.querySelector('output').textContent === 'complete');
-  ok(await exec(a, 'close', {}, child));
-  assert.ok((await exec(a, 'observe', {}, child)).isError);
+  await rig.worker.evaluate(() => {
+    const lane = globalThis.benchLane;
+    const execute = lane.execute.bind(lane);
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    globalThis.releaseOldObservation = release;
+    lane.execute = async (...args) => {
+      if (args[0].op !== 'screenshot') return execute(...args);
+      lane.execute = execute;
+      const result = await execute(...args);
+      globalThis.oldObservationWaiting = true;
+      await gate;
+      return result;
+    };
+  });
+  const oldObservation = exec(a, 'observe');
+  const requestBrowserAssistance = () =>
+    a.callTool({
+      name: 'runtime_request_assistance',
+      arguments: { adapter: 'browser', id: 'manual-sign-in', reason: 'authentication' },
+    });
   // The synthetic human driver owns this page. AgentLane cannot address it.
-  const request = JSON.parse(
-    ok(
-      await a.callTool({
-        name: 'runtime_request_assistance',
-        arguments: {
-          adapter: 'browser',
-          id: 'manual-sign-in',
-          reason: 'authentication',
-        },
-      }),
-    ).content[0].text,
-  );
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (await rig.worker.evaluate(() => Boolean(globalThis.oldObservationWaiting))) break;
+      assert(attempt < 100, 'Pre-handoff observation did not reach the browser.');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    const busy = await requestBrowserAssistance();
+    assert.equal(busy.isError, true);
+    assert.match(busy.content[0].text, /Wait for outstanding adapter operations/);
+  } finally {
+    await rig.worker.evaluate(() => globalThis.releaseOldObservation());
+  }
+  ok(await oldObservation);
+  const request = JSON.parse(ok(await requestBrowserAssistance()).content[0].text);
   registry.decideHandoff(request.agent, request.request, 'take');
   assert.ok((await exec(a, 'observe')).isError);
   await rig.human2.goto(origin + '/manual');
@@ -279,7 +306,19 @@ try {
   );
   await popup.close();
   registry.decideHandoff(request.agent, request.request, 'handback');
+  for (const target of [undefined, child]) {
+    const staleNavigation = await exec(a, 'navigate', { url: deniedDestination }, target);
+    assert.equal(staleNavigation.isError, true);
+    assert.match(staleNavigation.content[0].text, /after handback/);
+  }
+  assert.match((await companion(deniedDestination)).content[0].text, /after handback/);
+  assert.equal(deniedDestinationRequests, 0);
   ok(await exec(a, 'observe'));
+  assert.equal((await exec(a, 'navigate', { url: deniedDestination }, child)).isError, true);
+  ok(await exec(a, 'observe', {}, child));
+  ok(await exec(a, 'navigate', { url: origin + '/child-after-handback' }, child));
+  ok(await exec(a, 'close', {}, child));
+  assert.ok((await exec(a, 'observe', {}, child)).isError);
   ok(await exec(a, 'navigate', { url: origin + '/manual-status' }));
   await primary.waitForFunction(() => document.body.textContent.trim() === 'complete');
   ok(await exec(a, 'close'));
@@ -291,6 +330,8 @@ try {
       observeOnlyNavigationAndCompanionRefused: true,
       deniedDestinationRequests,
       primaryCloseFencedDuringCompanionStatus: true,
+      assistanceWaitedForOutstandingObservation: true,
+      postHandoffNavigationNeedsObservationPerTarget: true,
       foreignHandleRefused: true,
       foreignFrameRefused: true,
       syntheticAuthenticatedRedirect: true,

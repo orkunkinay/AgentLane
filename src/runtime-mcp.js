@@ -374,6 +374,8 @@ try {
       ({ url }, context) =>
         admitted('browser', 'companion', async () => {
           if (primaryClosing) throw Error('The primary browser target is closing.');
+          if (needsFrame.has('browser'))
+            throw Error('Observe the primary browser target again after handback.');
           const signal = AbortSignal.any([context.signal, ending.signal]);
           openingCompanions++;
           try {
@@ -429,7 +431,10 @@ try {
           AbortSignal.any([context.signal, ending.signal]),
         );
       }
-      if (needsFrame.has(adapter) && args.frame !== undefined)
+      if (
+        needsFrame.has(adapter) &&
+        (args.frame !== undefined || (adapter === 'browser' && intent === 'navigate'))
+      )
         throw Error('Observe this adapter again after handback before sending input.');
       let result;
       const closingPrimary = adapter === 'browser' && intent === 'close';

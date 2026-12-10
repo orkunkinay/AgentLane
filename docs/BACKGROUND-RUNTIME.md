@@ -672,6 +672,9 @@ Use the returned opaque `id` as the optional `target` on subsequent browser
 `runtime_execute` calls. Omit it to use the primary tab. List these handles
 with `runtime_browser_targets`. Let pending companion opens finish and close
 the companions before closing the primary.
+When runtime assistance hands the browser adapter back, take a fresh pixel
+screenshot on each tab you intend to navigate or interact with. A new
+companion also requires a fresh screenshot of the primary.
 
 Every companion has its own broker identity, ownership checks and screenshot
 tokens. Handles are valid on one runtime connection. Companions share the
