@@ -59,6 +59,8 @@ Previously captured frames cannot authorize new virtual input after handback.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.
+After a worker restart, recovery also checks the live pending document on
+the exact tab before resuming.
 
 The operator CLI supports `requests DIRECTORY`, and `take`, `decline` or
 `handback` followed by `DIRECTORY AGENT_ID REQUEST_ID`. These local decisions

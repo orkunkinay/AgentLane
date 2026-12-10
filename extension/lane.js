@@ -192,7 +192,7 @@ export class Lane {
     if (w.state === 'minimized')
       throw Error('Lane is minimized; restore it manually. No focus fallback.');
   }
-  async owned(session, allowDetached = false) {
+  async owned(session, allowDetached = false, { settled = !allowDetached } = {}) {
     const s = this.sessions.get(session);
     if (!s)
       throw Error(
@@ -206,6 +206,11 @@ export class Lane {
       await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
       throw Error('Tab moved outside its lane; ownership revoked');
     }
+    if (s.reconciled && settled && s.control !== 'HUMAN_CONTROL' && tab.pendingUrl)
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'Chrome is still loading the recovered tab. Resume after the pending navigation settles.',
+      );
     if (s.detached && !allowDetached) {
       if (s.detachReason !== 'target_closed')
         throw Error(
@@ -756,7 +761,7 @@ export class Lane {
       const surviving = this.sessions.get(session);
       if (surviving && (surviving.suspended || args.resumeOnly)) {
         const epoch = surviving.controlEpoch;
-        await this.owned(session, true);
+        await this.owned(session, true, { settled: true });
         if (this.sessions.get(session) !== surviving || surviving.controlEpoch !== epoch)
           throw Error('Ownership changed; session was not resumed.');
         if (!['DISCONNECTED', 'AGENT_CONTROL'].includes(surviving.control))

@@ -1,0 +1,26 @@
+{
+  "baselineRevision": "874904f",
+  "baseline": {
+    "actualWorkerRestart": true,
+    "exactSurface": true,
+    "pendingAfterRestart": true,
+    "resumeAcceptedWhilePending": true,
+    "navigationRequests": 1
+  },
+  "sourceHashes": {
+    "extension/lane.js": "2432d472d4a602931be3a69e88a90bf91e7b4d311ff14d55345f3158381b9541",
+    "extension/worker.js": "3cdbbf8207a9d7c9b182689ff12e8b8e6bae4200f139b442744f24778b94e319",
+    "experiments/navigation-worker-recovery.mjs": "2b93e3d79d0eb951888b5c08d5cad9643d73ac603dc68e404f2de03b6f20db93"
+  },
+  "candidate": {
+    "actualWorkerRestart": true,
+    "exactSurface": true,
+    "pendingAfterRestart": true,
+    "resumeAcceptedWhilePending": false,
+    "resumeCode": "OBSERVATION_REQUIRED",
+    "recoveredAfterSettlement": true,
+    "staleFrameFenced": true,
+    "navigationRequests": 1
+  },
+  "physicalFocusMeasured": false
+}
