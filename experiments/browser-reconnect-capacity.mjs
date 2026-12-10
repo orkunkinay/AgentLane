@@ -20,6 +20,10 @@ const ordinaryChurn = process.argv.includes('--ordinary-churn');
 const churnBaseline = process.argv.includes('--churn-baseline');
 const handshakeDeparture = process.argv.includes('--handshake-departure');
 const handshakeBaseline = process.argv.includes('--handshake-baseline');
+const waitOrder = process.argv.includes('--wait-order');
+const requireWaitOrder = process.argv.includes('--require-wait-order');
+assert(!requireWaitOrder || waitOrder);
+assert(!waitOrder || (commands && stressReserve && !baseline));
 assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
 assert(!handshakeBaseline || handshakeDeparture);
 assert(!ordinaryChurn || (stressReserve && !commands));
@@ -44,7 +48,7 @@ async function connect(tokenFile) {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: ['src/mcp.js'],
+      args: [join(process.env.AGENTLANE_TEST_SOURCE ?? '.', 'src/mcp.js')],
       env: {
         AGENTLANE_STATE_DIR: rig.bridgeState,
         ...(tokenFile ? { AGENTLANE_SESSION_FILE: tokenFile } : {}),
@@ -57,7 +61,12 @@ async function connect(tokenFile) {
   };
 }
 try {
-  rig = await createRig(origin, { backend: 'agentlane', timeout: 12000, skipOpen: true });
+  rig = await createRig(origin, {
+    backend: 'agentlane',
+    sourceRoot: process.env.AGENTLANE_TEST_SOURCE,
+    timeout: 12000,
+    skipOpen: true,
+  });
   await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
   await rig.human2.locator('#origins').fill(origin);
   await rig.human2.locator('#consent').check();
@@ -94,7 +103,7 @@ try {
   } else await old.client.close();
   const otherOwners = [];
   if (stressReserve) {
-    for (let index = 0; index < 2; index++) {
+    for (let index = 0; index < (waitOrder ? 3 : 2); index++) {
       const token = join(rig.bridgeState, 'additional-owner-' + index + '.json');
       await createSessionKey(token);
       const peer = await connect(token);
@@ -232,6 +241,7 @@ try {
   let reserveBoundVerified = false;
   let ordinaryChurnResults;
   let handshakeResult;
+  let recoveryWaitOrder;
   if (stressReserve) {
     assert(!saturated.isError);
     let negotiating, negotiatorClosed, token;
@@ -303,59 +313,166 @@ try {
       const occupied = await filler.open({ action: 'status' });
       assert(!occupied.isError, occupied.content[0].text);
     }
-    const third = await connect(otherOwners[1].token);
-    assert.equal(
-      (await third.open({ action: 'status' })).structuredContent?.code,
-      'BROWSER_BROKER_CAPACITY',
-    );
-    assert(peers.slice(handshakeDeparture ? 1 : 0, 64).every(({ socket }) => !socket.destroyed));
-    if (ordinaryChurn) {
-      ordinaryChurnResults = [];
-      for (let iteration = 0; iteration < 3; iteration++) {
-        const previous = peers[iteration];
-        previous.socket.end();
-        await previous.closed;
-        const replacementToken = join(rig.bridgeState, 'ordinary-churn-' + iteration + '.json');
-        await createSessionKey(replacementToken);
-        const replacement = await connect(replacementToken);
-        const begin = performance.now();
-        const response = await replacement.open({ action: 'status' });
-        ordinaryChurnResults.push({
-          accepted: !response.isError,
-          code: response.structuredContent?.code ?? null,
-          ms: performance.now() - begin,
-        });
-        if (churnBaseline) break;
-        assert(!response.isError, response.content[0].text);
-        assert.equal(response.structuredContent.surface, null);
-        const atCapacity = await third.open({ action: 'status' });
-        assert.equal(atCapacity.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+    if (waitOrder) {
+      const queueOwner = async (owner) => {
+        const socket = net.createConnection(join(rig.bridgeState, 'browser.sock'));
+        socket.on('error', () => {});
+        const closed = once(socket, 'close');
+        peers.push({ socket, closed });
+        await once(socket, 'connect');
+        const token = await readSessionKey(owner.token);
+        const response = once(socket, 'data', { signal: AbortSignal.timeout(2000) });
+        socket.write(JSON.stringify({ id: 'hello', op: '__hello', waitForRecovery: true }) + '\n');
+        const hello = JSON.parse((await response)[0].toString());
+        if (hello.event === 'capacity') {
+          await closed;
+          return { response: Promise.resolve({ result: null, code: 'BROWSER_BROKER_CAPACITY' }) };
+        }
+        assert.equal(hello.result?.protocol, 2);
+        const admitted = Promise.race([
+          once(socket, 'data', { signal: AbortSignal.timeout(2000) }).then(([row]) =>
+            JSON.parse(row.toString()),
+          ),
+          closed.then(() => ({ code: 'closed' })),
+        ]);
+        socket.write(JSON.stringify({ id: 'resume', op: '__resume', args: { token } }) + '\n');
+        return { response: admitted, socket, closed };
+      };
+      const beforeVacancy = (attempt) =>
+        Promise.race([
+          attempt.response.then((reply) => reply.code ?? reply.details?.code ?? 'accepted'),
+          delay(25, 'waiting'),
+        ]);
+      const earlier = await queueOwner(otherOwners[1]);
+      const beforeRelease = await beforeVacancy(earlier);
+      let recent = await queueOwner(otherOwners[2]);
+      const laterBeforeRelease = await beforeVacancy(recent);
+      let cancelledWait = null;
+      if (laterBeforeRelease === 'waiting') {
+        recent.socket.destroy();
+        await recent.closed;
+        cancelledWait = (await recent.response).code;
+        recent = await queueOwner(otherOwners[2]);
+        assert.equal(await beforeVacancy(recent), 'waiting');
       }
-      if (churnBaseline) assert.equal(ordinaryChurnResults[0].code, 'BROWSER_BROKER_CAPACITY');
-      const retained = await Promise.all([
-        returning.open({ action: 'status' }),
-        second.open({ action: 'status' }),
-      ]);
-      assert.deepEqual(
-        retained.map((result) => result.structuredContent?.surface?.id),
-        [surface, otherOwners[0].surface],
-      );
-    }
-    await second.client.close();
-    if (commands) {
-      const interrupted = await secondStatus;
-      assert(
-        interrupted === null || interrupted.isError,
-        'The held response survived disconnection',
-      );
-    }
-    const thirdStatus = await third.open({ action: 'status' });
-    assert.equal(thirdStatus.structuredContent?.surface?.id, otherOwners[1].surface);
-    if (commands) {
+      const duplicate = await queueOwner(otherOwners[1]);
+      const duplicateCode = await beforeVacancy(duplicate);
+      const unverified = await queueOwner({ token: newToken });
+      const unverifiedCode = await beforeVacancy(unverified);
+      assert.equal(unverifiedCode, 'BROWSER_BROKER_CAPACITY');
+      const order = [];
+      const earlierAdmitted = earlier.response.then((reply) => {
+        if (reply.result) order.push('earlier');
+        return reply;
+      });
+      // The existing client leaves voluntarily. Its pending status stays interrupted.
+      await second.client.close();
+      if (laterBeforeRelease === 'BROWSER_BROKER_CAPACITY')
+        recent = await queueOwner(otherOwners[2]);
+      const laterAdmitted = recent.response.then((reply) => {
+        if (reply.result) order.push('later');
+        return reply;
+      });
+      const earlierReply = await earlierAdmitted;
+      if (earlierReply.result) {
+        const status = once(earlier.socket, 'data', { signal: AbortSignal.timeout(2000) });
+        earlier.socket.write(JSON.stringify({ id: 'status', op: 'status' }) + '\n');
+        assert.equal(
+          JSON.parse((await status)[0].toString()).result?.surface?.id,
+          otherOwners[1].surface,
+        );
+        earlier.socket.end();
+        await earlier.closed;
+      }
+      const laterReply = await laterAdmitted;
+      if (laterReply.result) {
+        const status = once(recent.socket, 'data', { signal: AbortSignal.timeout(2000) });
+        recent.socket.write(JSON.stringify({ id: 'status', op: 'status' }) + '\n');
+        assert.equal(
+          JSON.parse((await status)[0].toString()).result?.surface?.id,
+          otherOwners[2].surface,
+        );
+        recent.socket.end();
+        await recent.closed;
+      }
+      assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
+      recoveryWaitOrder = {
+        earlierBeforeRelease: beforeRelease,
+        laterBeforeRelease,
+        duplicateCode,
+        unverifiedCode,
+        cancelledWait,
+        earlierAccepted: Boolean(earlierReply.result),
+        laterAccepted: Boolean(laterReply.result),
+        order,
+      };
+      if (requireWaitOrder) {
+        assert.equal(beforeRelease, 'waiting');
+        assert.equal(laterBeforeRelease, 'waiting');
+        assert.equal(duplicateCode, 'SESSION_IN_USE');
+        assert.equal(cancelledWait, 'closed');
+        assert(earlierReply.result && laterReply.result);
+        assert.deepEqual(order, ['earlier', 'later']);
+      }
       await rig.worker.evaluate(() => globalThis.releaseCapacityCommands());
       assert.equal((await firstStatus)?.structuredContent?.surface?.id, surface);
+      assert((await secondStatus)?.isError ?? true);
+      reserveBoundVerified = true;
+    } else {
+      const third = await connect(otherOwners[1].token);
+      assert.equal(
+        (await third.open({ action: 'status' })).structuredContent?.code,
+        'BROWSER_BROKER_CAPACITY',
+      );
+      assert(peers.slice(handshakeDeparture ? 1 : 0, 64).every(({ socket }) => !socket.destroyed));
+      if (ordinaryChurn) {
+        ordinaryChurnResults = [];
+        for (let iteration = 0; iteration < 3; iteration++) {
+          const previous = peers[iteration];
+          previous.socket.end();
+          await previous.closed;
+          const replacementToken = join(rig.bridgeState, 'ordinary-churn-' + iteration + '.json');
+          await createSessionKey(replacementToken);
+          const replacement = await connect(replacementToken);
+          const begin = performance.now();
+          const response = await replacement.open({ action: 'status' });
+          ordinaryChurnResults.push({
+            accepted: !response.isError,
+            code: response.structuredContent?.code ?? null,
+            ms: performance.now() - begin,
+          });
+          if (churnBaseline) break;
+          assert(!response.isError, response.content[0].text);
+          assert.equal(response.structuredContent.surface, null);
+          const atCapacity = await third.open({ action: 'status' });
+          assert.equal(atCapacity.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+        }
+        if (churnBaseline) assert.equal(ordinaryChurnResults[0].code, 'BROWSER_BROKER_CAPACITY');
+        const retained = await Promise.all([
+          returning.open({ action: 'status' }),
+          second.open({ action: 'status' }),
+        ]);
+        assert.deepEqual(
+          retained.map((result) => result.structuredContent?.surface?.id),
+          [surface, otherOwners[0].surface],
+        );
+      }
+      await second.client.close();
+      if (commands) {
+        const interrupted = await secondStatus;
+        assert(
+          interrupted === null || interrupted.isError,
+          'The held response survived disconnection',
+        );
+      }
+      const thirdStatus = await third.open({ action: 'status' });
+      assert.equal(thirdStatus.structuredContent?.surface?.id, otherOwners[1].surface);
+      if (commands) {
+        await rig.worker.evaluate(() => globalThis.releaseCapacityCommands());
+        assert.equal((await firstStatus)?.structuredContent?.surface?.id, surface);
+      }
+      reserveBoundVerified = true;
     }
-    reserveBoundVerified = true;
   }
   assert.equal(recovery.structuredContent.surface.id, surface);
   if (transient) assert(held && !held.destroyed && !held.writableEnded);
@@ -369,6 +486,7 @@ try {
       reserveBoundVerified,
       ordinaryChurn: ordinaryChurnResults,
       handshakeDeparture: handshakeResult,
+      recoveryWaitOrder,
       reclaimedUnacknowledgedStatus: reserveBoundVerified && commands,
       undecidedExpiryMs,
       falseRecoveryClaimRefused: true,

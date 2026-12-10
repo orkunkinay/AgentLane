@@ -31,6 +31,7 @@ const store = await openBrokerStore(stateDir).catch(async (error) => {
 // Do not unlink an existing socket: another Chrome profile may own it.
 const pending = new Map();
 const recoveryStatuses = new Set();
+const recoveryWaiters = new Map();
 const deferredReceipts = new Map();
 const deferredClosures = new Set();
 const clients = new Set();
@@ -43,12 +44,23 @@ const transientRecoveryMs = 60000;
 let recoveryNegotiations = 0;
 let recoveryConnections = 0;
 let establishedClients = 0;
+let stopping = false;
 const leases = new Map();
 // Persistent owners are bounded by the registry. Transient owners retain their
 // allowance for the lifetime of the existing, bounded surface recovery witness.
 const persistentCommandOwners = new Map();
 const recentTransientOwners = new Map();
 const ordinaryPoolFull = () => clients.size - recoveryConnections >= clientLimit;
+const recoveryConnectionAvailable = () =>
+  !ordinaryPoolFull() || recoveryConnections < recoveryLimit;
+function admitRecoveryWaiters() {
+  if (stopping) return;
+  while (recoveryWaiters.size && recoveryConnectionAvailable()) {
+    const [session, admit] = recoveryWaiters.entries().next().value;
+    recoveryWaiters.delete(session);
+    admit();
+  }
+}
 function journalUnavailable(message) {
   return new CoordinationError('BROWSER_JOURNAL_UNAVAILABLE', message, {
     retrySafe: true,
@@ -197,10 +209,21 @@ const server = net.createServer((socket) => {
   let session = randomUUID();
   const client = { busy: false, persistent: false, recover: false };
   const negotiationTimeout = recoveryOnly ? recoveryNegotiationMs : negotiationMs;
-  let provisional = setTimeout(() => socket.destroy(), negotiationTimeout).unref();
+  const negotiationDeadline = performance.now() + negotiationTimeout;
+  let waiting;
+  let provisional = setTimeout(() => {
+    if (waiting) refuseCapacity(waiting.id);
+    else socket.destroy();
+  }, negotiationTimeout).unref();
   let greeted = false;
+  let waitForRecovery = false;
   let refusing = false;
+  function clearWait() {
+    if (waiting) recoveryWaiters.delete(waiting.session);
+    waiting = undefined;
+  }
   function refuseCapacity(requestId) {
+    clearWait();
     refusing = true;
     const message = 'The browser bridge has reached its connection limit.';
     const response = requestId
@@ -213,7 +236,7 @@ const server = net.createServer((socket) => {
           }).details,
         }
       : { event: 'capacity' };
-    socket.end(JSON.stringify(response) + '\n');
+    socket.end(JSON.stringify(response) + '\n', () => socket.destroy());
   }
   function establish() {
     if (!provisional) return;
@@ -226,9 +249,94 @@ const server = net.createServer((socket) => {
     }
     establishedClients++;
   }
+  function bindReturningClient(request, mayWait = false) {
+    const { id, credential, transient, recover } = request;
+    if (recoveryOnly && performance.now() >= negotiationDeadline) return refuseCapacity(id);
+    if (transient && !collaboration) throw Error('Transient browser recovery is unavailable');
+    const transientSession = transient
+      ? 'temporary:' + createHash('sha256').update(environmentId).update(credential).digest('hex')
+      : undefined;
+    const recent = recentTransientOwners.get(transientSession);
+    const recentOwner = recent?.expiresAt > performance.now() ? recent.owner : undefined;
+    const record = transient
+      ? {
+          session: transientSession,
+          opened: recoveryOnly ? Boolean(recentOwner) : recover,
+        }
+      : resolvePersistentSession(credential, environmentId, recoveryOnly);
+    if (recoveryOnly && (!record?.opened || deferredClosures.has(record.session)))
+      return refuseCapacity(id);
+    if (leases.has(record.session) || recoveryWaiters.has(record.session))
+      throw new CoordinationError(
+        'SESSION_IN_USE',
+        'This logical session already has a connected or waiting client.',
+      );
+    if (recoveryOnly && !recoveryConnectionAvailable()) {
+      if (!mayWait) return refuseCapacity(id);
+      waiting = { id, session: record.session };
+      recoveryWaiters.set(record.session, () => {
+        waiting = undefined;
+        if (socket.destroyed) return;
+        try {
+          bindReturningClient(request);
+        } catch (error) {
+          reportError(error, id);
+        }
+      });
+      return;
+    }
+    const opened = Boolean(record.opened) && !deferredClosures.has(record.session);
+    // Verified command recovery is independent of which pool admitted the socket.
+    const verifiedReturning =
+      opened &&
+      (transient
+        ? Boolean(recentOwner)
+        : recoveryOnly || Boolean(resolvePersistentSession(credential, environmentId, true)));
+    session = record.session;
+    leases.set(session, socket);
+    client.persistent = !transient;
+    client.transient = transient;
+    client.commandOwner = (transient ? recentOwner : persistentCommandOwners.get(session)) ?? {};
+    if (!transient) persistentCommandOwners.set(session, client.commandOwner);
+    client.opened = opened;
+    client.recover = opened;
+    client.verifiedReturning = verifiedReturning;
+    // Admission class is finalized only after a verified overflow handshake.
+    if (recoveryOnly && !ordinaryPoolFull()) {
+      recoveryOnly = false;
+      recoveryNegotiations--;
+      clients.add(socket);
+    }
+    establish();
+    socket.write(
+      JSON.stringify({
+        id,
+        result: {
+          sessionId: session,
+          clientId: record.client,
+          connectionGeneration: store.generation,
+          browserEnvironmentId: environmentId,
+          recoveryRequired: client.recover,
+        },
+      }) + '\n',
+    );
+  }
+  function reportError(error, requestId) {
+    const response =
+      JSON.stringify({
+        id: requestId,
+        error: error.message,
+        details: error.details || new CoordinationError('INVALID_REQUEST', error.message).details,
+      }) + '\n';
+    if (recoveryOnly && provisional) {
+      refusing = true;
+      socket.end(response, () => socket.destroy());
+    } else socket.write(response);
+  }
   let buffer = '';
   socket.on('data', (chunk) => {
     if (refusing) return;
+    if (waiting) return socket.destroy();
     buffer += chunk.toString();
     if (Buffer.byteLength(buffer) > (recoveryOnly && provisional ? 4096 : 128 * 1024)) {
       socket.destroy();
@@ -250,12 +358,12 @@ const server = net.createServer((socket) => {
           );
         if (typeof m.id !== 'string' || m.id.length > 100) throw Error('Invalid request ID');
         if (recoveryOnly && provisional) {
-          const unavailable = recoveryConnections >= recoveryLimit && ordinaryPoolFull();
           if (m.op === '__hello') {
-            if (greeted || !journalEnabled || unavailable) return refuseCapacity();
+            if (greeted || !journalEnabled) return refuseCapacity();
+            waitForRecovery = m.waitForRecovery === true;
+            if (!waitForRecovery && !recoveryConnectionAvailable()) return refuseCapacity();
             greeted = true;
-          } else if (m.op !== '__resume' || !greeted || unavailable)
-            return refuseCapacity(requestId);
+          } else if (m.op !== '__resume' || !greeted) return refuseCapacity(requestId);
         }
         if (m.op === '__hello') {
           socket.write(
@@ -286,64 +394,20 @@ const server = net.createServer((socket) => {
             );
           if (!/^[0-9a-f]{64}$/.test(m.args?.token || ''))
             throw Error('Invalid session capability');
-          const credential = createHash('sha256').update(m.args.token).digest('hex');
-          const transient = m.args.transient === true;
-          if (transient && !collaboration) throw Error('Transient browser recovery is unavailable');
-          const transientSession = transient
-            ? 'temporary:' +
-              createHash('sha256').update(environmentId).update(credential).digest('hex')
-            : undefined;
-          const recent = recentTransientOwners.get(transientSession);
-          const recentOwner = recent?.expiresAt > performance.now() ? recent.owner : undefined;
-          const record = transient
-            ? {
-                session: transientSession,
-                opened: recoveryOnly ? Boolean(recentOwner) : m.args.recover === true,
-              }
-            : resolvePersistentSession(credential, environmentId, recoveryOnly);
-          if (recoveryOnly && (!record?.opened || deferredClosures.has(record.session)))
-            return refuseCapacity(requestId);
-          if (leases.has(record.session))
-            throw new CoordinationError(
-              'SESSION_IN_USE',
-              'This logical session already has an active client.',
-            );
-          const opened = Boolean(record.opened) && !deferredClosures.has(record.session);
-          // Verified command recovery is independent of which pool admitted the socket.
-          const verifiedReturning =
-            opened &&
-            (transient
-              ? Boolean(recentOwner)
-              : recoveryOnly || Boolean(resolvePersistentSession(credential, environmentId, true)));
-          session = record.session;
-          leases.set(session, socket);
-          client.persistent = !transient;
-          client.transient = transient;
-          client.commandOwner =
-            (transient ? recentOwner : persistentCommandOwners.get(session)) ?? {};
-          if (!transient) persistentCommandOwners.set(session, client.commandOwner);
-          client.opened = opened;
-          client.recover = opened;
-          client.verifiedReturning = verifiedReturning;
-          // Admission class is finalized only after a verified overflow handshake.
-          if (recoveryOnly && !ordinaryPoolFull()) {
-            recoveryOnly = false;
-            recoveryNegotiations--;
-            clients.add(socket);
-          }
-          establish();
-          socket.write(
-            JSON.stringify({
+          bindReturningClient(
+            {
               id: m.id,
-              result: {
-                sessionId: session,
-                clientId: record.client,
-                connectionGeneration: store.generation,
-                browserEnvironmentId: environmentId,
-                recoveryRequired: client.recover,
-              },
-            }) + '\n',
+              credential: createHash('sha256').update(m.args.token).digest('hex'),
+              transient: m.args.transient === true,
+              recover: m.args.recover === true,
+            },
+            waitForRecovery,
           );
+          if (refusing) return;
+          if (waiting) {
+            if (buffer) socket.destroy();
+            return;
+          }
           continue;
         }
         client.used = true;
@@ -440,26 +504,18 @@ const server = net.createServer((socket) => {
           recover: client.recover,
         });
       } catch (e) {
-        const response =
-          JSON.stringify({
-            id: requestId,
-            error: e.message,
-            details: e.details || new CoordinationError('INVALID_REQUEST', e.message).details,
-          }) + '\n';
-        if (recoveryOnly && provisional) {
-          refusing = true;
-          socket.end(response);
-          return;
-        }
-        socket.write(response);
+        reportError(e, requestId);
+        if (refusing) return;
       }
     }
   });
   socket.on('close', () => {
+    clearWait();
     clients.delete(socket);
     if (provisional) {
       clearTimeout(provisional);
       if (recoveryOnly) recoveryNegotiations--;
+      admitRecoveryWaiters();
       return;
     }
     establishedClients--;
@@ -484,6 +540,7 @@ const server = net.createServer((socket) => {
       session,
       op: client.persistent || client.transient ? 'suspend' : 'disconnect',
     });
+    admitRecoveryWaiters();
   });
 });
 // A crashed host leaves its socket file behind. Reclaim it only when nothing answers;
@@ -529,7 +586,6 @@ server.on('error', (e) => {
 });
 // Confirm readiness only after the owner-only socket is listening.
 send({ event: 'ready', generation: store.generation, disclosureProtocol: 2 });
-let stopping = false;
 async function shutdown() {
   if (stopping) return;
   stopping = true;

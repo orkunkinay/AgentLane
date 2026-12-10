@@ -125,7 +125,9 @@ export class BrowserClient {
           const id = randomUUID();
           const timer = setTimeout(() => socket.destroy(), 5000);
           this.pending = { id, resolve, reject, timer, socket, control: true, hello: true };
-          socket.write(JSON.stringify({ id, op: '__hello' }) + '\n');
+          const waitForRecovery =
+            !this.ephemeral && Boolean(process.env.AGENTLANE_SESSION_FILE || this.transientKey);
+          socket.write(JSON.stringify({ id, op: '__hello', waitForRecovery }) + '\n');
         });
         if (greeting?.protocol !== 2)
           throw new CoordinationError(

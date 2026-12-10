@@ -59,8 +59,11 @@ run when 64 ordinary commands are in flight. Verified owners can use those
 requests from either connection pool. Resume and other commands still
 require ordinary command capacity. A verified recovery handshake can finish
 in an ordinary connection slot that opens during negotiation. Ordinary
-negotiation expires after five seconds and recovery intake after half a
-second. Established connections keep their slots while connected.
+negotiation expires after five seconds. The updated client lets verified
+returning owners wait in arrival order within the existing half-second
+recovery negotiation window. If a slot stays busy past that window,
+retry the connection after capacity opens. Established connections
+keep their slots while connected.
 
 **`BROWSER_JOURNAL_UNAVAILABLE` during a task.** Use `lane_open` with
 `action: "status"` to inspect control. With the updated extension, host, and client,

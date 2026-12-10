@@ -1,0 +1,32 @@
+{
+  "fixture": "experiments/browser-reconnect-capacity.mjs --reserve-limit --commands --wait-order",
+  "baselineRevision": "62e7045",
+  "environment": "Disposable headless Chrome, actual extension and native Unix socket broker",
+  "ordinaryConnectionsHeld": 64,
+  "ordinaryCommandsHeld": 64,
+  "recoverySlotsOccupiedBeforeRelease": 2,
+  "overflowNegotiationWindowMs": 500,
+  "baseline": {
+    "earlierBeforeRelease": "BROWSER_BROKER_CAPACITY",
+    "laterBeforeRelease": "BROWSER_BROKER_CAPACITY",
+    "admissionOrderAfterRelease": ["later on retry"],
+    "earlierAdmitted": false,
+    "undecidedNegotiationsExpiredMs": 501.289
+  },
+  "candidate": {
+    "earlierBeforeRelease": "waiting",
+    "laterBeforeRelease": "waiting",
+    "admissionOrderAfterRelease": ["earlier", "later"],
+    "duplicateCode": "SESSION_IN_USE",
+    "unverifiedCode": "BROWSER_BROKER_CAPACITY",
+    "cancelledWait": "closed",
+    "laterOwnerRecoveredAfterRejoining": true,
+    "undecidedNegotiationsExpiredMs": 500.731
+  },
+  "legacyCapacityBehavior": "Clients that omit the wait flag receive immediate capacity refusal under saturation.",
+  "admittedOwnersReadExactSurfaces": true,
+  "interruptedStatusReceiptReclaimed": true,
+  "residentConnectionsEvicted": 0,
+  "syntheticHumanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}
