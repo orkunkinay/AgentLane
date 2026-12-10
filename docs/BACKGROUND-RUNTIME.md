@@ -278,6 +278,9 @@ Global **Resume dispatch** applies to the active pause shown when its
 confirmation opened. A later Pause requires a fresh confirmation. New
 pauses use a directory marker that older runtimes also recognize. Use
 the current CLI or Control Center to resume from that marker.
+After an interrupted Pause or Resume, check the current dispatch state.
+A fresh Resume can clear an empty pause directory and reclaim temporary
+drafts whose controller has exited.
 An active file marker from an older controller stays in its existing
 format through handback. During that transition, an older runtime can
 miss a competing pause if a Resume process crashes while retiring the

@@ -11,6 +11,7 @@ for (const name of [
   'workspace-jobs.js',
   'control-registry.js',
   'attention-control.js',
+  'attention-drafts.js',
   'attention-pause-directory.js',
   'shell-queue.js',
   'execution-queue.js',

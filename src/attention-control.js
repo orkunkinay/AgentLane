@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { CoordinationError } from '../extension/errors.js';
+import { attentionDraftPath, reclaimAttentionDrafts } from './attention-drafts.js';
 import {
   publishPauseDirectory,
   readPauseDirectory,
@@ -159,10 +160,6 @@ function withControlLock(directory, timeout, update) {
   }
 }
 
-function draftPath(directory) {
-  return join(directory, '.attention-' + randomUUID());
-}
-
 function linkIfAbsent(source, target) {
   try {
     linkSync(source, target);
@@ -172,7 +169,7 @@ function linkIfAbsent(source, target) {
 }
 
 function publishToken(directory, path, mirror) {
-  const draft = draftPath(directory);
+  const draft = attentionDraftPath(directory);
   const fd = openSync(draft, 'wx', 0o600);
   try {
     writeFileSync(fd, randomUUID());
@@ -188,7 +185,7 @@ function publishToken(directory, path, mirror) {
 }
 
 function retireEmergencyPause(directory, observed, generationPath) {
-  const draft = draftPath(directory);
+  const draft = attentionDraftPath(directory);
   linkSync(join(directory, emergencyMarker), draft);
   let published = false;
   try {
@@ -237,7 +234,7 @@ export function attentionControl(action, directory = stateDir, { expectedPause }
   if (action === 'status') return isAttentionPaused(directory, marker);
   const generationPath = join(directory, pauseGenerationFile);
   if (action === 'pause') return publishPause(directory, marker, generationPath);
-  return withControlLock(directory, 75, () => {
+  withControlLock(directory, 75, () => {
     const regular = readPauseMarker(marker);
     const emergency = emergencyPause(directory);
     if (expectedPause !== undefined && pauseObservation(regular, emergency) !== expectedPause)
@@ -258,6 +255,7 @@ export function attentionControl(action, directory = stateDir, { expectedPause }
     if (emergency !== null) retireEmergencyPause(directory, emergency, generationPath);
     if (emergencyPause(directory) !== null) linkIfAbsent(join(directory, emergencyMarker), marker);
     else if (regular?.folder) removeEmptyPauseDirectory(marker, regular.folder);
-    return isAttentionPaused(directory, marker);
   });
+  reclaimAttentionDrafts(directory);
+  return isAttentionPaused(directory, marker);
 }

@@ -136,3 +136,16 @@ test('emergency pause survives a stuck controller and competing resume', () => {
   assert.equal(report.pauseSurvivedControllerDeath, true);
   assert.equal(report.duringReceipt.newerPauseSurvived, true);
 });
+
+test('directory pause recovery preserves live drafts and cleans after controller crashes', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/attention-directory-crash-recovery.mjs', '--require-cleanup'],
+    { encoding: 'utf8', timeout: 20000 },
+  );
+  const report = JSON.parse(output);
+  assert.equal(report.liveDraftPreserved, true);
+  assert.equal(report.unrelatedAndUnsafeDraftsPreserved, true);
+  assert.equal(report.newerPauseReportedAfterCleanup, true);
+  assert(report.cases.every(({ draftsAfterRecovery }) => draftsAfterRecovery === 0));
+});

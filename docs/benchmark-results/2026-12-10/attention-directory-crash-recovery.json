@@ -1,0 +1,433 @@
+{
+  "baselineRevision": "39f92f1",
+  "fixture": "experiments/attention-directory-crash-recovery.mjs",
+  "candidateFlag": "--require-cleanup",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "cases": [
+          {
+            "name": "created-draft",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "written-intent",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "seeded-generation",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "published-directory",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "linked-reassertion",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 2,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "advanced-generation",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-draft",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-last-entry",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-marker",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "pause-out-of-space",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-out-of-space",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-directory-denied",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          }
+        ],
+        "unsafePermissionPreservedPause": true,
+        "liveDraftPreserved": true,
+        "unrelatedAndUnsafeDraftsPreserved": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "cases": [
+          {
+            "name": "created-draft",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "written-intent",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "seeded-generation",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "published-directory",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "linked-reassertion",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 2,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "advanced-generation",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-draft",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-last-entry",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-marker",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "pause-out-of-space",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-out-of-space",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-directory-denied",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          }
+        ],
+        "unsafePermissionPreservedPause": true,
+        "liveDraftPreserved": true,
+        "unrelatedAndUnsafeDraftsPreserved": true,
+        "newerPauseReportedAfterCleanup": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "cases": [
+          {
+            "name": "created-draft",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "written-intent",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "seeded-generation",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "published-directory",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "linked-reassertion",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 2,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "advanced-generation",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-draft",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-last-entry",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-marker",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "pause-out-of-space",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-out-of-space",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-directory-denied",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          }
+        ],
+        "unsafePermissionPreservedPause": true,
+        "liveDraftPreserved": true,
+        "unrelatedAndUnsafeDraftsPreserved": true,
+        "newerPauseReportedAfterCleanup": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "cases": [
+          {
+            "name": "created-draft",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "written-intent",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "seeded-generation",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "published-directory",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "linked-reassertion",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 2,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "advanced-generation",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-draft",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 1,
+            "draftsAfterRecovery": 1,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-last-entry",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "removed-marker",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "pause-out-of-space",
+            "pausedAfterFault": false,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-out-of-space",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 1,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          },
+          {
+            "name": "resume-directory-denied",
+            "pausedAfterFault": true,
+            "entriesAfterFault": 0,
+            "draftsAfterFault": 0,
+            "draftsAfterRecovery": 0,
+            "freshObservationAvailable": true
+          }
+        ],
+        "unsafePermissionPreservedPause": true,
+        "liveDraftPreserved": true,
+        "unrelatedAndUnsafeDraftsPreserved": true
+      }
+    }
+  ]
+}

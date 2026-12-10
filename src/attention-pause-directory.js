@@ -1,7 +1,6 @@
 import {
   linkSync,
   lstatSync,
-  mkdtempSync,
   readdirSync,
   renameSync,
   rmdirSync,
@@ -10,8 +9,8 @@ import {
 } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
+import { createAttentionDraftDirectory, pauseTokenName } from './attention-drafts.js';
 
-const tokenName = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const optionalStat = { bigint: true, throwIfNoEntry: false };
 
 function ownerOnly(stat) {
@@ -24,7 +23,7 @@ export function readPauseDirectory(marker) {
   if (!ownerOnly(stat)) throw Error('Unsafe attention pause directory.');
   const entries = [];
   for (const name of readdirSync(marker)) {
-    if (!tokenName.test(name)) throw Error('Invalid attention pause entry.');
+    if (!pauseTokenName.test(name)) throw Error('Invalid attention pause entry.');
     const entry = lstatSync(join(marker, name), optionalStat);
     if (!entry) continue;
     if (!entry.isFile() || !ownerOnly(entry) || entry.size !== 0n)
@@ -51,7 +50,7 @@ function deleteEntry(path) {
 
 // False means the marker changed shape and the caller must inspect it again.
 export function publishPauseDirectory(marker, generationPath, previous) {
-  const staging = mkdtempSync(join(dirname(marker), '.attention-directory-'));
+  const staging = createAttentionDraftDirectory(dirname(marker));
   const id = randomUUID();
   const token = join(staging, id);
   const seed = join(staging, 'generation');

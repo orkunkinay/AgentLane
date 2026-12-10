@@ -38,6 +38,9 @@ for this lifecycle on macOS.
 For mixed-version controls, vary the client and its enforcement process
 independently. Check the target effect as well as the reply, then verify
 that explicit handback still restores valid work.
+For crash recovery, interrupt immediately before and after publication.
+Verify the committed state independently of the failed process's reply.
+Exercise cleanup with a live writer and with unrelated files present.
 
 ## Human attention measures
 
