@@ -7,6 +7,7 @@ import {
   attentionControl,
   pauseGenerationFile,
   pauseMarker,
+  readActivePause,
   readPauseGeneration,
 } from '../src/attention-control.js';
 import { AttentionFirewall } from '../src/attention-firewall.js';
@@ -17,9 +18,16 @@ test('resume retires a pause atomically and fresh work can use the new generatio
   const firewall = new AttentionFirewall('browser', { directory });
   assert.equal(readPauseGeneration(directory), null);
   assert.equal(attentionControl('pause', directory), true);
+  const original = readActivePause(directory);
   assert.equal(attentionControl('pause', directory), true);
+  const replacement = readActivePause(directory);
+  assert.notEqual(replacement, original);
+  assert.throws(
+    () => attentionControl('resume', directory, { expectedPause: original }),
+    (error) => error.details?.code === 'ATTENTION_PAUSE_CHANGED',
+  );
   assert.equal(firewall.admissionFence(null), 'suspended');
-  assert.equal(attentionControl('resume', directory), false);
+  assert.equal(attentionControl('resume', directory, { expectedPause: replacement }), false);
   const first = readPauseGeneration(directory);
   assert.match(first, /^[0-9a-f-]{36}$/);
   assert.equal(firewall.admissionFence(null), 'paused during admission');
@@ -49,4 +57,14 @@ test('an older empty marker is retired and unsafe generation paths fail closed',
     new AttentionFirewall('terminal', { directory }).admissionFence(generation),
     'unavailable',
   );
+});
+
+test('a symlink cannot substitute the attention controller lock', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-attention-lock-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'other-file');
+  writeFileSync(path, 'fixture', { mode: 0o600 });
+  symlinkSync(path, join(directory, 'attention-control.sqlite'));
+  assert.throws(() => attentionControl('pause', directory), /unsafe attention control lock/i);
+  assert.equal(readActivePause(directory), null);
 });

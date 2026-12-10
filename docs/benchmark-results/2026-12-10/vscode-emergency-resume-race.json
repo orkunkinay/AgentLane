@@ -1,0 +1,106 @@
+{
+  "baselineRevision": "d0c2027",
+  "fixture": "experiments/vscode-emergency-resume-race.mjs",
+  "candidateFlag": "--require-observation",
+  "contentionFlag": "--lock-check",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "roundTrip": {
+          "markerPreserved": false,
+          "dispatchBlocked": false,
+          "dashboardPaused": false
+        },
+        "repeatedPause": {
+          "markerPreserved": false,
+          "dispatchBlocked": false,
+          "dashboardPaused": false
+        },
+        "freshResumeVerified": true,
+        "enabledPickerCount": 1
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "roundTrip": {
+          "markerPreserved": true,
+          "dispatchBlocked": true,
+          "dashboardPaused": true
+        },
+        "repeatedPause": {
+          "markerPreserved": true,
+          "dispatchBlocked": true,
+          "dashboardPaused": true
+        },
+        "freshResumeVerified": true,
+        "enabledPickerCount": 0
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "roundTrip": {
+          "markerPreserved": true,
+          "dispatchBlocked": true,
+          "dashboardPaused": true
+        },
+        "repeatedPause": {
+          "markerPreserved": true,
+          "dispatchBlocked": true,
+          "dashboardPaused": true
+        },
+        "freshResumeVerified": true,
+        "enabledPickerCount": 0
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "roundTrip": {
+          "markerPreserved": false,
+          "dispatchBlocked": false,
+          "dashboardPaused": false
+        },
+        "repeatedPause": {
+          "markerPreserved": false,
+          "dispatchBlocked": false,
+          "dashboardPaused": false
+        },
+        "freshResumeVerified": true,
+        "enabledPickerCount": 1
+      }
+    },
+    {
+      "variant": "lock",
+      "report": {
+        "roundTrip": {
+          "markerPreserved": true,
+          "dispatchBlocked": true,
+          "dashboardPaused": true
+        },
+        "repeatedPause": {
+          "markerPreserved": true,
+          "dispatchBlocked": true,
+          "dashboardPaused": true
+        },
+        "freshResumeVerified": true,
+        "enabledPickerCount": 0,
+        "contention": {
+          "existingPause": {
+            "blockedResumeMs": 330.402375,
+            "initiallyPaused": true,
+            "dispatchStatePreserved": true
+          },
+          "enabled": {
+            "blockedResumeMs": 344.0273749999999,
+            "initiallyPaused": false,
+            "dispatchStatePreserved": true
+          },
+          "recoveredAfterControllerExit": true
+        }
+      }
+    }
+  ]
+}

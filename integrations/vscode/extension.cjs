@@ -25,7 +25,7 @@ exports.activate = async function (context) {
   const debugObservation = new (require('./debug.cjs').DebugObservation)();
   context.subscriptions.push(debugObservation);
   const { ControlRegistry } = await load('control-registry.js');
-  const { attentionControl } = await load('attention-control.js');
+  const { attentionControl, readActivePause } = await load('attention-control.js');
   const { ShellQueue } = await load('shell-queue.js');
   const { Workspace, sqliteBusy } = await load('workspace.js');
   const { WorkspaceJobs } = await load('workspace-jobs.js');
@@ -456,7 +456,7 @@ exports.activate = async function (context) {
         try {
           await fn(...args);
         } catch (error) {
-          if (['JOB_CHANGED', 'CONNECTION_CONTROL_CHANGED'].includes(error.details?.code))
+          if (['JOB_CHANGED', 'CONNECTION_CONTROL_CHANGED', 'ATTENTION_PAUSE_CHANGED'].includes(error.details?.code))
             refresh();
           await vscode.window.showErrorMessage(
             sqliteBusy(error) ? 'The selected resource is busy. Refresh and try again.' : error.message,
@@ -470,13 +470,18 @@ exports.activate = async function (context) {
     refresh();
   });
   register('emergencyResume', async () => {
+    const expectedPause = readActivePause();
+    if (expectedPause === null) {
+      refresh();
+      return;
+    }
     const resume = 'Resume background dispatch';
     if (
       (await vscode.window.showQuickPick([resume], {
         placeHolder: 'Allow new work in this AgentLane state directory?',
       })) === resume
     ) {
-      attentionControl('resume');
+      attentionControl('resume', undefined, { expectedPause });
       refresh();
     }
   });

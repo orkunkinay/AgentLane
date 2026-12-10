@@ -274,6 +274,10 @@ job starts while the picker is open.
 For runtime connections, a newer Pause or Resume decision retires any
 older open confirmation. Review the current connection to decide again.
 Routine heartbeats leave an open confirmation valid.
+Global **Resume dispatch** applies to the active pause shown when its
+confirmation opened. A later Pause requires a new confirmation. If a
+controller reports that the controls are busy, check the displayed
+dispatch state before issuing a fresh command.
 A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it

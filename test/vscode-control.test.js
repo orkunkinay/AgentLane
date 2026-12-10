@@ -93,6 +93,18 @@ test('runtime control confirmations respect newer operator decisions across lega
   assert.equal(report.expiredIdentityRejected, true);
 });
 
+test('a stale global Resume preserves a later cross-process emergency pause', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-emergency-resume-race.mjs', '--require-observation'],
+    { encoding: 'utf8', timeout: 10000 },
+  );
+  const report = JSON.parse(output);
+  assert.equal(report.roundTrip.dispatchBlocked, true);
+  assert.equal(report.repeatedPause.dispatchBlocked, true);
+  assert.equal(report.enabledPickerCount, 0);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,
