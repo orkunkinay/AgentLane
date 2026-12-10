@@ -5,10 +5,117 @@ import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import net from 'node:net';
-import { once } from 'node:events';
+import { on, once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { DatabaseSync } from 'node:sqlite';
 import { NativeDecoder, nativeFrame } from '../src/framing.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+test(
+  'journal contention cannot prevent disconnect cleanup or peer progress',
+  { timeout: 10000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'agentlane-journal-contention-'));
+    const path = join(dir, 'browser.sock');
+    const host = spawn(process.execPath, ['src/native-host.js'], {
+      env: { ...process.env, AGENTLANE_STATE_DIR: dir },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const exited = once(host, 'exit');
+    const decoder = new NativeDecoder();
+    host.stdout.pipe(decoder);
+    const messages = on(decoder, 'data', { close: ['end'] });
+    let owner, peer, journal;
+    t.after(async () => {
+      journal?.close();
+      owner?.destroy();
+      peer?.destroy();
+      host.stdin.end();
+      await exited;
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    assert.equal((await messages.next()).value?.[0].event, 'ready');
+    host.stdin.write(
+      nativeFrame({
+        event: 'disclosure',
+        version: 2,
+        collaboration: 1,
+        environmentId: 'cef6a925-94e9-49c9-99b2-d05cb14fb000',
+      }),
+    );
+    assert.equal((await messages.next()).value?.[0].event, 'disclosureAccepted');
+    owner = net.createConnection(path);
+    await once(owner, 'connect');
+    owner.write(JSON.stringify({ id: 'owned-operation', op: 'click' }) + '\n');
+    const [pending] = (await messages.next()).value;
+    assert.equal(pending.op, 'click');
+
+    journal = new DatabaseSync(join(dir, 'operations.sqlite'));
+    journal.exec('BEGIN IMMEDIATE');
+    const disconnectedAt = performance.now();
+    owner.destroy();
+    const cleanup = await messages.next();
+    const cleanupMs = performance.now() - disconnectedAt;
+    assert.equal(
+      cleanup.value?.[0].op,
+      'disconnect',
+      'broker exited before asking Chrome to revoke the owner',
+    );
+    assert.equal(cleanup.value[0].session, pending.session);
+    // A fresh operation remains fenced while the old receipt cannot be resolved.
+    peer = net.createConnection(path);
+    await once(peer, 'connect');
+    const replies = createInterface({ input: peer })[Symbol.asyncIterator]();
+    peer.write(JSON.stringify({ id: 'peer-blocked', op: 'open' }) + '\n');
+    const refusal = JSON.parse((await replies.next()).value).details;
+    assert.equal(refusal?.code, 'BROWSER_JOURNAL_UNAVAILABLE');
+    assert.equal(refusal.mayHaveExecuted, false);
+    assert.equal(refusal.retrySafe, true);
+    journal.exec('ROLLBACK');
+
+    const unlockedAt = performance.now();
+    peer.write(JSON.stringify({ id: 'peer-fresh', op: 'open' }) + '\n');
+    const [fresh] = (await messages.next()).value;
+    assert.equal(fresh.op, 'open');
+    assert.notEqual(fresh.session, pending.session);
+    host.stdin.write(nativeFrame({ id: fresh.id, result: { opened: true } }));
+    const { value: resumed } = await replies.next();
+    const peerRecoveryMs = performance.now() - unlockedAt;
+    assert.equal(JSON.parse(resumed).result?.opened, true);
+    assert.equal(
+      journal.prepare('SELECT state FROM operations WHERE id=?').get(pending.id)?.state,
+      'OUTCOME_UNKNOWN',
+    );
+
+    peer.write(JSON.stringify({ id: 'acknowledgement', op: 'click' }) + '\n');
+    const [acknowledged] = (await messages.next()).value;
+    assert.equal(acknowledged.op, 'click');
+    journal.exec('BEGIN IMMEDIATE');
+    const acknowledgedAt = performance.now();
+    host.stdin.write(nativeFrame({ id: acknowledged.id, result: { clicked: true } }));
+    const { value: uncertain } = await replies.next();
+    const uncertaintyMs = performance.now() - acknowledgedAt;
+    const uncertainty = JSON.parse(uncertain).details;
+    assert.equal(uncertainty.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert.equal(uncertainty.mayHaveExecuted, true);
+    assert.equal(uncertainty.retrySafe, false);
+    journal.exec('ROLLBACK');
+
+    peer.write(JSON.stringify({ id: 'observation', op: 'status' }) + '\n');
+    const [observation] = (await messages.next()).value;
+    assert.equal(observation.op, 'status');
+    host.stdin.write(nativeFrame({ id: observation.id, result: { ready: true } }));
+    const { value: observed } = await replies.next();
+    assert.equal(JSON.parse(observed).result?.ready, true);
+    assert.equal(
+      journal.prepare('SELECT state FROM operations WHERE id=?').get(acknowledged.id)?.state,
+      'OUTCOME_UNKNOWN',
+    );
+    t.diagnostic(JSON.stringify({ cleanupMs, peerRecoveryMs, uncertaintyMs }));
+  },
+);
 
 test(
   'real host socket and MCP stdio exchange preserve ownership and screenshot blocks',

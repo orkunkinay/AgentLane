@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "revision": "5c8ea3b9ee2e7bec3c0a3fdc79662aed9fad5269",
+    "disconnectMessageObserved": false,
+    "brokerExited": true
+  },
+  "mode": "disposable Unix socket with synthetic native messages",
+  "runs": [
+    {
+      "cleanupMs": 0.9868749999999409,
+      "peerRecoveryMs": 1.6515829999999596,
+      "uncertaintyMs": 0.17041700000004312
+    },
+    {
+      "cleanupMs": 0.9134579999999914,
+      "peerRecoveryMs": 1.6507500000000164,
+      "uncertaintyMs": 0.1625839999999812
+    },
+    {
+      "cleanupMs": 1.0867920000000026,
+      "peerRecoveryMs": 2.269915999999995,
+      "uncertaintyMs": 0.17349999999999
+    }
+  ]
+}

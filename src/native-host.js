@@ -21,8 +21,39 @@ await chmod(stateDir, 0o700);
 const store = await openBrokerStore(stateDir);
 // Do not unlink an existing socket: another Chrome profile may own it.
 const pending = new Map();
+const deferredReceipts = new Map();
 const clients = new Set();
 const leases = new Map();
+function interruptedState(operation) {
+  return ['screenshot', 'structure', 'status'].includes(operation) ? 'FAILED' : 'OUTCOME_UNKNOWN';
+}
+function finishInterrupted(id, request) {
+  if (!request.journaled) return;
+  const state = interruptedState(request.op);
+  try {
+    store.finish(id, state);
+  } catch {
+    // Cleanup must reach Chrome even when SQLite cannot currently record a receipt.
+    deferredReceipts.set(id, state);
+  }
+}
+function restoreReceipts() {
+  for (const [id, state] of deferredReceipts) {
+    try {
+      store.finish(id, state);
+      deferredReceipts.delete(id);
+    } catch {
+      throw new CoordinationError(
+        'BROWSER_JOURNAL_UNAVAILABLE',
+        'Browser journal could not record an interrupted operation. This request was not dispatched.',
+        {
+          retrySafe: true,
+          recovery: 'Wait for the browser journal before submitting a new action.',
+        },
+      );
+    }
+  }
+}
 const send = (m) => process.stdout.write(nativeFrame(m));
 const decoder = new NativeDecoder();
 process.stdin.pipe(decoder);
@@ -45,21 +76,25 @@ decoder.on('data', (m) => {
   if (!p) return;
   pending.delete(m.id);
   clearTimeout(p.timer);
-  try {
-    store.finish(
-      m.id,
-      m.error ? (m.details?.mayHaveExecuted ? 'OUTCOME_UNKNOWN' : 'FAILED') : 'COMPLETED',
-    );
-  } catch {
-    m = {
-      id: m.id,
-      error: 'Operation acknowledgement could not be recorded; outcome is unknown. Do not replay.',
-      details: new CoordinationError(
-        'OPERATION_OUTCOME_UNKNOWN',
-        'Journal write failed after dispatch.',
-        { mayHaveExecuted: true },
-      ).details,
-    };
+  if (p.journaled) {
+    try {
+      store.finish(
+        m.id,
+        m.error ? (m.details?.mayHaveExecuted ? 'OUTCOME_UNKNOWN' : 'FAILED') : 'COMPLETED',
+      );
+    } catch {
+      deferredReceipts.set(m.id, interruptedState(p.op));
+      m = {
+        id: m.id,
+        error:
+          'Operation acknowledgement could not be recorded; outcome is unknown. Do not replay.',
+        details: new CoordinationError(
+          'OPERATION_OUTCOME_UNKNOWN',
+          'Journal write failed after dispatch.',
+          { mayHaveExecuted: true },
+        ).details,
+      };
+    }
   }
   if (p.client.persistent && m.result) {
     if (p.op === 'close') {
@@ -192,8 +227,10 @@ const server = net.createServer((socket) => {
             'Call lane_open to validate the surviving session before continuing.',
           );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
+        if (journalEnabled && deferredReceipts.size) restoreReceipts();
         firewall.require(m.op, { owner: client, competing: clients.size > 1 });
-        const id = journalEnabled ? store.start(session, m.id, m.op) : randomUUID();
+        const journaled = journalEnabled;
+        const id = journaled ? store.start(session, m.id, m.op) : randomUUID();
         const priorOpened = client.opened;
         if (client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly))) {
           store.setOpened(session, true);
@@ -202,15 +239,22 @@ const server = net.createServer((socket) => {
         client.busy = true;
         client.requestId = m.id;
         const timer = setTimeout(() => {
+          const request = pending.get(id);
           pending.delete(id);
-          store.finish(
-            id,
-            ['screenshot', 'structure', 'status'].includes(m.op) ? 'FAILED' : 'OUTCOME_UNKNOWN',
-          );
+          if (request) finishInterrupted(id, request);
           socket.destroy();
         }, 30000);
         // Session and routing ID are host-owned; caller cannot impersonate a lane.
-        pending.set(id, { socket, timer, requestId, client, session, op: m.op, priorOpened });
+        pending.set(id, {
+          socket,
+          timer,
+          requestId,
+          client,
+          session,
+          op: m.op,
+          priorOpened,
+          journaled,
+        });
         if (m.protocol === 2 && journalEnabled)
           socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
         send({
@@ -240,10 +284,7 @@ const server = net.createServer((socket) => {
       if (p.socket === socket) {
         clearTimeout(p.timer);
         pending.delete(id);
-        store.finish(
-          id,
-          ['screenshot', 'structure', 'status'].includes(p.op) ? 'FAILED' : 'OUTCOME_UNKNOWN',
-        );
+        finishInterrupted(id, p);
       }
     if (leases.get(session) === socket) leases.delete(session);
     send({
