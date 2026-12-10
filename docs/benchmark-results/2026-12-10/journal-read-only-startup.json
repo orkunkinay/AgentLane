@@ -1,0 +1,25 @@
+{
+  "source": "f49c88ae82754781da57cb87286e8182390661d7",
+  "fixture": "experiments/broker-journal-storage.mjs",
+  "fixtureSha256": "fa4a476942ab99399c57a3221b4c655cc22ce0a7ab18420a6d9c0339b19ce393",
+  "runs": [
+    {
+      "mode": "read-only startup",
+      "preservedJournalBytes": true,
+      "recoveredCompleted": "COMPLETED",
+      "recoveredInterrupted": "OUTCOME_UNKNOWN"
+    },
+    {
+      "mode": "read-only startup",
+      "preservedJournalBytes": true,
+      "recoveredCompleted": "COMPLETED",
+      "recoveredInterrupted": "OUTCOME_UNKNOWN"
+    },
+    {
+      "mode": "read-only startup",
+      "preservedJournalBytes": true,
+      "recoveredCompleted": "COMPLETED",
+      "recoveredInterrupted": "OUTCOME_UNKNOWN"
+    }
+  ]
+}

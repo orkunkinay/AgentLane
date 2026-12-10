@@ -7,7 +7,9 @@ import { openBrokerStore } from '../src/broker-store.js';
 
 const source = await readFile(new URL('../src/broker-store.js', import.meta.url), 'utf8');
 const anchor = '    const generation = randomUUID();';
+const openAnchor = '    const db = new DatabaseSync(path);';
 assert.equal(source.split(anchor).length, 2);
+assert.equal(source.split(openAnchor).length, 2);
 const root = await mkdtemp(join(tmpdir(), 'al-journal-storage-'));
 const results = [];
 try {
@@ -70,6 +72,44 @@ try {
     } finally {
       store.close();
     }
+  }
+
+  const directory = join(root, 'read-only startup');
+  await mkdir(directory, { mode: 0o700 });
+  const journal = join(directory, 'operations.sqlite');
+  const modulePath = join(directory, 'broker-store.mjs');
+  await writeFile(
+    modulePath,
+    source.replace(
+      openAnchor,
+      "    const db = new DatabaseSync(path, { readOnly: name === 'operations.sqlite' });",
+    ),
+  );
+  let store = await openBrokerStore(directory);
+  const { session } = store.resolveSession('startup-owner', 'synthetic-browser');
+  const completed = store.start(session, 'known-save', 'click');
+  store.finish(completed, 'COMPLETED');
+  const interrupted = store.start(session, 'pending-save', 'click');
+  store.close();
+
+  const before = await readFile(journal);
+  const readOnly = await import(pathToFileURL(modulePath).href);
+  await assert.rejects(readOnly.openBrokerStore(directory), /readonly|read-only/i);
+  assert.deepEqual(await readFile(journal), before);
+
+  store = await openBrokerStore(directory);
+  try {
+    const stored = new Map(store.list().map(({ id, state }) => [id, state]));
+    assert.equal(stored.get(completed), 'COMPLETED');
+    assert.equal(stored.get(interrupted), 'OUTCOME_UNKNOWN');
+    results.push({
+      mode: 'read-only startup',
+      preservedJournalBytes: true,
+      recoveredCompleted: stored.get(completed),
+      recoveredInterrupted: stored.get(interrupted),
+    });
+  } finally {
+    store.close();
   }
   console.log(JSON.stringify(results, null, 2));
 } finally {
