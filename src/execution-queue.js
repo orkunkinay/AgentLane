@@ -17,19 +17,33 @@ function queueKind(db) {
   return db.prepare('SELECT kind FROM queue_type').get()?.kind;
 }
 export class ExecutionQueue {
-  static openForOperator(directory) {
+  static openForOperator(directory, options) {
     const { uid, mode } = lstatSync(directory);
     if (uid !== process.getuid() || mode & 0o077 || !lstatSync(directory).isDirectory())
       throw Error('Select a private queue directory.');
     const db = database(directory, 'queue.sqlite', false);
     try {
       const grant = db.prepare('SELECT socket,image FROM grant_record').get();
-      return new ExecutionQueue(directory, grant.socket, grant.image, false, queueKind(db));
+      return new ExecutionQueue(
+        directory,
+        grant.socket,
+        grant.image,
+        false,
+        queueKind(db),
+        options,
+      );
     } finally {
       db.close();
     }
   }
-  constructor(directory, socket, image, create = false, kind = 'terminal') {
+  constructor(
+    directory,
+    socket,
+    image,
+    create = false,
+    kind = 'terminal',
+    { waitForLocks = true } = {},
+  ) {
     if (create) mkdirSync(directory, { mode: 0o700 });
     const stat = lstatSync(directory);
     if (!stat.isDirectory() || stat.uid !== process.getuid() || stat.mode & 0o077)
@@ -38,7 +52,7 @@ export class ExecutionQueue {
     this.kind = kind;
     this.db = database(directory, 'queue.sqlite', create);
     try {
-      this.db.exec('PRAGMA busy_timeout=2000');
+      this.db.exec(`PRAGMA busy_timeout=${waitForLocks ? 2000 : 0}`);
       if (create) {
         const lock = database(directory, 'worker.sqlite', true);
         lock.close();

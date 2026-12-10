@@ -10,13 +10,14 @@ exports.activate = async function (context) {
   const { ControlRegistry } = await load('control-registry.js');
   const { attentionControl } = await load('attention-control.js');
   const { ShellQueue } = await load('shell-queue.js');
+  const { Workspace, sqliteBusy } = await load('workspace.js');
+  const { WorkspaceJobs } = await load('workspace-jobs.js');
+  const noWait = { waitForLocks: false };
   let registry, shellQueue;
   let registryGeneration = 0,
     queueGeneration = 0;
   function openRegistry(selection) {
-    selection.connection ??= new ControlRegistry(selection.directory, false, {
-      waitForLocks: false,
-    });
+    selection.connection ??= new ControlRegistry(selection.directory, false, noWait);
     return selection.connection;
   }
   function selectRegistry(directory) {
@@ -31,27 +32,33 @@ exports.activate = async function (context) {
     registryGeneration++;
   }
   function selectQueue(directory) {
-    const next = ShellQueue.openForOperator(directory);
+    const next = ShellQueue.openForOperator(directory, noWait);
     shellQueue?.close();
     shellQueue = next;
     queueGeneration++;
   }
-  function readRegistry(read) {
-    if (!registry) return {};
+  function readResource(resource, label, read) {
+    if (!resource) return {};
     try {
-      const connection = openRegistry(registry);
-      return { data: connection.readSnapshot(() => read(connection)) };
+      return { data: read() };
     } catch (error) {
       return {
-        message: error.details?.code === 'RESOURCE_BUSY'
-          ? 'Runtime registry busy'
-          : 'Runtime registry unavailable',
+        message:
+          sqliteBusy(error) || error.details?.code === 'RESOURCE_BUSY'
+            ? label + ' busy'
+            : label + ' unavailable',
       };
     }
   }
-  function registryNotice(message) {
+  function readRegistry(read) {
+    return readResource(registry, 'Runtime registry', () => {
+      const connection = openRegistry(registry);
+      return connection.readSnapshot(() => read(connection));
+    });
+  }
+  function resourceNotice(message) {
     const item = new vscode.TreeItem(message);
-    item.tooltip = 'Connection and assistance data could not be read. Refresh when the registry is available.';
+    item.tooltip = 'Data could not be read. Refresh when the resource is available.';
     return item;
   }
   function firewallItem() {
@@ -69,12 +76,19 @@ exports.activate = async function (context) {
       'Attention Firewall for the state directory configured for this VS Code instance.';
     return item;
   }
-  const { Workspace } = await load('workspace.js');
-  const { WorkspaceJobs } = await load('workspace-jobs.js');
   let workspace,
     jobs,
     generation = 0,
     sourceGrant;
+  function openWorkspace(directory, sources) {
+    return new Workspace(directory, sources, noWait);
+  }
+  function readWorkspace(read) {
+    return readResource(workspace, 'Staged workspace', read);
+  }
+  function readQueue() {
+    return readResource(shellQueue, 'Background queue', () => shellQueue.list());
+  }
   const changed = new vscode.EventEmitter();
   const active = () => {
     if (!workspace) throw Error('Select an initialized AgentLane workspace first.');
@@ -91,7 +105,7 @@ exports.activate = async function (context) {
       getChildren(parent) {
         if (parent?.agentId && registry === parent.registry) {
           const { data, message } = readRegistry((connection) => connection.history(parent.agentId));
-          if (message) return [registryNotice(message)];
+          if (message) return [resourceNotice(message)];
           return (data ?? []).map((event) => {
             const item = new vscode.TreeItem(event.adapter + ' · ' + event.intent);
             item.description =
@@ -104,7 +118,13 @@ exports.activate = async function (context) {
           agents: connection.list(),
           requests: connection.pendingHandoffs(),
         }));
-        const notices = message ? [registryNotice(message)] : [];
+        const queued = readQueue();
+        const staged = readWorkspace(() => ({
+          documents: workspace.list(),
+          tasks: jobs.list(),
+          worker: jobs.workerStatus(),
+        }));
+        const notices = [message, queued.message, staged.message].filter(Boolean).map(resourceNotice);
         const agents = (data?.agents ?? []).map((agent) => {
           const item = new vscode.TreeItem(
             agent.adapters + ' · ' + agent.id.slice(0, 8),
@@ -146,7 +166,7 @@ exports.activate = async function (context) {
           };
           return item;
         });
-        const commands = (shellQueue?.list() ?? []).map((job) => {
+        const commands = (queued.data ?? []).map((job) => {
           const item = new vscode.TreeItem(
             (shellQueue.kind === 'browser' ? 'Chrome · ' : 'Shell · ') + job.id.slice(0, 8),
           );
@@ -163,8 +183,8 @@ exports.activate = async function (context) {
           };
           return item;
         });
-        if (!workspace) return [firewallItem(), ...notices, ...handoffs, ...agents, ...commands];
-        const documents = workspace.list().map(({ name, version }) => {
+        if (!staged.data) return [firewallItem(), ...notices, ...handoffs, ...agents, ...commands];
+        const documents = staged.data.documents.map(({ name, version }) => {
           const item = new vscode.TreeItem(name);
           item.description = 'version ' + version;
           item.generation = generation;
@@ -177,7 +197,7 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('file');
           return item;
         });
-        const tasks = jobs.list().map((job) => {
+        const tasks = staged.data.tasks.map((job) => {
           const item = new vscode.TreeItem(job.id);
           item.description = job.state + ' · ' + job.progress + '/' + job.total;
           item.tooltip = job.error || 'Priority ' + job.priority;
@@ -187,7 +207,7 @@ exports.activate = async function (context) {
           item.iconPath = new vscode.ThemeIcon('tasklist');
           return item;
         });
-        const sample = jobs.workerStatus();
+        const sample = staged.data.worker;
         const worker = new vscode.TreeItem(
           sample.state === 'recent'
             ? 'Worker online'
@@ -224,7 +244,18 @@ exports.activate = async function (context) {
         };
       });
       const { agents = [], requests = [], attention, recent = [] } = data ?? {};
-      const worker = jobs?.workerStatus();
+      const queued = readQueue();
+      const staged = readWorkspace(() => {
+        const documents = workspace.list();
+        let preview = null;
+        if (selected?.generation === generation && documents.some(({ name }) => name === selected.name)) {
+          const doc = workspace.read(selected.name);
+          preview = { label: selected.name + ' · version ' + doc.version, body: doc.body };
+        }
+        return { documents, tasks: jobs.list(), worker: jobs.workerStatus(), held: workspace.isHeld(), preview };
+      });
+      const { worker, held, preview = null } = staged.data ?? {};
+      const notices = [message, staged.message, queued.message].filter(Boolean);
       const connectionSections = [
         {
           name: 'Human assistance',
@@ -252,9 +283,11 @@ exports.activate = async function (context) {
       const workspaceSections = [
         {
           name: 'Jobs',
-          empty: 'No jobs in the selected resources.',
+          empty: staged.message || queued.message
+            ? 'Some job data is unavailable.'
+            : 'No jobs in the selected resources.',
           rows: [
-            ...(jobs?.list() ?? []).slice(0, 32).map((j) => ({
+            ...(staged.data?.tasks ?? []).slice(0, 32).map((j) => ({
               label: j.id,
               detail: j.state + ' · ' + j.progress + '/' + j.total,
               button: ['queued', 'running', 'waiting_for_approval', 'suspended'].includes(j.state)
@@ -263,7 +296,7 @@ exports.activate = async function (context) {
               binding: [generation, j.id],
               action: { command: 'control', item: { jobId: j.id, generation } },
             })),
-            ...(shellQueue?.list() ?? []).slice(0, 32).map((j) => ({
+            ...(queued.data ?? []).slice(0, 32).map((j) => ({
               label: shellQueue.kind + ' · ' + j.id.slice(0, 8),
               detail: j.state,
               button: 'Inspect',
@@ -274,8 +307,8 @@ exports.activate = async function (context) {
         },
         {
           name: 'Staged documents',
-          empty: 'Select a workspace to inspect its documents.',
-          rows: (workspace?.list() ?? []).map((d) => ({
+          empty: staged.message ?? 'Select a workspace to inspect its documents.',
+          rows: (staged.data?.documents ?? []).map((d) => ({
             label: d.name,
             detail: 'Version ' + d.version,
             button: 'Live preview',
@@ -302,18 +335,13 @@ exports.activate = async function (context) {
           })),
         },
       ];
-      let preview = null;
-      if (selected && selected.generation === generation && workspace) {
-        const doc = workspace.read(selected.name);
-        preview = { label: selected.name + ' · version ' + doc.version, body: doc.body };
-      }
       return {
         status:
           String(firewallItem().label) +
-          (message ? ' · ' + message : '') +
+          (notices.length ? ' · ' + notices.join(' · ') : '') +
           (worker ? ' · staged worker ' + worker.state : '') +
-          (workspace
-            ? ' · ' + (workspace.isHeld() ? 'human owns workspace' : 'agent owns staged workspace')
+          (staged.data
+            ? ' · ' + (held ? 'human owns workspace' : 'agent owns staged workspace')
             : ''),
         sections: message
           ? workspaceSections
@@ -327,10 +355,10 @@ exports.activate = async function (context) {
   context.subscriptions.push(dashboard);
   function refresh() {
     dashboard.refresh();
+    const ownership = readWorkspace(() => workspace.isHeld());
     view.message = workspace
-      ? workspace.isHeld()
-        ? 'Human control · staged edits paused'
-        : 'Agent control · staging enabled'
+      ? ownership.message ??
+        (ownership.data ? 'Human control · staged edits paused' : 'Agent control · staging enabled')
       : shellQueue
         ? 'Background jobs'
         : registry
@@ -344,7 +372,9 @@ exports.activate = async function (context) {
         try {
           await fn(...args);
         } catch (error) {
-          await vscode.window.showErrorMessage(error.message);
+          await vscode.window.showErrorMessage(
+            sqliteBusy(error) ? 'The selected resource is busy. Refresh and try again.' : error.message,
+          );
         }
       }),
     );
@@ -478,7 +508,7 @@ exports.activate = async function (context) {
       openLabel: 'Inspect AgentLane workspace',
     });
     if (!paths?.length) return;
-    select(new Workspace(paths[0].fsPath));
+    select(openWorkspace(paths[0].fsPath));
   });
   function select(next) {
     let nextJobs;
@@ -510,7 +540,7 @@ exports.activate = async function (context) {
     if (vscode.debug.activeDebugSession !== session) throw Error('Selected debug session changed.');
     const destination = join(parent[0].fsPath, 'agentlane-' + require('node:crypto').randomUUID());
     select(
-      new Workspace(destination, [
+      openWorkspace(destination, [
         { name: 'debug-stack.json', body: JSON.stringify(stack, null, 2) },
       ]),
     );
@@ -531,7 +561,7 @@ exports.activate = async function (context) {
       throw Error('Active document changed. Select the document again.');
     const grant = captureBuffer(document);
     const destination = join(parent[0].fsPath, 'agentlane-' + require('node:crypto').randomUUID());
-    select(new Workspace(destination, grant.sources));
+    select(openWorkspace(destination, grant.sources));
     sourceGrant = { document, name: grant.name, version: grant.version };
     await vscode.window.showInformationMessage('Staged workspace created in ' + destination);
   });
@@ -552,7 +582,7 @@ exports.activate = async function (context) {
     const merged=mergeText(current.sources[0].body,staged.original,staged.body);
     if (workspace.read(current.name).version!==staged.version) throw Error('Staged text changed during merge preparation.');
     const destination=join(parent[0].fsPath,'agentlane-'+require('node:crypto').randomUUID());
-    const next=new Workspace(destination,current.sources);
+    const next=openWorkspace(destination,current.sources);
     try {
       if(merged!==current.sources[0].body) next.edit(current.name,1,merged);
     } catch(error) {next.close();throw error;}
@@ -687,7 +717,7 @@ exports.activate = async function (context) {
         selectRegistry(path);
       },
     ],
-    ['AGENTLANE_WORKSPACE_DIR', (path) => select(new Workspace(path))],
+    ['AGENTLANE_WORKSPACE_DIR', (path) => select(openWorkspace(path))],
     [
       'AGENTLANE_JOB_QUEUE',
       (path) => {

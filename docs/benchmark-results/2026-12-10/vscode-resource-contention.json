@@ -1,0 +1,109 @@
+{
+  "baselineRevision": "4dbf8ee",
+  "fixture": "experiments/vscode-resource-contention.mjs",
+  "candidateFlag": "--require-responsive",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "readings": [
+          {
+            "resource": "workspace",
+            "dashboardTimerMs": 10180.7665,
+            "treeTimerMs": 9355.488792,
+            "showsIndependent": false,
+            "showsAssistance": false
+          },
+          {
+            "resource": "queue",
+            "dashboardTimerMs": 7850.338,
+            "treeTimerMs": 7954.919665999998,
+            "showsIndependent": false,
+            "showsAssistance": false
+          }
+        ],
+        "takeoverTimerMs": 4314.512083000001,
+        "approvalTimerMs": 4672.541208000002,
+        "cancellationTimerMs": 4249.965832999995,
+        "decisionsAfterUnlockVerified": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "readings": [
+          {
+            "resource": "workspace",
+            "dashboardTimerMs": 2.0326670000000036,
+            "treeTimerMs": 1.4335840000000246,
+            "showsIndependent": true,
+            "showsAssistance": true
+          },
+          {
+            "resource": "queue",
+            "dashboardTimerMs": 1.4809160000000077,
+            "treeTimerMs": 1.430166999999983,
+            "showsIndependent": true,
+            "showsAssistance": true
+          }
+        ],
+        "overlapTimerMs": 1.5554160000000081,
+        "takeoverTimerMs": 1.4097500000000025,
+        "approvalTimerMs": 1.6201670000000092,
+        "cancellationTimerMs": 1.2267089999999996,
+        "decisionsAfterUnlockVerified": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "readings": [
+          {
+            "resource": "workspace",
+            "dashboardTimerMs": 1.1332079999999962,
+            "treeTimerMs": 1.4920000000000186,
+            "showsIndependent": true,
+            "showsAssistance": true
+          },
+          {
+            "resource": "queue",
+            "dashboardTimerMs": 1.9193750000000023,
+            "treeTimerMs": 1.5223330000000033,
+            "showsIndependent": true,
+            "showsAssistance": true
+          }
+        ],
+        "overlapTimerMs": 1.500249999999994,
+        "takeoverTimerMs": 1.4043340000000057,
+        "approvalTimerMs": 1.6511670000000152,
+        "cancellationTimerMs": 1.466542000000004,
+        "decisionsAfterUnlockVerified": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "readings": [
+          {
+            "resource": "workspace",
+            "dashboardTimerMs": 6792.37525,
+            "treeTimerMs": 8443.294791,
+            "showsIndependent": false,
+            "showsAssistance": false
+          },
+          {
+            "resource": "queue",
+            "dashboardTimerMs": 10167.804542,
+            "treeTimerMs": 8401.272375,
+            "showsIndependent": false,
+            "showsAssistance": false
+          }
+        ],
+        "takeoverTimerMs": 4585.887041000002,
+        "approvalTimerMs": 4147.996417000002,
+        "cancellationTimerMs": 4014.383458000004,
+        "decisionsAfterUnlockVerified": true
+      }
+    }
+  ]
+}

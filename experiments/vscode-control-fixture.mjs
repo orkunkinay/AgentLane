@@ -36,6 +36,7 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
       }
     },
     ThemeIcon: class {},
+    Uri: { from: ({ scheme, path }) => scheme + ':' + path },
     TreeItemCollapsibleState: { Collapsed: 1 },
     ViewColumn: { Active: 1 },
     workspace: {
@@ -47,7 +48,8 @@ export async function openControlFixture(root, source, { staged = false } = {}) 
         commands.set(name, run);
         return disposable;
       },
-      executeCommand: execute,
+      executeCommand: (name, ...args) =>
+        name === 'vscode.diff' ? undefined : execute(name, ...args),
     },
     window: {
       createTreeView(_, options) {
