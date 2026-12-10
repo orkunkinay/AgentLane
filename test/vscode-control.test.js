@@ -81,6 +81,18 @@ test('job decisions preserve worker progress and competing operator changes', ()
   assert.equal(JSON.parse(output).cancellationAfterClaimVerified, true);
 });
 
+test('runtime control confirmations respect newer operator decisions across legacy writers', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-connection-control-races.mjs', '--require-observation'],
+    { encoding: 'utf8', timeout: 10000 },
+  );
+  const report = JSON.parse(output);
+  assert.equal(report.dispatchRefused, true);
+  assert.equal(report.resumeSurvivedHeartbeat, true);
+  assert.equal(report.expiredIdentityRejected, true);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,

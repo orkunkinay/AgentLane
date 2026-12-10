@@ -1,0 +1,69 @@
+{
+  "baselineRevision": "ffe2023",
+  "fixture": "experiments/vscode-connection-control-races.mjs",
+  "candidateFlag": "--require-observation",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "roundTripState": "enabled",
+        "dispatchRefused": false,
+        "reassertedPauseState": "enabled",
+        "supersededPauseState": "paused",
+        "upgradePendingUnderLock": false,
+        "firstLegacyPauseVerified": true,
+        "resumeSurvivedHeartbeat": true,
+        "cancellationStillWokeRuntime": true,
+        "legacyWriterStayedCompatible": true,
+        "lockedLegacyDirectoryRecovered": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "roundTripState": "paused",
+        "dispatchRefused": true,
+        "reassertedPauseState": "paused",
+        "supersededPauseState": "enabled",
+        "upgradePendingUnderLock": true,
+        "firstLegacyPauseVerified": true,
+        "resumeSurvivedHeartbeat": true,
+        "cancellationStillWokeRuntime": true,
+        "legacyWriterStayedCompatible": true,
+        "lockedLegacyDirectoryRecovered": true,
+        "expiredIdentityRejected": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "roundTripState": "paused",
+        "dispatchRefused": true,
+        "reassertedPauseState": "paused",
+        "supersededPauseState": "enabled",
+        "upgradePendingUnderLock": true,
+        "firstLegacyPauseVerified": true,
+        "resumeSurvivedHeartbeat": true,
+        "cancellationStillWokeRuntime": true,
+        "legacyWriterStayedCompatible": true,
+        "lockedLegacyDirectoryRecovered": true,
+        "expiredIdentityRejected": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "roundTripState": "enabled",
+        "dispatchRefused": false,
+        "reassertedPauseState": "enabled",
+        "supersededPauseState": "paused",
+        "upgradePendingUnderLock": false,
+        "firstLegacyPauseVerified": true,
+        "resumeSurvivedHeartbeat": true,
+        "cancellationStillWokeRuntime": true,
+        "legacyWriterStayedCompatible": true,
+        "lockedLegacyDirectoryRecovered": true
+      }
+    }
+  ]
+}

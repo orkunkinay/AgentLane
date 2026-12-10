@@ -271,6 +271,9 @@ Pause, resume and priority choices apply to the job state shown when the
 picker opened. If the worker or another operator changes it, inspect the
 refreshed job before deciding again. Cancellation still works if that same
 job starts while the picker is open.
+For runtime connections, a newer Pause or Resume decision retires any
+older open confirmation. Review the current connection to decide again.
+Routine heartbeats leave an open confirmation valid.
 A workspace, queue or runtime registry selected while its database is locked
 appears as busy. The normal refresh can attach that same database after it
 unlocks. If the pending directory or database was replaced, select it

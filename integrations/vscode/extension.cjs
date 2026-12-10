@@ -456,7 +456,8 @@ exports.activate = async function (context) {
         try {
           await fn(...args);
         } catch (error) {
-          if (error.details?.code === 'JOB_CHANGED') refresh();
+          if (['JOB_CHANGED', 'CONNECTION_CONTROL_CHANGED'].includes(error.details?.code))
+            refresh();
           await vscode.window.showErrorMessage(
             sqliteBusy(error) ? 'The selected resource is busy. Refresh and try again.' : error.message,
           );
@@ -574,11 +575,16 @@ exports.activate = async function (context) {
   register('agent', async (item) => {
     if (!registry || registry !== item?.registry)
       throw Error('Select an active runtime connection.');
-    operatorResource(registry.current);
-    const action = await vscode.window.showQuickPick(
-      ['Pause new operations', 'Resume operations', 'Cancel connection'],
-      { placeHolder: item.agentId },
-    );
+    const observed = operatorResource(registry.current).controlObservation(item.agentId, { wait: false });
+    if (!observed || !['enabled', 'paused'].includes(observed.control))
+      throw Error('The runtime connection has ended.');
+    const choices = [
+      observed.control === 'enabled' ? 'Pause new operations' : 'Resume operations',
+      'Cancel connection',
+    ];
+    const action = await vscode.window.showQuickPick(choices, {
+      placeHolder: item.agentId + ' · ' + observed.control,
+    });
     if (!action) return;
     if (registry !== item.registry) throw Error('Control directory changed.');
     operatorResource(registry.current).set(
@@ -588,7 +594,7 @@ exports.activate = async function (context) {
         'Resume operations': 'enabled',
         'Cancel connection': 'cancelled',
       }[action],
-      { wait: false },
+      { wait: false, expectedVersion: action === 'Cancel connection' ? undefined : observed.version },
     );
     refresh();
   });

@@ -40,11 +40,43 @@ export class ControlRegistry {
       PRIMARY KEY(agent,request));
       CREATE UNIQUE INDEX IF NOT EXISTS active_handoff ON handoff(agent,adapter)
       WHERE state IN ('waiting','human_control');`);
+        this.#ensureControlVersions();
       };
       if (waitForLocks) initialize();
       else this.#withoutWaiting(initialize);
     } catch (error) {
       this.db.close();
+      throw error;
+    }
+  }
+  #ensureControlVersions() {
+    if (
+      this.db
+        .prepare(
+          "SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='track_agent_control_update'",
+        )
+        .get()
+    )
+      return;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      // Keep the original agent column layout usable by older runtimes and CLI writers.
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS agent_control_version(agent TEXT PRIMARY KEY, version TEXT NOT NULL);
+        CREATE TRIGGER IF NOT EXISTS track_agent_control_insert AFTER INSERT ON agent BEGIN
+          INSERT INTO agent_control_version VALUES(NEW.id, hex(randomblob(16)));
+        END;
+        CREATE TRIGGER IF NOT EXISTS track_agent_control_delete AFTER DELETE ON agent BEGIN
+          DELETE FROM agent_control_version WHERE agent=OLD.id;
+        END;
+        CREATE TRIGGER IF NOT EXISTS track_agent_control_update AFTER UPDATE OF control ON agent BEGIN
+          INSERT INTO agent_control_version VALUES(NEW.id, hex(randomblob(16)))
+          ON CONFLICT(agent) DO UPDATE SET version=excluded.version;
+        END;
+        COMMIT
+      `);
+    } catch (error) {
+      if (this.db.isTransaction) this.db.exec('ROLLBACK');
       throw error;
     }
   }
@@ -93,6 +125,15 @@ export class ControlRegistry {
   }
   controlState(id, { wait = true } = {}) {
     const read = () => this.db.prepare('SELECT control FROM agent WHERE id=?').get(id)?.control;
+    return wait ? read() : this.#withoutWaiting(read);
+  }
+  controlObservation(id, { wait = true } = {}) {
+    const read = () =>
+      this.db
+        .prepare(
+          'SELECT control, version FROM agent LEFT JOIN agent_control_version ON agent.id=agent_control_version.agent WHERE agent.id=?',
+        )
+        .get(id);
     return wait ? read() : this.#withoutWaiting(read);
   }
   lockActiveConnection(id, { wait = true } = {}) {
@@ -261,20 +302,28 @@ export class ControlRegistry {
       return watcher;
     });
   }
-  set(id, control, { wait = true } = {}) {
-    const update = () => this.#setControl(id, control);
+  set(id, control, { wait = true, expectedVersion } = {}) {
+    const update = () => this.#setControl(id, control, expectedVersion);
     if (wait) update();
     else this.#withoutWaiting(update);
   }
-  #setControl(id, control) {
+  #setControl(id, control, expectedVersion) {
     if (!['enabled', 'paused', 'cancelled'].includes(control))
       throw Error('Invalid control state.');
-    if (
-      !this.db
-        .prepare("UPDATE agent SET control=? WHERE id=? AND control NOT IN ('cancelled','closed')")
-        .run(control, id).changes
-    )
+    const { changes } = this.db
+      .prepare(
+        `UPDATE agent SET control=? WHERE id=? AND control NOT IN ('cancelled','closed')
+         AND (?=0 OR (SELECT version FROM agent_control_version WHERE agent_control_version.agent=agent.id) IS ?)`,
+      )
+      .run(control, id, expectedVersion === undefined ? 0 : 1, expectedVersion ?? null);
+    if (!changes) {
+      if (expectedVersion !== undefined)
+        throw new CoordinationError(
+          'CONNECTION_CONTROL_CHANGED',
+          'Runtime connection control changed while the picker was open. Review it and try again.',
+        );
       throw Error('Agent has already ended.');
+    }
     if (control === 'cancelled') this.#withCancellationFile((fd) => writeSync(fd, '1', 0, 'utf8'));
   }
   begin(agent, adapter, intent) {
