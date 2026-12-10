@@ -1,0 +1,126 @@
+{
+  "fixture": "experiments/companion-launch-cost.mjs",
+  "baselineRuntime": "8baddc0",
+  "candidateRuntime": "57a955b",
+  "design": "Each browser build is tested in its own disposable profile. Baseline and candidate runtimes alternate ABBA in that profile. Discard one warm-up per block. Measure from companion tool request to reply, before close.",
+  "physicalFocusMeasured": false,
+  "cpuAndMemoryMeasured": false,
+  "browserCohorts": {
+    "modern": {
+      "browser": "Chrome/159.0.8154.6",
+      "bridgeRevision": "57a955b",
+      "baseline": {
+        "statusCallsPerLaunch": 2,
+        "medianMs": 143.332,
+        "p90Ms": 156.323,
+        "samplesMs": [
+          141.101,
+          150.553,
+          145.209,
+          137.178,
+          153.762,
+          146.664,
+          143.568,
+          146.279,
+          136.406,
+          133.647,
+          140.307,
+          141.408,
+          146.818,
+          160.072,
+          156.323,
+          139.459,
+          143.095,
+          137.032,
+          135.581,
+          213.527
+        ]
+      },
+      "candidate": {
+        "statusCallsPerLaunch": 1,
+        "medianMs": 145.164,
+        "p90Ms": 152.288,
+        "samplesMs": [
+          135.2,
+          136.768,
+          131.832,
+          133.069,
+          150.957,
+          145.818,
+          133.19,
+          146.147,
+          137.953,
+          145.61,
+          152.288,
+          138.981,
+          148.052,
+          144.718,
+          172.909,
+          147.372,
+          141.493,
+          156.09,
+          135.192,
+          148.451
+        ]
+      }
+    },
+    "legacy": {
+      "browser": "Chrome/159.0.8154.6",
+      "bridgeRevision": "8baddc0",
+      "baseline": {
+        "statusCallsPerLaunch": 2,
+        "medianMs": 150.622,
+        "p90Ms": 165.683,
+        "samplesMs": [
+          147.819,
+          168.598,
+          148.024,
+          141.21,
+          139.582,
+          140.026,
+          133.454,
+          150.649,
+          154.092,
+          139.569,
+          169.414,
+          165.683,
+          155.062,
+          146.864,
+          147.222,
+          158.257,
+          162.678,
+          151.451,
+          150.595,
+          152.464
+        ]
+      },
+      "candidate": {
+        "statusCallsPerLaunch": 2,
+        "medianMs": 144.044,
+        "p90Ms": 159.506,
+        "samplesMs": [
+          141.402,
+          155.745,
+          146.843,
+          142.085,
+          138.409,
+          143.608,
+          144.777,
+          159.506,
+          146.462,
+          139.451,
+          143.756,
+          152.7,
+          144.333,
+          134.452,
+          141.536,
+          137.539,
+          135.536,
+          154.275,
+          169.285,
+          172.164
+        ]
+      }
+    }
+  }
+}
