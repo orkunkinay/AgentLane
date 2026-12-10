@@ -14,7 +14,11 @@ const shareForm = document.querySelector('#share-form');
 const shareUrl = document.querySelector('#share-url');
 const selectedMode = () => modes.find((radio) => radio.checked).value;
 let state;
-let pending = false;
+let preparing = false;
+const activeActions = new Set();
+let actionRevision = 0;
+let refreshRequested = false;
+let refreshTask;
 
 function edited() {
   try {
@@ -29,7 +33,7 @@ function edited() {
 function render() {
   if (!state) return;
   const connected = state.windowOpen && state.bridge === 'connected' && !state.needsReload;
-  const connecting = pending || state.bridge === 'connecting';
+  const connecting = preparing || state.bridge === 'connecting';
   const paused = connected && (state.focused || state.minimized);
   const pill = document.querySelector('#connection');
   pill.dataset.tone = connected ? (paused ? 'warning' : 'ready') : 'neutral';
@@ -96,28 +100,82 @@ function render() {
       ? 'Switch back to your usual Chrome window so the agent can continue.'
       : 'Use AgentLane in your conversation. Keep this window open and unminimized.';
 }
-async function refresh(initial = false) {
-  try {
-    const next = await chrome.runtime.sendMessage({ op: 'status' });
-    if (!next || next.error)
-      throw Error(next?.error || 'AgentLane could not check the browser connection.');
-    if (state?.needsReload && !next.needsReload) error.hidden = true;
-    if (
-      state?.bridgeStartupError &&
-      !next.bridgeStartupError &&
-      error.textContent === state.bridgeStartupError
-    )
-      error.hidden = true;
-    state = next;
-    if (initial) {
-      input.value = state.websites.join('\n');
-      for (const radio of modes) radio.checked = radio.value === state.mode;
+function updateState(next, resetSettings = !state) {
+  if (state?.needsReload && !next.needsReload) error.hidden = true;
+  if (
+    state?.bridgeStartupError &&
+    !next.bridgeStartupError &&
+    error.textContent === state.bridgeStartupError
+  )
+    error.hidden = true;
+  state = next;
+  if (resetSettings) {
+    input.value = state.websites.join('\n');
+    for (const radio of modes) radio.checked = radio.value === state.mode;
+  }
+}
+function showError(message) {
+  error.textContent = message;
+  error.hidden = false;
+  if (!state) button.disabled = false;
+}
+async function drainRefreshes() {
+  while (refreshRequested && !activeActions.size) {
+    refreshRequested = false;
+    const revision = actionRevision;
+    try {
+      const next = await chrome.runtime.sendMessage({ op: 'status' });
+      if (revision !== actionRevision) continue;
+      if (!next || next.error)
+        throw Error(next?.error || 'AgentLane could not check the browser connection.');
+      updateState(next);
+      render();
+    } catch (e) {
+      if (revision === actionRevision) showError(e.message);
     }
+  }
+}
+function refresh() {
+  refreshRequested = true;
+  if (activeActions.size || refreshTask) return;
+  refreshTask = drainRefreshes().finally(() => {
+    refreshTask = undefined;
+    if (refreshRequested && !activeActions.size) refresh();
+  });
+}
+async function runAction(message, onSuccess) {
+  const key = message.session ?? message.op;
+  if (preparing || activeActions.has(key)) return;
+  activeActions.add(key);
+  // A status response from before this human action cannot replace its receipt.
+  const revision = ++actionRevision;
+  error.hidden = true;
+  const prepare = message.op === 'prepare';
+  if (prepare) {
+    preparing = true;
     render();
+  }
+  try {
+    if (message.op === 'openSignIn') message.windowId = (await chrome.windows.getCurrent()).id;
+    const result = await chrome.runtime.sendMessage(message);
+    if (!result || result.error)
+      throw Error(
+        result?.error ||
+          (prepare
+            ? 'AgentLane could not prepare the agent window.'
+            : 'AgentLane could not confirm the action.'),
+      );
+    if (revision === actionRevision) updateState(result, prepare);
+    else refreshRequested = true;
+    onSuccess?.();
   } catch (e) {
-    error.textContent = e.message;
-    error.hidden = false;
-    button.disabled = false;
+    showError(e.message);
+    refreshRequested = true;
+  } finally {
+    if (prepare) preparing = false;
+    activeActions.delete(key);
+    render();
+    if (refreshRequested) refresh();
   }
 }
 function changed() {
@@ -131,7 +189,7 @@ consent.addEventListener('change', changed);
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (pending) return;
+  if (preparing) return;
   error.hidden = true;
   feedback.hidden = true;
   let policy;
@@ -153,54 +211,33 @@ form.addEventListener('submit', async (event) => {
     consent.focus();
     return;
   }
-  pending = true;
-  render();
-  try {
-    const result = await chrome.runtime.sendMessage({
-      op: 'prepare',
-      mode: policy.mode,
-      origins: policy.websites,
-      consent: consent.checked,
-    });
-    if (!result || result.error)
-      throw Error(result?.error || 'AgentLane could not prepare the agent window.');
-    state = result;
-    input.value = result.websites.join('\n');
-    for (const radio of modes) radio.checked = radio.value === state.mode;
-    input.removeAttribute('aria-invalid');
-    feedback.textContent = 'Connected. Your agent can continue in the same conversation.';
-    feedback.hidden = false;
-  } catch (e) {
-    error.textContent = e.message;
-    error.hidden = false;
-    await refresh();
-  } finally {
-    pending = false;
-    render();
-  }
+  await runAction(
+    { op: 'prepare', mode: policy.mode, origins: policy.websites, consent: consent.checked },
+    () => {
+      input.removeAttribute('aria-invalid');
+      feedback.textContent = 'Connected. Your agent can continue in the same conversation.';
+      feedback.hidden = false;
+    },
+  );
 });
 shareForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (preparing) return;
   const submit = shareForm.querySelector('button');
   submit.disabled = true;
-  error.hidden = true;
   try {
-    const result = await chrome.runtime.sendMessage({ op: 'stageTab', url: shareUrl.value });
-    if (result.error) throw Error(result.error);
-    shareUrl.value = '';
-    share.open = false;
-    await refresh();
-  } catch (e) {
-    error.textContent = e.message;
-    error.hidden = false;
+    await runAction({ op: 'stageTab', url: shareUrl.value }, () => {
+      shareUrl.value = '';
+      share.open = false;
+    });
   } finally {
     submit.disabled = false;
   }
 });
-await refresh(true);
 chrome.runtime.onMessage.addListener((message, sender) => {
-  if (sender.id === chrome.runtime.id && message.op === 'stateChanged' && !pending) refresh();
+  if (sender.id === chrome.runtime.id && message.op === 'stateChanged') refresh();
 });
+refresh();
 function renderSessions() {
   const sessions = state.sessions || [];
   document.querySelector('#sessions').hidden = sessions.length === 0;
@@ -236,28 +273,19 @@ function renderSessions() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
-      button.disabled = session.control === 'HANDOFF_PENDING';
+      button.disabled = session.control === 'HANDOFF_PENDING' || activeActions.has(session.id);
       button.addEventListener('click', async () => {
+        if (preparing || activeActions.has(session.id)) return;
         button.disabled = true;
-        error.hidden = true;
-        const details =
-          op === 'openSignIn'
-            ? { ...extra, windowId: (await chrome.windows.getCurrent()).id }
-            : extra;
-        const result = await chrome.runtime.sendMessage({ op, session: session.id, ...details });
-        if (result.error) {
-          error.textContent = result.error;
-          error.hidden = false;
-        }
-        await refresh();
+        await runAction({ op, session: session.id, ...extra });
       });
       row.append(button);
     };
     if (session.control === 'HUMAN_CONTROL') {
       if (session.navigationPending) {
-        const pending = document.createElement('p');
-        pending.textContent = 'The previous navigation may still finish.';
-        row.append(pending);
+        const pendingNavigation = document.createElement('p');
+        pendingNavigation.textContent = 'The previous navigation may still finish.';
+        row.append(pendingNavigation);
       }
       add('Open this tab', 'showTab');
       if (session.staged && !session.offered) add('Offer tab to agent', 'offer');

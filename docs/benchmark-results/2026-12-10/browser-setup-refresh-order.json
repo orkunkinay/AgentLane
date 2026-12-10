@@ -1,0 +1,26 @@
+{
+  "fixture": "experiments/browser-setup-refresh-order.mjs",
+  "baselineRevision": "5b01f8f",
+  "environment": "Chrome/159.0.8154.6 headless with disposable Chromium profile and real MCP browser owners",
+  "measurementWindow": "Hold the first pre-takeover status response in setup, trigger eight title changes, click Take control, then release the older response after the human controls appear.",
+  "baseline": {
+    "changeNotifications": 10,
+    "statusRequests": 11,
+    "peakConcurrentStatusRequests": 3,
+    "staleControlRenders": 1,
+    "retainedHumanControlsAfterRelease": false
+  },
+  "candidate": {
+    "changeNotifications": 10,
+    "statusRequests": 2,
+    "peakConcurrentStatusRequests": 1,
+    "staleControlRenders": 0,
+    "retainedHumanControlsAfterRelease": true,
+    "independentHandoffsWithOneReceiptHeld": 2,
+    "existingSetupViewRecoveredAfterWorkerRestart": true
+  },
+  "delayedErrorVariant": { "baselineErrorVisible": true, "candidateErrorVisible": false },
+  "latestTitleRenderedInBoth": true,
+  "separateSyntheticHumanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}
