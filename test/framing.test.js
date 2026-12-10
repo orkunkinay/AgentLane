@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NativeDecoder, nativeFrame } from '../src/framing.js';
+import { NativeDecoder, ReplyLineDecoder, nativeFrame } from '../src/framing.js';
 test('native decoder handles fragmented Unicode and coalesced frames', async () => {
   const decoder = new NativeDecoder();
   const results = [];
@@ -28,11 +28,25 @@ test('native decoder emits a fragmented large frame followed by a coalesced repl
   const frame = nativeFrame(first);
   // The valid header alone must not cause an allocation of the declared body.
   decoder.write(frame.subarray(0, 4));
-  assert.equal(decoder.body.length, 0);
+  assert.equal(decoder.body.storage.length, 0);
   for (let offset = 4; offset < frame.length; offset += 4096) {
     const tail = frame.subarray(offset, offset + 4096);
     decoder.write(offset + 4096 < frame.length ? tail : Buffer.concat([tail, nativeFrame(follow)]));
   }
   decoder.end();
   assert.deepEqual(results, [first, follow]);
+});
+
+test('broker reply limits apply to a single line across fragmented Unicode and coalesced replies', () => {
+  const lines = new ReplyLineDecoder(20);
+  const coalesced = Buffer.from('"🧪"\n{"first":1}\n{"second":2}\n');
+  assert.deepEqual([...lines.read(coalesced.subarray(0, 3))], []);
+  assert.deepEqual(
+    [...lines.read(coalesced.subarray(3))].map((line) => JSON.parse(line)),
+    ['🧪', { first: 1 }, { second: 2 }],
+  );
+  assert.deepEqual([...lines.read(Buffer.from('a'.repeat(20)))], []);
+  assert.throws(() => [...lines.read(Buffer.from('b'))], /too large/);
+  assert.deepEqual([...new ReplyLineDecoder(2).read(Buffer.from('ok\nyo\n'))], ['ok', 'yo']);
+  assert.throws(() => [...new ReplyLineDecoder(2).read(Buffer.from('bad\n'))], /too large/);
 });

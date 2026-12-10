@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
+import { ReplyLineDecoder } from './framing.js';
 import { AttentionFirewall, browserPauseRequired } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
 
@@ -46,23 +47,14 @@ export class BrowserClient {
       requireUncancelled(signal);
       if (socket.destroyed || socket.readyState !== 'open') throw bridgeUnavailable(true);
     };
-    let buffer = '';
-    socket.setEncoding('utf8');
+    const lines = new ReplyLineDecoder();
     socket.on('error', () => {});
     socket.on('data', (chunk) => {
       if (this.socket !== socket) return;
-      buffer += chunk.toString();
-      if (Buffer.byteLength(buffer) > 16 * 1024 * 1024) {
-        socket.destroy();
-        return;
-      }
-      let end;
-      while ((end = buffer.indexOf('\n')) >= 0) {
-        const line = buffer.slice(0, end);
-        buffer = buffer.slice(end + 1);
-        const p = this.pending;
-        if (!p || p.socket !== socket) continue;
-        try {
+      try {
+        for (const line of lines.read(chunk)) {
+          const p = this.pending;
+          if (!p || p.socket !== socket) continue;
           const m = JSON.parse(line);
           if (p.hello && m.event === 'capacity') {
             this.pending = null;
@@ -103,9 +95,9 @@ export class BrowserClient {
             error.details = m.details;
             p.reject(error);
           } else p.resolve(m.result);
-        } catch {
-          socket.destroy();
         }
+      } catch {
+        socket.destroy();
       }
     });
     socket.on('close', () => {

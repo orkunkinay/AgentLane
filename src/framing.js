@@ -1,4 +1,56 @@
 import { Transform } from 'node:stream';
+const empty = Buffer.alloc(0);
+
+class BufferedMessage {
+  storage = empty;
+  length = 0;
+
+  append(chunk, offset, end, limit) {
+    const required = this.length + end - offset;
+    if (required > limit) throw Error('Browser bridge message too large');
+    if (required > this.storage.length) {
+      // Grow from bytes received, not the declared size of a partial frame.
+      const grown = Buffer.alloc(Math.min(limit, Math.max(required, this.storage.length * 2)));
+      this.storage.copy(grown, 0, 0, this.length);
+      this.storage = grown;
+    }
+    this.length += chunk.copy(this.storage, this.length, offset, end);
+  }
+
+  take() {
+    const message = this.storage.subarray(0, this.length);
+    this.storage = empty;
+    this.length = 0;
+    return message;
+  }
+}
+
+export class ReplyLineDecoder {
+  constructor(limit = 16 * 1024 * 1024) {
+    this.limit = limit;
+    this.partial = new BufferedMessage();
+  }
+
+  *read(chunk) {
+    let offset = 0;
+    while (offset < chunk.length) {
+      const newline = chunk.indexOf(0x0a, offset);
+      if (newline === -1) {
+        this.partial.append(chunk, offset, chunk.length, this.limit);
+        return;
+      }
+      if (this.partial.length) {
+        this.partial.append(chunk, offset, newline, this.limit);
+        yield this.partial.take().toString('utf8');
+      } else {
+        if (newline - offset > this.limit) throw Error('Browser bridge message too large');
+        yield chunk.toString('utf8', offset, newline);
+      }
+      offset = newline + 1;
+    }
+  }
+}
+
 export function nativeFrame(value) {
   const data = Buffer.from(JSON.stringify(value));
   const size = Buffer.alloc(4);
@@ -11,8 +63,7 @@ export class NativeDecoder extends Transform {
     super({ readableObjectMode: true });
     this.header = Buffer.alloc(4);
     this.headerBytes = 0;
-    this.body = Buffer.alloc(0);
-    this.bodyBytes = 0;
+    this.body = new BufferedMessage();
     this.expectedBytes = null;
   }
   _transform(chunk, _, done) {
@@ -29,22 +80,12 @@ export class NativeDecoder extends Transform {
             throw Error('Native inbound message too large');
         }
 
-        const end = Math.min(chunk.length, offset + this.expectedBytes - this.bodyBytes);
-        const required = this.bodyBytes + end - offset;
-        if (required > this.body.length) {
-          // Grow from bytes received, not the declared size of a partial frame.
-          const capacity = Math.min(this.expectedBytes, Math.max(required, this.body.length * 2));
-          const grown = Buffer.alloc(capacity);
-          this.body.copy(grown, 0, 0, this.bodyBytes);
-          this.body = grown;
-        }
-        this.bodyBytes += chunk.copy(this.body, this.bodyBytes, offset, end);
+        const end = Math.min(chunk.length, offset + this.expectedBytes - this.body.length);
+        this.body.append(chunk, offset, end, this.expectedBytes);
         offset = end;
-        if (this.bodyBytes === this.expectedBytes) {
-          const value = JSON.parse(this.body.subarray(0, this.bodyBytes));
+        if (this.body.length === this.expectedBytes) {
+          const value = JSON.parse(this.body.take());
           this.headerBytes = 0;
-          this.body = Buffer.alloc(0);
-          this.bodyBytes = 0;
           this.expectedBytes = null;
           this.push(value);
         }
