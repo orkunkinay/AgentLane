@@ -2,6 +2,8 @@ import { removeOwned } from './container-ownership.js';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isolationOptions } from './isolated-shell.js';
+import { AttentionFirewall } from './attention-firewall.js';
+import { CoordinationError } from '../extension/errors.js';
 const environment = [
   '-e',
   'DISPLAY=:90',
@@ -14,9 +16,23 @@ export class VirtualDisplay {
   constructor(engine, image) {
     this.engine = engine;
     this.image = image;
+    this.attention = new AttentionFirewall('display');
   }
-  async open({ lease, onSubmitting, onCreated } = {}) {
+  confirmAdmission(generation, mayHaveExecuted = false) {
+    const reason = this.attention.admissionFence(generation);
+    if (reason)
+      throw new CoordinationError('OPERATION_CANCELLED', 'Attention Firewall: ' + reason + '.', {
+        mayHaveExecuted,
+      });
+  }
+  async open({
+    lease,
+    onSubmitting,
+    onCreated,
+    generation = this.attention.pauseGeneration(),
+  } = {}) {
     if (this.name) throw Error('This connection already owns a display.');
+    this.confirmAdmission(generation);
     const name = 'agentlane-display-' + (lease ?? randomUUID());
     const owner = randomUUID();
     const args = [
@@ -39,6 +55,7 @@ export class VirtualDisplay {
       '/usr/local/bin/agentlane-display',
     ];
     onSubmitting?.();
+    this.confirmAdmission(generation);
     this.name = name;
     this.owner = owner;
     this.lease = lease;
@@ -51,6 +68,7 @@ export class VirtualDisplay {
       onCreated?.(id);
       const deadline = performance.now() + 5000;
       do {
+        this.confirmAdmission(generation, true);
         try {
           await this.engine.control([
             'exec',
@@ -62,10 +80,12 @@ export class VirtualDisplay {
             '--name',
             '^AgentLane isolated terminal$',
           ]);
-          return { width: 1000, height: 760, lifetimeSeconds: 300 };
         } catch {
           await delay(100);
+          continue;
         }
+        this.confirmAdmission(generation, true);
+        return { width: 1000, height: 760, lifetimeSeconds: 300 };
       } while (performance.now() < deadline);
       throw Error('Isolated application did not become ready.');
     } catch (e) {
@@ -82,15 +102,18 @@ export class VirtualDisplay {
     }
     return { paused: true };
   }
-  async resume() {
+  async resume(generation = this.attention.pauseGeneration()) {
     if (!this.name || !this.paused) throw Error('No paused display.');
+    this.confirmAdmission(generation);
     await this.engine.control(['unpause', this.name]);
     this.paused = false;
     this.frame = null;
+    this.confirmAdmission(generation, true);
     return { resumed: true, observationRequired: true };
   }
-  async observe() {
+  async observe(generation = this.attention.pauseGeneration()) {
     if (!this.name || this.paused) throw Error('An active isolated display is required.');
+    this.confirmAdmission(generation);
     this.frame = null;
     const result = await this.engine.capture([
       'exec',
@@ -108,13 +131,21 @@ export class VirtualDisplay {
       bytes.readUInt32BE(20) !== 760
     )
       throw Error('Invalid isolated display capture.');
+    this.confirmAdmission(generation);
     this.frame = randomUUID();
+    this.frameGeneration = generation;
     return { frame: this.frame, data: bytes.toString('base64') };
   }
-  async input({ frame, action, x, y, text, key }) {
+  async input({ frame, action, x, y, text, key }, generation = this.attention.pauseGeneration()) {
     if (!this.name || !this.frame || frame !== this.frame)
       throw Error('A current single-use display frame is required.');
     this.frame = null;
+    this.confirmAdmission(generation);
+    if (this.frameGeneration !== generation)
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'Emergency pause invalidated this display frame. Observe before sending input.',
+      );
     let args;
     if (
       action === 'click' &&

@@ -523,7 +523,11 @@ adding a `display` object with `socket` and `image` fields to the runtime config
 Use `open`, `observe`, `input`, `pause`, `resume` and `close`. The image starts
 Xvfb with UNIX-only X11 transport, a per-session authority cookie and xterm.
 Input and screenshots address the container display. A resumed display needs
-a new screenshot token. The macOS clipboard, application windows, user files
+a new screenshot token. An emergency pause also invalidates display frames
+and interrupts startup or lease attachment. An unpause that already reached
+Docker may finish. Verify the display state and observe again before input.
+Display pause and close remain available during an emergency pause.
+The macOS clipboard, application windows, user files
 and Chrome profile are outside the container. Client loss can terminate the
 workspace. Paused containers can require explicit cleanup after a host crash.
 This implementation provides an isolated Linux application surface; it does

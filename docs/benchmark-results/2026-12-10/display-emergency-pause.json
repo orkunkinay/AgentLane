@@ -1,0 +1,134 @@
+{
+  "baselineRevision": "86f3ca0",
+  "baseline": {
+    "startup": {
+      "accepted": true,
+      "responseMs": 1285.163125,
+      "containerOpen": true,
+      "paused": false
+    },
+    "resume": {
+      "accepted": true,
+      "responseMs": 0.02349999999978536,
+      "containerOpen": true,
+      "paused": false
+    },
+    "observe": {
+      "accepted": true,
+      "responseMs": 0.3209999999999127,
+      "containerOpen": true,
+      "paused": false
+    },
+    "input": {
+      "accepted": true,
+      "old": "old",
+      "fresh": "fresh"
+    }
+  },
+  "sourceHashes": {
+    "src/virtual-display.js": "78bcbfa34a2ce8ff838242180fc06786b8d8629f828487d474fedb5612fd30f3",
+    "src/display-lease.js": "b7708c468a0403c1269e9bcb016fe8b5f7fab73ec164019cb74bf63284addcbf",
+    "src/display-mcp.js": "049b2923d8254beecedebcb3bf93ec271f521dbc7327cd277e27520aa167d645",
+    "test/display-lease.test.js": "32a12637090207da242694efadfbd6e3c554df34b3fd44c8e6910dd1fac92779",
+    "experiments/display-emergency-pause.mjs": "b4038c55b86b50e0c459d1be75cd3dd772086e050cc74ec7ef992b18e2a953a0",
+    "experiments/display-recovery.mjs": "24fb737c0890aa966d6e319b1bfc6f9da6c1e7ea4dcddf50f4fdbf39b92add06"
+  },
+  "repeats": [
+    {
+      "startup": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "responseMs": 46.34379100000001,
+        "containerOpen": false,
+        "paused": false
+      },
+      "resume": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "responseMs": 0.0987089999998716,
+        "containerOpen": true,
+        "paused": false
+      },
+      "observe": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "responseMs": 0.5864169999999831,
+        "containerOpen": true,
+        "paused": false
+      },
+      "input": {
+        "accepted": false,
+        "code": "OBSERVATION_REQUIRED",
+        "old": null,
+        "fresh": "fresh"
+      }
+    },
+    {
+      "startup": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "responseMs": 50.03533299999998,
+        "containerOpen": false,
+        "paused": false
+      },
+      "resume": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "responseMs": 0.09033299999987321,
+        "containerOpen": true,
+        "paused": false
+      },
+      "observe": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "responseMs": 0.2017080000000533,
+        "containerOpen": true,
+        "paused": false
+      },
+      "input": {
+        "accepted": false,
+        "code": "OBSERVATION_REQUIRED",
+        "old": null,
+        "fresh": "fresh"
+      }
+    },
+    {
+      "startup": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "responseMs": 63.46829199999999,
+        "containerOpen": false,
+        "paused": false
+      },
+      "resume": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": true,
+        "responseMs": 0.09170800000015333,
+        "containerOpen": true,
+        "paused": false
+      },
+      "observe": {
+        "accepted": false,
+        "code": "OPERATION_CANCELLED",
+        "mayHaveExecuted": false,
+        "responseMs": 0.42591700000002675,
+        "containerOpen": true,
+        "paused": false
+      },
+      "input": {
+        "accepted": false,
+        "code": "OBSERVATION_REQUIRED",
+        "old": null,
+        "fresh": "fresh"
+      }
+    }
+  ]
+}

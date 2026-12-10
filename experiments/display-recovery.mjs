@@ -5,11 +5,13 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { issueDisplay } from '../src/display-lease.js';
-import { openEngine } from '../src/isolated-shell.js';
 const [socket, image] = process.argv.slice(2);
-const engine = await openEngine(socket, image);
 const dir = mkdtempSync(join(tmpdir(), 'display-recovery-'));
+process.env.AGENTLANE_STATE_DIR = dir;
+const { issueDisplay } = await import('../src/display-lease.js');
+const { openEngine } = await import('../src/isolated-shell.js');
+const { attentionControl } = await import('../src/attention-control.js');
+const engine = await openEngine(socket, image);
 const path = join(dir, 'grant');
 let id;
 const clients = [];
@@ -17,6 +19,7 @@ async function connect() {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ['src/display-mcp.js', socket, image, path],
+    env: { AGENTLANE_STATE_DIR: dir },
   });
   const client = new Client({ name: 'display-test', version: '1' });
   clients.push(client);
@@ -46,8 +49,23 @@ try {
   assert.ok(
     !(await first('input', { action: 'key', key: 'Return', frame: await frame(first) })).isError,
   );
+  const interrupted = await frame(first);
+  attentionControl('pause');
+  attentionControl('resume');
+  const refused = await first('input', {
+    action: 'type',
+    frame: interrupted,
+    text: 'echo stale',
+  });
+  assert.equal(refused.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(refused.structuredContent?.mayHaveExecuted, false);
   const stale = await frame(first);
-  assert.ok(!(await first('pause')).isError);
+  attentionControl('pause');
+  try {
+    assert.ok(!(await first('pause')).isError);
+  } finally {
+    attentionControl('resume');
+  }
   await clients[0].close();
   const resumed = await second('open');
   assert.equal(JSON.parse(resumed.content[0].text).paused, true);

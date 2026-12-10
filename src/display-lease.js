@@ -9,19 +9,28 @@ import { VirtualDisplay } from './virtual-display.js';
 
 export async function issueDisplay(path, engine, image, socket) {
   const display = new VirtualDisplay(engine, image);
+  const generation = display.attention.pauseGeneration();
+  display.confirmAdmission(generation);
   return issueContainerLease(path, displayLeaseFormat, {
     image,
     socket,
     open: async (preparation) => {
-      await display.open(preparation);
+      await display.open({ ...preparation, generation });
       return display.name;
     },
     close: () => display.close(),
+    beforePublish: () => display.confirmAdmission(generation, true),
   });
 }
 
-export async function attachDisplay(path, display, socket) {
+export async function attachDisplay(
+  path,
+  display,
+  socket,
+  generation = display.attention.pauseGeneration(),
+) {
   if (display.name) throw Error('This connection already owns a display.');
+  display.confirmAdmission(generation);
   const db = lockContainerLease(path, false);
   try {
     const record = publishedContainerGrant(db, displayLeaseFormat, {
@@ -33,6 +42,7 @@ export async function attachDisplay(path, display, socket) {
       record,
       displayLeaseFormat.label,
     );
+    display.confirmAdmission(generation);
     display.name = id;
     display.paused = paused;
     display.frame = null;

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { chmod, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { attachDisplay, destroyDisplay, issueDisplay } from '../src/display-lease.js';
+import { VirtualDisplay } from '../src/virtual-display.js';
+import { AttentionFirewall } from '../src/attention-firewall.js';
+import { attentionControl } from '../src/attention-control.js';
 
 const image = 'fixture-display';
 const socket = '/fixture/engine.sock';
@@ -17,6 +20,12 @@ async function leasePath(t) {
   return join(directory, 'lease');
 }
 
+function displayFixture(path, engine) {
+  const display = new VirtualDisplay(engine, image);
+  display.attention = new AttentionFirewall('display', { directory: dirname(path) });
+  return display;
+}
+
 test('a published display lease from the original schema still grants exclusive exact access', async (t) => {
   const path = await leasePath(t);
   const db = new DatabaseSync(path);
@@ -27,21 +36,35 @@ test('a published display lease from the original schema still grants exclusive 
     db.close();
   }
   await chmod(path, 0o600);
+  let interrupt = true;
   const engine = {
     control: async (args) => {
       assert.equal(args[0], 'inspect');
       assert.match(args.at(-2), /org\.agentlane\.lease/);
       assert.equal(args.at(-1), id);
+      if (interrupt) {
+        interrupt = false;
+        attentionControl('pause', dirname(path));
+        attentionControl('resume', dirname(path));
+      }
       return { stdout: [id, image, tag, 'true', 'true'].join(' ') };
     },
   };
-  const first = { image, engine };
+  const first = displayFixture(path, engine);
+  await assert.rejects(
+    attachDisplay(path, first, socket),
+    (error) => error.details?.code === 'OPERATION_CANCELLED',
+  );
+  assert.equal(first.name, undefined);
   const lock = await attachDisplay(path, first, socket);
   try {
     assert.equal(first.name, id);
     assert.equal(first.paused, true);
     assert.equal(first.frame, null);
-    await assert.rejects(attachDisplay(path, { image, engine }, socket), /database is locked/);
+    await assert.rejects(
+      attachDisplay(path, displayFixture(path, engine), socket),
+      /database is locked/,
+    );
   } finally {
     lock.close();
   }
@@ -60,7 +83,10 @@ test('an unacknowledged display run preserves the lease until its container can 
   };
   await assert.rejects(issueDisplay(path, engine, image, socket), /container absent/);
   assert((await stat(path)).isFile());
-  await assert.rejects(attachDisplay(path, { image, engine }, socket), /was not published/);
+  await assert.rejects(
+    attachDisplay(path, displayFixture(path, engine), socket),
+    /was not published/,
+  );
   await assert.rejects(destroyDisplay(path, engine, image, socket), /creation is unconfirmed/);
   assert.deepEqual(calls, ['run', 'inspect', 'inspect', 'inspect']);
 });
