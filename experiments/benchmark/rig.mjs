@@ -8,7 +8,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const root = resolve(import.meta.dirname, '../..');
 const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
 export async function createRig(origin, options) {
-  const sourceRoot = options.sourceRoot ?? root;
+  const sourceRoot = resolve(options.sourceRoot ?? root);
   const profile = await mkdtemp(join(tmpdir(), 'al-bench-'));
   let context, protocol, cdp, agent, transport, bridgeState, nativePidFile, admissionTrace;
   try {
