@@ -17,10 +17,12 @@ async function patch(root, file, changes) {
 
 export async function reservationOverlay(
   source,
-  { selective = false, maxHeldCredits = Infinity } = {},
+  { selective = false, maxHeldCredits = Infinity, queueInput = false, queueProbeMs = 0 } = {},
 ) {
   if (maxHeldCredits !== Infinity && (!Number.isSafeInteger(maxHeldCredits) || maxHeldCredits < 1))
     throw Error('Reservation capacity must be a positive whole number.');
+  if (!Number.isSafeInteger(queueProbeMs) || queueProbeMs < 0 || queueProbeMs > 400)
+    throw Error('Queue probe must be an integer from 0 to 400 ms.');
   const root = await mkdtemp(join(tmpdir(), 'al-reserve-src-'));
   try {
     await Promise.all(
@@ -32,6 +34,11 @@ export async function reservationOverlay(
     await cp(
       new URL('./frame-reservations.mjs', import.meta.url),
       join(root, 'src/frame-reservations.mjs'),
+    );
+    const queueSource = await readFile(new URL('./input-queue.mjs', import.meta.url), 'utf8');
+    await writeFile(
+      join(root, 'src/input-queue.mjs'),
+      queueSource.replace('../../extension/errors.js', '../extension/errors.js'),
     );
     if (selective) {
       await patch(root, 'src/mcp.js', [
@@ -64,20 +71,30 @@ export async function reservationOverlay(
     await patch(root, 'src/native-host.js', [
       [
         "import net from 'node:net';",
-        "import net from 'node:net';\nimport { appendFileSync, watch } from 'node:fs';\nimport { join } from 'node:path';\nimport { frameReservations } from './frame-reservations.mjs';",
+        "import net from 'node:net';\nimport { appendFileSync, watch } from 'node:fs';\nimport { join } from 'node:path';\nimport { frameReservations } from './frame-reservations.mjs';\nimport { inputQueue } from './input-queue.mjs';",
       ],
       [
-        'const store = await openBrokerStore(stateDir);',
-        `const store = await openBrokerStore(stateDir);
-const reservations = frameReservations(firewall, (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n'), { selective: ${selective}, maxHeldCredits: ${maxHeldCredits} });
+        'const pending = new Map();',
+        `const recordFixture = (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n');
+const reservations = frameReservations(firewall, recordFixture, { selective: ${selective}, maxHeldCredits: ${maxHeldCredits} });
+const inputAdmissions = ${queueInput} ? inputQueue({ paused: () => firewall.suspension(), record: recordFixture }) : null;
 firewall.hasReservation = reservations.has;
 watch(stateDir, { persistent: false }, (_, file) => {
-  if ((!file || file === 'attention-paused') && firewall.suspension()) reservations.pause();
-});`,
+  if ((!file || file === 'attention-paused') && firewall.suspension()) {
+    reservations.pause();
+    inputAdmissions?.pause();
+  }
+});
+const pending = new Map();`,
       ],
       [
         "decoder.on('data', (m) => {",
-        "decoder.on('data', (m) => {\n  if (m.event === 'frameInvalidated') return reservations.invalidate(m.session, m.frame);",
+        `decoder.on('data', (m) => {
+  if (m.event === 'frameInvalidated') {
+    reservations.invalidate(m.session, m.frame);
+    inputAdmissions?.invalidate(m.session, m.frame);
+    return;
+  }`,
       ],
       [
         '  p.client.busy = false;',
@@ -93,9 +110,60 @@ watch(stateDir, { persistent: false }, (_, file) => {
       ],
       [
         '    clients.delete(socket);',
-        '    clients.delete(socket);\n    reservations.disconnect(client);',
+        '    clients.delete(socket);\n    reservations.disconnect(client);\n    inputAdmissions?.disconnect(client);',
       ],
     ]);
+    if (queueInput) {
+      await patch(root, 'src/native-host.js', [
+        [
+          '{ mayHaveExecuted: m.id === client.requestId },',
+          '{ mayHaveExecuted: m.id === client.requestId && !client.waiting },',
+        ],
+        [
+          "        if (pending.size >= 64) throw Error('Broker request capacity exceeded');",
+          `        const queueable = ['click', 'type', 'key', 'scroll'].includes(m.op)
+          && !m.args?.gesture && typeof m.args?.frame === 'string';
+        const probeUntil = queueable && ${queueProbeMs} ? performance.now() + ${queueProbeMs} : 0;
+        const dispatch = () => {
+        if (socket.destroyed) throw new CoordinationError('OPERATION_CANCELLED', 'Connection closed before dispatch.');
+        if (probeUntil > performance.now() && !firewall.suspension()) {
+          const error = new CoordinationError('RESOURCE_BUSY', 'Controlled admission delay.', { retrySafe: true });
+          error.details.resource = { scope: 'shared', retryAfterMs: Math.max(1, Math.ceil(probeUntil - performance.now())) };
+          throw error;
+        }
+        if (pending.size >= 64) throw Error('Broker request capacity exceeded');`,
+        ],
+        [
+          '        client.busy = true;',
+          '        client.waiting = false;\n        client.busy = true;',
+        ],
+        [
+          '          recover: client.recover,\n        });',
+          `          recover: client.recover,
+        });
+        };
+        try {
+          dispatch();
+        } catch (error) {
+          if (!queueable || !inputAdmissions.add(client, {
+            dispatch, error, session, frame: m.args.frame,
+            reject: (refusal) => {
+              client.busy = false;
+              client.waiting = false;
+              client.requestId = null;
+              if (!socket.destroyed) socket.write(JSON.stringify({
+                id: requestId, error: refusal.message,
+                details: refusal.details || new CoordinationError('INVALID_REQUEST', refusal.message).details,
+              }) + '\\n');
+            },
+          })) throw error;
+          client.busy = true;
+          client.waiting = true;
+          client.requestId = m.id;
+        }`,
+        ],
+      ]);
+    }
     await patch(root, 'extension/worker.js', [
       [
         'let port;',

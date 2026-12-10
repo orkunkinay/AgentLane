@@ -25,6 +25,7 @@ const sourceFiles = [
   'experiments/benchmark/admission-trace.mjs',
   'experiments/benchmark/rig.mjs',
   'experiments/benchmark/frame-reservations.mjs',
+  'experiments/benchmark/input-queue.mjs',
   'experiments/benchmark/reservation-overlay.mjs',
   'experiments/reliability.mjs',
   'src/client.js',
@@ -109,6 +110,8 @@ if (!['0', '1', 'selective'].includes(reservationMode))
   throw Error('Reservation fixture must be 0, 1, or selective.');
 const reserveInput = reservationMode !== '0';
 const selective = reservationMode === 'selective';
+const queueInput = process.env.AGENTLANE_INPUT_QUEUE_FIXTURE === '1';
+if (queueInput && !selective) throw Error('Input queue needs selective reservation mode.');
 const maxHeldCredits = Number(process.env.AGENTLANE_RESERVATION_MAX_HOLDS ?? Infinity);
 if (
   process.env.AGENTLANE_RESERVATION_MAX_HOLDS !== undefined &&
@@ -171,7 +174,7 @@ const results = [];
 let rig, sourceRoot;
 try {
   if (reserveInput)
-    sourceRoot = await reservationOverlay(process.cwd(), { selective, maxHeldCredits });
+    sourceRoot = await reservationOverlay(process.cwd(), { selective, maxHeldCredits, queueInput });
   rig = await createRig(origin, {
     backend: 'agentlane',
     timeout: 60000,
@@ -215,6 +218,7 @@ try {
     let readerScreenshots = 0;
     let completedReaders = 0;
     const readerLatencies = [];
+    const writerInputLatencies = [];
     let unheldCaptures = 0;
     let unheldWaits = 0;
     const progress = Array.from({ length: count }, (_, client) => ({
@@ -247,6 +251,13 @@ try {
           }
         : {};
     const fallbackMetrics = () => (selective ? { unheldCaptures, unheldWaits } : {});
+    const writerInputMetrics = () =>
+      selective
+        ? {
+            writerInputs: writerInputLatencies.length,
+            writerInputP95Ms: quantile(writerInputLatencies, 0.95),
+          }
+        : {};
     const before = commits.length;
     const start = performance.now();
     try {
@@ -283,6 +294,7 @@ try {
           op === 'screenshot' ? JSON.parse(r.content[1].text) : JSON.parse(r.content[0].text);
         const latencyMs = performance.now() - begin;
         if (op === 'screenshot') latencies.push(latencyMs);
+        if (op === 'click' || op === 'type') writerInputLatencies.push(latencyMs);
         return { ...result, latencyMs };
       };
       await Promise.all(
@@ -415,6 +427,7 @@ try {
         agents: count,
         ...readerMetrics(),
         ...fallbackMetrics(),
+        ...writerInputMetrics(),
         ...progressMetrics(),
         activity,
         simulatedHumanCycles: humanResult.cycles,
@@ -445,6 +458,7 @@ try {
         agents: count,
         ...readerMetrics(),
         ...fallbackMetrics(),
+        ...writerInputMetrics(),
         ...progressMetrics(),
         activity,
         ok: false,
@@ -513,6 +527,7 @@ try {
             adaptivePacing: adaptive,
             ...(adaptive ? { adaptiveBurst } : {}),
             ...(reserveInput ? { reservationMode } : {}),
+            ...(queueInput ? { queueInput } : {}),
             ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
             ...(unheldWaitMs ? { unheldWaitMs } : {}),
             ...(thinkMs ? { thinkMs } : {}),
