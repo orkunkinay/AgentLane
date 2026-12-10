@@ -158,11 +158,13 @@ For a running shell request, use MCP cancellation.
 Each adapter has an allowlist and applies the shared policy before dispatch.
 Admission uses a process-local token bucket with a burst of 48 units and a refill
 of 40 units per second in balanced mode. High one-minute CPU load, a discharging battery at 20% or below, or operator setting AGENTLANE_RESOURCE_MODE=conserve reduces the refill to 12. At 5% battery or below, new expensive operations and job steps wait. These decisions use system-wide metrics and a once-per-minute power sample. Expensive actions also check available memory (free plus sampled purgeable pages on macOS).
-When multiple browser clients are connected to the same bridge, each connection
-has a 24-unit allowance that refills at half the shared rate. The shared ceiling
-continues to apply. A single connected browser client can use the full shared
-budget. Resource refusals report the effective mode and whether the shared or
-per-connection allowance was limiting the operation.
+When multiple browser clients share a bridge, each owner has a 24-unit
+allowance that refills at half the shared rate. A verified persistent or
+recoverable transient owner keeps its allowance across reconnects to the
+same broker. Other clients have a per-connection allowance. A single
+connected browser client can use the full shared budget. Resource refusals
+report the effective mode and whether the shared or owner allowance limited
+the operation.
 Rate-limit refusals include `resource.retryAfterMs`, an estimate of the earliest
 refill at the current rate. Other clients can consume the available budget, and
 the rate can change. Refresh the observation before browser input if resuming a

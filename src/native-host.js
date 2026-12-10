@@ -44,7 +44,9 @@ let recoveryNegotiations = 0;
 let recoveryConnections = 0;
 let establishedClients = 0;
 const leases = new Map();
-// Transient recovery has no durable credential row. Keep only recently observed surfaces.
+// Persistent owners are bounded by the registry. Transient owners retain their
+// allowance for the lifetime of the existing, bounded surface recovery witness.
+const persistentCommandOwners = new Map();
 const recentTransientOwners = new Map();
 const ordinaryPoolFull = () => clients.size - recoveryConnections >= clientLimit;
 function journalUnavailable(message) {
@@ -291,12 +293,12 @@ const server = net.createServer((socket) => {
             ? 'temporary:' +
               createHash('sha256').update(environmentId).update(credential).digest('hex')
             : undefined;
+          const recent = recentTransientOwners.get(transientSession);
+          const recentOwner = recent?.expiresAt > performance.now() ? recent.owner : undefined;
           const record = transient
             ? {
                 session: transientSession,
-                opened: recoveryOnly
-                  ? (recentTransientOwners.get(transientSession) ?? 0) > performance.now()
-                  : m.args.recover === true,
+                opened: recoveryOnly ? Boolean(recentOwner) : m.args.recover === true,
               }
             : resolvePersistentSession(credential, environmentId, recoveryOnly);
           if (recoveryOnly && (!record?.opened || deferredClosures.has(record.session)))
@@ -310,6 +312,9 @@ const server = net.createServer((socket) => {
           leases.set(session, socket);
           client.persistent = !transient;
           client.transient = transient;
+          client.commandOwner =
+            (transient ? recentOwner : persistentCommandOwners.get(session)) ?? {};
+          if (!transient) persistentCommandOwners.set(session, client.commandOwner);
           client.opened = Boolean(record.opened) && !deferredClosures.has(session);
           client.recover = client.opened;
           client.verifiedReturning = recoveryOnly;
@@ -371,7 +376,7 @@ const server = net.createServer((socket) => {
         const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
         firewall.require(m.op, {
-          owner: client,
+          owner: client.commandOwner ?? client,
           competing: establishedClients > Number(!provisional),
         });
         let journaled = journalEnabled;
@@ -456,7 +461,10 @@ const server = net.createServer((socket) => {
     if (recoveryOnly) recoveryConnections--;
     if (client.transient && client.surfaceId) {
       recentTransientOwners.delete(session);
-      recentTransientOwners.set(session, performance.now() + transientRecoveryMs);
+      recentTransientOwners.set(session, {
+        expiresAt: performance.now() + transientRecoveryMs,
+        owner: client.commandOwner,
+      });
       if (recentTransientOwners.size > clientLimit)
         recentTransientOwners.delete(recentTransientOwners.keys().next().value);
     }

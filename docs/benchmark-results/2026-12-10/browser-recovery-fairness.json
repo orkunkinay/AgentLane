@@ -1,0 +1,29 @@
+{
+  "fixture": "experiments/browser-recovery-fairness.mjs",
+  "baselineRevision": "3693561",
+  "environment": {
+    "browser": "Chrome/159.0.8154.6 headless",
+    "resourceMode": "conserve",
+    "initialAttempts": 27,
+    "maximumPostReconnectAttempts": 25,
+    "pressureSource": "Frame-checked requests against disposable pages, with no renderer input"
+  },
+  "baseline": [
+    { "mode": "persistent", "ordinaryResidents": 1, "postReconnectAdmissions": 23, "busyOwnerGotFreshAllowance": true, "peerStatusOk": true, "peerResume": "shared budget refusal" },
+    { "mode": "persistent", "ordinaryResidents": 64, "postReconnectAdmissions": 23, "busyOwnerGotFreshAllowance": true, "peerStatusOk": true, "peerResume": "shared budget refusal" },
+    { "mode": "transient", "ordinaryResidents": 64, "postReconnectAdmissions": 23, "busyOwnerGotFreshAllowance": true, "peerStatusOk": true, "peerResume": "shared budget refusal" }
+  ],
+  "baselineRepeatedFixture": [
+    { "mode": "persistent", "ordinaryResidents": 1, "postReconnectAdmissions": 23, "busyOwnerGotFreshAllowance": true, "peerStatusOk": true, "peerResume": "shared budget refusal", "repeatedBusyOwnerResume": ["shared", "shared", "confirmed"], "trialMs": 163.1 },
+    { "mode": "persistent", "ordinaryResidents": 64, "postReconnectAdmissions": 23, "busyOwnerGotFreshAllowance": true, "peerStatusOk": true, "peerResume": "confirmed", "repeatedBusyOwnerResume": ["confirmed", "confirmed", "shared"], "trialMs": 356.0 },
+    { "mode": "transient", "ordinaryResidents": 64, "postReconnectAdmissions": 23, "busyOwnerGotFreshAllowance": true, "peerStatusOk": true, "peerResume": "confirmed", "repeatedBusyOwnerResume": ["confirmed", "confirmed", "shared"], "trialMs": 370.0 }
+  ],
+  "candidate": [
+    { "mode": "persistent", "ordinaryResidents": 1, "busyOwnerResume": "owner allowance refusal", "peerStatusOk": true, "peerResume": "confirmed", "repeatedBusyOwnerResume": ["owner", "owner", "owner"], "trialMs": 120.1 },
+    { "mode": "persistent", "ordinaryResidents": 64, "busyOwnerResume": "owner allowance refusal", "peerStatusOk": true, "peerResume": "confirmed", "repeatedBusyOwnerResume": ["owner", "owner", "owner"], "trialMs": 77.2 },
+    { "mode": "transient", "ordinaryResidents": 64, "busyOwnerResume": "owner allowance refusal", "peerStatusOk": true, "peerResume": "confirmed", "repeatedBusyOwnerResume": ["owner", "owner", "owner"], "trialMs": 70.4 }
+  ],
+  "existingConnectionsEvicted": 0,
+  "syntheticHumanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}
