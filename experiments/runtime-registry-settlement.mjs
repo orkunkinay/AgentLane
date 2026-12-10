@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -12,7 +12,13 @@ import { Workspace } from '../src/workspace.js';
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const requireSettlement = process.argv.includes('--require-settlement');
 const eof = process.argv.includes('--eof');
+const handoffPriority = process.argv.includes('--handoff-priority');
+const requirePriority = process.argv.includes('--require-priority');
+const uncertain = process.argv.includes('--uncertain');
 assert(!eof || requireSettlement);
+assert(!handoffPriority || (!eof && requireSettlement));
+assert(!requirePriority || handoffPriority);
+assert(!uncertain || requirePriority);
 const root = await mkdtemp(join(tmpdir(), 'al-registry-settlement-'));
 const control = join(root, 'control');
 const directory = join(root, 'workspace');
@@ -37,12 +43,23 @@ async function hasMarker(path) {
 }
 
 async function waitForMarker(path) {
+  await waitFor(() => hasMarker(path));
+}
+
+async function waitFor(check) {
   const deadline = performance.now() + 4000;
   while (performance.now() < deadline) {
-    if (await hasMarker(path)) return;
+    if (await check()) return;
     await delay(5);
   }
   assert.fail('A runtime settlement witness did not arrive.');
+}
+
+function assistance() {
+  return client.callTool({
+    name: 'runtime_request_assistance',
+    arguments: { adapter: 'workspace', id: 'handoff', reason: 'manual_review' },
+  });
 }
 
 try {
@@ -59,13 +76,21 @@ Client.prototype.callTool = async function (request, ...args) {
   const reply = await callTool.call(this, request, ...args);
   if (request.name === 'workspace_edit' && request.arguments.version === 1) {
     writeFileSync(${JSON.stringify(replied)}, 'adapter replied');
-    while (!existsSync(${JSON.stringify(release)})) await delay(5);
+    const deadline = performance.now() + 4000;
+    while (!existsSync(${JSON.stringify(release)}) && performance.now() < deadline) await delay(5);
+    if (!existsSync(${JSON.stringify(release)})) throw Error('Fixture did not release the receipt.');
+    if (${uncertain}) return {
+      isError: true,
+      content: [{type: 'text', text: 'Fixture lost the operation acknowledgement.'}],
+      structuredContent: {code: 'OPERATION_OUTCOME_UNKNOWN', mayHaveExecuted: true},
+    };
   }
   return reply;
 };
 const finish = ControlRegistry.prototype.finish;
+let attempts = 0;
 ControlRegistry.prototype.finish = function (...args) {
-  if (!existsSync(${JSON.stringify(settling)})) writeFileSync(${JSON.stringify(settling)}, 'started settling');
+  writeFileSync(${JSON.stringify(settling)}, String(++attempts));
   return finish.apply(this, args);
 };
 `,
@@ -79,6 +104,7 @@ ControlRegistry.prototype.finish = function (...args) {
   );
   const [{ id }] = registry.list();
   let completion;
+  if (handoffPriority) workspace.db.exec('BEGIN IMMEDIATE');
   const reply = client
     .callTool(
       {
@@ -99,6 +125,19 @@ ControlRegistry.prototype.finish = function (...args) {
       },
       (error) => ({ error }),
     );
+  let outstandingReceipt;
+  if (handoffPriority) {
+    try {
+      await waitFor(() => registry.history(id)[0]?.outcome === 'running');
+      assert.equal(workspace.read('note').version, 1);
+      outstandingReceipt = await assistance();
+      assert.match(outstandingReceipt.content[0].text, /outstanding adapter operations/i);
+      assert(outstandingReceipt.isError);
+      assert.deepEqual(registry.pendingHandoffs(), []);
+    } finally {
+      workspace.db.exec('ROLLBACK');
+    }
+  }
   await waitForMarker(replied);
   assert.deepEqual({ ...workspace.read('note') }, { body: 'committed', version: 2 });
   registry.db.exec('BEGIN IMMEDIATE');
@@ -116,13 +155,34 @@ ControlRegistry.prototype.finish = function (...args) {
     await status;
     disconnect = client.close();
   }
-  await delay(eof ? 300 : 8000);
+  if (handoffPriority) await waitFor(async () => Number(await readFile(settling, 'utf8')) >= 5);
+  else await delay(eof ? 300 : 8000);
   assert.equal(registry.history(id)[0]?.outcome, 'running');
   const replyBeforeUnlock = completion !== undefined;
   const unlockedAt = performance.now();
-  if (requireSettlement && !eof) registry.set(id, 'paused');
+  if (requireSettlement && !eof && !handoffPriority) registry.set(id, 'paused');
   registry.db.exec('COMMIT');
   locked = false;
+  let firstHandoff, handoffMs, outcomeAtHandoff;
+  if (handoffPriority) {
+    firstHandoff = await assistance();
+    handoffMs = performance.now() - unlockedAt;
+    outcomeAtHandoff = registry.history(id)[0]?.outcome;
+    if (requirePriority) {
+      assert.equal(outstandingReceipt.structuredContent?.code, 'HANDOFF_OPERATIONS_PENDING');
+      assert.equal(outstandingReceipt.structuredContent.retrySafe, true);
+      assert.equal(outstandingReceipt.structuredContent.mayHaveExecuted, false);
+    }
+    if (requirePriority && !uncertain) {
+      assert(!firstHandoff.isError, firstHandoff.content[0].text);
+      assert.equal(JSON.parse(firstHandoff.content[0].text).state, 'waiting');
+      assert.equal(outcomeAtHandoff, 'acknowledged');
+    } else {
+      assert(firstHandoff.isError);
+      assert.match(firstHandoff.content[0].text, /outstanding adapter operations/i);
+      assert.equal(outcomeAtHandoff, 'running');
+    }
+  }
   const result = await reply;
   if (eof) await disconnect;
   else assert.ifError(result.error);
@@ -133,6 +193,21 @@ ControlRegistry.prototype.finish = function (...args) {
   if (eof) {
     assert.equal(history.outcome, 'acknowledged');
     assert.equal(registry.controlState(id), 'closed');
+  } else if (handoffPriority) {
+    assert.equal(Boolean(result.isError), uncertain, result.content[0].text);
+    assert.equal(history.outcome, uncertain ? 'unknown' : 'acknowledged');
+    const accepted = await assistance();
+    assert.equal(JSON.parse(accepted.content[0].text).state, 'waiting');
+    assert.equal(registry.pendingHandoffs().length, 1);
+    const blocked = await client.callTool({
+      name: 'runtime_execute',
+      arguments: {
+        adapter: 'workspace',
+        intent: 'edit',
+        arguments: { name: 'note', version: 2, body: 'blocked' },
+      },
+    });
+    assert.equal(blocked.structuredContent?.code, 'HUMAN_HANDOFF_REQUIRED');
   } else if (requireSettlement) {
     assert.equal(replyBeforeUnlock, false);
     assert(localStatus.latency < 750);
@@ -179,9 +254,18 @@ ControlRegistry.prototype.finish = function (...args) {
       replyBeforeUnlock,
       historyOutcome: history.outcome,
       recordedExecutionMs: history.elapsed,
-      handoffAccepted: !eof && history.outcome === 'acknowledged',
+      handoffAccepted: handoffPriority || (!eof && history.outcome === 'acknowledged'),
       eof,
       finalVersion: 2,
+      ...(handoffPriority
+        ? {
+            handoffMs,
+            outcomeAtHandoff,
+            firstHandoffAccepted: !firstHandoff.isError,
+            outstandingCode: outstandingReceipt.structuredContent?.code ?? null,
+            uncertain,
+          }
+        : {}),
     }),
   );
 } finally {

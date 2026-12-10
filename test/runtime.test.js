@@ -27,6 +27,18 @@ test('a saturated runtime returns a capacity receipt and releases slots after re
   });
 });
 
+test('assistance advances known history writes and waits on an uncertain or active action', () => {
+  const args = [
+    'experiments/runtime-registry-settlement.mjs',
+    '--require-settlement',
+    '--handoff-priority',
+    '--require-priority',
+  ];
+  for (const variant of [[], ['--uncertain']]) {
+    execFileSync(process.execPath, [...args, ...variant], { timeout: 14000 });
+  }
+});
+
 test('runtime reports failed control registration without advertising adapter access', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'runtime-unregistered-'));
   const directory = join(root, 'workspace');

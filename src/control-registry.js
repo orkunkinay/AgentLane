@@ -206,7 +206,14 @@ export class ControlRegistry {
             .prepare("SELECT 1 FROM action WHERE agent=? AND adapter=? AND outcome='running'")
             .get(agent, adapter)
         )
-          throw Error('Wait for outstanding adapter operations before handoff.');
+          throw new CoordinationError(
+            'HANDOFF_OPERATIONS_PENDING',
+            'Wait for outstanding adapter operations before handoff.',
+            {
+              retrySafe: true,
+              recovery: 'Wait for the outstanding calls to settle, then retry the same request ID.',
+            },
+          );
         this.db
           .prepare("INSERT INTO handoff VALUES(?,?,?,?,'waiting',?)")
           .run(agent, adapter, request, reason, Date.now());

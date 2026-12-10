@@ -62,6 +62,12 @@ If registration of the request returns a retryable `RESOURCE_BUSY`, retry with
 the same ID. The runtime has one pending write per adapter. A status lookup
 reports the committed state or returns `RESOURCE_BUSY` if the registry cannot
 be read.
+When assistance is requested, the runtime tries to record acknowledged outcomes
+for that adapter immediately, ahead of its scheduled history retry. The
+registry still checks for outstanding operations before publishing the
+request. If an operation is still running or its outcome remains unsettled,
+`HANDOFF_OPERATIONS_PENDING` means the caller can retry the same request ID
+after the outstanding calls settle.
 The request appears in the VS Code Control Center. It holds new operations on
 that adapter of that connection. The operator takes control, performs the
 authorized step manually, then chooses **Return control to agent**. A waiting

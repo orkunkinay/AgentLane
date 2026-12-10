@@ -335,12 +335,11 @@ try {
       }
     }
   }
-  async function writeSettlement(id, started, outcome, completed) {
+  async function writeSettlement(write) {
     let backoff = 10;
     for (;;) {
       try {
-        if (!registry.finish(id, started, outcome, completed))
-          throw Error('Runtime action is no longer pending.');
+        write();
         return;
       } catch (error) {
         const remaining = settlementDeadline - performance.now();
@@ -350,13 +349,21 @@ try {
       }
     }
   }
-  async function settleAction(id, started, outcome) {
-    const pending = writeSettlement(id, started, outcome, performance.now());
-    settlements.add(pending);
+  async function settleAction(adapter, id, started, outcome) {
+    const completed = performance.now();
+    let written = false;
+    const write = () => {
+      if (written) return;
+      if (!registry.finish(id, started, outcome, completed))
+        throw Error('Runtime action is no longer pending.');
+      written = true;
+    };
+    const settlement = { adapter, outcome, write, pending: writeSettlement(write) };
+    settlements.add(settlement);
     try {
-      await pending;
+      await settlement.pending;
     } finally {
-      settlements.delete(pending);
+      settlements.delete(settlement);
     }
   }
   function historyOutcome(result) {
@@ -405,7 +412,7 @@ try {
       }
       if (id !== undefined && !registryFinalizing) {
         try {
-          await settleAction(id, started, historyOutcome(result));
+          await settleAction(adapter, id, started, historyOutcome(result));
         } catch {
           console.error('Could not persist a runtime action outcome.');
           void shutdown();
@@ -495,7 +502,13 @@ try {
           requestingAssistance.add(adapter);
           try {
             const status = await retryControlWrite(
-              () => registry.requestHandoff(identity, adapter, id, reason, { wait: false }),
+              () => {
+                for (const settlement of settlements) {
+                  if (settlement.adapter === adapter && settlement.outcome === 'acknowledged')
+                    settlement.write();
+                }
+                return registry.requestHandoff(identity, adapter, id, reason, { wait: false });
+              },
               AbortSignal.any([context.signal, ending.signal]),
             );
             if (status.state === 'waiting' || status.state === 'human_control') {
@@ -876,7 +889,7 @@ try {
     if (registry) {
       registryFinalizing = true;
       settlementDeadline = performance.now() + 1500;
-      await Promise.allSettled(settlements);
+      await Promise.allSettled(Array.from(settlements, ({ pending }) => pending));
       try {
         if (controlStatus === 'ready')
           await shutdownRegistryWrite(
