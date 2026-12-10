@@ -35,11 +35,15 @@ const deferredClosures = new Set();
 const clients = new Set();
 const clientLimit = 64;
 const negotiationMs = 5000;
-const refusalLimit = 16;
-const refusalMs = 250;
-let refusalsInProgress = 0;
+const recoveryLimit = 2;
+const recoveryNegotiationLimit = 16;
+const recoveryNegotiationMs = 500;
+const transientRecoveryMs = 60000;
+let recoveryNegotiations = 0;
 let establishedClients = 0;
 const leases = new Map();
+// Transient recovery has no durable credential row. Keep only recently observed surfaces.
+const recentTransientOwners = new Map();
 function journalUnavailable(message) {
   return new CoordinationError('BROWSER_JOURNAL_UNAVAILABLE', message, {
     retrySafe: true,
@@ -54,9 +58,11 @@ function recordAdmission(session, requestId, operation, markOpened, beforeCommit
     throw journalUnavailable('Browser journal could not record this request before dispatch.');
   }
 }
-function resolvePersistentSession(credential, environment) {
+function resolvePersistentSession(credential, environment, returning) {
   try {
-    return store.resolveSession(credential, environment);
+    return returning
+      ? store.returningSession(credential, environment)
+      : store.resolveSession(credential, environment);
   } catch (error) {
     if (error.code !== 'ERR_SQLITE_ERROR') throw error;
     throw journalUnavailable(
@@ -125,6 +131,7 @@ decoder.on('data', (m) => {
     if (p.op === 'status') p.client.surfaceId = m.result.surface?.id;
     else if (['open', 'adopt'].includes(p.op)) p.client.surfaceId = m.result.id;
     else if (p.op === 'close') {
+      recentTransientOwners.delete(p.session);
       p.client.surfaceId = undefined;
       p.client.recover = false;
     }
@@ -170,34 +177,48 @@ decoder.on('data', (m) => {
 });
 const server = net.createServer((socket) => {
   socket.on('error', () => {});
-  if (clients.size >= clientLimit) {
-    if (refusalsInProgress >= refusalLimit) return socket.destroy();
-    refusalsInProgress++;
-    const deadline = setTimeout(() => socket.destroy(), refusalMs).unref();
-    socket.once('close', () => {
-      clearTimeout(deadline);
-      refusalsInProgress--;
-    });
-    // Let the client enter negotiation before replying. Keep draining until close.
-    socket.once('data', () => socket.end('{"event":"capacity"}\n'));
-    return;
-  }
-  clients.add(socket);
+  // Overflow sockets count separately until a returning capability is verified.
+  const recoveryOnly = clients.size >= clientLimit;
+  if (recoveryOnly && recoveryNegotiations >= recoveryNegotiationLimit) return socket.destroy();
+  if (recoveryOnly) recoveryNegotiations++;
+  else clients.add(socket);
   socket.setEncoding('utf8');
   let session = randomUUID();
   const client = { busy: false, persistent: false, recover: false };
-  // A greeting alone does not claim an established slot.
-  let provisional = setTimeout(() => socket.destroy(), negotiationMs).unref();
+  const negotiationTimeout = recoveryOnly ? recoveryNegotiationMs : negotiationMs;
+  let provisional = setTimeout(() => socket.destroy(), negotiationTimeout).unref();
+  let greeted = false;
+  let refusing = false;
+  function refuseCapacity(requestId) {
+    refusing = true;
+    const message = 'The browser bridge has reached its connection limit.';
+    const response = requestId
+      ? {
+          id: requestId,
+          error: message,
+          details: new CoordinationError('BROWSER_BROKER_CAPACITY', message, {
+            retrySafe: true,
+            recovery: 'Retry when a browser connection becomes available.',
+          }).details,
+        }
+      : { event: 'capacity' };
+    socket.end(JSON.stringify(response) + '\n');
+  }
   function establish() {
     if (!provisional) return;
     clearTimeout(provisional);
     provisional = undefined;
+    if (recoveryOnly) {
+      recoveryNegotiations--;
+      clients.add(socket);
+    }
     establishedClients++;
   }
   let buffer = '';
   socket.on('data', (chunk) => {
+    if (refusing) return;
     buffer += chunk.toString();
-    if (Buffer.byteLength(buffer) > 128 * 1024) {
+    if (Buffer.byteLength(buffer) > (recoveryOnly && provisional ? 4096 : 128 * 1024)) {
       socket.destroy();
       return;
     }
@@ -216,6 +237,14 @@ const server = net.createServer((socket) => {
             { mayHaveExecuted: m.id === client.requestId },
           );
         if (typeof m.id !== 'string' || m.id.length > 100) throw Error('Invalid request ID');
+        if (recoveryOnly && provisional) {
+          if (m.op === '__hello') {
+            if (greeted || !journalEnabled || clients.size >= clientLimit + recoveryLimit)
+              return refuseCapacity();
+            greeted = true;
+          } else if (m.op !== '__resume' || !greeted || clients.size >= clientLimit + recoveryLimit)
+            return refuseCapacity(requestId);
+        }
         if (m.op === '__hello') {
           socket.write(
             JSON.stringify({
@@ -248,14 +277,20 @@ const server = net.createServer((socket) => {
           const credential = createHash('sha256').update(m.args.token).digest('hex');
           const transient = m.args.transient === true;
           if (transient && !collaboration) throw Error('Transient browser recovery is unavailable');
+          const transientSession = transient
+            ? 'temporary:' +
+              createHash('sha256').update(environmentId).update(credential).digest('hex')
+            : undefined;
           const record = transient
             ? {
-                session:
-                  'temporary:' +
-                  createHash('sha256').update(environmentId).update(credential).digest('hex'),
-                opened: m.args.recover === true,
+                session: transientSession,
+                opened: recoveryOnly
+                  ? (recentTransientOwners.get(transientSession) ?? 0) > performance.now()
+                  : m.args.recover === true,
               }
-            : resolvePersistentSession(credential, environmentId);
+            : resolvePersistentSession(credential, environmentId, recoveryOnly);
+          if (recoveryOnly && (!record?.opened || deferredClosures.has(record.session)))
+            return refuseCapacity(requestId);
           if (leases.has(record.session))
             throw new CoordinationError(
               'SESSION_IN_USE',
@@ -368,13 +403,18 @@ const server = net.createServer((socket) => {
           recover: client.recover,
         });
       } catch (e) {
-        socket.write(
+        const response =
           JSON.stringify({
             id: requestId,
             error: e.message,
             details: e.details || new CoordinationError('INVALID_REQUEST', e.message).details,
-          }) + '\n',
-        );
+          }) + '\n';
+        if (recoveryOnly && provisional) {
+          refusing = true;
+          socket.end(response);
+          return;
+        }
+        socket.write(response);
       }
     }
   });
@@ -382,9 +422,16 @@ const server = net.createServer((socket) => {
     clients.delete(socket);
     if (provisional) {
       clearTimeout(provisional);
+      if (recoveryOnly) recoveryNegotiations--;
       return;
     }
     establishedClients--;
+    if (client.transient && client.surfaceId) {
+      recentTransientOwners.delete(session);
+      recentTransientOwners.set(session, performance.now() + transientRecoveryMs);
+      if (recentTransientOwners.size > clientLimit)
+        recentTransientOwners.delete(recentTransientOwners.keys().next().value);
+    }
     for (const [id, p] of pending)
       if (p.socket === socket) {
         clearTimeout(p.timer);

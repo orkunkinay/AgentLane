@@ -89,6 +89,21 @@ export async function openBrokerStore(directory) {
     const generation = randomUUID();
     return {
       generation,
+      returningSession(credential, environment) {
+        return db
+          .prepare(
+            `SELECT s.session, s.client, s.opened FROM sessions AS s
+             WHERE s.credential=? AND s.environment=? AND s.opened=1 AND EXISTS (
+               SELECT 1 FROM operations AS receipt
+               WHERE receipt.session=s.session AND receipt.op IN ('open','adopt')
+                 AND receipt.state='COMPLETED' AND receipt.rowid > COALESCE((
+                   SELECT max(rowid) FROM operations
+                   WHERE session=s.session AND op='close' AND state='COMPLETED'
+                 ), 0)
+             )`,
+          )
+          .get(credential, environment);
+      },
       resolveSession(credential, environment) {
         let row = db
           .prepare('SELECT session, client, opened, environment FROM sessions WHERE credential=?')

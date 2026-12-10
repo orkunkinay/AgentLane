@@ -182,3 +182,27 @@ test('journal fails closed on unsafe paths and corruption', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('returning-owner lookup requires an acknowledged open since the last close', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-returning-owner-'));
+  const store = await openBrokerStore(dir);
+  try {
+    assert.equal(store.returningSession('unknown', 'browser'), undefined);
+    const { session } = store.resolveSession('fixture-owner', 'browser');
+    const first = store.start(session, 'open-1', 'open', true);
+    assert.equal(store.returningSession('fixture-owner', 'browser'), undefined);
+    store.finish(first, 'COMPLETED');
+    assert.equal(store.returningSession('fixture-owner', 'browser').session, session);
+    assert.equal(store.returningSession('fixture-owner', 'different-browser'), undefined);
+
+    const closed = store.start(session, 'close-1', 'close');
+    store.finish(closed, 'COMPLETED', session);
+    const next = store.start(session, 'open-2', 'adopt', true);
+    assert.equal(store.returningSession('fixture-owner', 'browser'), undefined);
+    store.finish(next, 'COMPLETED');
+    assert.equal(store.returningSession('fixture-owner', 'browser').session, session);
+  } finally {
+    store.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

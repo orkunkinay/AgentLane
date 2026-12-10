@@ -51,8 +51,12 @@ connected to that state directory.
 
 **`BROWSER_BROKER_CAPACITY`.** The bridge has reached its connection limit.
 An established client can still inspect or hand off its own tab. A new client
-can retry after a slot becomes free. Connections still negotiating expire
-after five seconds. Established connections keep their slots while connected.
+can retry after a slot becomes free. The 0.2.0 source broker keeps two extra
+connections for verified returning owners when the 64 ordinary slots are
+full. Keep the same MCP process or configured session file when reconnecting
+and use `lane_open` status to inspect the surviving capability. Ordinary
+negotiation expires after five seconds and recovery intake expires after
+half a second. Established connections keep their slots while connected.
 
 **`BROWSER_JOURNAL_UNAVAILABLE` during a task.** Use `lane_open` with
 `action: "status"` to inspect control. With the updated extension, host, and client,

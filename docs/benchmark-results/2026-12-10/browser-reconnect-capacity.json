@@ -1,0 +1,35 @@
+{
+  "baselineRevision": "874904f",
+  "baseline": {
+    "establishedPeers": 64,
+    "reconnectCode": "BROWSER_BROKER_CAPACITY",
+    "codeAfter250Ms": "BROWSER_BROKER_CAPACITY",
+    "recoveryAfterPeerDisconnectMs": 288.0
+  },
+  "sourceHashes": {
+    "src/native-host.js": "5eae3d438f5e7191da86c6ec919e47b50c6336427e31c93ebc4561da0f3ac652",
+    "src/broker-store.js": "eb8146e1fb98f297b4d2ae1488fdf39319c2f3b03f04f8259d47c8f558d9569e",
+    "test/broker-store.test.js": "2f699dc46c41dcd13ef24811495d492eae7261bdf49d22d3bf9acfc2c9a90455",
+    "experiments/browser-reconnect-capacity.mjs": "d40f12a007e9d52aedf1fa0b020e6cc75b5355723225b09b6be555687ae6c207"
+  },
+  "candidate": {
+    "persistentStatusMs": [
+      5.732,
+      6.841,
+      8.345
+    ],
+    "recoverySlotsVerified": 2,
+    "falseRecoveryClaimRefused": true,
+    "newCapabilityRefused": true,
+    "peersEvicted": 0,
+    "undecidedNegotiations": 16,
+    "lastNegotiationExpiryMs": 501.266,
+    "recoveredSameSurface": true,
+    "peerHumanFieldUnchanged": true
+  },
+  "existingBounds": {
+    "provisionalExpiredMs": 5013.87,
+    "establishedCohortStayedConnected": true
+  },
+  "physicalFocusMeasured": false
+}
