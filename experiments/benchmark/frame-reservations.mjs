@@ -3,7 +3,11 @@ const captureDeadlineMs = 30000;
 const inputs = new Set(['click', 'type', 'key', 'scroll']);
 
 // This module is copied into the disposable broker. It reserves budget, never authority.
-export function frameReservations(firewall, record = () => {}, { selective = false } = {}) {
+export function frameReservations(
+  firewall,
+  record = () => {},
+  { selective = false, maxHeldCredits = Infinity } = {},
+) {
   const held = new Map();
 
   function finish(owner, reason) {
@@ -44,7 +48,8 @@ export function frameReservations(firewall, record = () => {}, { selective = fal
       const prepaid =
         inputs.has(op) && !args?.gesture && entry?.frame && entry.frame === args?.frame;
       if (!prepaid && !['status', 'structure'].includes(op)) finish(owner, 'replaced');
-      const reserve = op === 'screenshot' && (!selective || args?.benchmarkReserveInput === true);
+      const requested = op === 'screenshot' && (!selective || args?.benchmarkReserveInput === true);
+      const reserve = requested && held.size < maxHeldCredits;
       firewall.require(op, {
         owner,
         competing,
@@ -58,7 +63,7 @@ export function frameReservations(firewall, record = () => {}, { selective = fal
         arm(owner, entry, captureDeadlineMs, 'captureTimedOut');
         held.set(owner, entry);
         record('reserved');
-      }
+      } else if (requested) record('capacitySkipped');
     },
     screenshot(owner, frame) {
       const entry = held.get(owner);

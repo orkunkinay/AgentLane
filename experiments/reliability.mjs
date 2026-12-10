@@ -103,6 +103,12 @@ if (!['0', '1', 'selective'].includes(reservationMode))
   throw Error('Reservation fixture must be 0, 1, or selective.');
 const reserveInput = reservationMode !== '0';
 const selective = reservationMode === 'selective';
+const maxHeldCredits = Number(process.env.AGENTLANE_RESERVATION_MAX_HOLDS ?? Infinity);
+if (
+  process.env.AGENTLANE_RESERVATION_MAX_HOLDS !== undefined &&
+  (!selective || !Number.isInteger(maxHeldCredits) || maxHeldCredits < 1 || maxHeldCredits > 48)
+)
+  throw Error('Reservation capacity must be an integer from 1 to 48 in selective mode.');
 if (reserveInput && physical) throw Error('Reservation prototype is a synthetic treatment.');
 const readers = Number(process.env.AGENTLANE_READER_CLIENTS ?? 0);
 if (!Number.isInteger(readers) || readers < 0 || counts.some((count) => readers >= count))
@@ -147,7 +153,8 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
 let rig, sourceRoot;
 try {
-  if (reserveInput) sourceRoot = await reservationOverlay(process.cwd(), { selective });
+  if (reserveInput)
+    sourceRoot = await reservationOverlay(process.cwd(), { selective, maxHeldCredits });
   rig = await createRig(origin, {
     backend: 'agentlane',
     timeout: 60000,
@@ -418,6 +425,7 @@ try {
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,
             ...(reserveInput ? { reservationMode } : {}),
+            ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
             ...(thinkMs ? { thinkMs } : {}),
             admissionTrace,
             reservationEvents,

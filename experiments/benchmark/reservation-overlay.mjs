@@ -15,7 +15,12 @@ async function patch(root, file, changes) {
   await writeFile(path, source);
 }
 
-export async function reservationOverlay(source, { selective = false } = {}) {
+export async function reservationOverlay(
+  source,
+  { selective = false, maxHeldCredits = Infinity } = {},
+) {
+  if (maxHeldCredits !== Infinity && (!Number.isSafeInteger(maxHeldCredits) || maxHeldCredits < 1))
+    throw Error('Reservation capacity must be a positive whole number.');
   const root = await mkdtemp(join(tmpdir(), 'al-reserve-src-'));
   try {
     await Promise.all(
@@ -60,7 +65,7 @@ export async function reservationOverlay(source, { selective = false } = {}) {
       [
         'const store = await openBrokerStore(stateDir);',
         `const store = await openBrokerStore(stateDir);
-const reservations = frameReservations(firewall, (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n'), { selective: ${selective} });
+const reservations = frameReservations(firewall, (reason) => appendFileSync(join(stateDir, 'reservations.jsonl'), JSON.stringify(reason) + '\\n'), { selective: ${selective}, maxHeldCredits: ${maxHeldCredits} });
 firewall.hasReservation = reservations.has;
 watch(stateDir, { persistent: false }, (_, file) => {
   if ((!file || file === 'attention-paused') && firewall.suspension()) reservations.pause();
