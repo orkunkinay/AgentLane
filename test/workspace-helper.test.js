@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { Workspace } from '../src/workspace.js';
 import { runWorkspaceHelper } from '../src/workspace-helper.js';
+
+async function runningPid(marker) {
+  const deadline = performance.now() + 2500;
+  while (performance.now() < deadline) {
+    const pid = Number(await readFile(marker, 'utf8').catch(() => ''));
+    if (pid > 0) return pid;
+    await delay(10);
+  }
+  assert.fail('Expected the helper to start before cancellation');
+}
 
 const node = (script, args, options) =>
   runWorkspaceHelper(process.execPath, ['-e', script, ...args], {
@@ -50,13 +63,7 @@ test('workspace helper cancellation waits for the running child to exit', async 
     (error) => error.details?.code === 'OPERATION_CANCELLED',
   );
   try {
-    const deadline = performance.now() + 2500;
-    let pid;
-    while (!pid && performance.now() < deadline) {
-      pid = Number(await readFile(ready, 'utf8').catch(() => ''));
-      if (!pid) await delay(10);
-    }
-    assert(pid > 0, 'Expected the helper to start before cancellation');
+    const pid = await runningPid(ready);
     controller.abort();
     await cancelled;
     assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
@@ -64,5 +71,70 @@ test('workspace helper cancellation waits for the running child to exit', async 
     controller.abort();
     await cancelled;
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('closing workspace MCP input terminates its active helper', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'al-workspace-disconnect-'));
+  const directory = join(root, 'work');
+  const preload = join(root, 'hold-diff.mjs');
+  const ready = join(root, 'ready');
+  const client = new Client({ name: 'workspace-disconnect-fixture', version: '1' });
+  let pid;
+  try {
+    new Workspace(directory, [{ name: 'note', body: 'synthetic' }]).close();
+    // Use a bounded synthetic child so the adapter is still waiting when the client disconnects.
+    await writeFile(
+      preload,
+      `
+import child from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
+import { promisify } from 'node:util';
+const original = child.execFile;
+const run = promisify(original);
+child.execFile = Object.assign(original.bind(child), {
+  [promisify.custom](file, args, options) {
+    if (file !== '/usr/bin/diff') return run(file, args, options);
+    return run(process.execPath, [
+      '-e',
+      "require('node:fs').writeFileSync(process.argv[1], String(process.pid)); setTimeout(() => {}, 8000)",
+      ${JSON.stringify(ready)}
+    ], { ...options, timeout: 8000 });
+  },
+});
+syncBuiltinESMExports();
+`,
+    );
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['--import', preload, 'src/workspace-mcp.js', directory],
+        env: { AGENTLANE_STATE_DIR: root },
+      }),
+    );
+    const pending = client
+      .callTool({
+        name: 'workspace_diff',
+        arguments: { name: 'note' },
+      })
+      .then(
+        () => false,
+        () => true,
+      );
+    pid = await runningPid(ready);
+    await client.close();
+    assert.equal(await pending, true);
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+    pid = undefined;
+  } finally {
+    if (pid) {
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+      }
+    }
+    await client.close();
+    await rm(root, { recursive: true, force: true });
   }
 });

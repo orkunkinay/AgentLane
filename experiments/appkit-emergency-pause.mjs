@@ -21,8 +21,10 @@ const preload = join(root, 'hold-render.mjs');
 const arm = join(root, 'arm');
 const reached = join(root, 'rendered');
 const release = join(root, 'release');
+const disconnected = join(root, 'disconnected');
 const clients = [];
 const probeRevision = process.argv.includes('--workspace-revision');
+const probeDisconnect = process.argv.includes('--disconnect');
 const workspace = new Workspace(
   directory,
   ['insert', 'selection'].map((name) => ({ name, body: 'first\nsecond\n' })),
@@ -70,14 +72,17 @@ function observation(result) {
   assert.equal(result.content[0].type, 'image');
   return JSON.parse(result.content[1].text);
 }
+async function until(path, description) {
+  const deadline = performance.now() + 3500;
+  while (!existsSync(path) && performance.now() < deadline) await delay(10);
+  assert(existsSync(path), description);
+}
 async function holdRender(action, run, { interrupt = pauseCycle, read, contend } = {}) {
   await Promise.all([rm(release, { force: true }), rm(reached, { force: true })]);
   await writeFile(arm, action, { mode: 0o600 });
   const pending = run();
   try {
-    const deadline = performance.now() + 3500;
-    while (!existsSync(reached) && performance.now() < deadline) await delay(10);
-    assert(existsSync(reached), 'The native renderer did not reach the requested boundary.');
+    await until(reached, 'The native renderer did not reach the requested boundary.');
     let readMeasurement;
     if (read) {
       const readStart = performance.now();
@@ -119,6 +124,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { AppKitEditor } from ${JSON.stringify(import.meta.resolve('../src/appkit-editor.js'))};
 const render = AppKitEditor.prototype.render;
+process.stdin.once('end', () => writeFileSync(${JSON.stringify(disconnected)}, ''));
 AppKitEditor.prototype.render = async function(request, signal) {
   const actual = await render.call(this, request, signal);
   if (!existsSync(${JSON.stringify(release)}) && existsSync(${JSON.stringify(arm)}) &&
@@ -247,6 +253,48 @@ AppKitEditor.prototype.render = async function(request, signal) {
     assert.equal(oldSelection.code, 'OBSERVATION_REQUIRED');
     assert.equal(nextView.version, versionBefore + 1);
     assert.equal(nextView.selection.offset, 0);
+  }
+  if (probeDisconnect) {
+    const before = workspace.read('selection');
+    const frame = observation(await render.view('selection')).frame;
+    await Promise.all([rm(release, { force: true }), rm(reached, { force: true })]);
+    await writeFile(arm, 'insert');
+    const pending = render.input({ frame, action: 'insert', text: 'disconnected:' }).then(
+      (result) => !result.isError,
+      () => false,
+    );
+    await until(reached, 'Expected the insert to finish rendering before disconnect.');
+    const started = performance.now();
+    const closing = render.close();
+    await until(disconnected, 'Workspace adapter did not receive end of input.');
+    await writeFile(release, '');
+    await closing;
+    const acknowledged = await pending;
+    const after = workspace.read('selection');
+    const closeMs = performance.now() - started;
+    const replacement = await connect();
+    const expired = await replacement.input({ frame, action: 'insert', text: 'old connection:' });
+    assert.equal(expired.structuredContent?.code, 'OBSERVATION_REQUIRED');
+    const nextFrame = observation(await replacement.view('selection')).frame;
+    const replacementEdit = await replacement.input({
+      frame: nextFrame,
+      action: 'insert',
+      text: 'replacement:',
+    });
+    assert(!replacementEdit.isError, replacementEdit.content[0].text);
+    assert.equal(workspace.read('selection').version, before.version + 1);
+    console.log(
+      JSON.stringify({
+        afterDisconnect: {
+          acknowledged,
+          insertCommitted: after.version !== before.version,
+          closeMs,
+          replacementAccepted: true,
+        },
+      }),
+    );
+    assert.equal(acknowledged, false);
+    assert.deepEqual(after, before);
   }
 } finally {
   await writeFile(release, '');

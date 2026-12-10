@@ -237,4 +237,10 @@ server.registerTool(
   { description: 'Read the last 128 local workspace dispatch decisions.', inputSchema: {} },
   () => ({ content: [{ type: 'text', text: JSON.stringify(firewall.recent) }] }),
 );
+function stop() {
+  // Closing the MCP transport aborts outstanding request signals before they can commit.
+  void server.close();
+}
+process.stdin.once('end', stop);
+for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
 await server.connect(new StdioServerTransport());

@@ -498,7 +498,9 @@ compare, language, preview and AppKit editor requests. Independent staged
 reads can proceed during that work. A competing helper gets a retryable
 `RESOURCE_BUSY` response before it can consume an editor frame. Request
 cancellation stops an active subprocess and holds its slot until it exits.
-Emergency pause fences in-flight results.
+Closing the adapter's MCP input or requesting orderly process termination
+also cancels pending helper requests. Previously committed edits remain in
+the workspace. Emergency pause fences in-flight results.
 
 ## Native staged text editor
 

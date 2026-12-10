@@ -1,0 +1,43 @@
+{
+  "baselineRevision": "2bdd27a",
+  "environment": {
+    "cpu": "Apple M4 Pro",
+    "kernel": "24.5.0",
+    "node": "v24.18.0"
+  },
+  "baseline": {
+    "acknowledged": true,
+    "insertCommitted": true,
+    "closeMs": 17.777083,
+    "helperAliveAfterAdapterClosed": true,
+    "activeHelperFixtureTestMs": 2275.07
+  },
+  "sourceHashes": {
+    "src/workspace-mcp.js": "2a43c086f47f0b74795d13c01e3da0ce45f0641c0b00397c7845018b3d0a91bb",
+    "src/workspace-helper.js": "060deab024c6390334a05f4b42c42188c6af55d8093afeb346c8280af2247a7c",
+    "src/appkit-editor.js": "34b9c36d9e70e94856e0638f252a0ab7c249b260a0d840f6d690293327fcf4b3",
+    "experiments/appkit-emergency-pause.mjs": "5fea219f0b1f1eb7ec8d16e16c77ccf6942b786caba08b99cd71a2e96d025691",
+    "test/workspace-helper.test.js": "6b850dc18ae673f5aa646aca7f6fa6f17794c3b17476ea2a40fe3eb81d21fb4a"
+  },
+  "repeats": [
+    {
+      "acknowledged": false,
+      "insertCommitted": false,
+      "closeMs": 21.22699999999986,
+      "replacementAccepted": true
+    },
+    {
+      "acknowledged": false,
+      "insertCommitted": false,
+      "closeMs": 22.160083000000213,
+      "replacementAccepted": true
+    }
+  ],
+  "validation": {
+    "unitTestsPassed": 170,
+    "helperAliveAfterAdapterClosed": false,
+    "activeHelperFixtureTestMs": 235.46,
+    "idleAdapterExitedOnSigtermWithInputOpen": true,
+    "physicalFocusMeasured": false
+  }
+}
