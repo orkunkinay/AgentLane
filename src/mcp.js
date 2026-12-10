@@ -94,6 +94,7 @@ function tool(name, description, schema, op) {
                   'Supply the exact offer ID from lane_open status.',
                 );
               operation = 'adopt';
+              if (companionParent) args = { ...args, companionParent };
             } else if (companionParent) args = { ...args, companionParent };
           }
         }
@@ -112,6 +113,8 @@ function tool(name, description, schema, op) {
         const r = await dispatch(operation, args, extra.signal, generation);
         if (operation === 'status' && r.companionOpenFence && client.companionOpenFence)
           r.companionBrokerFence = true;
+        if (operation === 'status' && r.companionAdoptFence && client.companionAdoptFence)
+          r.companionAdoptBrokerFence = true;
         if (
           operation === 'screenshot' &&
           args.guardPoint &&

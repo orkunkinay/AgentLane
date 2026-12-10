@@ -1195,6 +1195,41 @@ test('companion open refuses to allocate a tab when the parent stopped authorizi
   assert.equal((await f.run('companion', 'status')).surface, null);
 });
 
+test('companion adoption preserves a restricted offer across a primary takeover and handback', async () => {
+  const f = fixture();
+  await f.run('primary', 'open', { url: 'https://example.com' });
+  const offer = await offerWithAccess(f, 'observe');
+  const { surface, companionAdoptFence } = await f.run('primary', 'status');
+  assert(companionAdoptFence);
+  const entered = Promise.withResolvers();
+  const unblock = Promise.withResolvers();
+  f.lane.saveAccessPolicies = async () => {
+    entered.resolve();
+    await unblock.promise;
+  };
+  const adoption = f.run('companion', 'adopt', {
+    ...offer,
+    companionParent: { id: surface.id, controlEpoch: surface.controlEpoch },
+  });
+  const refused = assert.rejects(
+    adoption,
+    (error) => error.details.code === 'OBSERVATION_REQUIRED' && !error.details.mayHaveExecuted,
+  );
+  await entered.promise;
+  try {
+    await f.lane.pause('primary');
+    await f.lane.resume('primary');
+  } finally {
+    unblock.resolve();
+  }
+  await refused;
+  const after = await f.run('companion', 'status');
+  assert.equal(after.surface, null);
+  assert.equal(after.offers[0].id, offer.offerId);
+  assert.equal(f.lane.policies.has('companion'), false);
+  assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 2);
+});
+
 test('failed open preserves the tab requested by the human during preparation', async () => {
   const f = fixture();
   const started = Promise.withResolvers();

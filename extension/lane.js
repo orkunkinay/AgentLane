@@ -773,6 +773,7 @@ export class Lane {
     return {
       workspaceId: window ? this.workspaceId : null,
       companionOpenFence: true,
+      companionAdoptFence: true,
       workspaceState: !window
         ? 'UNAVAILABLE'
         : window.focused
@@ -1034,6 +1035,7 @@ export class Lane {
     }
     if (op === 'adopt') {
       if (this.sessions.has(session)) throw Error('Session already owns a tab');
+      if (args.companionParent) this.assertCompanionParent(args.companionParent);
       const origin = new URL(this.url(args.url)).origin;
       const s = [...this.sessions.values()].find(
         (candidate) => candidate.staged && candidate.offered && candidate.offerId === args.offerId,
@@ -1045,6 +1047,7 @@ export class Lane {
         );
       const offerEpoch = s.controlEpoch;
       const confirmOffer = (shareable) => {
+        if (args.companionParent) this.assertCompanionParent(args.companionParent);
         if (
           !shareable ||
           this.sessions.get(s.session) !== s ||

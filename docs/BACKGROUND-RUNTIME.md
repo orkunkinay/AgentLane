@@ -837,8 +837,15 @@ The opaque `id` remains the handle for runtime calls. Popup **Take control**
 pauses the selected tab. Runtime browser assistance pauses dispatch across the
 primary and companions on that connection.
 If a companion adapter exits, its handle disappears from the runtime list.
-Use the popup to inspect a surviving tab and recover its work. Opening a new
-companion starts a separate tab.
+Use Chrome setup to inspect a surviving tab. Take control of that exact tab
+and use **Offer to another agent**. A runtime with a ready primary tab can
+read the offer from `runtime_execute` with browser intent `open` and action
+`status`, then pass its `offerId` and approved URL to
+`runtime_browser_open_companion`. Adoption keeps the offered tab and its
+draft, issues a new handle, and requires a fresh screenshot before input
+or navigation. Both the native bridge and extension must support the
+companion adoption guard. An older bridge leaves the offer available for
+ordinary adoption as a primary tab.
 When runtime assistance hands the browser adapter back, take a fresh pixel
 screenshot on each tab you intend to navigate or interact with. A new
 companion also requires a fresh screenshot of the primary.

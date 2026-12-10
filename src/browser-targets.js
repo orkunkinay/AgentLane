@@ -25,7 +25,7 @@ export class BrowserTargets {
   list() {
     return [...this.targets].map(([id, target]) => describeTarget(id, target));
   }
-  async open(url, signal, { checkPrimary, parent }) {
+  async open(url, signal, { checkPrimary, parent, offerId }) {
     if (signal.aborted) throw cancelledLaunch();
     if (this.closed)
       throw new CoordinationError('RUNTIME_CONNECTION_ENDED', 'The runtime connection is closed.');
@@ -36,7 +36,7 @@ export class BrowserTargets {
       });
     const id = randomUUID();
     const client = new Client({ name: 'agentlane-companion-target', version: '1' });
-    const target = { client, state: 'opening', busy: true, needsFrame: false };
+    const target = { client, state: 'opening', busy: true, needsFrame: Boolean(offerId) };
     this.targets.set(id, target);
     client.onclose = () => this.targets.delete(id);
     let requestedOpen = false;
@@ -58,7 +58,8 @@ export class BrowserTargets {
       if (this.closed) throw Error('Runtime closing.');
       if (!result) {
         requestedOpen = true;
-        result = await client.callTool({ name: 'lane_open', arguments: { url } }, undefined, {
+        const arguments_ = offerId ? { action: 'adopt', offerId, url } : { url };
+        result = await client.callTool({ name: 'lane_open', arguments: arguments_ }, undefined, {
           signal,
         });
       }
@@ -92,12 +93,20 @@ export class BrowserTargets {
   }
   async call(id, name, args, signal) {
     const target = this.targets.get(id);
-    if (!target || target.state !== 'open' || target.busy || name === 'lane_open')
+    if (!target)
+      throw new CoordinationError(
+        'CAPABILITY_DENIED',
+        'Companion handle is unavailable to this runtime.',
+        {
+          recovery: 'Check Chrome setup to recover a surviving tab through an explicit offer.',
+        },
+      );
+    if (target.state !== 'open' || target.busy || name === 'lane_open')
       throw Error('Target unavailable or busy.');
     if (target.needsFrame && (args.frame !== undefined || name === 'lane_navigate'))
       throw new CoordinationError(
         'OBSERVATION_REQUIRED',
-        'Observe this target after handback before sending input.',
+        'Observe this target after handback or adoption before sending input or navigating.',
       );
     target.busy = true;
     try {

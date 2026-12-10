@@ -144,6 +144,7 @@ export class BrowserClient {
         this.environment = greeting.journal ? greeting.browserEnvironmentId : undefined;
         this.collaboration = greeting.collaboration === true;
         this.companionOpenFence = greeting.companionOpenFence === true;
+        this.companionAdoptFence = greeting.companionAdoptFence === true;
         const bound = this.expectedEnvironment ?? this.transientEnvironment;
         if (bound && !this.environment)
           throw new CoordinationError(
@@ -250,6 +251,11 @@ export class BrowserClient {
         throw new CoordinationError(
           'BROWSER_BRIDGE_UPGRADE_REQUIRED',
           'This browser connection did not confirm the companion startup guard.',
+        );
+      if (op === 'adopt' && args.companionParent && !this.companionAdoptFence)
+        throw new CoordinationError(
+          'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+          'This browser connection did not confirm the companion adoption guard.',
         );
       if (guarded) attention.requireAdmissionFence(pauseGeneration);
       const abort = () => socket.destroy();

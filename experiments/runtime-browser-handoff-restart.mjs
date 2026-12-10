@@ -15,8 +15,15 @@ const requireGuidance = process.argv.includes('--require-restart-guidance');
 const requireDurableHandoff = process.argv.includes('--require-durable-handoff');
 const requireRetryFence = process.argv.includes('--require-retry-fence');
 const verifyHandoffStall = process.argv.includes('--verify-handoff-stall');
+const companionRestart = process.argv.includes('--companion-restart');
+const requireCompanionReceipt = process.argv.includes('--require-companion-receipt');
+const requireCompanionAdoption = process.argv.includes('--require-companion-adoption');
+const requireAdoptionUpgrade = process.argv.includes('--require-adoption-upgrade');
 assert(!requireRetryFence || requireDurableHandoff);
 assert(!verifyHandoffStall || requireRetryFence);
+assert(!requireCompanionReceipt || companionRestart);
+assert(!(requireCompanionAdoption || requireAdoptionUpgrade) || companionRestart);
+assert(!(requireCompanionAdoption && requireAdoptionUpgrade));
 const root = await mkdtemp(join(tmpdir(), 'al-runtime-browser-restart-'));
 const control = join(root, 'control');
 const config = join(root, 'runtime.json');
@@ -339,8 +346,235 @@ async function exerciseLostAcknowledgement() {
   return { timeoutMs, reopenedAfterLostAcknowledgement: false, localStatusAvailable: true };
 }
 
+async function exerciseCompanionRestart() {
+  const key = join(root, 'companions.json');
+  await createSessionKey(key);
+  await writeFile(config, JSON.stringify({ browser: { companions: true }, control }), {
+    mode: 0o600,
+  });
+  const { client: original } = await connect(key);
+  const primary = ok(
+    await browser(original, 'open', { url: origin + '/companion/primary' }),
+  ).structuredContent;
+  const rowFor = (id) => rig.human2.locator('.session-row').filter({ hasText: id.slice(0, 8) });
+  const targetCall = (client, target, intent, arguments_ = {}) =>
+    call(client, 'runtime_execute', { adapter: 'browser', target, intent, arguments: arguments_ });
+  const exactTab = (id) =>
+    rig.worker.evaluate((surfaceId) => {
+      const entry = [...globalThis.benchLane.sessions.values()].find(
+        (s) => s.surfaceId === surfaceId,
+      );
+      return entry && { tabId: entry.tabId, control: entry.control, suspended: entry.suspended };
+    }, id);
+  const children = [];
+  for (const name of ['disconnected', 'operator-held']) {
+    const url = origin + '/companion/' + name;
+    const result = JSON.parse(
+      ok(await call(original, 'runtime_browser_open_companion', { url })).content[0].text,
+    );
+    const findPage = () => rig.context.pages().find((page) => page.url() === url);
+    await eventually(findPage, name + ' companion page');
+    const page = findPage();
+    const frame = JSON.parse(
+      ok(await targetCall(original, result.id, 'observe')).content[1].text,
+    ).frame;
+    assert(frame);
+    const exact = await exactTab(result.surfaceId);
+    assert(Number.isInteger(exact?.tabId));
+    children.push({ ...result, page, name, url, frame, tabId: exact.tabId });
+  }
+  const [disconnected, held] = children;
+  await rowFor(held.surfaceId).getByRole('button', { name: 'Take control', exact: true }).click();
+  await rowFor(held.surfaceId)
+    .getByRole('button', { name: 'Hand back to agent', exact: true })
+    .waitFor();
+  const request = JSON.parse(
+    ok(
+      await call(original, 'runtime_request_assistance', {
+        adapter: 'browser',
+        id: 'companion-review',
+        reason: 'manual_review',
+      }),
+    ).content[0].text,
+  );
+  registry.decideHandoff(request.agent, request.request, 'take');
+  for (const { id, name, page } of children) {
+    assert.equal(
+      (await targetCall(original, id, 'observe')).structuredContent?.code,
+      'HUMAN_HANDOFF_REQUIRED',
+    );
+    await page.getByRole('textbox').fill('synthetic draft for ' + name);
+  }
+  await original.close();
+  await eventually(() => registry.controlState(request.agent) === 'closed', 'runtime close');
+  for (const { surfaceId } of children)
+    await eventually(async () => (await exactTab(surfaceId))?.suspended, 'companion suspension');
+  const { client: replacement } = await connect(key);
+  const resumed = await browser(replacement, 'open', { action: 'resume' });
+  assert.equal(resumed.structuredContent?.code, 'HUMAN_CONTROL');
+  const replacementPrimary = ok(await browser(replacement, 'open', { action: 'status' }))
+    .structuredContent.surface;
+  assert.equal(replacementPrimary.id, primary.id);
+  const handles = JSON.parse(
+    ok(await call(replacement, 'runtime_browser_targets', {})).content[0].text,
+  );
+  assert.deepEqual(handles, []);
+  const cases = [];
+  for (const { id, surfaceId, tabId, name, page } of children) {
+    const denied = await targetCall(replacement, id, 'observe');
+    assert(denied.isError);
+    if (requireCompanionReceipt) {
+      assert.equal(denied.structuredContent?.code, 'CAPABILITY_DENIED');
+      assert.equal(denied.structuredContent.mayHaveExecuted, false);
+      assert.match(denied.structuredContent.recovery, /Chrome setup/);
+    }
+    const exact = await exactTab(surfaceId);
+    assert.equal(exact.tabId, tabId);
+    assert.equal(exact.control, name === 'operator-held' ? 'HUMAN_CONTROL' : 'DISCONNECTED');
+    assert.equal(await page.getByRole('textbox').inputValue(), 'synthetic draft for ' + name);
+    cases.push({
+      mode: name,
+      survivingControl: exact.control,
+      oldHandleCode: denied.structuredContent?.code ?? null,
+    });
+  }
+  // Only the popup can authorize transfer of this exact tab.
+  const recoverRow = rowFor(disconnected.surfaceId);
+  await recoverRow.getByRole('button', { name: 'Take control', exact: true }).click();
+  await recoverRow.getByRole('button', { name: /Offer to another agent at/ }).click();
+  const companionTool = (await replacement.listTools()).tools.find(
+    ({ name }) => name === 'runtime_browser_open_companion',
+  );
+  assert.equal(
+    Boolean(companionTool.inputSchema.properties.offerId),
+    requireCompanionAdoption || requireAdoptionUpgrade,
+  );
+  let receiver = replacement;
+  const primaryRow = rowFor(primary.id);
+  const readOffers = async (client) =>
+    ok(await browser(client, 'open', { action: 'status' })).structuredContent.offers;
+  if (requireCompanionAdoption || requireAdoptionUpgrade) {
+    await primaryRow.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+    await primaryRow.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+    ok(await browser(replacement, 'open', { action: 'resume' }));
+    ok(await browser(replacement, 'observe'));
+  } else {
+    const offerKey = join(root, 'offered-companion.json');
+    await createSessionKey(offerKey);
+    ({ client: receiver } = await connect(offerKey));
+  }
+  const offers = await readOffers(receiver);
+  const [offer] = offers;
+  assert.equal(offers.length, 1);
+  assert.equal(offer.surfaceId, disconnected.surfaceId);
+  const adoptCompanion = (offerId = offer.id) =>
+    call(replacement, 'runtime_browser_open_companion', { url: disconnected.url, offerId });
+  if (requireAdoptionUpgrade) {
+    const refused = await adoptCompanion();
+    assert.equal(refused.structuredContent?.code, 'BROWSER_BRIDGE_UPGRADE_REQUIRED');
+    assert.equal(refused.structuredContent.mayHaveExecuted, false);
+    assert.equal((await readOffers(replacement))[0].id, offer.id);
+    const offerKey = join(root, 'offered-companion.json');
+    await createSessionKey(offerKey);
+    ({ client: receiver } = await connect(offerKey));
+  }
+  let adoptedSurface, companionHandle;
+  if (requireCompanionAdoption) {
+    await rig.worker.evaluate((id) => {
+      const lane = globalThis.benchLane;
+      const execute = lane.execute.bind(lane);
+      const gate = Promise.withResolvers();
+      globalThis.releaseCompanionAdoption = gate.resolve;
+      globalThis.companionAdoptionWaiting = false;
+      lane.execute = async (...args) => {
+        if (args[0].op !== 'adopt') return execute(...args);
+        lane.execute = execute;
+        const shareable = lane.shareable.bind(lane);
+        lane.shareable = async (tab, ...parameters) => {
+          const ready = await shareable(tab, ...parameters);
+          if (tab.surfaceId === id) {
+            lane.shareable = shareable;
+            globalThis.companionAdoptionWaiting = true;
+            await gate.promise;
+          }
+          return ready;
+        };
+        return execute(...args);
+      };
+    }, disconnected.surfaceId);
+    const pending = adoptCompanion();
+    pending.catch(() => {});
+    try {
+      await eventually(
+        () => rig.worker.evaluate(() => globalThis.companionAdoptionWaiting),
+        'guarded adoption',
+      );
+      await primaryRow.getByRole('button', { name: 'Take control', exact: true }).click();
+      await primaryRow.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+      await primaryRow.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+    } finally {
+      await rig.worker.evaluate(() => globalThis.releaseCompanionAdoption());
+    }
+    const staleAdoption = await pending;
+    assert.equal(staleAdoption.structuredContent?.code, 'OBSERVATION_REQUIRED');
+    assert.equal(staleAdoption.structuredContent.mayHaveExecuted, false);
+    assert.equal((await readOffers(replacement))[0].id, offer.id);
+    ok(await browser(replacement, 'observe'));
+    const adopted = JSON.parse(ok(await adoptCompanion()).content[0].text);
+    companionHandle = adopted.id;
+    adoptedSurface = adopted.surfaceId;
+    assert.notEqual(companionHandle, disconnected.id);
+    const duplicate = await adoptCompanion();
+    assert.equal(duplicate.structuredContent?.code, 'TAB_OFFER_UNAVAILABLE');
+    const prematureNavigation = await targetCall(receiver, companionHandle, 'navigate', {
+      url: origin + '/companion/must-not-navigate',
+    });
+    assert.equal(prematureNavigation.structuredContent?.code, 'OBSERVATION_REQUIRED');
+    assert.equal(visits.get('/companion/must-not-navigate'), undefined);
+  } else {
+    adoptedSurface = ok(
+      await browser(receiver, 'open', {
+        action: 'adopt',
+        offerId: offer.id,
+        url: disconnected.url,
+      }),
+    ).structuredContent.id;
+  }
+  assert.equal(adoptedSurface, disconnected.surfaceId);
+  assert.equal((await exactTab(adoptedSurface)).tabId, disconnected.tabId);
+  assert.equal(visits.get(new URL(disconnected.url).pathname), 1);
+  const recoveredCall = (intent, args) =>
+    companionHandle
+      ? targetCall(receiver, companionHandle, intent, args)
+      : browser(receiver, intent, args);
+  const formerFrame = await recoveredCall('point', { frame: disconnected.frame, x: 10, y: 10 });
+  assert.equal(formerFrame.structuredContent?.code, 'OBSERVATION_REQUIRED');
+  assert.equal(formerFrame.structuredContent?.mayHaveExecuted, false);
+  assert(JSON.parse(ok(await recoveredCall('observe')).content[1].text).frame);
+  assert.equal(
+    await disconnected.page.getByRole('textbox').inputValue(),
+    'synthetic draft for disconnected',
+  );
+  assert.equal((await exactTab(held.surfaceId)).control, 'HUMAN_CONTROL');
+  return {
+    cases,
+    replacementHandles: handles.length,
+    exactTabAndDraftAdoptedAfterOffer: true,
+    recoveredAsCompanion: Boolean(companionHandle),
+    ...(requireCompanionAdoption
+      ? { changedPrimaryPreservedOffer: true, duplicateOfferRefused: true }
+      : {}),
+    ...(requireAdoptionUpgrade ? { olderBridgePreservedOffer: true } : {}),
+    unrelatedHoldPreserved: true,
+  };
+}
+
 try {
-  rig = await createRig(origin, { backend: 'agentlane', sourceRoot: source, timeout: 12000 });
+  rig = await createRig(origin, {
+    backend: 'agentlane',
+    sourceRoot: process.env.AGENTLANE_TEST_BROWSER_SOURCE || source,
+    timeout: 12000,
+  });
   await rig.call('close');
   await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
   await rig.human2.locator('#origins').fill(origin);
@@ -355,7 +589,8 @@ try {
   cases.push(await exercise('expiredRegistryOnly', { abrupt: true, expire: true }));
   const publication = requireDurableHandoff ? await exercisePublicationFailure() : undefined;
   const lostAcknowledgement = verifyHandoffStall ? await exerciseLostAcknowledgement() : undefined;
-  console.log(JSON.stringify({ cases, publication, lostAcknowledgement }));
+  const companions = companionRestart ? await exerciseCompanionRestart() : undefined;
+  console.log(JSON.stringify({ cases, publication, lostAcknowledgement, companions }));
   if (requireDurableHandoff) {
     const earlyReturns = cases.filter((row) => row.resumedBeforeHandback).map((row) => row.mode);
     assert.deepEqual(earlyReturns, [], 'A replacement resumed before operator handback.');

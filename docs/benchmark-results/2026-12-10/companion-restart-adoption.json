@@ -1,0 +1,106 @@
+{
+  "baseline": "e3e5bb7",
+  "scenario": "Recover an explicitly offered companion after runtime exit. Verify exact tab and draft, parent takeover race, duplicate offer refusal, and legacy bridge compatibility.",
+  "trials": [
+    {
+      "variant": "baseline-a",
+      "cases": [
+        {
+          "mode": "disconnected",
+          "survivingControl": "DISCONNECTED",
+          "oldHandleCode": null
+        },
+        {
+          "mode": "operator-held",
+          "survivingControl": "HUMAN_CONTROL",
+          "oldHandleCode": null
+        }
+      ],
+      "replacementHandles": 0,
+      "exactTabAndDraftAdoptedAfterOffer": true,
+      "recoveredAsCompanion": false,
+      "unrelatedHoldPreserved": true
+    },
+    {
+      "variant": "candidate-a",
+      "cases": [
+        {
+          "mode": "disconnected",
+          "survivingControl": "DISCONNECTED",
+          "oldHandleCode": "CAPABILITY_DENIED"
+        },
+        {
+          "mode": "operator-held",
+          "survivingControl": "HUMAN_CONTROL",
+          "oldHandleCode": "CAPABILITY_DENIED"
+        }
+      ],
+      "replacementHandles": 0,
+      "exactTabAndDraftAdoptedAfterOffer": true,
+      "recoveredAsCompanion": true,
+      "changedPrimaryPreservedOffer": true,
+      "duplicateOfferRefused": true,
+      "unrelatedHoldPreserved": true
+    },
+    {
+      "variant": "candidate-b",
+      "cases": [
+        {
+          "mode": "disconnected",
+          "survivingControl": "DISCONNECTED",
+          "oldHandleCode": "CAPABILITY_DENIED"
+        },
+        {
+          "mode": "operator-held",
+          "survivingControl": "HUMAN_CONTROL",
+          "oldHandleCode": "CAPABILITY_DENIED"
+        }
+      ],
+      "replacementHandles": 0,
+      "exactTabAndDraftAdoptedAfterOffer": true,
+      "recoveredAsCompanion": true,
+      "changedPrimaryPreservedOffer": true,
+      "duplicateOfferRefused": true,
+      "unrelatedHoldPreserved": true
+    },
+    {
+      "variant": "baseline-b",
+      "cases": [
+        {
+          "mode": "disconnected",
+          "survivingControl": "DISCONNECTED",
+          "oldHandleCode": null
+        },
+        {
+          "mode": "operator-held",
+          "survivingControl": "HUMAN_CONTROL",
+          "oldHandleCode": null
+        }
+      ],
+      "replacementHandles": 0,
+      "exactTabAndDraftAdoptedAfterOffer": true,
+      "recoveredAsCompanion": false,
+      "unrelatedHoldPreserved": true
+    },
+    {
+      "variant": "older-bridge",
+      "cases": [
+        {
+          "mode": "disconnected",
+          "survivingControl": "DISCONNECTED",
+          "oldHandleCode": "CAPABILITY_DENIED"
+        },
+        {
+          "mode": "operator-held",
+          "survivingControl": "HUMAN_CONTROL",
+          "oldHandleCode": "CAPABILITY_DENIED"
+        }
+      ],
+      "replacementHandles": 0,
+      "exactTabAndDraftAdoptedAfterOffer": true,
+      "recoveredAsCompanion": false,
+      "olderBridgePreservedOffer": true,
+      "unrelatedHoldPreserved": true
+    }
+  ]
+}

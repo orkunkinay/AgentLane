@@ -691,8 +691,14 @@ try {
         .get('browser')
         .callTool({ name: 'lane_open', arguments: { action: 'status' } }, undefined, { signal });
       if (reply.isError) return { refusal: reply };
-      const { surface, recoveryRequired, companionOpenFence, companionBrokerFence } =
-        reply.structuredContent ?? {};
+      const {
+        surface,
+        recoveryRequired,
+        companionOpenFence,
+        companionBrokerFence,
+        companionAdoptFence,
+        companionAdoptBrokerFence,
+      } = reply.structuredContent ?? {};
       if (expectedSurface && surface?.id !== expectedSurface.id)
         throw new CoordinationError(
           'TARGET_OWNERSHIP_CONFLICT',
@@ -719,6 +725,8 @@ try {
         surface: { id: surface.id, controlEpoch: surface.controlEpoch },
         companionOpenFence,
         companionBrokerFence: companionOpenFence === true && companionBrokerFence === true,
+        companionAdoptBrokerFence:
+          companionAdoptFence === true && companionAdoptBrokerFence === true,
       };
     }
     server.registerTool(
@@ -733,10 +741,10 @@ try {
       'runtime_browser_open_companion',
       {
         description:
-          'Open an independent managed tab in this profile and retain the primary target. Supply its known approved destination. Requires a connected primary tab with agent control and interaction access.',
-        inputSchema: { url: z.string().url().max(2048) },
+          'Open a companion tab or adopt an exact operator-offered tab by offer ID without navigating it. Supply the approved destination or offer origin. Requires a connected primary tab with agent control and interaction access.',
+        inputSchema: { url: z.string().url().max(2048), offerId: z.string().uuid().optional() },
       },
-      ({ url }, context) =>
+      ({ url, offerId }, context) =>
         admitted('browser', 'companion', context.signal, async () => {
           if (primaryClosing)
             throw new CoordinationError('RESOURCE_BUSY', 'The primary browser target is closing.');
@@ -750,16 +758,24 @@ try {
           try {
             const initial = await checkCompanionPrimary(signal);
             if (initial.refusal) return initial.refusal;
+            if (offerId && !initial.companionAdoptBrokerFence)
+              throw new CoordinationError(
+                'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+                'Update the browser bridge and extension before adopting a companion tab.',
+              );
             return await browserTargets.open(url, signal, {
-              parent: initial.companionOpenFence
-                ? { ...initial.surface, requireBrokerFence: initial.companionBrokerFence }
-                : undefined,
-              checkPrimary: initial.companionBrokerFence
-                ? undefined
-                : async () => {
-                    const final = await checkCompanionPrimary(signal, initial.surface);
-                    return final.refusal;
-                  },
+              offerId,
+              parent:
+                offerId || initial.companionOpenFence
+                  ? { ...initial.surface, requireBrokerFence: initial.companionBrokerFence }
+                  : undefined,
+              checkPrimary:
+                offerId || initial.companionBrokerFence
+                  ? undefined
+                  : async () => {
+                      const final = await checkCompanionPrimary(signal, initial.surface);
+                      return final.refusal;
+                    },
             });
           } finally {
             openingCompanions--;
