@@ -309,6 +309,7 @@ async function setupState() {
           id,
           surfaceId: s.surfaceId,
           control: s.control,
+          navigationPending: Boolean(s.navigation),
           staged: s.staged,
           stagedOrigin: s.stagedOrigin,
           reofferOrigin: s.suspended && !s.staged ? lane.surface(s, tab).origin : null,

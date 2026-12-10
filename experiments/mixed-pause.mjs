@@ -16,6 +16,8 @@ const root = await mkdtemp(join(tmpdir(), 'agentlane-adapter-pause-'));
 const events = new EventEmitter();
 const holdNavigation = process.argv.includes('--in-flight');
 const probeStop = process.argv.includes('--stop-primitive');
+const probeTakeover = process.argv.includes('--takeover-pending');
+assert(!probeTakeover || (holdNavigation && !probeStop));
 const trackResource = probeStop || process.argv.includes('--observe-owned-fetch');
 assert(!trackResource || holdNavigation);
 const isolateOwner = holdNavigation || process.argv.includes('--owner-cancel');
@@ -196,7 +198,54 @@ try {
       const [[closedAt], outcome] = await Promise.all([disconnected, navigation]);
       assert.equal(outcome.accepted, false);
       const observationStarted = performance.now();
-      let stop;
+      let takeover, stop;
+      if (probeTakeover) {
+        let released = false;
+        const timer = setTimeout(() => {
+          released = true;
+          if (!held.destroyed && !held.writableEnded)
+            held
+              .writeHead(200, { 'content-type': 'text/html' })
+              .end('<p>delayed fixture response</p>');
+        }, 500);
+        try {
+          const result = await rig.worker.evaluate(async (surface) => {
+            const lane = globalThis.benchLane;
+            const owner = [...lane.sessions.values()].find((entry) => entry.surfaceId === surface);
+            return await lane.pause(owner.session);
+          }, before.id);
+          clearTimeout(timer);
+          takeover = {
+            ...result,
+            beforeResponse: !released,
+            ms: Math.round(performance.now() - observationStarted),
+          };
+          assert.equal(result.control, 'HUMAN_CONTROL');
+          assert.equal(result.mayHaveExecuted, true);
+          assert.equal(takeover.beforeResponse, true);
+          takeover.requestOpenAtTakeover = heldClosedAt === undefined;
+          assert.equal(takeover.requestOpenAtTakeover, true);
+          takeover.humanNavigationSucceeded = await rig.worker.evaluate(
+            async ({ surface, url }) => {
+              const lane = globalThis.benchLane;
+              const owner = [...lane.sessions.values()].find(
+                (entry) => entry.surfaceId === surface,
+              );
+              await chrome.tabs.update(owner.tabId, { url });
+              const deadline = performance.now() + 3500;
+              while (performance.now() < deadline) {
+                if ((await chrome.tabs.get(owner.tabId)).url === url) return true;
+                await new Promise((resolve) => setTimeout(resolve, 10));
+              }
+              return false;
+            },
+            { surface: before.id, url: origin + '/human-takeover' },
+          );
+          assert.equal(takeover.humanNavigationSucceeded, true);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
       if (probeStop) {
         assert.equal(unrelatedClosedAt, undefined);
         stop = await rig.worker.evaluate(
@@ -228,6 +277,7 @@ try {
       if (trackResource && !unrelatedResourceClosed) unrelated.end('fixture finished');
       inFlight = {
         ...(stop ? { stop } : {}),
+        ...(takeover ? { takeover } : {}),
         ...(trackResource ? { unrelatedResourceClosed } : {}),
         runtimeDisconnectMs: Math.round(closedAt - cancelAt),
         browserRequestClosedAtDisconnect: heldClosedAt !== undefined && heldClosedAt <= closedAt,

@@ -254,6 +254,11 @@ function renderSessions() {
       row.append(button);
     };
     if (session.control === 'HUMAN_CONTROL') {
+      if (session.navigationPending) {
+        const pending = document.createElement('p');
+        pending.textContent = 'The previous navigation may still finish.';
+        row.append(pending);
+      }
       add('Open this tab', 'showTab');
       if (session.staged && !session.offered) add('Offer tab to agent', 'offer');
       if (session.staged) {

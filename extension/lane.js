@@ -84,6 +84,7 @@ export class Lane {
     const epoch = owner?.controlEpoch;
     const context = {
       id: message.id || crypto.randomUUID(),
+      op: message.op,
       dispatched: false,
       active: true,
       focusEpoch: this.focusEpoch,
@@ -353,20 +354,44 @@ export class Lane {
       throw Error(
         'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
       );
+    const operation = owner.operation;
+    const directNavigation = method === 'Page.navigate' && operation?.op === 'navigate';
     let timer;
     try {
-      if (/^(Input\.|Page\.navigate$)/.test(method) && owner.operation)
-        owner.operation.dispatched = true;
+      if (/^(Input\.|Page\.navigate$)/.test(method) && operation) operation.dispatched = true;
+      const dispatch = this.api.debugger.sendCommand(
+        { tabId: s.tabId, ...(s.childSessionId ? { sessionId: s.childSessionId } : {}) },
+        method,
+        params,
+      );
+      if (directNavigation) {
+        owner.navigation = operation;
+        const settled = () => {
+          if (owner.navigation === operation) owner.navigation = null;
+        };
+        // The command deadline cannot cancel Chrome's pending navigation.
+        dispatch.then(settled, settled);
+      }
       const result = await Promise.race([
-        this.api.debugger.sendCommand(
-          { tabId: s.tabId, ...(s.childSessionId ? { sessionId: s.childSessionId } : {}) },
-          method,
-          params,
-        ),
+        dispatch,
         new Promise((_, reject) => {
           timer = setTimeout(() => {
             const failure =
               'Renderer command timed out (a covered, minimized or other-Space agent window is a common cause); keep the agent window visible, then close this owned session and open a fresh tab; ask the human to release/reset it if cleanup fails. Interrupted input was not replayed';
+            const navigationStillOwned =
+              !directNavigation ||
+              (operation.epoch === owner.controlEpoch &&
+                owner.control === 'AGENT_CONTROL' &&
+                operation.focusEpoch === this.focusEpoch);
+            if (!navigationStillOwned) {
+              reject(
+                new CoordinationError(
+                  'HUMAN_CONTROL',
+                  'Chrome has yet to acknowledge navigation after control changed.',
+                ),
+              );
+              return;
+            }
             if (generation === this.generation && this.sessions.get(owner.session) === owner) {
               owner.failed = failure;
               this.checkpoint().catch(() => {});
@@ -440,7 +465,8 @@ export class Lane {
     if (reason) s.intervention = { id: crypto.randomUUID(), reason, state: 'REQUESTED' };
     s.frame = null;
     const mayHaveExecuted = Boolean(s.operation?.active && s.operation.dispatched);
-    await this.sessionTails.get(session);
+    // Direct navigation has no remaining input phases. Its response can outlive takeover.
+    if (!s.navigation || s.navigation !== s.operation) await this.sessionTails.get(session);
     if (this.sessions.get(session) !== s) throw Error('Ownership changed during handoff');
     s.control = 'HUMAN_CONTROL';
     await this.checkpoint();
@@ -880,6 +906,11 @@ export class Lane {
       throw new CoordinationError(
         'CAPABILITY_DENIED',
         'This session permits observation only; browser input and navigation are denied.',
+      );
+    if (s.navigation)
+      throw new CoordinationError(
+        'OBSERVATION_REQUIRED',
+        'Chrome is still resolving a previous navigation. Observe again after it settles.',
       );
     s.operation = context;
     this.assertOwner(s);

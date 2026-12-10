@@ -56,6 +56,9 @@ authorized step manually, then chooses **Return control to agent**. A waiting
 request can also be declined. No application is activated by the request.
 After return, check `runtime_assistance_status`, observe and verify the result.
 Previously captured frames cannot authorize new virtual input after handback.
+Taking control through Chrome setup can proceed while a directly dispatched
+navigation awaits Chrome. The setup popup shows when the earlier navigation
+may still finish. Agent input waits for Chrome to settle that navigation.
 
 The operator CLI supports `requests DIRECTORY`, and `take`, `decline` or
 `handback` followed by `DIRECTORY AGENT_ID REQUEST_ID`. These local decisions

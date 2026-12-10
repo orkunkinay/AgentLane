@@ -1,0 +1,42 @@
+{
+  "baselineRevision": "8f56643",
+  "environment": {
+    "browser": "159.0.8154.6",
+    "node": "v24.18.0"
+  },
+  "forcedResponseDelayMs": 500,
+  "baseline": {
+    "takeoverMs": 506,
+    "takeoverBeforeResponse": false
+  },
+  "sourceHashes": {
+    "extension/lane.js": "55dc86b2d5fad0ade73ff7c39598e8a5eebc7383d2561305bd2569e3fb6f5c9c",
+    "extension/worker.js": "2059e5cb59ee3c63d5098517417780cb2445ed7154954566ffbb35b72240b150",
+    "extension/setup.js": "f9ae720d06b357712547bff890d36c05763b3deac441b23dabd29418e839c971",
+    "test/lane.test.js": "43e859de5030efebfe75a42993a0590b2a94cf9f3568b580969dd735cc9df0e9",
+    "experiments/mixed-pause.mjs": "73334ff6d4413303874eb8cd5c33ba3f4c9f93b550d5568f778863d494543da7"
+  },
+  "repeats": [
+    {
+      "takeoverMs": 1,
+      "takeoverBeforeResponse": true,
+      "requestOpenAtTakeover": true,
+      "humanNavigationSucceeded": true,
+      "browserRequestCloseMsFromCancellation": 71
+    },
+    {
+      "takeoverMs": 1,
+      "takeoverBeforeResponse": true,
+      "requestOpenAtTakeover": true,
+      "humanNavigationSucceeded": true,
+      "browserRequestCloseMsFromCancellation": 26
+    }
+  ],
+  "validation": {
+    "unitTestsPassed": 172,
+    "setupLifecyclePassed": true,
+    "physicalFocusMeasured": false,
+    "browserMcpNavigationProbePassed": true,
+    "independentRendererRounds": 30
+  }
+}
