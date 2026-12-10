@@ -104,6 +104,26 @@ export class Workspace {
     if (!row) throw Error('Unknown document.');
     return row;
   }
+  editorSnapshot(name) {
+    const row = this.db
+      .prepare(
+        `SELECT document.body, document.version, ownership.epoch, ownership.held
+       FROM document JOIN ownership ON ownership.id=1 WHERE document.name=?`,
+      )
+      .get(name);
+    if (!row) throw Error('Unknown document.');
+    return row;
+  }
+  editorRevisionMatches(name, version, epoch) {
+    return Boolean(
+      this.db
+        .prepare(
+          `SELECT 1 FROM document JOIN ownership ON ownership.id=1
+         WHERE document.name=? AND document.version=? AND ownership.epoch=?`,
+        )
+        .get(name, version, epoch),
+    );
+  }
   isHeld() {
     return this.ownership().held;
   }

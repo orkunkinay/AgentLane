@@ -88,5 +88,70 @@
       },
       "selectionOffset": 0
     }
-  ]
+  ],
+  "workspaceRevision": {
+    "baselineRevision": "d6bc231",
+    "baseline": {
+      "oldCapture": {
+        "accepted": true,
+        "responseMs": 13.36212499999965,
+        "version": 1
+      },
+      "oldSelection": {
+        "accepted": true,
+        "responseMs": 21.855583000000024
+      },
+      "newVersion": 2,
+      "caret": 0
+    },
+    "sourceHashes": {
+      "src/workspace.js": "e6b570a16a8e8478d4daddaf1f591e5809891bf313c67b2de453fe630bf86045",
+      "src/appkit-editor.js": "3e366c0622c8cd5e164a6e64cc6af9d223414fe0b609f2fda0e6f0772a263ec4",
+      "experiments/appkit-emergency-pause.mjs": "9762b0fc97d0f6fd098b5c245a9e9697b4b1e2b5d806fd00bb76a28b02df6d75"
+    },
+    "repeats": [
+      {
+        "oldCapture": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 3.9742080000000897
+        },
+        "oldSelection": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 27.063916999999947
+        },
+        "newVersion": 2,
+        "caret": 0
+      },
+      {
+        "oldCapture": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 11.985292000000072
+        },
+        "oldSelection": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 4.319209000000001
+        },
+        "newVersion": 2,
+        "caret": 0
+      },
+      {
+        "oldCapture": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 34.21333299999992
+        },
+        "oldSelection": {
+          "accepted": false,
+          "code": "OBSERVATION_REQUIRED",
+          "responseMs": 34.80674999999974
+        },
+        "newVersion": 2,
+        "caret": 0
+      }
+    ]
+  }
 }

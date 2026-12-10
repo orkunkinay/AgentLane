@@ -22,6 +22,7 @@ const arm = join(root, 'arm');
 const reached = join(root, 'rendered');
 const release = join(root, 'release');
 const clients = [];
+const probeRevision = process.argv.includes('--workspace-revision');
 const workspace = new Workspace(
   directory,
   ['insert', 'selection'].map((name) => ({ name, body: 'first\nsecond\n' })),
@@ -65,7 +66,7 @@ function observation(result) {
   assert.equal(result.content[0].type, 'image');
   return JSON.parse(result.content[1].text);
 }
-async function holdRender(action, run) {
+async function holdRender(action, run, interrupt = pauseCycle) {
   await Promise.all([rm(release, { force: true }), rm(reached, { force: true })]);
   await writeFile(arm, action, { mode: 0o600 });
   const pending = run();
@@ -73,7 +74,7 @@ async function holdRender(action, run) {
     const deadline = performance.now() + 3500;
     while (!existsSync(reached) && performance.now() < deadline) await delay(10);
     assert(existsSync(reached), 'The native renderer did not reach the requested boundary.');
-    pauseCycle();
+    interrupt();
     const start = performance.now();
     await writeFile(release, '');
     const result = await pending;
@@ -81,6 +82,7 @@ async function holdRender(action, run) {
       accepted: !result.isError,
       code: result.structuredContent?.code,
       responseMs: performance.now() - start,
+      ...(action === 'observe' && !result.isError ? { version: observation(result).version } : {}),
     };
   } finally {
     await writeFile(release, '');
@@ -162,6 +164,38 @@ AppKitEditor.prototype.render = function(request) {
   assert.equal(interruptedCapture.code, 'OPERATION_CANCELLED');
   assert.equal(interruptedSelection.code, 'OPERATION_CANCELLED');
   assert.equal(selectionOffset, 0);
+  if (probeRevision) {
+    const versionBefore = workspace.read('selection').version;
+    const oldCapture = await holdRender(
+      'observe',
+      () => render.view('selection'),
+      () => {
+        workspace.edit('selection', versionBefore, 'new first\nsecond\n');
+      },
+    );
+    const current = observation(await render.view('selection'));
+    const oldSelection = await holdRender(
+      'hit',
+      () => render.input({ frame: current.frame, action: 'click', x: 17, y: 40 }),
+      () => {
+        workspace.hold(true);
+        workspace.hold(false);
+      },
+    );
+    const nextView = observation(await render.view('selection'));
+    console.log(
+      JSON.stringify({
+        oldCapture,
+        oldSelection,
+        newVersion: nextView.version,
+        caret: nextView.selection.offset,
+      }),
+    );
+    assert.equal(oldCapture.code, 'OBSERVATION_REQUIRED');
+    assert.equal(oldSelection.code, 'OBSERVATION_REQUIRED');
+    assert.equal(nextView.version, versionBefore + 1);
+    assert.equal(nextView.selection.offset, 0);
+  }
 } finally {
   await writeFile(release, '');
   await Promise.allSettled(clients.map((client) => client.close()));

@@ -6,6 +6,12 @@ import { CoordinationError } from '../extension/errors.js';
 export const editorBinary = fileURLToPath(
   new URL('../artifacts/native/staged-editor', import.meta.url),
 );
+function expiredRevision() {
+  return new CoordinationError(
+    'OBSERVATION_REQUIRED',
+    'Editor frame expired after an ownership or version change. Capture a fresh editor frame.',
+  );
+}
 export class AppKitEditor {
   constructor(
     workspace,
@@ -32,8 +38,8 @@ export class AppKitEditor {
   observe(name, top, generation = this.attention.pauseGeneration()) {
     this.frame = null;
     this.attention.requireAdmissionFence(generation);
-    const epoch = this.workspace.ownershipEpoch();
-    const doc = this.workspace.read(name);
+    const doc = this.workspace.editorSnapshot(name);
+    const { epoch } = doc;
     const sameDocument = this.name === name && this.version === doc.version && this.epoch === epoch;
     const selection = sameDocument ? this.selection : { offset: 0, length: 0 };
     const {
@@ -47,6 +53,7 @@ export class AppKitEditor {
       top: top ?? (sameDocument ? this.top : 0),
     });
     this.attention.requireAdmissionFence(generation);
+    if (!this.workspace.editorRevisionMatches(name, doc.version, epoch)) throw expiredRevision();
     this.name = name;
     this.version = doc.version;
     this.epoch = epoch;
@@ -77,14 +84,16 @@ export class AppKitEditor {
         'OBSERVATION_REQUIRED',
         'Emergency pause invalidated this editor frame. Capture a fresh editor frame.',
       );
-    this.workspace.requireAgentControl();
-    const doc = this.workspace.read(this.name);
-    if (this.epoch !== this.workspace.ownershipEpoch() || this.version !== doc.version)
-      throw Error('Editor frame expired after an ownership or version change.');
+    const doc = this.workspace.editorSnapshot(this.name);
+    if (doc.held)
+      throw new CoordinationError('HUMAN_CONTROL', 'Human has taken over this workspace.');
+    if (this.epoch !== doc.epoch || this.version !== doc.version) throw expiredRevision();
     const request = { body: doc.body, top: this.top, ...this.selection };
     if (action === 'click' || action === 'extend') {
       const { offset } = this.render({ ...request, action: 'hit', x, y });
       this.attention.requireAdmissionFence(generation);
+      if (!this.workspace.editorRevisionMatches(this.name, doc.version, doc.epoch))
+        throw expiredRevision();
       const anchor = action === 'extend' ? (this.anchor ?? this.selection.offset) : offset;
       this.anchor = anchor;
       this.selection = { offset: Math.min(offset, anchor), length: Math.abs(anchor - offset) };
