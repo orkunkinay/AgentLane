@@ -264,9 +264,10 @@ takeover, approval or queue action after refreshing its current state.
 Dashboard actions are tied to the exact connection, workspace or queue shown
 when the dashboard was rendered. Selecting another resource invalidates old
 actions even if the displayed labels are identical.
-A workspace or queue selected while its database is locked appears as pending.
-The normal refresh can attach that same database after it unlocks. If the
-directory or database was replaced, select it explicitly before taking action.
+A workspace, queue or runtime registry selected while its database is locked
+appears as busy. The normal refresh can attach that same database after it
+unlocks. If the pending directory or database was replaced, select it
+explicitly before taking action.
 [Dashboard screenshot](images/control-center.png).
 
 ## Optional native preview and window observation

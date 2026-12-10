@@ -1,0 +1,51 @@
+{
+  "baselineRevision": "99222db",
+  "fixture": "experiments/vscode-registry-selection.mjs",
+  "candidateFlag": "--require-identity",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "unchangedDatabaseRecovered": true,
+        "previousActionsRefused": true,
+        "attachedFromTree": true,
+        "attachedFromDashboard": true,
+        "remainsUnavailable": false,
+        "freshExplicitSelectionWorks": true
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "unchangedDatabaseRecovered": true,
+        "previousActionsRefused": true,
+        "attachedFromTree": false,
+        "attachedFromDashboard": false,
+        "remainsUnavailable": true,
+        "freshExplicitSelectionWorks": true
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "unchangedDatabaseRecovered": true,
+        "previousActionsRefused": true,
+        "attachedFromTree": false,
+        "attachedFromDashboard": false,
+        "remainsUnavailable": true,
+        "freshExplicitSelectionWorks": true
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "unchangedDatabaseRecovered": true,
+        "previousActionsRefused": true,
+        "attachedFromTree": true,
+        "attachedFromDashboard": true,
+        "remainsUnavailable": false,
+        "freshExplicitSelectionWorks": true
+      }
+    }
+  ]
+}

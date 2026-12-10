@@ -34,6 +34,15 @@ test('busy resource selections invalidate old controls and recover only the sele
   assert.equal(JSON.parse(output).resources.length, 2);
 });
 
+test('pending registry selection requires a fresh choice after database replacement', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-registry-selection.mjs', '--require-identity'],
+    { encoding: 'utf8', timeout: 10000 },
+  );
+  assert.equal(JSON.parse(output).freshExplicitSelectionWorks, true);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,

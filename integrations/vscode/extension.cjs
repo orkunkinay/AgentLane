@@ -14,22 +14,21 @@ exports.activate = async function (context) {
   const { Workspace, sqliteBusy } = await load('workspace.js');
   const { WorkspaceJobs } = await load('workspace-jobs.js');
   const noWait = { waitForLocks: false };
-  let registry, shellQueue, pendingQueue;
+  const resourceBusy = (error) => sqliteBusy(error) || error.details?.code === 'RESOURCE_BUSY';
+  let registry, pendingRegistry, shellQueue, pendingQueue;
   let registryGeneration = 0,
     queueGeneration = 0;
-  function openRegistry(selection) {
-    selection.connection ??= new ControlRegistry(selection.directory, false, noWait);
-    return selection.connection;
-  }
   function selectRegistry(directory) {
-    const next = { directory };
-    try {
-      openRegistry(next);
-    } catch (error) {
-      if (error.details?.code !== 'RESOURCE_BUSY') throw error;
-    }
-    registry?.connection?.close();
-    registry = next;
+    const { value, pending } = openSelection(
+      directory,
+      'control.sqlite',
+      (path) => new ControlRegistry(path, false, noWait),
+      resourceBusy,
+    );
+    pendingRegistry?.close();
+    registry?.close();
+    registry = value;
+    pendingRegistry = pending;
     registryGeneration++;
   }
   function selectQueue(directory) {
@@ -50,19 +49,19 @@ exports.activate = async function (context) {
     try {
       return { data: read() };
     } catch (error) {
-      return {
-        message:
-          sqliteBusy(error) || error.details?.code === 'RESOURCE_BUSY'
-            ? label + ' busy'
-            : label + ' unavailable',
-      };
+      return { message: label + (resourceBusy(error) ? ' busy' : ' unavailable') };
     }
   }
   function readRegistry(read) {
-    return readResource(registry, 'Runtime registry', () => {
-      const connection = openRegistry(registry);
-      return connection.readSnapshot(() => read(connection));
-    });
+    if (pendingRegistry) {
+      const value = pendingRegistry.load();
+      if (!value) return { message: 'Runtime registry ' + pendingRegistry.state };
+      registry = value;
+      pendingRegistry = undefined;
+    }
+    return readResource(registry, 'Runtime registry', () =>
+      registry.readSnapshot(() => read(registry)),
+    );
   }
   function resourceNotice(message) {
     const item = new vscode.TreeItem(message);
@@ -126,7 +125,7 @@ exports.activate = async function (context) {
       onDidChangeTreeData: changed.event,
       getTreeItem: (item) => item,
       getChildren(parent) {
-        if (parent?.agentId && registry === parent.registry) {
+        if (parent?.agentId && registry && registry === parent.registry) {
           const { data, message } = readRegistry((connection) => connection.history(parent.agentId));
           if (message) return [resourceNotice(message)];
           return (data ?? []).map((event) => {
@@ -282,7 +281,7 @@ exports.activate = async function (context) {
       const connectionSections = [
         {
           name: 'Human assistance',
-          empty: registry ? 'No pending requests.' : 'Select a runtime control directory.',
+          empty: message ?? (registry ? 'No pending requests.' : 'Select a runtime control directory.'),
           rows: requests.map((request) => ({
             label: request.adapter + ' · ' + request.reason,
             detail: request.state,
@@ -293,7 +292,7 @@ exports.activate = async function (context) {
         },
         {
           name: 'Connections',
-          empty: registry ? 'No recent connections.' : 'Select a runtime control directory.',
+          empty: message ?? (registry ? 'No recent connections.' : 'Select a runtime control directory.'),
           rows: agents.map((a) => ({
             label: a.adapters + ' · ' + a.id.slice(0, 8),
             detail: a.control + ' · ' + a.heartbeat + ' · ' + Math.round(a.rss / 1048576) + ' MiB',
@@ -343,7 +342,7 @@ exports.activate = async function (context) {
       const metricSections = [
         {
           name: 'Attention Firewall',
-          empty: registry ? 'No retained dispatch decisions or handoffs.' : 'Select a runtime control directory.',
+          empty: message ?? (registry ? 'No retained dispatch decisions or handoffs.' : 'Select a runtime control directory.'),
           rows: [
             ...Object.entries(attention?.admissions ?? {}).map(([label, n]) => ({label, detail:n + ' retained operations'})),
             ...Object.entries(attention?.requests ?? {}).map(([state, n]) => ({label:'Assistance · ' + state, detail:n + ' retained requests'})),
@@ -387,9 +386,11 @@ exports.activate = async function (context) {
           ? 'Background jobs'
           : pendingQueue
             ? 'Background queue ' + pendingQueue.state
-            : registry
-              ? 'Runtime connections'
-              : 'Select a workspace or control directory to begin.'
+            : pendingRegistry
+              ? 'Runtime registry ' + pendingRegistry.state
+              : registry
+                ? 'Runtime connections'
+                : 'Select a workspace or control directory to begin.'
     );
     changed.fire();
   }
@@ -504,7 +505,7 @@ exports.activate = async function (context) {
     });
     if (!choice) return;
     if (item.registry !== registry) throw Error('Control directory changed.');
-    openRegistry(registry).decideHandoff(agent, request, choice.value, { wait: false });
+    registry.decideHandoff(agent, request, choice.value, { wait: false });
     refresh();
   });
   register('agent', async (item) => {
@@ -516,7 +517,7 @@ exports.activate = async function (context) {
     );
     if (!action) return;
     if (registry !== item.registry) throw Error('Control directory changed.');
-    openRegistry(registry).set(
+    registry.set(
       item.agentId,
       {
         'Pause new operations': 'paused',
@@ -751,8 +752,9 @@ exports.activate = async function (context) {
     dispose: () => {
       pendingWorkspace?.close();
       pendingQueue?.close();
+      pendingRegistry?.close();
       workspace?.close();
-      registry?.connection?.close();
+      registry?.close();
       shellQueue?.close();
     },
   });
