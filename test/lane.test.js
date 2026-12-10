@@ -115,6 +115,22 @@ test('handoff is idempotent, survives suspension and requires observation after 
   await assert.rejects(f.run('a', 'click', { frame: shot.frame, x: 1, y: 1 }), /Stale/);
   assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
 });
+
+test('a control confirmed for an earlier surface cannot reach its replacement', async () => {
+  const f = fixture();
+  const { id: old } = await f.run('a', 'open', { url: 'https://example.com/' });
+  await f.run('a', 'close');
+  const { id: replacement } = await f.run('a', 'open', { url: 'https://example.com/' });
+  assert.notEqual(replacement, old);
+  for (const op of ['handoff', 'close'])
+    await assert.rejects(
+      f.lane.run({ session: 'a', op, expectedSurface: old, args: { reason: 'manual_review' } }),
+      (error) => error.details?.code === 'TARGET_OWNERSHIP_CONFLICT',
+    );
+  const { surface } = await f.run('a', 'status');
+  assert.equal(surface.id, replacement);
+  assert.equal(surface.control, 'AGENT_CONTROL');
+});
 test('capabilities isolate two sessions and never expose tab selection or raw CDP', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com/' });

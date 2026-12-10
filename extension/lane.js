@@ -77,6 +77,10 @@ export class Lane {
       );
     const generation = this.generation;
     const owner = this.sessions.get(message.session);
+    if (message.expectedSurface && owner && message.expectedSurface !== owner.surfaceId)
+      return Promise.reject(
+        new CoordinationError('TARGET_OWNERSHIP_CONFLICT', 'The confirmed browser tab changed.'),
+      );
     const epoch = owner?.controlEpoch;
     const context = {
       id: message.id || crypto.randomUUID(),

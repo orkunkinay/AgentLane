@@ -1,0 +1,146 @@
+{
+  "baselineRevision": "d4db1f0",
+  "baseline": {
+    "controls": [
+      "BROWSER_JOURNAL_UNAVAILABLE",
+      "BROWSER_JOURNAL_UNAVAILABLE",
+      "BROWSER_JOURNAL_UNAVAILABLE"
+    ],
+    "deniedMs": 2.9404170000002523,
+    "acknowledgementMs": 1.7336669999999685,
+    "sqliteCodes": [
+      13,
+      13,
+      13,
+      13,
+      13
+    ],
+    "effects": 1,
+    "handoffPagePreserved": true
+  },
+  "sourceHashes": {
+    "src/native-host.js": "056032ecf0cbe1a8324c1201850c5c30e674ea93cd112f4b79f2e29f9ec1c1d9",
+    "src/client.js": "7610d06cadf7cd5b368422c1b1b119f2dca5c4335bf7c703608159d8efb5ed1e",
+    "src/broker-store.js": "6c7ecf40bb694ce31a9587e0340cd812ba18b52d0d4fd5798841559e4a35f9ea",
+    "extension/lane.js": "a5d9cc383986cb5003f479a65be4844f3abcf8d79dcbe8cce31bb336798ee502",
+    "experiments/browser-journal-capacity.mjs": "814e5b5bafacb72c9d8dfe1ca87de6d1231d63b6ca1ccd0446a4c9ba32588272"
+  },
+  "repeats": [
+    {
+      "controls": [
+        "allowed",
+        "allowed",
+        "allowed"
+      ],
+      "deniedMs": 1.8307079999999587,
+      "acknowledgementMs": 1.415625000000091,
+      "sqliteCodes": [
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "effects": 1,
+      "handoffPagePreserved": true,
+      "recoveredMs": 23.258957999999893,
+      "effectsAfterRecovery": 1,
+      "exactReceiptReconciled": true,
+      "closedMarkerReconciled": true
+    },
+    {
+      "controls": [
+        "allowed",
+        "allowed",
+        "allowed"
+      ],
+      "deniedMs": 1.7864580000000387,
+      "acknowledgementMs": 1.2706250000001091,
+      "sqliteCodes": [
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "effects": 1,
+      "handoffPagePreserved": true,
+      "recoveredMs": 22.365999999999985,
+      "effectsAfterRecovery": 1,
+      "exactReceiptReconciled": true,
+      "closedMarkerReconciled": true
+    },
+    {
+      "controls": [
+        "allowed",
+        "allowed",
+        "allowed"
+      ],
+      "deniedMs": 1.9171249999999418,
+      "acknowledgementMs": 1.321875000000091,
+      "sqliteCodes": [
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "effects": 1,
+      "handoffPagePreserved": true,
+      "recoveredMs": 24.188624999999774,
+      "effectsAfterRecovery": 1,
+      "exactReceiptReconciled": true,
+      "closedMarkerReconciled": true
+    }
+  ],
+  "restartAfterClose": [
+    {
+      "controls": [
+        "allowed",
+        "allowed",
+        "allowed"
+      ],
+      "deniedMs": 2.8912090000003445,
+      "acknowledgementMs": 2.0247919999997066,
+      "sqliteCodes": [
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "effects": 1,
+      "handoffPagePreserved": true,
+      "staleClosedMarkerAfterRestart": true,
+      "explicitResetMs": 478.73025000000007,
+      "recoveredMs": 499.0376660000002,
+      "effectsAfterRecovery": 1,
+      "exactReceiptReconciled": true,
+      "closedMarkerReconciled": true
+    },
+    {
+      "controls": [
+        "allowed",
+        "allowed",
+        "allowed"
+      ],
+      "deniedMs": 2.410374999999931,
+      "acknowledgementMs": 1.689165999999659,
+      "sqliteCodes": [
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "effects": 1,
+      "handoffPagePreserved": true,
+      "staleClosedMarkerAfterRestart": true,
+      "explicitResetMs": 546.9343750000003,
+      "recoveredMs": 569.4057910000001,
+      "effectsAfterRecovery": 1,
+      "exactReceiptReconciled": true,
+      "closedMarkerReconciled": true
+    }
+  ]
+}

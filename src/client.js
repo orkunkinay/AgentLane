@@ -200,6 +200,7 @@ export class BrowserClient {
       throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
     const guarded = browserPauseRequired(op);
+    const expectedSurface = ['handoff', 'close'].includes(op) ? this.surfaceId : undefined;
     const pauseGeneration = guarded
       ? Object.hasOwn(options, 'pauseGeneration')
         ? options.pauseGeneration
@@ -236,9 +237,15 @@ export class BrowserClient {
             id,
             readOnly: ['screenshot', 'structure', 'status'].includes(op),
           };
-          socket.write(JSON.stringify({ id, op, args, protocol: 2, pauseGeneration }) + '\n');
+          socket.write(
+            JSON.stringify({ id, op, args, protocol: 2, pauseGeneration, expectedSurface }) + '\n',
+          );
         });
-        if (op === 'close') this.mayOwnTab = false;
+        if (op === 'close') {
+          this.mayOwnTab = false;
+          this.surfaceId = undefined;
+        } else if (op === 'status') this.surfaceId = result.surface?.id;
+        else if (['open', 'adopt'].includes(op)) this.surfaceId = result.id;
         return result;
       } catch (error) {
         if (claimsTab && error.details?.mayHaveExecuted === false) this.mayOwnTab = previous;

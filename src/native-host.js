@@ -31,6 +31,7 @@ const store = await openBrokerStore(stateDir).catch(async (error) => {
 // Do not unlink an existing socket: another Chrome profile may own it.
 const pending = new Map();
 const deferredReceipts = new Map();
+const deferredClosures = new Set();
 const clients = new Set();
 const leases = new Map();
 function journalUnavailable(message) {
@@ -57,19 +58,24 @@ function finishInterrupted(id, request) {
     store.finish(id, state);
   } catch {
     // Cleanup must reach Chrome even when SQLite cannot currently record a receipt.
-    deferredReceipts.set(id, state);
+    deferredReceipts.set(id, { state });
   }
 }
 function restoreReceipts() {
-  for (const [id, state] of deferredReceipts) {
-    try {
-      store.finish(id, state);
+  try {
+    for (const [id, { state, sessionToClose }] of deferredReceipts) {
+      store.finish(id, state, sessionToClose);
       deferredReceipts.delete(id);
-    } catch {
-      throw journalUnavailable(
-        'Browser journal could not record an interrupted operation. This request was not dispatched.',
-      );
+      if (sessionToClose) deferredClosures.delete(sessionToClose);
     }
+    for (const session of deferredClosures) {
+      store.clearOpened(session);
+      deferredClosures.delete(session);
+    }
+  } catch {
+    throw journalUnavailable(
+      'Browser journal could not reconcile earlier operations. This request was not dispatched.',
+    );
   }
 }
 const send = (m) => process.stdout.write(nativeFrame(m));
@@ -94,22 +100,32 @@ decoder.on('data', (m) => {
   if (!p) return;
   pending.delete(m.id);
   clearTimeout(p.timer);
+  const closeMarker =
+    p.client.persistent &&
+    ((p.op === 'close' && m.result) ||
+      (['open', 'adopt'].includes(p.op) && !p.priorOpened && m.details?.mayHaveExecuted === false));
+  if (closeMarker) p.client.opened = false;
+  if (m.result) {
+    if (p.op === 'status') p.client.surfaceId = m.result.surface?.id;
+    else if (['open', 'adopt'].includes(p.op)) p.client.surfaceId = m.result.id;
+    else if (p.op === 'close') {
+      p.client.surfaceId = undefined;
+      p.client.recover = false;
+    }
+  }
   if (p.journaled) {
-    const clearOpened =
-      p.client.persistent &&
-      ((p.op === 'close' && m.result) ||
-        (['open', 'adopt'].includes(p.op) &&
-          !p.priorOpened &&
-          m.details?.mayHaveExecuted === false));
     try {
       store.finish(
         m.id,
         m.error ? (m.details?.mayHaveExecuted ? 'OUTCOME_UNKNOWN' : 'FAILED') : 'COMPLETED',
-        clearOpened ? p.session : undefined,
+        closeMarker ? p.session : undefined,
       );
-      if (clearOpened) p.client.opened = false;
     } catch {
-      deferredReceipts.set(m.id, interruptedState(p.op));
+      deferredReceipts.set(m.id, {
+        state: interruptedState(p.op),
+        sessionToClose: closeMarker ? p.session : undefined,
+      });
+      if (closeMarker) deferredClosures.add(p.session);
       m = {
         id: m.id,
         error:
@@ -124,13 +140,13 @@ decoder.on('data', (m) => {
         },
       };
     }
-  }
+  } else if (closeMarker) deferredClosures.add(p.session);
   if (m.result && ['open', 'close'].includes(p.op)) p.client.recover = false;
   p.client.busy = false;
   p.client.requestId = null;
   if (m.result && typeof m.result === 'object')
     m.result.coordination = {
-      journal: journalEnabled,
+      journal: p.journaled,
       connectionGeneration: store.generation,
       browserEnvironmentId: environmentId,
     };
@@ -213,8 +229,8 @@ const server = net.createServer((socket) => {
           leases.set(session, socket);
           client.persistent = !transient;
           client.transient = transient;
-          client.opened = Boolean(record.opened);
-          client.recover = Boolean(record.opened);
+          client.opened = Boolean(record.opened) && !deferredClosures.has(session);
+          client.recover = client.opened;
           socket.write(
             JSON.stringify({
               id: m.id,
@@ -240,8 +256,13 @@ const server = net.createServer((socket) => {
             'SESSION_RECOVERY_REQUIRED',
             'Call lane_open to validate the surviving session before continuing.',
           );
+        const expectedSurface = ['handoff', 'close'].includes(m.op) ? m.expectedSurface : undefined;
+        if (expectedSurface && client.surfaceId && expectedSurface !== client.surfaceId)
+          throw new CoordinationError(
+            'TARGET_OWNERSHIP_CONFLICT',
+            'The confirmed browser tab changed.',
+          );
         if (pending.size >= 64) throw Error('Broker request capacity exceeded');
-        if (journalEnabled && deferredReceipts.size) restoreReceipts();
         const guarded = browserPauseRequired(m.op);
         const pauseGeneration = guarded
           ? Object.hasOwn(m, 'pauseGeneration')
@@ -251,13 +272,27 @@ const server = net.createServer((socket) => {
         const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
         firewall.require(m.op, { owner: client, competing: clients.size > 1 });
-        const journaled = journalEnabled;
+        let journaled = journalEnabled;
         const priorOpened = client.opened;
         const markOpened =
           client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
-        const id = journaled
-          ? recordAdmission(session, m.id, m.op, markOpened, fence)
-          : randomUUID();
+        let id;
+        if (journaled) {
+          try {
+            if (deferredReceipts.size || deferredClosures.size) restoreReceipts();
+            id = recordAdmission(session, m.id, m.op, markOpened, fence);
+          } catch (error) {
+            // Status only observes. Release an owned tab only if both ends still confirm it.
+            const knownSurface = expectedSurface && expectedSurface === client.surfaceId;
+            if (
+              error.details?.code !== 'BROWSER_JOURNAL_UNAVAILABLE' ||
+              (m.op !== 'status' && !knownSurface)
+            )
+              throw error;
+            journaled = false;
+          }
+        }
+        id ??= randomUUID();
         if (markOpened) client.opened = true;
         client.busy = true;
         client.requestId = m.id;
@@ -278,7 +313,7 @@ const server = net.createServer((socket) => {
           priorOpened,
           journaled,
         });
-        if (m.protocol === 2 && journalEnabled)
+        if (m.protocol === 2 && journaled)
           socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
         send({
           id,
@@ -288,6 +323,7 @@ const server = net.createServer((socket) => {
           persistent: client.persistent,
           transient: client.transient,
           pauseGeneration,
+          expectedSurface,
           recover: client.recover,
         });
       } catch (e) {

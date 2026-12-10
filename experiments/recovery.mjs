@@ -215,9 +215,12 @@ try {
       assert.match(operationId ?? '', /^[\da-f-]{36}$/i, 'Caller needs the journal receipt ID');
       const state = journal.prepare('SELECT state FROM operations WHERE id=?');
       assert.equal(state.get(operationId)?.state, 'RUNNING');
-      const blocked = await raw(client, 'open', { action: 'status' });
+      const status = await call('open', { action: 'status' });
+      assert.equal(status.coordination.journal, false);
+      const blocked = await raw(client, 'screenshot');
       assert.equal(blocked.structuredContent.code, 'BROWSER_JOURNAL_UNAVAILABLE');
       assert.equal(blocked.structuredContent.mayHaveExecuted, false);
+      assert.equal(state.get(operationId)?.state, 'RUNNING');
       if (restartWithDeferredReceipt) {
         await restartHost();
         assert.equal(state.get(operationId)?.state, 'RUNNING');

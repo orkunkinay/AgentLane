@@ -156,6 +156,9 @@ export async function openBrokerStore(directory) {
           });
         } else update.run(state, id);
       },
+      clearOpened(session) {
+        setOpened(session, false);
+      },
       list() {
         return db
           .prepare('SELECT id, session, op, state, created FROM operations ORDER BY created')

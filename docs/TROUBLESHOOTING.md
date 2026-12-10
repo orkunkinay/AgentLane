@@ -49,6 +49,14 @@ then use **Connect browser** to retry the same window after resolving the issue.
 the broker lock held by another process. Use the Chrome profile already
 connected to that state directory.
 
+**`BROWSER_JOURNAL_UNAVAILABLE` during a task.** Use `lane_open` with
+`action: "status"` to inspect control. With the updated extension, host, and client,
+`action: "handoff"` and `lane_close` can still act on the tab confirmed
+by that connection. Human-controlled tabs require the human to close them.
+A response with `coordination.journal: false` carries a Chrome
+acknowledgement without a durable receipt. When an earlier action has an
+unknown outcome, inspect its effect before taking another action.
+
 If a tool was interrupted during dispatch, its outcome is unknown. The backend does
 not replay it. Inspect the website's state before deciding whether to repeat any
 consequential action. Persistent bridge errors still require checking host registration

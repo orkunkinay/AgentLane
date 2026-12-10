@@ -82,7 +82,8 @@ test(
     const [fresh] = (await messages.next()).value;
     assert.equal(fresh.op, 'open');
     assert.notEqual(fresh.session, pending.session);
-    host.stdin.write(nativeFrame({ id: fresh.id, result: { opened: true } }));
+    const surfaceId = 'current-owned-surface';
+    host.stdin.write(nativeFrame({ id: fresh.id, result: { opened: true, id: surfaceId } }));
     const { value: resumed } = await replies.next();
     const peerRecoveryMs = performance.now() - unlockedAt;
     assert.equal(JSON.parse(resumed).result?.opened, true);
@@ -105,6 +106,29 @@ test(
     assert.equal(uncertainty.retrySafe, false);
     assert.equal(uncertainty.operationId, acknowledged.id);
     assert.equal(uncertainty.operationIdSource, 'journal');
+
+    peer.write(
+      JSON.stringify({ id: 'late-close', op: 'close', expectedSurface: 'previous-surface' }) + '\n',
+    );
+    const staleClose = JSON.parse((await replies.next()).value);
+    assert.equal(staleClose.details.code, 'TARGET_OWNERSHIP_CONFLICT');
+    assert.equal(staleClose.details.mayHaveExecuted, false);
+    peer.write(JSON.stringify({ id: 'unbound-close', op: 'close' }) + '\n');
+    assert.equal(
+      JSON.parse((await replies.next()).value).details.code,
+      'BROWSER_JOURNAL_UNAVAILABLE',
+    );
+    peer.write(
+      JSON.stringify({ id: 'handoff', op: 'handoff', expectedSurface: surfaceId, protocol: 2 }) +
+        '\n',
+    );
+    const [handoff] = (await messages.next()).value;
+    assert.equal(handoff.op, 'handoff');
+    assert.equal(handoff.expectedSurface, surfaceId);
+    host.stdin.write(nativeFrame({ id: handoff.id, result: { handoffRequested: true } }));
+    const transferred = JSON.parse((await replies.next()).value);
+    assert.equal(transferred.result?.handoffRequested, true);
+    assert.equal(transferred.result?.coordination?.journal, false);
     journal.exec('ROLLBACK');
 
     attentionControl('pause', dir);
