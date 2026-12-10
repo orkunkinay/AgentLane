@@ -19,7 +19,7 @@ export class BrowserTargets {
   list() {
     return [...this.targets].map(([id, target]) => describeTarget(id, target));
   }
-  async open(url, signal) {
+  async open(url, signal, checkPrimary) {
     if (this.closed || this.targets.size >= 2)
       throw Error('Background companion target limit reached.');
     const id = randomUUID();
@@ -36,9 +36,12 @@ export class BrowserTargets {
       );
       signal.throwIfAborted();
       if (this.closed) throw Error('Runtime closing.');
-      const result = await client.callTool({ name: 'lane_open', arguments: { url } }, undefined, {
-        signal,
-      });
+      const refusal = await checkPrimary();
+      signal.throwIfAborted();
+      if (this.closed) throw Error('Runtime closing.');
+      const result =
+        refusal ??
+        (await client.callTool({ name: 'lane_open', arguments: { url } }, undefined, { signal }));
       if (result.isError) {
         this.targets.delete(id);
         await client.close();

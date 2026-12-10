@@ -369,6 +369,31 @@ try {
     }),
   );
   if (browserTargets) {
+    async function checkCompanionPrimary(signal, expectedSurface) {
+      const reply = await clients
+        .get('browser')
+        .callTool({ name: 'lane_open', arguments: { action: 'status' } }, undefined, { signal });
+      if (reply.isError) return { refusal: reply };
+      const { surface, recoveryRequired } = reply.structuredContent ?? {};
+      if (expectedSurface && surface?.id !== expectedSurface)
+        throw new CoordinationError(
+          'TARGET_OWNERSHIP_CONFLICT',
+          'The primary browser target changed during companion startup.',
+        );
+      if (!surface?.id)
+        throw new CoordinationError('CAPABILITY_DENIED', 'Open the primary browser target first.');
+      if (recoveryRequired || !surface.connected || surface.failed)
+        throw new CoordinationError(
+          'SESSION_RECOVERY_REQUIRED',
+          'Resolve the primary browser target recovery before opening a companion.',
+        );
+      if (surface.control !== 'AGENT_CONTROL' || surface.access !== 'interact')
+        throw new CoordinationError(
+          'CAPABILITY_DENIED',
+          'Opening a companion requires interaction access on the primary tab.',
+        );
+      return { surfaceId: surface.id };
+    }
     server.registerTool(
       'runtime_browser_targets',
       {
@@ -396,29 +421,12 @@ try {
           const signal = AbortSignal.any([context.signal, ending.signal]);
           openingCompanions++;
           try {
-            const reply = await clients
-              .get('browser')
-              .callTool({ name: 'lane_open', arguments: { action: 'status' } }, undefined, {
-                signal,
-              });
-            if (reply.isError) return reply;
-            const { surface, recoveryRequired } = reply.structuredContent ?? {};
-            if (!surface?.id)
-              throw new CoordinationError(
-                'CAPABILITY_DENIED',
-                'Open the primary browser target first.',
-              );
-            if (recoveryRequired || !surface.connected || surface.failed)
-              throw new CoordinationError(
-                'SESSION_RECOVERY_REQUIRED',
-                'Resolve the primary browser target recovery before opening a companion.',
-              );
-            if (surface.control !== 'AGENT_CONTROL' || surface.access !== 'interact')
-              throw new CoordinationError(
-                'CAPABILITY_DENIED',
-                'Opening a companion requires interaction access on the primary tab.',
-              );
-            return await browserTargets.open(url, signal);
+            const initial = await checkCompanionPrimary(signal);
+            if (initial.refusal) return initial.refusal;
+            return await browserTargets.open(url, signal, async () => {
+              const final = await checkCompanionPrimary(signal, initial.surfaceId);
+              return final.refusal;
+            });
           } finally {
             openingCompanions--;
           }

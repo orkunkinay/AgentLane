@@ -272,9 +272,55 @@ try {
   const companionRow = rig.human2
     .locator('.session-row')
     .filter({ hasText: childSurface.slice(0, 8) });
-  await primaryRow.getByRole('button', { name: 'Take control', exact: true }).click();
   const handBack = primaryRow.getByRole('button', { name: 'Hand back to agent', exact: true });
+  await primaryRow.waitFor();
+  await rig.worker.evaluate(() => {
+    const lane = globalThis.benchLane;
+    const status = lane.status.bind(lane);
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    globalThis.releaseCompanionRead = release;
+    lane.status = async (...args) => {
+      lane.status = status;
+      const result = await status(...args);
+      globalThis.companionReadCompleted = true;
+      await gate;
+      return result;
+    };
+  });
+  const delayedCompanion = companion(deniedDestination);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      if (await rig.worker.evaluate(() => Boolean(globalThis.companionReadCompleted))) break;
+      assert(attempt < 100, 'The initial companion status did not complete.');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    await primaryRow.getByRole('button', { name: 'Take control', exact: true }).click();
+    for (let attempt = 0; ; attempt++) {
+      const control = await rig.worker.evaluate((id) => {
+        const owner = [...globalThis.benchLane.sessions.values()].find(
+          (entry) => entry.surfaceId === id,
+        );
+        return owner?.control;
+      }, surface);
+      if (control === 'HANDOFF_PENDING') break;
+      assert(attempt < 100, 'Popup takeover did not fence the primary.');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  } finally {
+    await rig.worker.evaluate(() => globalThis.releaseCompanionRead());
+  }
   await handBack.waitFor();
+  const interruptedOpen = await delayedCompanion;
+  assert.equal(interruptedOpen.structuredContent?.code, 'CAPABILITY_DENIED');
+  assert.equal(interruptedOpen.structuredContent?.mayHaveExecuted, false);
+  assert.equal(deniedDestinationRequests, 0);
+  assert.deepEqual(
+    JSON.parse(
+      ok(await a.callTool({ name: 'runtime_browser_targets', arguments: {} })).content[0].text,
+    ),
+    [listedCompanion],
+  );
   const popupStatus = ok(await exec(a, 'open', { action: 'status' }));
   assert.equal(popupStatus.structuredContent.surface.id, surface);
   assert.equal(popupStatus.structuredContent.surface.control, 'HUMAN_CONTROL');
@@ -323,7 +369,7 @@ try {
   const preHandoffHistory = registry.history(request.agent);
   assert.equal(
     preHandoffHistory.filter((entry) => entry.outcome === 'capability refusal').length,
-    4,
+    5,
   );
   assert.equal(preHandoffHistory.filter((entry) => entry.outcome === 'resource refusal').length, 2);
   registry.decideHandoff(request.agent, request.request, 'take');
@@ -378,6 +424,7 @@ try {
       primaryCloseFencedDuringCompanionStatus: true,
       assistanceWaitedForOutstandingObservation: true,
       popupTakeoverScopedToExactTab: true,
+      takeoverDuringStartupRefusedPendingCompanion: true,
       companionIdentifierMatchedPopupRow: true,
       postHandoffNavigationNeedsObservationPerTarget: true,
       recentHandoffOutcomes,
