@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import { once } from 'node:events';
 import { mkdtemp, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -279,6 +280,64 @@ test('a bound client waits for browser identity after native startup and refuses
     assert.equal(statusCount, 1);
   } finally {
     client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('release closes only a negotiated recoverable session and never opens a connection', async () => {
+  await mkdir(dir, { mode: 0o700, recursive: true });
+  const sockets = [];
+  const operations = [];
+  const pendingStatus = Promise.withResolvers();
+  const server = net.createServer((socket) => {
+    sockets.push(socket);
+    socket.on('data', (chunk) => {
+      const { id, op } = JSON.parse(chunk.toString());
+      operations.push(op);
+      if (op === 'status') {
+        pendingStatus.resolve(() =>
+          socket.write(JSON.stringify({ id, result: { surface: null } }) + '\n'),
+        );
+        return;
+      }
+      const result =
+        op === '__hello'
+          ? { protocol: 2, journal: true, collaboration: true, browserEnvironmentId: 'browser' }
+          : { sessionId: 'known-owner', browserEnvironmentId: 'browser' };
+      socket.write(JSON.stringify({ id, result }) + '\n');
+    });
+  });
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  const recoverable = new BrowserClient({ transient: true });
+  const ephemeral = new BrowserClient({ ephemeral: true });
+  try {
+    assert.deepEqual(await recoverable.release(), { released: false });
+    assert.equal(sockets.length, 0);
+    await ephemeral.connect();
+    await assert.rejects(
+      ephemeral.release(),
+      (error) => error.details?.code === 'CAPABILITY_DENIED',
+    );
+    assert.equal(ephemeral.socket.destroyed, false);
+
+    await recoverable.connect();
+    const reading = recoverable.call('status');
+    const reply = await pendingStatus.promise;
+    await assert.rejects(recoverable.release(), (error) => error.details?.code === 'RESOURCE_BUSY');
+    assert.equal(recoverable.socket.destroyed, false);
+    reply();
+    await reading;
+    const disconnect = once(sockets[1], 'close');
+    assert.deepEqual(await recoverable.release(), { released: true });
+    await disconnect;
+    assert.deepEqual(operations, ['__hello', '__hello', '__resume', 'status']);
+    assert.deepEqual(await recoverable.release(), { released: false });
+    await recoverable.connect();
+    assert.equal(sockets.length, 3);
+  } finally {
+    recoverable.close();
+    ephemeral.close();
     await new Promise((resolve) => server.close(resolve));
     await rm(dir, { recursive: true, force: true });
   }

@@ -31,6 +31,9 @@ const requireWitnessRelease = process.argv.includes('--require-witness-release')
 const witnessJournalLock = process.argv.includes('--witness-journal-lock');
 const idleReservations = process.argv.includes('--idle-reservations');
 const requireIdleExpiry = process.argv.includes('--require-idle-expiry');
+const resumedChurn = process.argv.includes('--resumed-churn');
+const releaseInProcess = process.argv.includes('--release-in-process');
+const transientRelease = process.argv.includes('--transient-release');
 assert(!journalLock || (commands && waitOrder));
 assert(!journalRollover || (!transient && !commands && !stressReserve));
 assert(!requireJournalRollover || journalRollover);
@@ -42,6 +45,9 @@ assert(
     (!transient && !commands && !stressReserve && !journalRollover && !missingWitness),
 );
 assert(!requireIdleExpiry || idleReservations);
+assert(!resumedChurn || (ordinaryChurn && !churnBaseline));
+assert(!releaseInProcess || resumedChurn);
+assert(!transientRelease || transient);
 assert(!requireWaitOrder || waitOrder);
 assert(!waitOrder || (commands && stressReserve && !baseline));
 assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
@@ -134,6 +140,16 @@ try {
   const surface = opened.structuredContent.id;
   const page = await rig.ready();
   await page.locator('input').fill('recoverable draft');
+  if (transientRelease) {
+    const released = await old.open({ action: 'release' });
+    assert.equal(released.structuredContent?.released, true);
+    const observed = await old.open({ action: 'status' });
+    assert.equal(observed.structuredContent?.recoveryRequired, true);
+    assert.equal(observed.structuredContent?.surface?.id, surface);
+    const resumed = await old.open({ action: 'resume' });
+    assert.equal(resumed.structuredContent?.id, surface);
+    assert.equal(await page.locator('input').inputValue(), 'recoverable draft');
+  }
   if (transient) {
     const controller = new AbortController();
     const dispatched = once(fixture, 'held', { signal: AbortSignal.timeout(10000) });
@@ -461,6 +477,7 @@ try {
   let ordinaryChurnResults;
   let handshakeResult;
   let recoveryWaitOrder;
+  let resumedChurnResult;
   if (stressReserve) {
     assert(!saturated.isError);
     let negotiating, negotiatorClosed, token;
@@ -630,6 +647,28 @@ try {
       );
       assert(peers.slice(handshakeDeparture ? 1 : 0, 64).every(({ socket }) => !socket.destroyed));
       if (ordinaryChurn) {
+        if (resumedChurn) {
+          const resumed = await Promise.all([
+            returning.open({ action: 'resume' }),
+            second.open({ action: 'resume' }),
+          ]);
+          assert.deepEqual(
+            resumed.map((reply) => reply.structuredContent?.id),
+            [surface, otherOwners[0].surface],
+          );
+          for (const reply of resumed)
+            assert.equal(reply.structuredContent?.control, 'AGENT_CONTROL');
+          const before = await rig.context
+            .pages()
+            .find((candidate) => candidate.url() === origin + '/peer-0');
+          assert(before);
+          await before.locator('input').fill('draft from resumed reserved owner');
+          resumedChurnResult = {
+            bothResumed: true,
+            ordinaryReplacements: 0,
+            blockedReturningReads: 0,
+          };
+        }
         ordinaryChurnResults = [];
         for (let iteration = 0; iteration < 3; iteration++) {
           const previous = peers[iteration];
@@ -650,6 +689,10 @@ try {
           assert.equal(response.structuredContent.surface, null);
           const atCapacity = await third.open({ action: 'status' });
           assert.equal(atCapacity.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+          if (resumedChurn) {
+            resumedChurnResult.ordinaryReplacements++;
+            resumedChurnResult.blockedReturningReads++;
+          }
         }
         if (churnBaseline) assert.equal(ordinaryChurnResults[0].code, 'BROWSER_BROKER_CAPACITY');
         const retained = await Promise.all([
@@ -660,8 +703,25 @@ try {
           retained.map((result) => result.structuredContent?.surface?.id),
           [surface, otherOwners[0].surface],
         );
+        if (resumedChurn)
+          for (const reply of retained)
+            assert.equal(reply.structuredContent?.surface?.control, 'AGENT_CONTROL');
       }
-      await second.client.close();
+      let frameBeforeRelease;
+      if (resumedChurn) {
+        const screenshot = await second.client.callTool({ name: 'lane_screenshot', arguments: {} });
+        assert(!screenshot.isError, screenshot.content[0]?.text);
+        frameBeforeRelease = JSON.parse(screenshot.content[1].text).frame;
+        assert(frameBeforeRelease);
+      }
+      const releasedAt = performance.now();
+      if (releaseInProcess) {
+        const release = await second.open({ action: 'release' });
+        assert(!release.isError, release.content[0]?.text);
+        assert.equal(release.structuredContent?.released, true);
+        // The browser connection is gone and the same MCP process still serves tool requests.
+        assert((await second.client.listTools()).tools.some(({ name }) => name === 'lane_open'));
+      } else await second.client.close();
       if (commands) {
         const interrupted = await secondStatus;
         assert(
@@ -671,6 +731,30 @@ try {
       }
       const thirdStatus = await third.open({ action: 'status' });
       assert.equal(thirdStatus.structuredContent?.surface?.id, otherOwners[1].surface);
+      if (resumedChurn) {
+        resumedChurnResult.nextOwnerMs = performance.now() - releasedAt;
+        await third.client.close();
+        const original = releaseInProcess ? second : await connect(otherOwners[0].token);
+        const observed = await original.open({ action: 'status' });
+        assert.equal(observed.structuredContent?.surface?.id, otherOwners[0].surface);
+        assert.equal(observed.structuredContent?.surface?.control, 'DISCONNECTED');
+        assert.equal(observed.structuredContent?.recoveryRequired, true);
+        const resumed = await original.open({ action: 'resume' });
+        assert.equal(resumed.structuredContent?.id, otherOwners[0].surface);
+        const oldFrame = await original.client.callTool({
+          name: 'lane_click',
+          arguments: { frame: frameBeforeRelease, x: 50, y: 40 },
+        });
+        assert.equal(oldFrame.structuredContent?.code, 'OBSERVATION_REQUIRED');
+        assert.equal(oldFrame.structuredContent?.mayHaveExecuted, false);
+        const page = rig.context
+          .pages()
+          .find((candidate) => candidate.url() === origin + '/peer-0');
+        assert.equal(await page.locator('input').inputValue(), 'draft from resumed reserved owner');
+        resumedChurnResult.sameMcpConnection = releaseInProcess;
+        resumedChurnResult.exactDraftPreserved = true;
+        resumedChurnResult.staleFrameRejected = true;
+      }
       if (commands) {
         await rig.worker.evaluate(() => globalThis.releaseCapacityCommands());
         assert.equal((await firstStatus)?.structuredContent?.surface?.id, surface);
@@ -749,8 +833,10 @@ try {
       idleReservationResult,
       exactReadAfterJournalRecovery,
       transient,
+      transientRelease,
       reserveBoundVerified,
       ordinaryChurn: ordinaryChurnResults,
+      resumedChurnResult,
       handshakeDeparture: handshakeResult,
       recoveryWaitOrder,
       reclaimedUnacknowledgedStatus: reserveBoundVerified && commands,

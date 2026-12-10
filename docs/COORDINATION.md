@@ -68,6 +68,14 @@ Legacy and explicitly ephemeral programmatic clients retain the earlier disconne
 cleanup behavior. A transport disconnect never authorizes focus recovery. Use a
 persistent file below for automatic capability continuity across MCP process restarts.
 
+When pausing work on a recoverable browser session, call `lane_open` with
+`action: "release"` to disconnect its browser socket while leaving the tab and the
+MCP process open. This lets another owner use the slot. To return, call
+`lane_open` with `action: "status"`, explicitly `resume` the surviving tab, and
+take a fresh screenshot before input. An ephemeral browser connection refuses
+release because disconnecting it can close its tab. Use `lane_close` when the
+task is finished and the owned tab should be closed.
+
 Create a separate private capability file for each logical agent:
 
 ```sh

@@ -71,6 +71,10 @@ function tool(name, description, schema, op) {
             'OPERATION_CANCELLED',
             'Operation cancelled while queued; not dispatched.',
           );
+        if (op === 'open' && args.action === 'release') {
+          const result = await client.release(extra.signal);
+          return { ...text(result), structuredContent: result };
+        }
         // Older hosts reject the distinct hover operation before dispatch.
         let operation = op === 'click' && args.gesture === 'hover' ? 'hover' : op;
         if (op === 'open') {
@@ -160,9 +164,9 @@ const x = z.number().min(0).max(1099);
 const y = z.number().min(0).max(759);
 tool(
   'lane_open',
-  'Open with a URL to create a tab. Status shows your current surface, control state and tabs explicitly offered by the human. Adopt with offerId and a task URL on the same origin; adoption keeps the exact page without navigating. Handoff with a reason pauses your tab and gives the human an exact-tab control in the popup. Resume after a disconnect reconciles only the surviving tab and never creates one. After handback or recovery, take a fresh screenshot and verify the website before input. Never replay interrupted actions.',
+  'Open with a URL to create a tab. Status shows your current surface, control state and tabs explicitly offered by the human. Adopt with offerId and a task URL on the same origin; adoption keeps the exact page without navigating. Handoff with a reason pauses your tab and gives the human an exact-tab control in the popup. Release disconnects a recoverable browser session while leaving its tab and MCP process open. Resume reconciles only the surviving tab. After handback or recovery, take a fresh screenshot and verify the website before input. Never replay interrupted actions.',
   {
-    action: z.enum(['open', 'status', 'adopt', 'handoff', 'resume']).optional(),
+    action: z.enum(['open', 'status', 'adopt', 'handoff', 'resume', 'release']).optional(),
     url: z.string().url().optional(),
     offerId: z.string().uuid().optional(),
     reason: z.enum(Object.keys(interventionReasons)).optional(),

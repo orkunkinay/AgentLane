@@ -39,6 +39,7 @@ export class BrowserClient {
     requireUncancelled(signal);
     if (this.connectionAttempt) return this.connectionAttempt;
     if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
+    this.sessionInfo = undefined;
     const socket = net.createConnection(socketPath);
     this.socket = socket;
     const abortNegotiation = () => socket.destroy();
@@ -284,6 +285,39 @@ export class BrowserClient {
       } finally {
         signal?.removeEventListener('abort', abort);
       }
+    } finally {
+      this.callInProgress = false;
+    }
+  }
+  async release(signal) {
+    requireUncancelled(signal);
+    if (this.callInProgress || this.connectionAttempt)
+      throw new CoordinationError(
+        'RESOURCE_BUSY',
+        'Wait for the browser request to finish before releasing the connection.',
+        {
+          retrySafe: true,
+        },
+      );
+    const socket = this.socket;
+    if (!socket || socket.destroyed || socket.readyState !== 'open') return { released: false };
+    if (
+      !this.environment ||
+      !this.sessionInfo?.sessionId ||
+      this.sessionInfo.browserEnvironmentId !== this.environment
+    )
+      throw new CoordinationError(
+        'CAPABILITY_DENIED',
+        'Releasing a connection while preserving its tab requires a recoverable browser session.',
+      );
+
+    const closed = new Promise((resolve) => socket.once('close', resolve));
+    this.callInProgress = true;
+    this.surfaceId = undefined;
+    try {
+      socket.destroy();
+      await closed;
+      return { released: true };
     } finally {
       this.callInProgress = false;
     }
