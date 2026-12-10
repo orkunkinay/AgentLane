@@ -14,13 +14,13 @@ const crash = "process.kill(process.pid, 'SIGKILL');";
 const cases = [
   {
     operation: 'open',
-    anchor: 'if (markOpened) setOpened(session, true);',
-    afterCrash: { opened: 0, receipt: null },
+    anchor: 'if (markOpened) markOpenedStatement.run(session);',
+    afterCrash: { opened: 0, verified: 0, receipt: null },
   },
   {
     operation: 'close',
-    anchor: 'if (update.run(state, id).changes) setOpened(sessionToClose, false);',
-    afterCrash: { opened: 1, receipt: 'RUNNING' },
+    anchor: 'if (update.run(state, id).changes && sessionToClose) clearOpened.run(sessionToClose);',
+    afterCrash: { opened: 1, verified: 1, receipt: 'RUNNING' },
   },
 ];
 const results = [];
@@ -70,8 +70,12 @@ if (operation === 'close') {
     const journal = new DatabaseSync(join(dir, 'operations.sqlite'));
     let durable;
     try {
+      const marker = journal
+        .prepare('SELECT opened, verified_open FROM sessions WHERE session=?')
+        .get(session);
       durable = {
-        opened: journal.prepare('SELECT opened FROM sessions WHERE session=?').get(session).opened,
+        opened: marker.opened,
+        verified: marker.verified_open,
         receipt:
           journal.prepare('SELECT state FROM operations WHERE op=?').get(operation)?.state ?? null,
       };

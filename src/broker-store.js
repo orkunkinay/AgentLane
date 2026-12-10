@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { CoordinationError } from '../extension/errors.js';
 
-export const brokerJournalVersions = Object.freeze([0, 1, 2, 3]);
+export const brokerJournalVersions = Object.freeze([0, 1, 2, 3, 4]);
 
 export class BrokerAlreadyRunningError extends Error {
   constructor() {
@@ -65,7 +65,28 @@ export async function openBrokerStore(directory) {
     );`);
     if (version < 3)
       db.exec("ALTER TABLE sessions ADD COLUMN environment TEXT NOT NULL DEFAULT ''");
-    db.exec('PRAGMA user_version=3; COMMIT');
+    if (version < 4)
+      db.exec(`ALTER TABLE sessions ADD COLUMN verified_open INTEGER NOT NULL DEFAULT 0;
+        UPDATE sessions AS s SET verified_open=1 WHERE s.opened=1 AND s.environment<>'' AND EXISTS (
+          SELECT 1 FROM operations AS receipt
+          WHERE receipt.session=s.session AND receipt.op IN ('open','adopt')
+            AND receipt.state='COMPLETED' AND NOT EXISTS (
+              SELECT 1 FROM operations AS later
+              WHERE later.session=s.session AND later.op IN ('open','adopt','close')
+                AND later.rowid>receipt.rowid
+                AND later.state NOT IN ('FAILED','CANCELLED')
+            )
+        );`);
+    // Persist only committed proof. Possible ownership alone grants no reserved admission.
+    db.exec(`CREATE TRIGGER IF NOT EXISTS verify_session_open AFTER UPDATE OF state ON operations
+      WHEN OLD.state IN ('QUEUED','RUNNING') AND NEW.state='COMPLETED' AND NEW.op IN ('open','adopt')
+      BEGIN
+        UPDATE sessions SET verified_open=1 WHERE session=NEW.session AND opened=1 AND NOT EXISTS (
+          SELECT 1 FROM operations AS later WHERE later.session=NEW.session AND later.op='close'
+            AND later.rowid>NEW.rowid AND later.state NOT IN ('FAILED','CANCELLED')
+        );
+      END;
+      PRAGMA user_version=4; COMMIT`);
     db.exec(
       "UPDATE operations SET state=CASE WHEN op IN ('screenshot','structure','status') THEN 'FAILED' ELSE 'OUTCOME_UNKNOWN' END WHERE state IN ('QUEUED','RUNNING')",
     );
@@ -84,15 +105,15 @@ export async function openBrokerStore(directory) {
         throw error;
       }
     }
-    const setOpened = (session, opened) =>
-      db.prepare('UPDATE sessions SET opened=? WHERE session=?').run(opened ? 1 : 0, session);
+    const markOpenedStatement = db.prepare('UPDATE sessions SET opened=1 WHERE session=?');
+    const clearOpened = db.prepare('UPDATE sessions SET opened=0, verified_open=0 WHERE session=?');
     function finishReceipt(id, state, sessionToClose) {
       if (!['COMPLETED', 'FAILED', 'CANCELLED', 'OUTCOME_UNKNOWN'].includes(state))
         throw Error('Invalid journal transition');
       const update = db.prepare(
         "UPDATE operations SET state=? WHERE id=? AND state IN ('QUEUED','RUNNING')",
       );
-      if (update.run(state, id).changes && sessionToClose) setOpened(sessionToClose, false);
+      if (update.run(state, id).changes && sessionToClose) clearOpened.run(sessionToClose);
     }
     const generation = randomUUID();
     return {
@@ -100,15 +121,7 @@ export async function openBrokerStore(directory) {
       returningSession(credential, environment) {
         return db
           .prepare(
-            `SELECT s.session, s.client, s.opened FROM sessions AS s
-             WHERE s.credential=? AND s.environment=? AND s.opened=1 AND EXISTS (
-               SELECT 1 FROM operations AS receipt
-               WHERE receipt.session=s.session AND receipt.op IN ('open','adopt')
-                 AND receipt.state='COMPLETED' AND receipt.rowid > COALESCE((
-                   SELECT max(rowid) FROM operations
-                   WHERE session=s.session AND op='close' AND state='COMPLETED'
-                 ), 0)
-             )`,
+            'SELECT session, client, opened FROM sessions WHERE credential=? AND environment=? AND opened=1 AND verified_open=1',
           )
           .get(credential, environment);
       },
@@ -120,12 +133,9 @@ export async function openBrokerStore(directory) {
           if (db.prepare('SELECT COUNT(*) AS count FROM sessions').get().count >= 256)
             throw Error('Persistent session capacity exceeded; review local session registry.');
           row = { session: randomUUID(), client: randomUUID(), opened: 0 };
-          db.prepare('INSERT INTO sessions VALUES (?,?,?,0,?)').run(
-            credential,
-            row.session,
-            row.client,
-            environment,
-          );
+          db.prepare(
+            'INSERT INTO sessions (credential,session,client,opened,environment) VALUES (?,?,?,0,?)',
+          ).run(credential, row.session, row.client, environment);
         }
         if (row.environment && row.environment !== environment)
           throw Error('Session capability belongs to a different browser environment.');
@@ -162,7 +172,7 @@ export async function openBrokerStore(directory) {
             'RUNNING',
             Date.now(),
           );
-          if (markOpened) setOpened(session, true);
+          if (markOpened) markOpenedStatement.run(session);
           beforeCommit?.();
           return id;
         });
@@ -178,7 +188,7 @@ export async function openBrokerStore(directory) {
             finishReceipt(id, state, sessionToClose);
             if (sessionToClose) unpairedClosures.delete(sessionToClose);
           }
-          for (const session of unpairedClosures) setOpened(session, false);
+          for (const session of unpairedClosures) clearOpened.run(session);
         });
       },
       list() {

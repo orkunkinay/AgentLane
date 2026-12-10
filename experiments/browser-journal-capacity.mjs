@@ -74,7 +74,8 @@ try {
   const anchor = '    const generation = randomUUID();';
   const admission = '          beforeCommit?.();';
   const completion = '      const update = db.prepare(';
-  const registration = "          db.prepare('INSERT INTO sessions VALUES (?,?,?,0,?)').run(";
+  const registration =
+    '          row = { session: randomUUID(), client: randomUUID(), opened: 0 };';
   for (const token of [anchor, admission, completion, registration])
     assert.equal(source.split(token).length, 2);
   // Ask SQLite itself to reject an allocation after imposing a connection-local page cap.

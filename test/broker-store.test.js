@@ -51,6 +51,58 @@ test('schema 1 migration preserves known receipts and refuses to replay a queued
   }
 });
 
+test('schema 3 migration recovers only unambiguous completed ownership', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-store-v3-'));
+  const path = join(dir, 'operations.sqlite');
+  let legacy, store;
+  try {
+    legacy = new DatabaseSync(path);
+    legacy.exec(`CREATE TABLE operations (
+      id TEXT PRIMARY KEY, dedupe TEXT UNIQUE NOT NULL, session TEXT NOT NULL,
+      op TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL
+    ); CREATE TABLE sessions (
+      credential TEXT PRIMARY KEY, session TEXT UNIQUE NOT NULL, client TEXT NOT NULL,
+      opened INTEGER NOT NULL, environment TEXT NOT NULL DEFAULT ''
+    ); PRAGMA user_version=3;`);
+    const session = legacy.prepare('INSERT INTO sessions VALUES (?,?,?,?,?)');
+    const receipt = legacy.prepare('INSERT INTO operations VALUES (?,?,?,?,?,?)');
+    for (const owner of [
+      'confirmed',
+      'interrupted',
+      'ambiguous',
+      'uncertain-reopen',
+      'unbound',
+      'pruned',
+    ]) {
+      session.run(owner, owner, owner, 1, owner === 'unbound' ? '' : 'browser');
+      if (owner !== 'pruned')
+        receipt.run(
+          owner,
+          owner,
+          owner,
+          'open',
+          owner === 'interrupted' ? 'RUNNING' : 'COMPLETED',
+          1,
+        );
+    }
+    receipt.run('ambiguous-close', 'ambiguous-close', 'ambiguous', 'close', 'OUTCOME_UNKNOWN', 2);
+    receipt.run('reopen', 'reopen', 'uncertain-reopen', 'open', 'OUTCOME_UNKNOWN', 2);
+    legacy.close();
+    legacy = null;
+    await chmod(path, 0o600);
+    store = await openBrokerStore(dir);
+    assert.equal(store.returningSession('confirmed', 'browser')?.session, 'confirmed');
+    for (const owner of ['interrupted', 'ambiguous', 'uncertain-reopen', 'unbound', 'pruned'])
+      assert.equal(store.returningSession(owner, 'browser'), undefined);
+    assert.equal(store.returningSession('unbound', ''), undefined);
+    assert.equal(store.list().find(({ id }) => id === 'interrupted')?.state, 'OUTCOME_UNKNOWN');
+  } finally {
+    legacy?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('startup distinguishes the live broker lock from a busy operations journal', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'al-start-lock-'));
   let store, journal;
@@ -98,8 +150,15 @@ test('session markers and their operation receipts commit together', async () =>
     assert.deepEqual(store.list(), []);
     assert.equal(store.resolveSession('fixture-session', 'browser').opened, 0);
     const opened = store.start(session, 'open', 'open', true);
+    diagnostic.exec(`CREATE TRIGGER fixture_failure BEFORE UPDATE OF verified_open ON sessions
+      BEGIN SELECT RAISE(ABORT, 'fixture refused verification'); END;`);
+    assert.throws(() => store.finish(opened, 'COMPLETED'), /fixture refused/);
+    assert.equal(store.list().find(({ id }) => id === opened).state, 'RUNNING');
+    assert.equal(store.returningSession('fixture-session', 'browser'), undefined);
+    diagnostic.exec('DROP TRIGGER fixture_failure');
     store.finish(opened, 'COMPLETED');
     assert.equal(store.resolveSession('fixture-session', 'browser').opened, 1);
+    assert.equal(store.returningSession('fixture-session', 'browser')?.session, session);
 
     const closed = store.start(session, 'close', 'close');
     diagnostic.exec(`CREATE TRIGGER fixture_failure BEFORE UPDATE OF opened ON sessions
@@ -107,11 +166,13 @@ test('session markers and their operation receipts commit together', async () =>
     assert.throws(() => store.finish(closed, 'COMPLETED', session), /fixture rejected/);
     assert.equal(store.list().find(({ id }) => id === closed).state, 'RUNNING');
     assert.equal(store.resolveSession('fixture-session', 'browser').opened, 1);
+    assert.equal(store.returningSession('fixture-session', 'browser')?.session, session);
 
     diagnostic.exec('DROP TRIGGER fixture_failure');
     store.finish(closed, 'COMPLETED', session);
     assert.equal(store.list().find(({ id }) => id === closed).state, 'COMPLETED');
     assert.equal(store.resolveSession('fixture-session', 'browser').opened, 0);
+    assert.equal(store.returningSession('fixture-session', 'browser'), undefined);
   } finally {
     diagnostic?.close();
     store?.close();
@@ -155,6 +216,14 @@ test('deferred receipts and session closures reconcile atomically after a write 
     assert.deepEqual(states(), ['OUTCOME_UNKNOWN', 'OUTCOME_UNKNOWN']);
     assert.equal(store.resolveSession('first', 'browser').opened, 0);
     assert.equal(store.resolveSession('second', 'browser').opened, 0);
+    for (const [credential, session] of [
+      ['first', first],
+      ['second', second],
+    ]) {
+      const reopen = store.start(session, 'uncertain-reopen', 'open', true);
+      store.finish(reopen, 'OUTCOME_UNKNOWN');
+      assert.equal(store.returningSession(credential, 'browser'), undefined);
+    }
   } finally {
     diagnostic?.close();
     store?.close();
@@ -246,6 +315,39 @@ test('returning-owner lookup requires an acknowledged open since the last close'
     assert.equal(store.returningSession('fixture-owner', 'browser').session, session);
   } finally {
     store.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('verified recovery survives bounded receipt retention and broker restart', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-returning-retention-'));
+  let store, diagnostic;
+  try {
+    store = await openBrokerStore(dir);
+    const owner = store.resolveSession('owner', 'browser');
+    const opened = store.start(owner.session, 'open', 'open', true);
+    store.finish(opened, 'COMPLETED');
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    diagnostic.prepare('UPDATE operations SET created=0 WHERE id=?').run(opened);
+    diagnostic.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4095)
+      INSERT INTO operations SELECT 'row-'||i, 'dedupe-'||i, 'neighbor', 'status', 'COMPLETED', i FROM indices`);
+    const next = store.start('neighbor', 'new-status', 'status');
+    store.finish(next, 'COMPLETED');
+    assert.equal(store.list().length, 4096);
+    assert(!store.list().some(({ id }) => id === opened));
+    store.close();
+    store = null;
+    store = await openBrokerStore(dir);
+    assert.equal(store.returningSession('owner', 'browser')?.session, owner.session);
+    assert.equal(store.returningSession('owner', 'different-browser'), undefined);
+    const close = store.start(owner.session, 'close', 'close');
+    store.finish(close, 'COMPLETED', owner.session);
+    const uncertain = store.start(owner.session, 'new-open', 'open', true);
+    store.finish(uncertain, 'OUTCOME_UNKNOWN');
+    assert.equal(store.returningSession('owner', 'browser'), undefined);
+  } finally {
+    diagnostic?.close();
+    store?.close();
     await rm(dir, { recursive: true, force: true });
   }
 });

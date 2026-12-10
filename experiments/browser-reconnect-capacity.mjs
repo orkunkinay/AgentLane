@@ -24,7 +24,11 @@ const handshakeBaseline = process.argv.includes('--handshake-baseline');
 const waitOrder = process.argv.includes('--wait-order');
 const requireWaitOrder = process.argv.includes('--require-wait-order');
 const journalLock = process.argv.includes('--journal-lock');
+const journalRollover = process.argv.includes('--journal-rollover');
+const requireJournalRollover = process.argv.includes('--require-journal-rollover');
 assert(!journalLock || (commands && waitOrder));
+assert(!journalRollover || (!transient && !commands && !stressReserve));
+assert(!requireJournalRollover || journalRollover);
 assert(!requireWaitOrder || waitOrder);
 assert(!waitOrder || (commands && stressReserve && !baseline));
 assert(!handshakeDeparture || (stressReserve && !ordinaryChurn && !commands));
@@ -117,6 +121,21 @@ try {
     }
   }
   await rig.human2.getByRole('button', { name: 'Take control', exact: true }).first().waitFor();
+
+  const journalPath = join(rig.bridgeState, 'operations.sqlite');
+  if (journalRollover) {
+    const fixtureJournal = new DatabaseSync(journalPath);
+    try {
+      const aged = fixtureJournal
+        .prepare("UPDATE operations SET created=0 WHERE op='open' AND state='COMPLETED'")
+        .run();
+      assert.equal(aged.changes, 1);
+      fixtureJournal.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4095)
+        INSERT INTO operations SELECT 'fixture-row-'||i, 'fixture-dedupe-'||i, 'fixture-neighbor', 'status', 'COMPLETED', i FROM indices`);
+    } finally {
+      fixtureJournal.close();
+    }
+  }
 
   for (let i = 0; i < 64; i++) {
     const socket = net.createConnection(join(rig.bridgeState, 'browser.sock'));
@@ -221,6 +240,25 @@ try {
   const start = performance.now();
   const saturated = await returning.open({ action: 'status' });
   const saturatedMs = performance.now() - start;
+  let rolloverWitness;
+  if (journalRollover) {
+    const journal = new DatabaseSync(journalPath, { readOnly: true });
+    try {
+      const { total, oldOpen } = journal
+        .prepare("SELECT count(*) AS total, sum(op='open') AS oldOpen FROM operations")
+        .get();
+      assert.equal(total, 4096);
+      assert.equal(oldOpen, 0);
+      rolloverWitness = { retainedReceipts: total, openReceiptPruned: true };
+    } finally {
+      journal.close();
+    }
+    if (requireJournalRollover) {
+      assert(!saturated.isError, saturated.content[0]?.text);
+      assert(peers.slice(0, 64).every(({ socket }) => !socket.destroyed));
+    } else if (saturated.isError)
+      assert.equal(saturated.structuredContent?.code, 'BROWSER_BROKER_CAPACITY');
+  }
   if (journalLock) assert.equal(saturated.structuredContent?.coordination.journal, false);
   let recovery = saturated;
   let secondRefusal = null;
@@ -501,6 +539,7 @@ try {
       occupiedSlots: 64,
       heldCommands: commands ? 64 : 0,
       journalLock,
+      rolloverWitness,
       exactReadAfterJournalRecovery,
       transient,
       reserveBoundVerified,

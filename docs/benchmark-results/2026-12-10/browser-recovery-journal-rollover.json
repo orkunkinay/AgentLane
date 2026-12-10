@@ -1,0 +1,76 @@
+{
+  "baselineRevision": "4fc119a",
+  "fixture": "experiments/browser-reconnect-capacity.mjs --journal-rollover",
+  "physicalFocusMeasured": false,
+  "baseline": {
+    "occupiedSlots": 64,
+    "heldCommands": 0,
+    "journalLock": false,
+    "rolloverWitness": {
+      "retainedReceipts": 4096,
+      "openReceiptPruned": true
+    },
+    "exactReadAfterJournalRecovery": null,
+    "transient": false,
+    "reserveBoundVerified": false,
+    "reclaimedUnacknowledgedStatus": false,
+    "undecidedExpiryMs": null,
+    "falseRecoveryClaimRefused": true,
+    "newClientCode": "BROWSER_BROKER_CAPACITY",
+    "returningAcceptedAtCapacity": false,
+    "returningCode": "BROWSER_BROKER_CAPACITY",
+    "saturatedMs": 5.429458999999952,
+    "secondRefusal": "BROWSER_BROKER_CAPACITY",
+    "recoveryMs": 267.854875,
+    "sameSurface": true,
+    "neighbourUnaffected": true
+  },
+  "candidateRuns": [
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 0,
+      "journalLock": false,
+      "rolloverWitness": {
+        "retainedReceipts": 4096,
+        "openReceiptPruned": true
+      },
+      "exactReadAfterJournalRecovery": null,
+      "transient": false,
+      "reserveBoundVerified": false,
+      "reclaimedUnacknowledgedStatus": false,
+      "undecidedExpiryMs": null,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 8.237082999999984,
+      "secondRefusal": null,
+      "recoveryMs": 11.974250000000211,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    },
+    {
+      "occupiedSlots": 64,
+      "heldCommands": 0,
+      "journalLock": false,
+      "rolloverWitness": {
+        "retainedReceipts": 4096,
+        "openReceiptPruned": true
+      },
+      "exactReadAfterJournalRecovery": null,
+      "transient": false,
+      "reserveBoundVerified": false,
+      "reclaimedUnacknowledgedStatus": false,
+      "undecidedExpiryMs": null,
+      "falseRecoveryClaimRefused": true,
+      "newClientCode": "BROWSER_BROKER_CAPACITY",
+      "returningAcceptedAtCapacity": true,
+      "returningCode": null,
+      "saturatedMs": 7.099959000000126,
+      "secondRefusal": null,
+      "recoveryMs": 9.814041999999972,
+      "sameSurface": true,
+      "neighbourUnaffected": true
+    }
+  ]
+}

@@ -147,10 +147,17 @@ as observation only and carries no input token. Screenshot options that
 allow tab selection or request a guarded point require a durable receipt.
 
 For persistent sessions, the broker commits the opening marker with the receipt
-before forwarding the request. A confirmed close or an open that was refused before
-execution clears the marker in the same transaction as the terminal receipt. A
-failed write rolls back both changes and the broker retains its conservative
-recovery state.
+before forwarding the request. A completed open or adoption separately records
+verification for reserved admission. This verification survives operation-receipt
+rollover. The extension still checks the exact browser and surviving tab before
+recovery. A confirmed close or an open that was refused before execution clears
+both markers atomically. A failed write rolls back the terminal receipt and marker
+changes.
+
+Schema 4 migrates verified ownership from retained, unambiguous acknowledgements
+in existing journals. An older session without that evidence can establish it on
+an ordinary connection by explicitly resuming its surviving tab. Older brokers
+reject schema 4.
 
 ## Human control and observation-only access
 
