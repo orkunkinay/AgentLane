@@ -1,0 +1,28 @@
+{
+  "baselineRevision": "98c5976",
+  "baseline": {
+    "refusal": "OPERATION_CANCELLED",
+    "retry": "EEXIST",
+    "retainedBytes": 0
+  },
+  "sourceHashes": {
+    "src/container-lease.js": "347d7298764952463bbdabf126c8aca04a00e1d5724cc3e67ea869ac6102e45a",
+    "src/pty-lease.js": "c13cf186dcaee187ba8738809f075b4267118d471aeee85c1bc9e5df244182a2",
+    "experiments/pty-pause.mjs": "12a4e8a42f529abb91eab6ce9e76b338f2564d05444bbe6075897cc670c89801",
+    "test/pty-lease.test.js": "438dc91999f93f1dc427f19f1e6e8a7938bf611a97d59f135070867eba1aaaf0"
+  },
+  "repeats": [
+    {
+      "grantPublicationRefused": true,
+      "exactPathReused": true,
+      "cleanupMs": 185.92066599999998,
+      "totalMs": 332.4290410000001
+    },
+    {
+      "grantPublicationRefused": true,
+      "exactPathReused": true,
+      "cleanupMs": 182.36012499999993,
+      "totalMs": 305.00920799999994
+    }
+  ]
+}

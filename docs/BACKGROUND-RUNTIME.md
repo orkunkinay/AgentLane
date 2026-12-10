@@ -312,6 +312,9 @@ must verify an interrupted command without replaying it. Close removes the
 container. To remove it independently once disconnected, run the same CLI with
 `destroy`. Destruction verifies the exact container, image and engine
 and can run while admission is paused, without reattaching to its input stream.
+If a pause interrupts creation before publication, successful cleanup makes
+the same path available for a new lease. A retained reservation after an
+uncertain cleanup requires operator review.
 `node experiments/pty-recovery.mjs "$ENGINE_SOCKET" "$IMAGE_ID"` exercises the
 real runtime reconnect path. A lost or expired container requires a fresh grant.
 

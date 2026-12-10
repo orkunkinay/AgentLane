@@ -1,13 +1,32 @@
 import { randomUUID } from 'node:crypto';
+import { lstatSync, unlinkSync } from 'node:fs';
 import { lockContainerLease, verifiedContainer } from './container-lease.js';
 import { removeOwned } from './container-ownership.js';
+
+function isReservedLease(path, created) {
+  const current = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  return (
+    current?.dev === created.dev &&
+    current.ino === created.ino &&
+    current.isFile() &&
+    current.nlink === 1n &&
+    current.uid === created.uid &&
+    (current.mode & 0o077n) === 0n
+  );
+}
+
 export async function createPtyLease(path, pty) {
   const generation = pty.attention.pauseGeneration();
   pty.attention.requireAdmissionFence(generation);
-  const db = lockContainerLease(path, true),
+  let created, discard, published;
+  const db = lockContainerLease(path, true, (stat) => {
+      created = stat;
+    }),
     tag = randomUUID();
   try {
     await pty.open({}, tag, undefined, generation);
+    pty.attention.requireAdmissionFence(generation);
+    if (!isReservedLease(path, created)) throw Error('PTY lease reservation changed.');
     db.exec('CREATE TABLE pty_grant(id TEXT, tag TEXT, image TEXT, socket TEXT)');
     db.prepare('INSERT INTO pty_grant VALUES(?,?,?,?)').run(
       pty.session.id,
@@ -16,12 +35,18 @@ export async function createPtyLease(path, pty) {
       pty.socketPath,
     );
     db.exec('COMMIT');
+    published = true;
     pty.detach();
   } catch (error) {
-    await pty.close();
+    if (!published) {
+      await pty.close();
+      discard = true;
+    }
     throw error;
   } finally {
     db.close();
+    // Confirm cleanup before releasing just the private file reserved for this attempt.
+    if (discard && isReservedLease(path, created)) unlinkSync(path);
   }
 }
 async function verifiedLease(path, pty) {

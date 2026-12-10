@@ -180,6 +180,47 @@ try {
     attentionControl('resume');
     if (!removed) await destroyPtyLease(removalLease, creator);
   }
+  const retryPath = join(root, 'retry');
+  const publicationGate = hold();
+  const granted = instrument(() => {});
+  const open = granted.open.bind(granted);
+  granted.open = async (...args) => {
+    await open(...args);
+    await publicationGate.stop();
+  };
+  let retryPublished;
+  try {
+    const beforeRemoval = counts.remove;
+    const startedAt = performance.now();
+    const creation = createPtyLease(retryPath, granted).catch((error) => error);
+    await Promise.race([
+      publicationGate.entered,
+      creation.then((early) => {
+        throw Error('PTY grant ended before publication: ' + early);
+      }),
+    ]);
+    pause();
+    publicationGate.release();
+    const refusal = await creation;
+    assert.equal(refusal.details?.code, 'OPERATION_CANCELLED');
+    assert.equal(counts.remove, beforeRemoval + 1);
+    await assert.rejects(stat(retryPath), { code: 'ENOENT' });
+    const cleanupMs = performance.now() - startedAt;
+    await createPtyLease(retryPath, granted);
+    retryPublished = true;
+    console.log(
+      JSON.stringify({
+        grantPublicationRefused: true,
+        exactPathReused: true,
+        cleanupMs,
+        totalMs: performance.now() - startedAt,
+      }),
+    );
+  } finally {
+    publicationGate.release();
+    if (retryPublished) await destroyPtyLease(retryPath, granted);
+    else await granted.close();
+  }
   assert.deepEqual(failures, []);
 } finally {
   await rm(root, { recursive: true, force: true });
