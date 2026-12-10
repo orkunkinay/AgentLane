@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -16,6 +17,7 @@ const control = join(root, 'control');
 const config = join(root, 'runtime.json');
 const preload = join(root, 'defer-receipts.mjs');
 const release = join(root, 'release');
+const receiptWitness = join(root, 'receipt-');
 const names = Array.from({ length: 9 }, (_, index) => 'note-' + index);
 const workspace = new Workspace(
   documents,
@@ -65,13 +67,14 @@ try {
   await writeFile(
     preload,
     `
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from ${JSON.stringify(import.meta.resolve('@modelcontextprotocol/sdk/client/index.js'))};
 const callTool = Client.prototype.callTool;
 Client.prototype.callTool = async function (request, ...args) {
   const reply = await callTool.call(this, request, ...args);
   if (request.name === 'workspace_edit' && !reply.isError) {
+    writeFileSync(${JSON.stringify(receiptWitness)} + request.arguments.name, '');
     const deadline = performance.now() + 4000;
     while (!existsSync(${JSON.stringify(release)}) && performance.now() < deadline) await delay(2);
     if (!existsSync(${JSON.stringify(release)})) throw Error('Receipt release witness did not appear.');
@@ -90,7 +93,7 @@ Client.prototype.callTool = async function (request, ...args) {
     const pending = edit(name);
     edits.push(pending);
     await Promise.race([
-      waitFor(() => workspace.read(name).version === 2, 'the edit of ' + name),
+      waitFor(() => existsSync(receiptWitness + name), 'the edit of ' + name),
       pending.then((result) =>
         assert.fail('The edit of ' + name + ' replied before release: ' + result.content[0].text),
       ),
@@ -99,6 +102,7 @@ Client.prototype.callTool = async function (request, ...args) {
   const drained = Promise.all(edits);
   drained.catch(() => {});
   await waitFor(() => registry.history(id).filter((row) => row.outcome === 'running').length === 8);
+  assert(names.slice(0, 8).every((name) => workspace.read(name).version === 2));
 
   const started = performance.now();
   const [ninth, status, observed] = await Promise.all([
