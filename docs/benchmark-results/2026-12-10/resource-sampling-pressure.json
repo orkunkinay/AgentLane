@@ -1,0 +1,67 @@
+{
+  "baselineRevision": "7d6e186",
+  "fixture": "experiments/benchmark/resource-sampling-pressure.mjs",
+  "syntheticReadDelayMs": 140,
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "mode": "slow",
+      "intervalMs": 25,
+      "workloadMs": 187.12849999999997,
+      "drainMs": 1625.5017500000001,
+      "invocations": 8
+    },
+    {
+      "variant": "candidate-a",
+      "mode": "slow",
+      "intervalMs": 25,
+      "workloadMs": 187.438292,
+      "drainMs": 200.938041,
+      "invocations": 1,
+      "summary": {
+        "intervalMs": 25,
+        "samples": 1,
+        "failedSamples": 0,
+        "skippedTicks": 7,
+        "drainMs": 200.91087499999998
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "mode": "slow",
+      "intervalMs": 25,
+      "workloadMs": 186.763541,
+      "drainMs": 200.01299999999998,
+      "invocations": 1,
+      "summary": {
+        "intervalMs": 25,
+        "samples": 1,
+        "failedSamples": 0,
+        "skippedTicks": 7,
+        "drainMs": 199.98691699999998
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "mode": "slow",
+      "intervalMs": 25,
+      "workloadMs": 187.873042,
+      "drainMs": 1804.021166,
+      "invocations": 8
+    }
+  ],
+  "hungRead": {
+    "mode": "hang",
+    "intervalMs": 25,
+    "workloadMs": 52.27054199999999,
+    "drainMs": 1955.8735000000001,
+    "invocations": 1,
+    "summary": {
+      "intervalMs": 25,
+      "samples": 1,
+      "failedSamples": 1,
+      "skippedTicks": 1,
+      "drainMs": 1955.8505
+    }
+  }
+}

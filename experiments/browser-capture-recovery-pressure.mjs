@@ -22,6 +22,7 @@ const probeTakeover = process.argv.includes('--take-queued');
 const fullBroker = process.argv.includes('--full-broker');
 const traceRecovery = process.argv.includes('--trace-recovery');
 const traceAdmission = !process.argv.includes('--no-admission-trace');
+const sampleProcesses = !process.argv.includes('--no-resource-sampling');
 const densePixels = process.argv.includes('--dense-pixels');
 const clients = [];
 const residents = [];
@@ -270,13 +271,15 @@ try {
     browserPid: rig.browserPid,
     mcpPids: [...captures, ...recovering].map(({ pid }) => pid),
   };
-  const stopSamples = sampleResources(resourceRoots, (sample) => resources.push(sample));
+  const stopSamples = sampleProcesses
+    ? sampleResources(resourceRoots, (sample) => resources.push(sample))
+    : null;
   const harnessLoop = traceRecovery ? monitorEventLoopDelay({ resolution: 10 }) : null;
   harnessLoop?.enable();
   const started = performance.now();
   let active = captures.length;
   const loadedReads = [];
-  let screenshotResults;
+  let screenshotResults, workloadMs, resourceSampling;
   try {
     const workload = Promise.all(
       captures.map(async (owner) => {
@@ -311,8 +314,9 @@ try {
       screenshotResults = await workload;
     }
   } finally {
+    workloadMs = performance.now() - started;
     harnessLoop?.disable();
-    await stopSamples();
+    resourceSampling = stopSamples ? await stopSamples() : null;
   }
   const totalMs = performance.now() - started;
   const trace = rig.admissionTrace
@@ -339,10 +343,12 @@ try {
           }
         : {}),
       idleReads,
+      workloadMs,
       totalMs,
       decisions,
       traceAdmission,
       resources,
+      resourceSampling,
       settlingProbe,
       takeoverProbe,
       densePixels,

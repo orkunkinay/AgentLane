@@ -17,12 +17,18 @@ export function descendants(rows, root) {
   return rows.filter((r) => ids.has(r.pid));
 }
 export function sampleResources(rig, emit, interval = 500) {
-  let running = true,
-    pending = Promise.resolve();
+  let pending;
+  let samples = 0;
+  let failedSamples = 0;
+  let skippedTicks = 0;
   const sample = async () => {
+    samples++;
     const start = performance.now();
     try {
-      const { stdout } = await exec('ps', ['-axo', 'pid=,ppid=,%cpu=,rss=']);
+      const { stdout } = await exec('ps', ['-axo', 'pid=,ppid=,%cpu=,rss='], {
+        timeout: 2000,
+        killSignal: 'SIGKILL',
+      });
       const all = stdout
         .trim()
         .split('\n')
@@ -51,6 +57,7 @@ export function sampleResources(rig, emit, interval = 500) {
         samplingMs: performance.now() - start,
       });
     } catch {
+      failedSamples++;
       emit({
         kind: 'resource',
         browserTree: null,
@@ -60,13 +67,27 @@ export function sampleResources(rig, emit, interval = 500) {
       });
     }
   };
-  const timer = setInterval(() => {
-    if (running) pending = pending.then(sample);
-  }, interval);
-  pending = sample();
+  const tick = () => {
+    if (pending) {
+      skippedTicks++;
+      return;
+    }
+    pending = sample().finally(() => {
+      pending = undefined;
+    });
+  };
+  const timer = setInterval(tick, interval);
+  tick();
   return async () => {
-    running = false;
+    const started = performance.now();
     clearInterval(timer);
     await pending;
+    return {
+      intervalMs: interval,
+      samples,
+      failedSamples,
+      skippedTicks,
+      drainMs: performance.now() - started,
+    };
   };
 }

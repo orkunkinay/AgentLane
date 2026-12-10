@@ -124,6 +124,13 @@ processes descended from the disposable browser, its MCP process, and the harnes
 %CPU is OS-reported process lifetime average on macOS, not instantaneous utilization;
 RSS sums can double count shared pages. Native host is a browser descendant and
 cannot be separated reliably from Chrome without a PID witness. Resources include
-instrumentation effects; compare matched sampling intervals. No personal profiles,
+instrumentation effects; compare matched sampling intervals. The sampler keeps
+one process-table read in progress and records how many timer ticks it skips when
+that read is still pending. It stops an individual `ps` after two seconds.
+Failed reads remain visible with null values. The report records sample count,
+failures, skipped ticks and the time spent waiting for the final read. Skipped
+ticks count callbacks that ran, so they do not account for a blocked event loop.
+Use task and tool durations for latency comparisons and keep sampler teardown
+time separate. No personal profiles,
 URLs, cookies, text payloads or screenshots are written. Synthetic authentication
 is set by the loopback fixture and checked via an account marker, never exported.

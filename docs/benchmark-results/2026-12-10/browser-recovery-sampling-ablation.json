@@ -1,0 +1,197 @@
+{
+  "browser": "Chrome/159.0.8154.6",
+  "fixture": "experiments/browser-capture-recovery-pressure.mjs --full-broker --trace-recovery --dense-pixels --no-admission-trace",
+  "unsampledFlag": "--no-resource-sampling",
+  "physicalFocusMeasured": false,
+  "humanDraftAndTabSelectionPreservedInAllRuns": true,
+  "runs": [
+    {
+      "label": "sampled-a",
+      "loadedReadCount": 92,
+      "verifiedCaptures": 64,
+      "workloadMs": 8826.772,
+      "statusMedianMs": 3.745,
+      "statusP95Ms": 34.832,
+      "slowestReads": [
+        {
+          "elapsedMs": 78.805,
+          "browserRoundTripMs": 75.393,
+          "brokerMs": 77.029,
+          "socketMs": 78.002,
+          "socketUntilAcceptedMs": 2.063,
+          "mcpQueueMs": 0.05,
+          "mcpWorkMs": 78.069,
+          "socketTimeOutsideBrokerMs": 0.974,
+          "timeOutsideMcpMs": 0.687
+        },
+        {
+          "elapsedMs": 78.148,
+          "browserRoundTripMs": 75.131,
+          "brokerMs": 76.906,
+          "socketMs": 77.32,
+          "socketUntilAcceptedMs": 0.774,
+          "mcpQueueMs": 0.06,
+          "mcpWorkMs": 77.391,
+          "socketTimeOutsideBrokerMs": 0.414,
+          "timeOutsideMcpMs": 0.697
+        },
+        {
+          "elapsedMs": 46.424,
+          "browserRoundTripMs": 40.32,
+          "brokerMs": 41.177,
+          "socketMs": 44.971,
+          "socketUntilAcceptedMs": 4.2,
+          "mcpQueueMs": 0.039,
+          "mcpWorkMs": 45.067,
+          "socketTimeOutsideBrokerMs": 3.795,
+          "timeOutsideMcpMs": 1.318
+        }
+      ],
+      "resourceSampling": {
+        "intervalMs": 500,
+        "samples": 18,
+        "failedSamples": 0,
+        "skippedTicks": 0,
+        "drainMs": 0.039625000001251465
+      }
+    },
+    {
+      "label": "unsampled-a",
+      "loadedReadCount": 90,
+      "verifiedCaptures": 64,
+      "workloadMs": 8767.695,
+      "statusMedianMs": 6.046,
+      "statusP95Ms": 32.284,
+      "slowestReads": [
+        {
+          "elapsedMs": 169.074,
+          "browserRoundTripMs": 2.24,
+          "brokerMs": 3.077,
+          "socketMs": 168.629,
+          "socketUntilAcceptedMs": 166.037,
+          "mcpQueueMs": 0.053,
+          "mcpWorkMs": 168.668,
+          "socketTimeOutsideBrokerMs": 165.551,
+          "timeOutsideMcpMs": 0.354
+        },
+        {
+          "elapsedMs": 168.833,
+          "browserRoundTripMs": 2.462,
+          "brokerMs": 168.134,
+          "socketMs": 168.274,
+          "socketUntilAcceptedMs": 165.444,
+          "mcpQueueMs": 0.052,
+          "mcpWorkMs": 168.312,
+          "socketTimeOutsideBrokerMs": 0.14,
+          "timeOutsideMcpMs": 0.469
+        },
+        {
+          "elapsedMs": 88.006,
+          "browserRoundTripMs": 62.259,
+          "brokerMs": 85.838,
+          "socketMs": 86.875,
+          "socketUntilAcceptedMs": 1.658,
+          "mcpQueueMs": 0.097,
+          "mcpWorkMs": 86.982,
+          "socketTimeOutsideBrokerMs": 1.036,
+          "timeOutsideMcpMs": 0.927
+        }
+      ],
+      "resourceSampling": null
+    },
+    {
+      "label": "unsampled-b",
+      "loadedReadCount": 88,
+      "verifiedCaptures": 64,
+      "workloadMs": 8297.303,
+      "statusMedianMs": 4.97,
+      "statusP95Ms": 24.917,
+      "slowestReads": [
+        {
+          "elapsedMs": 28.739,
+          "browserRoundTripMs": 0.534,
+          "brokerMs": 27.441,
+          "socketMs": 28.249,
+          "socketUntilAcceptedMs": 27.449,
+          "mcpQueueMs": 0.065,
+          "mcpWorkMs": 28.317,
+          "socketTimeOutsideBrokerMs": 0.808,
+          "timeOutsideMcpMs": 0.357
+        },
+        {
+          "elapsedMs": 28.619,
+          "browserRoundTripMs": 26.797,
+          "brokerMs": 27.792,
+          "socketMs": 27.951,
+          "socketUntilAcceptedMs": 0.734,
+          "mcpQueueMs": 0.063,
+          "mcpWorkMs": 28.019,
+          "socketTimeOutsideBrokerMs": 0.158,
+          "timeOutsideMcpMs": 0.537
+        },
+        {
+          "elapsedMs": 27.442,
+          "browserRoundTripMs": 25.187,
+          "brokerMs": 26.156,
+          "socketMs": 27.003,
+          "socketUntilAcceptedMs": 1.386,
+          "mcpQueueMs": 0.049,
+          "mcpWorkMs": 27.045,
+          "socketTimeOutsideBrokerMs": 0.847,
+          "timeOutsideMcpMs": 0.348
+        }
+      ],
+      "resourceSampling": null
+    },
+    {
+      "label": "sampled-b",
+      "loadedReadCount": 88,
+      "verifiedCaptures": 64,
+      "workloadMs": 8403.872,
+      "statusMedianMs": 5.414,
+      "statusP95Ms": 28.714,
+      "slowestReads": [
+        {
+          "elapsedMs": 35.829,
+          "browserRoundTripMs": 33.723,
+          "brokerMs": 34.481,
+          "socketMs": 35.347,
+          "socketUntilAcceptedMs": 1.179,
+          "mcpQueueMs": 0.06,
+          "mcpWorkMs": 35.392,
+          "socketTimeOutsideBrokerMs": 0.866,
+          "timeOutsideMcpMs": 0.377
+        },
+        {
+          "elapsedMs": 35.566,
+          "browserRoundTripMs": 20.89,
+          "brokerMs": 34.705,
+          "socketMs": 34.926,
+          "socketUntilAcceptedMs": 0.739,
+          "mcpQueueMs": 0.061,
+          "mcpWorkMs": 34.974,
+          "socketTimeOutsideBrokerMs": 0.221,
+          "timeOutsideMcpMs": 0.531
+        },
+        {
+          "elapsedMs": 33.746,
+          "browserRoundTripMs": 31.396,
+          "brokerMs": 32.352,
+          "socketMs": 33.244,
+          "socketUntilAcceptedMs": 1.386,
+          "mcpQueueMs": 0.051,
+          "mcpWorkMs": 33.291,
+          "socketTimeOutsideBrokerMs": 0.892,
+          "timeOutsideMcpMs": 0.405
+        }
+      ],
+      "resourceSampling": {
+        "intervalMs": 500,
+        "samples": 17,
+        "failedSamples": 0,
+        "skippedTicks": 0,
+        "drainMs": 0.024542000001019915
+      }
+    }
+  ]
+}

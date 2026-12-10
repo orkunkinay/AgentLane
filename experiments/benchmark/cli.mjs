@@ -333,7 +333,7 @@ if (command === 'serve') {
       metadata.rigs.push(r.metadata);
       if (v.backend === 'native' && !r.metadata?.provider)
         throw Error('Native adapter must declare provider');
-      stopResources = sampleResources(r, (row) =>
+      const idleResource = (row) =>
         emit({
           ...row,
           backend: v.backend,
@@ -341,10 +341,10 @@ if (command === 'serve') {
           condition: 'idle',
           cache: v.cache,
           browserMode: metadata.browserMode,
-        }),
-      );
+        });
+      stopResources = sampleResources(r, idleResource);
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      await stopResources();
+      idleResource({ kind: 'resource-summary', ...(await stopResources()) });
       stopResources = null;
       return r;
     };
@@ -426,7 +426,7 @@ if (command === 'serve') {
         );
         const h = await human?.stop();
         human = null;
-        await trialStopResources();
+        const resourceSampling = await trialStopResources();
         trialStopResources = null;
         for (const row of humanRows) emit({ ...base, ...row, kind: 'human' });
         const tabAfter = await rig.worker.evaluate(
@@ -437,6 +437,7 @@ if (command === 'serve') {
           ...base,
           ...result,
           human: h ?? null,
+          resourceSampling,
           unexpectedTabSwitch: trial.condition === 'idle' ? Number(tabBefore !== tabAfter) : null,
           focusSteals: null,
           wrongTargetInputs: null,
@@ -463,7 +464,10 @@ if (command === 'serve') {
         aborted = true;
       } finally {
         await human?.stop();
-        await trialStopResources?.();
+        if (trialStopResources) {
+          const resourceSampling = await trialStopResources();
+          emit({ ...base, kind: 'resource-summary', ...resourceSampling });
+        }
         if (rig && (v.cache === 'cold' || aborted)) {
           await stopResources?.();
           stopResources = null;
