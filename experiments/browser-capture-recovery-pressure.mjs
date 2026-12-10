@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { once } from 'node:events';
+import net from 'node:net';
+import { createInterface } from 'node:readline';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,7 +16,9 @@ const sourceRoot = process.env.AGENTLANE_TEST_SOURCE;
 const clientSource = process.env.AGENTLANE_TEST_CLIENT_SOURCE ?? sourceRoot;
 const probeSettling = process.argv.includes('--hold-settle');
 const probeTakeover = process.argv.includes('--take-queued');
+const fullBroker = process.argv.includes('--full-broker');
 const clients = [];
+const residents = [];
 const server = createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   const label = request.url.match(/^\/capture-(\d{1,2})$/)?.[1] ?? 'inspection';
@@ -48,6 +53,18 @@ async function timed(call) {
   const start = performance.now();
   const reply = await call();
   return { reply, elapsedMs: performance.now() - start };
+}
+
+async function occupyOrdinarySlot() {
+  const socket = net.createConnection(join(rig.bridgeState, 'browser.sock'));
+  residents.push(socket);
+  const lines = createInterface({ input: socket, crlfDelay: Infinity });
+  const ready = once(socket, 'connect', { signal: AbortSignal.timeout(2000) });
+  socket.on('error', () => {});
+  await ready;
+  const reply = once(lines, 'line', { signal: AbortSignal.timeout(2000) });
+  socket.write(JSON.stringify({ id: 'occupy', op: 'status' }) + '\n');
+  assert.equal(JSON.parse((await reply)[0]).result?.surface, null);
 }
 
 async function holdCaptureSettling(surfaces) {
@@ -100,21 +117,40 @@ try {
     assert(!opened.isError, opened.content[0]?.text);
     captures.push({ ...capture, surfaceId: opened.structuredContent.id });
   }
-  const key = join(rig.bridgeState, 'recovering-owner.json');
-  await createSessionKey(key);
-  const initial = await connect(key);
-  const opened = await initial.call('open', { url: origin + '/recovery' });
-  assert(!opened.isError, opened.content[0]?.text);
-  const surface = opened.structuredContent.id;
-  await initial.client.close();
-  const recovering = await connect(key);
-  const readStatus = async () => {
-    const { reply, elapsedMs } = await timed(() => recovering.call('open', { action: 'status' }));
-    assert(!reply.isError, reply.content[0]?.text);
-    assert.equal(reply.structuredContent?.surface?.id, surface);
-    assert.equal(reply.structuredContent?.recoveryRequired, true);
-    return elapsedMs;
-  };
+  const saved = [];
+  for (let index = 0; index < (fullBroker ? 2 : 1); index++) {
+    const key = join(rig.bridgeState, `recovering-owner-${index}.json`);
+    await createSessionKey(key);
+    const initial = await connect(key);
+    const opened = await initial.call('open', { url: origin + '/recovery-' + index });
+    assert(!opened.isError, opened.content[0]?.text);
+    saved.push({ key, surfaceId: opened.structuredContent.id });
+    await initial.client.close();
+  }
+  if (fullBroker) {
+    for (let index = captures.length; index < 64; index++) await occupyOrdinarySlot();
+  }
+  const recovering = await Promise.all(
+    saved.map(async ({ key, surfaceId }) => ({ ...(await connect(key)), surfaceId })),
+  );
+  const readStatus = () =>
+    Promise.all(
+      recovering.map(async (owner) => {
+        const { reply, elapsedMs } = await timed(() => owner.call('open', { action: 'status' }));
+        assert(!reply.isError, reply.content[0]?.text);
+        assert.equal(reply.structuredContent?.surface?.id, owner.surfaceId);
+        assert.equal(reply.structuredContent?.recoveryRequired, true);
+        return elapsedMs;
+      }),
+    );
+  let refusedNewcomer = null;
+  if (fullBroker) {
+    await readStatus();
+    const newcomer = await connect();
+    refusedNewcomer = (await newcomer.call('open', { action: 'status' })).structuredContent?.code;
+    assert.equal(refusedNewcomer, 'BROWSER_BROKER_CAPACITY');
+    await newcomer.client.close();
+  }
   const selected = () =>
     rig.worker.evaluate(async () =>
       (await chrome.tabs.query({ active: true })).map(({ id }) => id).sort(),
@@ -181,14 +217,14 @@ try {
   await readStatus();
   const idleReads = [];
   for (let index = 0; index < 5; index++) {
-    idleReads.push(await readStatus());
+    idleReads.push(...(await readStatus()));
     await delay(180);
   }
 
   const resources = [];
   const resourceRoots = {
     browserPid: rig.browserPid,
-    mcpPids: [...captures, recovering].map(({ pid }) => pid),
+    mcpPids: [...captures, ...recovering].map(({ pid }) => pid),
   };
   const stopSamples = sampleResources(resourceRoots, (sample) => resources.push(sample));
   const started = performance.now();
@@ -219,7 +255,7 @@ try {
     );
     try {
       while (active) {
-        loadedReads.push(await readStatus());
+        loadedReads.push(...(await readStatus()));
         await delay(180);
       }
     } finally {
@@ -246,11 +282,15 @@ try {
       resources,
       settlingProbe,
       takeoverProbe,
+      occupiedOrdinarySlots: fullBroker ? captures.length + residents.length : null,
+      recoveringOwners: recovering.length,
+      refusedNewcomer,
       humanDraftPreserved: true,
       tabSelectionPreserved: true,
     }),
   );
 } finally {
+  for (const socket of residents) socket.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));
   await rig?.close();
   await new Promise((resolve) => server.close(resolve));

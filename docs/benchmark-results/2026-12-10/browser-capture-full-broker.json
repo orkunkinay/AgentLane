@@ -1,0 +1,82 @@
+{
+  "runtimeRevision": "7b1ff05",
+  "fixture": "experiments/browser-capture-recovery-pressure.mjs --full-broker",
+  "mode": "conserve",
+  "ordinaryConnections": 64,
+  "activeCaptureOwners": 8,
+  "idleOrdinaryConnections": 56,
+  "reservedRecoveryOwners": 2,
+  "physicalFocusMeasured": false,
+  "trials": [
+    {
+      "loadedExactRecoveryStatuses": 86,
+      "medianRecoveryStatusMs": 3.416,
+      "maxRecoveryStatusMs": 24.419,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "admissionDecisions": {
+        "allowed": 64,
+        "rate limited": 7
+      },
+      "newcomerCode": "BROWSER_BROKER_CAPACITY",
+      "workloadMs": 8006.723,
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    },
+    {
+      "loadedExactRecoveryStatuses": 80,
+      "medianRecoveryStatusMs": 4.465,
+      "maxRecoveryStatusMs": 62.085,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "admissionDecisions": {
+        "allowed": 64,
+        "rate limited": 16
+      },
+      "newcomerCode": "BROWSER_BROKER_CAPACITY",
+      "workloadMs": 7602.623,
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    },
+    {
+      "loadedExactRecoveryStatuses": 72,
+      "medianRecoveryStatusMs": 4.624,
+      "maxRecoveryStatusMs": 389.878,
+      "completedPerOwner": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "admissionDecisions": {
+        "allowed": 64,
+        "rate limited": 9
+      },
+      "newcomerCode": "BROWSER_BROKER_CAPACITY",
+      "workloadMs": 7252.332,
+      "humanDraftPreserved": true,
+      "tabSelectionPreserved": true
+    }
+  ],
+  "browser": "Chrome/159.0.8154.6"
+}
