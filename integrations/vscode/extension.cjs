@@ -1,6 +1,7 @@
 const vscode = require('vscode');
 const { pathToFileURL } = require('node:url');
 const { captureBuffer, reviewBuffer, applyReview } = require('./buffer.cjs');
+const { openSelection } = require('./resource-selection.cjs');
 const { join } = require('node:path');
 
 exports.activate = async function (context) {
@@ -13,7 +14,7 @@ exports.activate = async function (context) {
   const { Workspace, sqliteBusy } = await load('workspace.js');
   const { WorkspaceJobs } = await load('workspace-jobs.js');
   const noWait = { waitForLocks: false };
-  let registry, shellQueue;
+  let registry, shellQueue, pendingQueue;
   let registryGeneration = 0,
     queueGeneration = 0;
   function openRegistry(selection) {
@@ -32,9 +33,16 @@ exports.activate = async function (context) {
     registryGeneration++;
   }
   function selectQueue(directory) {
-    const next = ShellQueue.openForOperator(directory, noWait);
+    const { value, pending } = openSelection(
+      directory,
+      'queue.sqlite',
+      (path) => ShellQueue.openForOperator(path, noWait),
+      sqliteBusy,
+    );
+    pendingQueue?.close();
     shellQueue?.close();
-    shellQueue = next;
+    shellQueue = value;
+    pendingQueue = pending;
     queueGeneration++;
   }
   function readResource(resource, label, read) {
@@ -78,25 +86,40 @@ exports.activate = async function (context) {
   }
   let workspace,
     jobs,
+    pendingWorkspace,
     generation = 0,
     sourceGrant;
   function openWorkspace(directory, sources) {
     return new Workspace(directory, sources, noWait);
   }
   function readWorkspace(read) {
+    if (pendingWorkspace) {
+      const value = pendingWorkspace.load();
+      if (!value) return { message: 'Staged workspace ' + pendingWorkspace.state };
+      ({ workspace, jobs } = value);
+      pendingWorkspace = undefined;
+    }
     return readResource(workspace, 'Staged workspace', read);
   }
   function readQueue() {
+    if (pendingQueue) {
+      const value = pendingQueue.load();
+      if (!value) return { message: 'Background queue ' + pendingQueue.state };
+      shellQueue = value;
+      pendingQueue = undefined;
+    }
     return readResource(shellQueue, 'Background queue', () => shellQueue.list());
   }
   const changed = new vscode.EventEmitter();
   const active = () => {
+    if (pendingWorkspace)
+      throw Error('Staged workspace ' + pendingWorkspace.state + '. Refresh the Control Center.');
     if (!workspace) throw Error('Select an initialized AgentLane workspace first.');
   };
   const check = (item) => {
-    active();
     if (item?.generation !== generation)
       throw Error('Workspace selection changed. Refresh and select again.');
+    active();
   };
   const view = vscode.window.createTreeView('agentlane.work', {
     treeDataProvider: {
@@ -347,6 +370,7 @@ exports.activate = async function (context) {
           ? workspaceSections
           : [...connectionSections, ...workspaceSections, ...metricSections],
         scope: [registryGeneration, generation, queueGeneration],
+        ownership: staged.data ? { generation } : undefined,
         preview,
       };
     },
@@ -356,14 +380,17 @@ exports.activate = async function (context) {
   function refresh() {
     dashboard.refresh();
     const ownership = readWorkspace(() => workspace.isHeld());
-    view.message = workspace
-      ? ownership.message ??
-        (ownership.data ? 'Human control · staged edits paused' : 'Agent control · staging enabled')
-      : shellQueue
-        ? 'Background jobs'
-        : registry
-          ? 'Runtime connections'
-          : 'Select a workspace or control directory to begin.';
+    view.message = ownership.message ?? (
+      workspace
+        ? ownership.data ? 'Human control · staged edits paused' : 'Agent control · staging enabled'
+        : shellQueue
+          ? 'Background jobs'
+          : pendingQueue
+            ? 'Background queue ' + pendingQueue.state
+            : registry
+              ? 'Runtime connections'
+              : 'Select a workspace or control directory to begin.'
+    );
     changed.fire();
   }
   const register = (name, fn) =>
@@ -508,9 +535,9 @@ exports.activate = async function (context) {
       openLabel: 'Inspect AgentLane workspace',
     });
     if (!paths?.length) return;
-    select(openWorkspace(paths[0].fsPath));
+    selectWorkspace(paths[0].fsPath);
   });
-  function select(next) {
+  function prepareWorkspace(next) {
     let nextJobs;
     try {
       nextJobs = new WorkspaceJobs(next);
@@ -518,12 +545,28 @@ exports.activate = async function (context) {
       next.close();
       throw e;
     }
+    return { workspace: next, jobs: nextJobs, close: () => next.close() };
+  }
+  function replaceWorkspace(value, pending) {
+    pendingWorkspace?.close();
     workspace?.close();
-    workspace = next;
-    jobs = nextJobs;
+    ({ workspace, jobs } = value ?? {});
+    pendingWorkspace = pending;
     generation++;
     sourceGrant = undefined;
     refresh();
+  }
+  function select(next) {
+    replaceWorkspace(prepareWorkspace(next));
+  }
+  function selectWorkspace(directory) {
+    const { value, pending } = openSelection(
+      directory,
+      'workspace.sqlite',
+      (path) => prepareWorkspace(openWorkspace(path)),
+      sqliteBusy,
+    );
+    replaceWorkspace(value, pending);
   }
   register('stageDebug', async () => {
     const session = vscode.debug.activeDebugSession;
@@ -607,8 +650,9 @@ exports.activate = async function (context) {
     await applyReview(review, workspace);
   });
   register('refresh', refresh);
-  register('ownership', async () => {
-    active();
+  register('ownership', async (item) => {
+    if (item) check(item);
+    else active();
     const selected = generation;
     const { held, epoch } = workspace.ownership();
     const choice = held ? 'Return control to agent' : 'Take over workspace';
@@ -705,6 +749,8 @@ exports.activate = async function (context) {
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
   context.subscriptions.push(view, changed, {
     dispose: () => {
+      pendingWorkspace?.close();
+      pendingQueue?.close();
       workspace?.close();
       registry?.connection?.close();
       shellQueue?.close();
@@ -717,7 +763,7 @@ exports.activate = async function (context) {
         selectRegistry(path);
       },
     ],
-    ['AGENTLANE_WORKSPACE_DIR', (path) => select(openWorkspace(path))],
+    ['AGENTLANE_WORKSPACE_DIR', selectWorkspace],
     [
       'AGENTLANE_JOB_QUEUE',
       (path) => {

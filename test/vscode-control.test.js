@@ -22,6 +22,18 @@ test('dashboard actions stay bound to their rendered resources', () => {
   assert.equal(JSON.parse(output).cases.length, 5);
 });
 
+test('busy resource selections invalidate old controls and recover only the selected identity', () => {
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/vscode-resource-selection.mjs', '--require-recovery'],
+    {
+      encoding: 'utf8',
+      timeout: 10000,
+    },
+  );
+  assert.equal(JSON.parse(output).resources.length, 2);
+});
+
 test('the staged Control Center isolates workspace and queue lock contention', () => {
   const output = execFileSync(
     process.execPath,

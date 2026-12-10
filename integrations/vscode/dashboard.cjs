@@ -10,6 +10,7 @@ exports.dashboard = function dashboard(source, perform) {
     revision = 0,
     actions = new Map(),
     tokens = new Map(),
+    ownership,
     selected;
   function refresh() {
     if (!ready || !panel?.visible) return;
@@ -33,12 +34,16 @@ exports.dashboard = function dashboard(source, perform) {
         return { label, detail, button, token };
       }),
     }));
-    const data = { status: model.status, sections, preview: model.preview };
+    const data = {
+      status: model.status, sections, preview: model.preview,
+      ownershipAvailable: Boolean(model.ownership),
+    };
     const sig = JSON.stringify([model.scope, data]);
     if (sig === signature) return;
     signature = sig;
     actions = handlers;
     tokens = nextTokens;
+    ownership = model.ownership;
     void panel.webview.postMessage({ revision: ++revision, ...data });
   }
   function show() {
@@ -74,10 +79,11 @@ exports.dashboard = function dashboard(source, perform) {
           'select',
           'registry',
           'selectQueue',
-          'ownership',
         ].includes(msg.key)
       ) {
         await vscode.commands.executeCommand('agentlane.' + msg.key);
+      } else if (msg.key === 'ownership') {
+        if (ownership) await vscode.commands.executeCommand('agentlane.ownership', ownership);
       } else if (msg.key === 'hidePreview') selected = undefined;
       else {
         const action = actions.get(msg.key);
@@ -93,6 +99,7 @@ exports.dashboard = function dashboard(source, perform) {
       ready = false;
       actions.clear();
       tokens.clear();
+      ownership = undefined;
       selected = undefined;
     });
   }

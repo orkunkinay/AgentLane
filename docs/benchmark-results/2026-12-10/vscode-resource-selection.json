@@ -1,0 +1,134 @@
+{
+  "baselineRevision": "b8ef614",
+  "fixture": "experiments/vscode-resource-selection.mjs",
+  "candidateFlag": "--require-recovery",
+  "scheduledRefreshFlag": "--auto-refresh",
+  "runs": [
+    {
+      "variant": "baseline-a",
+      "report": {
+        "resources": [
+          {
+            "kind": "workspace",
+            "pendingStatus": false,
+            "oldActionChangedPreviousSelection": true,
+            "recoveredWithoutPicker": false,
+            "latestSelectionPreserved": true,
+            "replacementKind": "directory",
+            "replacementRequiredExplicitSelection": true
+          },
+          {
+            "kind": "queue",
+            "pendingStatus": false,
+            "oldActionChangedPreviousSelection": true,
+            "recoveredWithoutPicker": false,
+            "latestSelectionPreserved": true,
+            "replacementKind": "database",
+            "replacementRequiredExplicitSelection": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "candidate-a",
+      "report": {
+        "resources": [
+          {
+            "kind": "workspace",
+            "pendingStatus": true,
+            "oldActionChangedPreviousSelection": false,
+            "recoveredWithoutPicker": true,
+            "latestSelectionPreserved": true,
+            "replacementKind": "directory",
+            "replacementRequiredExplicitSelection": true
+          },
+          {
+            "kind": "queue",
+            "pendingStatus": true,
+            "oldActionChangedPreviousSelection": false,
+            "recoveredWithoutPicker": true,
+            "latestSelectionPreserved": true,
+            "replacementKind": "database",
+            "replacementRequiredExplicitSelection": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "candidate-b",
+      "report": {
+        "resources": [
+          {
+            "kind": "workspace",
+            "pendingStatus": true,
+            "oldActionChangedPreviousSelection": false,
+            "recoveredWithoutPicker": true,
+            "latestSelectionPreserved": true,
+            "replacementKind": "directory",
+            "replacementRequiredExplicitSelection": true
+          },
+          {
+            "kind": "queue",
+            "pendingStatus": true,
+            "oldActionChangedPreviousSelection": false,
+            "recoveredWithoutPicker": true,
+            "latestSelectionPreserved": true,
+            "replacementKind": "database",
+            "replacementRequiredExplicitSelection": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "baseline-b",
+      "report": {
+        "resources": [
+          {
+            "kind": "workspace",
+            "pendingStatus": false,
+            "oldActionChangedPreviousSelection": true,
+            "recoveredWithoutPicker": false,
+            "latestSelectionPreserved": true,
+            "replacementKind": "directory",
+            "replacementRequiredExplicitSelection": true
+          },
+          {
+            "kind": "queue",
+            "pendingStatus": false,
+            "oldActionChangedPreviousSelection": true,
+            "recoveredWithoutPicker": false,
+            "latestSelectionPreserved": true,
+            "replacementKind": "database",
+            "replacementRequiredExplicitSelection": true
+          }
+        ]
+      }
+    },
+    {
+      "variant": "candidate-scheduled-refresh",
+      "report": {
+        "resources": [
+          {
+            "kind": "workspace",
+            "pendingStatus": true,
+            "oldActionChangedPreviousSelection": false,
+            "recoveredWithoutPicker": true,
+            "latestSelectionPreserved": true,
+            "replacementKind": "directory",
+            "replacementRequiredExplicitSelection": true
+          },
+          {
+            "kind": "queue",
+            "pendingStatus": true,
+            "oldActionChangedPreviousSelection": false,
+            "recoveredWithoutPicker": true,
+            "autoRecoveryMs": 2979.192875,
+            "latestSelectionPreserved": true,
+            "replacementKind": "database",
+            "replacementRequiredExplicitSelection": true
+          }
+        ]
+      }
+    }
+  ]
+}

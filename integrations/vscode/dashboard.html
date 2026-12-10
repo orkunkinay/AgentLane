@@ -2,7 +2,7 @@
 <style nonce="{NONCE}">
 *{box-sizing:border-box}body{font:var(--vscode-font-weight) var(--vscode-font-size)/1.55 var(--vscode-font-family);color:var(--vscode-foreground);padding:24px;max-width:1180px;margin:auto}h1{font-size:clamp(26px,4vw,44px);margin:4px 0 14px;letter-spacing:-.035em;line-height:1.12}header{border-top:4px solid #c45e32;padding:20px 0;border-bottom:1px solid var(--vscode-panel-border)}h2{font-size:16px;margin:0 0 12px}nav,.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}button{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);border:1px solid var(--vscode-contrastBorder,transparent);border-radius:3px;padding:5px 10px;font:inherit;cursor:pointer}button:hover{background:var(--vscode-button-secondaryHoverBackground)}button:focus-visible{outline:2px solid var(--vscode-focusBorder);outline-offset:2px}#emergency{background:var(--vscode-button-background);color:var(--vscode-button-foreground)}#sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px;margin:20px 0}section{border:1px solid var(--vscode-panel-border,var(--vscode-contrastBorder));padding:16px;border-radius:4px}.row{border-top:1px solid var(--vscode-panel-border);padding:9px 0;overflow-wrap:anywhere}.row strong,.row span{display:block}.row span,.empty{color:var(--vscode-descriptionForeground)}.row button{margin-top:5px}pre{max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:var(--vscode-editor-font-size) var(--vscode-editor-font-family)}@media(max-width:480px){body{padding:12px}}
 </style></head><body><header><h1>AgentLane Control Center</h1><div id="status" role="status">Connecting to the local runtime…</div><div class="bar"><button id="emergency" data-key="emergencyPause">Pause background dispatch</button><button data-key="emergencyResume">Resume dispatch</button></div></header>
-<nav aria-label="Choose resources"><button data-key="registry">Select runtime connections</button><button data-key="select">Select staged workspace</button><button data-key="selectQueue">Select job queue</button><button data-key="ownership">Change workspace ownership</button></nav>
+<nav aria-label="Choose resources"><button data-key="registry">Select runtime connections</button><button data-key="select">Select staged workspace</button><button data-key="selectQueue">Select job queue</button><button data-key="ownership" disabled>Change workspace ownership</button></nav>
 <main><div id="sections"></div><section id="preview" hidden><h2>Live staged preview</h2><strong id="file"></strong><pre id="body"></pre><button data-key="hidePreview">Close preview</button></section></main>
 <script nonce="{NONCE}">
 const bridge=acquireVsCodeApi();let revision=0;
@@ -13,6 +13,7 @@ window.addEventListener('message',({data})=>{
  revision=data.revision;
  const focus=document.activeElement?.dataset.key;
  document.getElementById('status').textContent=data.status;
+ document.querySelector('button[data-key="ownership"]').disabled=!data.ownershipAvailable;
  const sections=document.getElementById('sections');
  for(const [i,s] of data.sections.entries()){
    let section=sections.children[i];
