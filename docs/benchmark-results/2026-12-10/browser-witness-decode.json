@@ -1,0 +1,37 @@
+{
+  "browser": "Headless Chrome for Testing 159.0.8154.6",
+  "fixture": "experiments/browser-witness-decode.mjs",
+  "basis": "One seeded synthetic 1100×760 PNG, alternating order. Base64 decoding and typed-array construction only.",
+  "encodedBytes": 2937780,
+  "identicalDecodedBytes": true,
+  "samples": [
+    {
+      "originalMs": 73.8,
+      "indexedMs": 5.8
+    },
+    {
+      "originalMs": 70.5,
+      "indexedMs": 4
+    },
+    {
+      "originalMs": 66.1,
+      "indexedMs": 4.3
+    },
+    {
+      "originalMs": 68.5,
+      "indexedMs": 3.5
+    },
+    {
+      "originalMs": 63.1,
+      "indexedMs": 4.9
+    },
+    {
+      "originalMs": 63.2,
+      "indexedMs": 3.8
+    },
+    {
+      "originalMs": 62.2,
+      "indexedMs": 4.1
+    }
+  ]
+}

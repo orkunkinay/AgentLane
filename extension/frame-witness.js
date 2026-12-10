@@ -13,7 +13,9 @@ export async function frameWitness(data, { x, y }) {
   let bitmap;
   try {
     if (typeof data !== 'string' || data.length > 6 * 1024 * 1024) throw Error();
-    const bytes = Uint8Array.from(atob(data), (value) => value.charCodeAt(0));
+    const decoded = atob(data);
+    const bytes = new Uint8Array(decoded.length);
+    for (let index = 0; index < bytes.length; index++) bytes[index] = decoded.charCodeAt(index);
     bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
     if (bitmap.width !== width || bitmap.height !== height) throw Error();
     const left = Math.max(0, Math.min(x - size / 2, width - size));
