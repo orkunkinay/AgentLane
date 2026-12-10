@@ -96,6 +96,12 @@ if (!Number.isInteger(staggerMs) || staggerMs < 0 || staggerMs > 1000)
 const adaptive = process.env.AGENTLANE_ADAPTIVE_PACING === '1';
 if (adaptive && (physical || staggerMs))
   throw Error('Adaptive pacing is a separate synthetic treatment.');
+const adaptiveBurst = Number(process.env.AGENTLANE_ADAPTIVE_BURST ?? 40);
+if (
+  process.env.AGENTLANE_ADAPTIVE_BURST !== undefined &&
+  (!adaptive || !Number.isInteger(adaptiveBurst) || adaptiveBurst < 3 || adaptiveBurst > 40)
+)
+  throw Error('Adaptive burst must be a whole number from 3 to 40 and needs adaptive pacing.');
 const traceAdmission = process.env.AGENTLANE_TRACE_ADMISSION === '1';
 if (traceAdmission && physical) throw Error('Admission tracing is a synthetic treatment.');
 const reservationMode = process.env.AGENTLANE_RESERVATION_FIXTURE ?? '0';
@@ -202,6 +208,7 @@ try {
       adaptive &&
       admissionPacer({
         conserve: process.env.AGENTLANE_RESOURCE_MODE === 'conserve',
+        capacity: adaptiveBurst,
         signal: scheduled.signal,
       });
     let observation, stopObserver, resourcesBefore, failure;
@@ -504,6 +511,7 @@ try {
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,
+            ...(adaptive ? { adaptiveBurst } : {}),
             ...(reserveInput ? { reservationMode } : {}),
             ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
             ...(unheldWaitMs ? { unheldWaitMs } : {}),

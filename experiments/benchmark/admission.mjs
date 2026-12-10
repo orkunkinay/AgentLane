@@ -4,10 +4,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 export function admissionPacer({
   conserve,
   signal,
+  capacity = 40,
   clock = () => performance.now(),
   wait = delay,
 }) {
-  const capacity = 40;
   let available = capacity;
   let rate = conserve ? 12 : 40;
   let last = clock();

@@ -2,6 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { admissionPacer } from '../experiments/benchmark/admission.mjs';
 
+test('a smaller initial burst waits for the same rate of refill', async () => {
+  let clock = 0;
+  const pacer = admissionPacer({
+    conserve: true,
+    capacity: 3,
+    signal: new AbortController().signal,
+    clock: () => clock,
+    wait: async (ms) => {
+      clock += ms;
+    },
+  });
+  await pacer.reserve(3);
+  assert.equal(clock, 0);
+  await pacer.reserve(1);
+  assert.equal(clock, 84);
+});
+
 test('fixture pacing keeps a fresh observation and its intended input together', async () => {
   const abort = new AbortController();
   let clock = 0;
