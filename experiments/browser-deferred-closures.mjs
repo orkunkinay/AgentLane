@@ -167,6 +167,61 @@ try {
   await exactRow.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
   await exactRow.getByRole('button', { name: 'Take control', exact: true }).waitFor();
   assert(result(await claimed.call('screenshot')).frame);
+  const receiptState = journal.prepare('SELECT state FROM operations WHERE id=?');
+  for (const op of ['status', 'structure']) {
+    await rig.worker.evaluate(
+      ({ surfaceId, op }) => {
+        const lane = globalThis.benchLane;
+        const run = lane.run.bind(lane);
+        const gate = Promise.withResolvers();
+        globalThis.releaseReceiptProbe = gate.resolve;
+        globalThis.heldReadReceipt = null;
+        lane.run = async (request) => {
+          const reply = await run(request);
+          if (request.op === op && lane.sessions.get(request.session)?.surfaceId === surfaceId) {
+            lane.run = run;
+            globalThis.heldReadReceipt = request.id;
+            await gate.promise;
+          }
+          return reply;
+        };
+      },
+      { surfaceId: inspector.id, op },
+    );
+    const pendingRead =
+      op === 'status'
+        ? inspector.call('open', { action: 'status' })
+        : inspector.call('screenshot', { format: 'structure' });
+    const heldReceipt = await rig.worker.evaluate(async () => {
+      const deadline = performance.now() + 2000;
+      while (!globalThis.heldReadReceipt) {
+        if (performance.now() > deadline)
+          throw Error('The observation reply did not reach its gate.');
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      return globalThis.heldReadReceipt;
+    });
+    assert.equal(receiptState.get(heldReceipt)?.state, 'RUNNING');
+    outage = new DatabaseSync(dbPath);
+    outage.exec('BEGIN IMMEDIATE');
+    await rig.worker.evaluate(() => globalThis.releaseReceiptProbe());
+    const observation = result(await pendingRead);
+    if (op === 'status') assert.equal(observation.surface.id, inspector.id);
+    else {
+      assert(observation.roles.some(({ role }) => role === 'textbox'));
+      assert.equal(observation.frame, undefined);
+    }
+    assert.equal(observation.coordination.journal, false);
+    assert.equal(receiptState.get(heldReceipt)?.state, 'RUNNING');
+    outage.exec('ROLLBACK');
+    outage.close();
+    outage = undefined;
+    assert.equal(
+      result(await inspector.call('open', { action: 'status' })).coordination.journal,
+      true,
+    );
+    assert.equal(receiptState.get(heldReceipt)?.state, 'FAILED');
+  }
   await exactRow.getByRole('button', { name: 'Take control', exact: true }).click();
   await exactRow.getByText(/Your turn/).waitFor();
   await exactRow.getByRole('button', { name: 'Release tab to me', exact: true }).click();
@@ -182,6 +237,7 @@ try {
       firstJournaledReadAfterRepairMs,
       deferredMarkersCleared: 2,
       handbackObservation: true,
+      readOnlyResultsPreservedAfterReceiptFailure: true,
       pixelsAndRolesDuringOutage: true,
       inspectionDidNotChangeSelection: true,
       frameGrantingOptionsRefused: true,
@@ -192,6 +248,7 @@ try {
   outage?.close();
   journal?.close();
   await rig?.worker.evaluate(() => globalThis.releaseClosingTab?.()).catch(() => {});
+  await rig?.worker.evaluate(() => globalThis.releaseReceiptProbe?.()).catch(() => {});
   await Promise.allSettled(clients.map((client) => client.close()));
   await rig?.close();
   await new Promise((resolve) => server.close(resolve));

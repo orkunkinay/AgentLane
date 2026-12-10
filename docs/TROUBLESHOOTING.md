@@ -77,6 +77,8 @@ a writable journal.
 A response with `coordination.journal: false` carries a Chrome
 acknowledgement without a durable receipt. When an earlier action has an
 unknown outcome, inspect its effect before taking another action.
+If the journal loses write access after a status or structure request has
+started, the read result can still arrive with `coordination.journal: false`.
 
 If a tool was interrupted during dispatch, its outcome is unknown. The backend does
 not replay it. Inspect the website's state before deciding whether to repeat any

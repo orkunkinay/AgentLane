@@ -170,19 +170,23 @@ decoder.on('data', (m) => {
         sessionToClose: closeMarker ? p.session : undefined,
       });
       if (closeMarker) deferredClosures.add(p.session);
-      m = {
-        id: m.id,
-        error:
-          'Operation acknowledgement could not be recorded; outcome is unknown. Do not replay.',
-        details: {
-          ...new CoordinationError(
-            'OPERATION_OUTCOME_UNKNOWN',
-            'Journal write failed after dispatch.',
-            { mayHaveExecuted: true, operationId: m.id },
-          ).details,
-          operationIdSource: 'journal',
-        },
-      };
+      if (p.op === 'status' || p.op === 'structure') {
+        p.journaled = false;
+      } else {
+        m = {
+          id: m.id,
+          error:
+            'Operation acknowledgement could not be recorded; outcome is unknown. Do not replay.',
+          details: {
+            ...new CoordinationError(
+              'OPERATION_OUTCOME_UNKNOWN',
+              'Journal write failed after dispatch.',
+              { mayHaveExecuted: true, operationId: m.id },
+            ).details,
+            operationIdSource: 'journal',
+          },
+        };
+      }
     }
   } else if (closeMarker) deferredClosures.add(p.session);
   if (m.result && ['open', 'close'].includes(p.op)) p.client.recover = false;
