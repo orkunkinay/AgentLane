@@ -12,13 +12,22 @@ import { createSessionKey } from '../src/session-key.js';
 let logins = 0;
 let reviews = 0;
 let forbiddenRequests = 0;
-const liveDirtyHandback = process.argv.includes('--live-dirty-handback');
+const interruptStream = process.argv.includes('--interrupted-stream');
+const liveDirtyHandback = interruptStream || process.argv.includes('--live-dirty-handback');
 const dirtyHandback = liveDirtyHandback || process.argv.includes('--dirty-handback');
 const concurrentHandback = dirtyHandback || process.argv.includes('--concurrent-handback');
 const sharedRecords = new Map(
   ['blind', 'checked'].map((mode) => [
     mode,
-    { revision: 0, value: 'initial', requests: [], reads: [], streams: new Set(), committedAt: 0 },
+    {
+      revision: 0,
+      value: 'initial',
+      requests: [],
+      reads: [],
+      streams: new Map(),
+      offline: new Set(),
+      committedAt: 0,
+    },
   ]),
 );
 const forbidden = createServer((_, res) => {
@@ -48,9 +57,13 @@ const fixture = createServer(async (req, res) => {
     }
     const readRecord = () => JSON.stringify({ revision: record.revision, value: record.value });
     if (readMode === 'stream' && req.method === 'GET') {
+      if (record.offline.has(actor)) {
+        res.statusCode = 204;
+        return res.end();
+      }
       res.setHeader('Content-Type', 'text/event-stream');
       res.write('data: ' + readRecord() + '\n\n');
-      record.streams.add(res);
+      record.streams.set(res, actor);
       res.on('close', () => record.streams.delete(res));
       return;
     }
@@ -79,7 +92,8 @@ const fixture = createServer(async (req, res) => {
         record.revision++;
         record.value = value;
         record.committedAt = performance.now();
-        for (const subscriber of record.streams) subscriber.write('data: ' + readRecord() + '\n\n');
+        for (const subscriber of record.streams.keys())
+          subscriber.write('data: ' + readRecord() + '\n\n');
       }
       res.writeHead(accepted ? 200 : 409, { 'Content-Type': 'application/json' });
       record.requests.push({
@@ -109,7 +123,8 @@ const fixture = createServer(async (req, res) => {
       ${
         liveDirtyHandback
           ? `<button style="position:absolute;left:50px;top:310px;width:180px;height:44px"
-        onclick="save('${actor}')">Try saving the draft</button>`
+        onclick="save('${actor}')">Try saving the draft</button>
+        <p id="stream-state" style="position:absolute;left:50px;top:360px">Connecting to live updates</p>`
           : ''
       }
       <script>
@@ -120,7 +135,9 @@ const fixture = createServer(async (req, res) => {
         ${
           liveDirtyHandback
             ? `const stream = new EventSource(location.pathname + '?stream=1');
-        stream.onmessage = (event) => showCurrent(JSON.parse(event.data));`
+        stream.onmessage = (event) => showCurrent(JSON.parse(event.data));
+        stream.onopen = () => document.querySelector('#stream-state').textContent = 'Live updates connected';
+        stream.onerror = () => document.querySelector('#stream-state').textContent = 'Live updates unavailable';`
             : ''
         }
         async function checkCurrent() {
@@ -395,6 +412,15 @@ try {
       assert.equal(record.value, 'human');
       const draft = page.getByRole('textbox', { name: 'Unsaved draft' });
       if (dirtyHandback) await draft.fill('synthetic unsaved draft');
+      if (interruptStream) {
+        const actor = record.requests[1].actor;
+        await wait(
+          async () => (await page.locator('#current').textContent()) === 'human at revision 2',
+        );
+        record.offline.add(actor);
+        for (const [stream, subscriber] of record.streams) if (subscriber === actor) stream.end();
+        await page.getByText('Live updates unavailable', { exact: true }).waitFor();
+      }
       if (concurrentHandback) {
         const third = await connect();
         const url = origin + '/record/checked/third';
@@ -407,7 +433,10 @@ try {
         await thirdPage.getByText('Saved third', { exact: true }).waitFor();
         assert.equal(record.revision, 3);
         assert.equal(record.value, 'third');
-        if (liveDirtyHandback) {
+        if (interruptStream) {
+          assert.equal(await page.locator('#current').textContent(), 'human at revision 2');
+          observed.liveDirtyHandback = { staleWhileOffline: true };
+        } else if (liveDirtyHandback) {
           await wait(
             async () => (await page.locator('#current').textContent()) === 'third at revision 3',
           );
@@ -443,24 +472,10 @@ try {
       assert.equal(await heading(page), 'human at revision 2');
       observed.handback = { heldInputRefused: true, oldFrameRefused: true, freshFrame: true };
       if (concurrentHandback) {
-        if (liveDirtyHandback) {
-          await call(client, 'click', { frame: freshFrame, x: 125, y: 330 });
-          await page.getByText('Revision conflict', { exact: true }).waitFor();
-          assert.equal(record.requests.at(-1).status, 409);
-          assert.equal(record.requests.at(-1).expected, 2);
-          assert.equal(record.revision, 3);
+        let saveFrame = freshFrame;
+        if (dirtyHandback && (!liveDirtyHandback || interruptStream)) {
           assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
-          assert.equal(await page.locator('#draft-base').innerText(), 'Draft base: 2');
-          assert.equal(record.reads.length, 0);
-          expectedRequests++;
-          Object.assign(observed.liveDirtyHandback, {
-            draftPreserved: true,
-            baseRevision: 2,
-            attemptedSaveStatus: 409,
-            latestRevision: record.revision,
-          });
-        } else if (dirtyHandback) {
-          assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+          const readAt = performance.now();
           await call(client, 'click', { frame: freshFrame, x: 125, y: 230 });
           await page.getByText('third at revision 3', { exact: true }).waitFor();
           assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
@@ -472,7 +487,26 @@ try {
             draftPreservedByRead: true,
             draftBaseAfterRead: 2,
             authoritativeRead: record.reads[0],
+            ...(interruptStream ? { readWhileOfflineMs: performance.now() - readAt } : {}),
           };
+          if (interruptStream) saveFrame = (await call(client, 'screenshot')).frame;
+        }
+        if (liveDirtyHandback) {
+          await call(client, 'click', { frame: saveFrame, x: 125, y: 330 });
+          await page.getByText('Revision conflict', { exact: true }).waitFor();
+          assert.equal(record.requests.at(-1).status, 409);
+          assert.equal(record.requests.at(-1).expected, 2);
+          assert.equal(record.revision, 3);
+          assert.equal(await draft.inputValue(), 'synthetic unsaved draft');
+          assert.equal(await page.locator('#draft-base').innerText(), 'Draft base: 2');
+          assert.equal(record.reads.length, interruptStream ? 1 : 0);
+          expectedRequests++;
+          Object.assign(observed.liveDirtyHandback, {
+            draftPreserved: true,
+            baseRevision: 2,
+            attemptedSaveStatus: 409,
+            latestRevision: record.revision,
+          });
         }
         await call(client, 'navigate', { url: origin + paths[conflictIndex] });
         await page.getByRole('heading', { name: 'third at revision 3' }).waitFor();

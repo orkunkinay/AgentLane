@@ -67,7 +67,9 @@ If the tab has an unsaved draft, use the application's in-place revision check
 when available and preserve the draft's original revision. Reopen a read view
 only when it preserves unsaved changes. A live notice can show the latest
 record while the draft still refers to an earlier revision. Use the
-application's conflict resolution before saving that draft.
+application's conflict resolution before saving that draft. When the live
+connection drops, verify the current revision through the application's
+in-place read before acting on the last notice.
 
 | Tool | Arguments | Use |
 |---|---|---|
