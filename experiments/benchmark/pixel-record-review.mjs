@@ -1,14 +1,18 @@
 import { spawn } from 'node:child_process';
 
-export async function readPixelLines(content, { width, height }) {
+export async function readPixelLines(content, { width, height }, language = 'eng') {
   const image = Buffer.from(content.data, 'base64');
   const scaleX = width / image.readUInt32BE(16);
   const scaleY = height / image.readUInt32BE(20);
-  const child = spawn('tesseract', ['stdin', 'stdout', '--psm', '11', 'tsv'], {
-    stdio: ['pipe', 'pipe', 'inherit'],
-    env: { ...process.env, OMP_THREAD_LIMIT: '1' },
-    timeout: 5000,
-  });
+  const child = spawn(
+    'tesseract',
+    ['stdin', 'stdout', '-l', language, '--psm', '11', '-c', 'tessedit_create_tsv=1'],
+    {
+      stdio: ['pipe', 'pipe', 'inherit'],
+      env: { ...process.env, OMP_THREAD_LIMIT: '1' },
+      timeout: 5000,
+    },
+  );
   let output = '';
   child.stdout.setEncoding('utf8').on('data', (text) => {
     output += text;
@@ -46,12 +50,31 @@ export async function readPixelLines(content, { width, height }) {
   }));
 }
 
-export function recordRefreshTarget(lines, recordId) {
+const labels = new Map([
+  [
+    'en',
+    {
+      refresh:
+        /^(?:refresh|reload|update) (?:the )?(?:saved|published|server) (?:version|record|details)(?: ([a-z0-9-]+))?$/i,
+      witness: /^saved record:\s+([a-z0-9-]+)$/i,
+      revision: /^saved(?: ([a-z0-9-]+))?:\s+(\w+) at revision (\d+)$/i,
+    },
+  ],
+  [
+    'es',
+    {
+      refresh: /^consultar registro guardado(?: ([a-z0-9-]+))?$/i,
+      witness: /^registro guardado:\s+([a-z0-9-]+)$/i,
+      revision: /^guardado(?: ([a-z0-9-]+))?:\s+(\w+) en revisi[oó]n (\d+)$/i,
+    },
+  ],
+]);
+
+export function recordRefreshTarget(lines, recordId, locale = 'en') {
+  const pattern = labels.get(locale)?.refresh;
+  if (!pattern) return null;
   const matches = lines.filter(({ text }) => {
-    const match =
-      /^(?:refresh|reload|update) (?:the )?(?:saved|published|server) (?:version|record|details)(?: ([a-z0-9-]+))?$/i.exec(
-        text,
-      );
+    const match = pattern.exec(text);
     return match && match[1]?.toUpperCase() === recordId;
   });
   if (matches.length !== 1 || matches[0].confidence < 75) return null;
@@ -59,28 +82,26 @@ export function recordRefreshTarget(lines, recordId) {
   return { x, y };
 }
 
-export function singleSavedRecord(lines) {
+export function singleSavedRecord(lines, locale = 'en') {
+  const pattern = labels.get(locale)?.witness;
+  if (!pattern) return null;
   const witnesses = lines
-    .map(({ text, confidence }) => ({
-      match: /^saved record:\s+([a-z0-9-]+)$/i.exec(text),
-      confidence,
-    }))
+    .map(({ text, confidence }) => ({ match: pattern.exec(text), confidence }))
     .filter(({ match }) => match);
   if (witnesses.length !== 1 || witnesses[0].confidence < 75) return null;
   return witnesses[0].match[1].toUpperCase();
 }
 
-export function savedRevision(lines, recordId) {
+export function savedRevision(lines, recordId, locale = 'en') {
+  const pattern = labels.get(locale)?.revision;
+  if (!pattern) return null;
   const readings = lines
-    .map(({ text, confidence }) => ({
-      match: /^saved(?: ([a-z0-9-]+))?:\s+(\w+) at revision (\d+)$/i.exec(text),
-      confidence,
-    }))
+    .map(({ text, confidence }) => ({ match: pattern.exec(text), confidence }))
     .filter(({ match }) => match);
   const named = readings.some(({ match }) => match[1]);
   let matches = readings.filter(({ match }) => match[1]?.toUpperCase() === recordId);
   if (recordId && !named) {
-    if (singleSavedRecord(lines) !== recordId) return null;
+    if (singleSavedRecord(lines, locale) !== recordId) return null;
     matches = readings;
   }
   if (matches.length !== 1 || matches[0].confidence < 75) return null;

@@ -1,0 +1,55 @@
+{
+  "baselineRevision": "8c78c06",
+  "sourceHashes": {
+    "experiments/pixel-record-identity.mjs": "1a6325fc395a7907ba0741aa7789e28c91f542444c69af8dc5afb66b1eea247f",
+    "experiments/benchmark/pixel-record-review.mjs": "27a24a15d97a49c05caae677e3c0efdc826a45ee36c9230bc8f180d4defbcd06"
+  },
+  "browser": "Headless Chrome 159",
+  "tesseract": "5.5.1",
+  "spanishModel": {
+    "source": "https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/spa.traineddata",
+    "sha256": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464"
+  },
+  "cases": [
+    {
+      "case": "offscreen",
+      "reads": 0,
+      "confirmed": false,
+      "elapsedMs": 443.831
+    },
+    {
+      "case": "offscreen-with-scroll",
+      "reads": 1,
+      "record": "ALPHA",
+      "revision": 3,
+      "elapsedMs": 1425.48
+    },
+    {
+      "case": "spanish-with-english-model",
+      "reads": 0,
+      "confirmed": false,
+      "elapsedMs": 378.543
+    },
+    {
+      "case": "spanish-with-spanish-model",
+      "reads": 1,
+      "record": "ALPHA",
+      "revision": 3,
+      "elapsedMs": 824.412
+    },
+    {
+      "case": "spanish-with-mismatched-lexicon",
+      "reads": 0,
+      "confirmed": false,
+      "elapsedMs": 411.95
+    }
+  ],
+  "validation": {
+    "writes": 0,
+    "draftPreservedInEveryCase": true,
+    "syntheticHumanFieldPreserved": true,
+    "multiRecordRegressionPassed": true,
+    "unitTestsPassed": 174,
+    "physicalFocusMeasured": false
+  }
+}
