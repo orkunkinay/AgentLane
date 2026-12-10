@@ -541,8 +541,15 @@ export class Lane {
     await this.checkpoint();
     return { control: s.control, mayHaveExecuted };
   }
-  async resume(session) {
+  async resume(session, expected) {
     const s = await this.owned(session, true);
+    if (
+      expected &&
+      (s.surfaceId !== expected.surfaceId || s.controlEpoch !== expected.controlEpoch)
+    )
+      throw Error(
+        'Control changed since this view was refreshed. Review the tab before handing it back.',
+      );
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
     if (s.staged || s.locating) throw Error('This tab cannot be handed back right now.');
     const epoch = s.controlEpoch;

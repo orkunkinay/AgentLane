@@ -19,6 +19,27 @@ const activeActions = new Set();
 let actionRevision = 0;
 let refreshRequested = false;
 let refreshTask;
+let newestSetupVersion;
+const previousSetupInstances = new Set();
+
+function observeSetupVersion(version) {
+  if (!version || previousSetupInstances.has(version.instance)) return false;
+  if (newestSetupVersion?.instance === version.instance) {
+    if (version.revision < newestSetupVersion.revision) return false;
+    if (version.revision === newestSetupVersion.revision) return true;
+  } else if (newestSetupVersion) previousSetupInstances.add(newestSetupVersion.instance);
+  newestSetupVersion = version;
+  return true;
+}
+function acceptSnapshot(next, startedAt) {
+  if (
+    newestSetupVersion &&
+    next.setupVersion?.instance !== newestSetupVersion.instance &&
+    startedAt !== newestSetupVersion
+  )
+    return false;
+  return observeSetupVersion(next.setupVersion);
+}
 
 function edited() {
   try {
@@ -123,15 +144,17 @@ async function drainRefreshes() {
   while (refreshRequested && !activeActions.size) {
     refreshRequested = false;
     const revision = actionRevision;
+    const startedAt = newestSetupVersion;
     try {
       const next = await chrome.runtime.sendMessage({ op: 'status' });
       if (revision !== actionRevision) continue;
       if (!next || next.error)
         throw Error(next?.error || 'AgentLane could not check the browser connection.');
+      if (!acceptSnapshot(next, startedAt)) continue;
       updateState(next);
       render();
     } catch (e) {
-      if (revision === actionRevision) showError(e.message);
+      if (revision === actionRevision && startedAt === newestSetupVersion) showError(e.message);
     }
   }
 }
@@ -149,6 +172,7 @@ async function runAction(message, onSuccess) {
   activeActions.add(key);
   // A status response from before this human action cannot replace its receipt.
   const revision = ++actionRevision;
+  const startedAt = newestSetupVersion;
   error.hidden = true;
   const prepare = message.op === 'prepare';
   if (prepare) {
@@ -165,7 +189,8 @@ async function runAction(message, onSuccess) {
             ? 'AgentLane could not prepare the agent window.'
             : 'AgentLane could not confirm the action.'),
       );
-    if (revision === actionRevision) updateState(result, prepare);
+    if (revision === actionRevision && acceptSnapshot(result, startedAt))
+      updateState(result, prepare);
     else refreshRequested = true;
     onSuccess?.();
   } catch (e) {
@@ -235,7 +260,12 @@ shareForm.addEventListener('submit', async (event) => {
   }
 });
 chrome.runtime.onMessage.addListener((message, sender) => {
-  if (sender.id === chrome.runtime.id && message.op === 'stateChanged') refresh();
+  if (
+    sender.id === chrome.runtime.id &&
+    message.op === 'stateChanged' &&
+    observeSetupVersion(message.setupVersion)
+  )
+    refresh();
 });
 refresh();
 function renderSessions() {
@@ -269,6 +299,7 @@ function renderSessions() {
       prompt.textContent = interventionReasons[session.intervention.reason];
       row.append(prompt);
     }
+    const setupInstance = state.setupVersion.instance;
     const add = (label, op, extra = {}) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -298,7 +329,12 @@ function renderSessions() {
         add('Sign in at ' + session.signInOrigin + ' in my window', 'openSignIn', {
           origin: session.signInOrigin,
         });
-      if (!session.staged) add('Hand back to agent', 'resume');
+      if (!session.staged)
+        add('Hand back to agent', 'resume', {
+          setupInstance,
+          surfaceId: session.surfaceId,
+          controlEpoch: session.controlEpoch,
+        });
       if (session.reofferOrigin)
         add('Offer to another agent at ' + session.reofferOrigin, 'offer', {
           origin: session.reofferOrigin,

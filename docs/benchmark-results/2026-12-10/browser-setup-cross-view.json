@@ -1,0 +1,21 @@
+{
+  "fixture": "experiments/browser-setup-cross-view.mjs",
+  "baselineRevision": "1e2b367",
+  "environment": "Chrome/159.0.8154.6 headless with two actual extension setup views and a disposable MCP owner",
+  "baseline": {
+    "lateTakeoverReceiptRenderedStaleHumanControls": true,
+    "staleRenders": 1,
+    "controlAfterClickingOlderHandback": "AGENT_CONTROL",
+    "olderHandbackRejected": false
+  },
+  "candidate": {
+    "lateTakeoverReceiptRenderedStaleHumanControls": false,
+    "staleRenders": 0,
+    "controlAfterClickingOlderHandback": "HUMAN_CONTROL",
+    "olderHandbackRejected": true,
+    "freshHandbackRestoredAgentControl": true
+  },
+  "bothViewsConverged": true,
+  "separateSyntheticHumanFieldPreserved": true,
+  "physicalFocusMeasured": false
+}

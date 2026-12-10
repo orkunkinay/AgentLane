@@ -116,6 +116,20 @@ test('handoff is idempotent, survives suspension and requires observation after 
   assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
 });
 
+test('a handback prepared before a new takeover cannot release that control', async () => {
+  const f = fixture();
+  const opened = await f.run('a', 'open', { url: 'https://example.com/' });
+  await f.lane.pause('a');
+  const saved = { surfaceId: opened.id, controlEpoch: f.lane.sessions.get('a').controlEpoch };
+  await f.lane.resume('a', saved);
+  await f.lane.pause('a');
+  const owner = f.lane.sessions.get('a');
+  await assert.rejects(f.lane.resume('a', saved), /Control changed/);
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  await f.lane.resume('a', { ...saved, controlEpoch: owner.controlEpoch });
+  assert.equal(owner.control, 'AGENT_CONTROL');
+});
+
 test('a control confirmed for an earlier surface cannot reach its replacement', async () => {
   const f = fixture();
   const { id: old } = await f.run('a', 'open', { url: 'https://example.com/' });

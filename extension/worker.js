@@ -45,6 +45,7 @@ let connectionAttempt;
 let bridgeEpoch = 0;
 let lastBadge;
 let tracksTabState = false;
+let setupVersion = { instance: crypto.randomUUID(), revision: 0 };
 const reconnectDelays = [300, 1000, 2500];
 const startupMessages = {
   JOURNAL_STARTUP_FAILED:
@@ -67,7 +68,8 @@ function notifySetup() {
     else chrome.tabs.onUpdated.removeListener(onOwnedTabUpdated);
     tracksTabState = shouldTrack;
   }
-  chrome.runtime.sendMessage({ op: 'stateChanged' }).catch(() => {});
+  setupVersion = { instance: setupVersion.instance, revision: setupVersion.revision + 1 };
+  chrome.runtime.sendMessage({ op: 'stateChanged', setupVersion }).catch(() => {});
   const waiting = [...lane.sessions.values()].filter(
     (s) => s.intervention?.state === 'REQUESTED' && s.control === 'HUMAN_CONTROL',
   ).length;
@@ -299,6 +301,7 @@ async function showTab(session) {
 }
 async function setupState() {
   await runtimeReady;
+  const version = setupVersion;
   let window;
   if (lane.windowId !== null) {
     try {
@@ -308,6 +311,7 @@ async function setupState() {
     }
   }
   return {
+    setupVersion: version,
     windowOpen: Boolean(window),
     bridge,
     bridgeStartupError,
@@ -325,6 +329,7 @@ async function setupState() {
           id,
           surfaceId: s.surfaceId,
           control: s.control,
+          controlEpoch: s.controlEpoch,
           navigationPending: Boolean(s.navigation || (s.reconciled && tab?.pendingUrl)),
           staged: s.staged,
           stagedOrigin: s.stagedOrigin,
@@ -357,6 +362,16 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           staged: true,
           args: { url: m.url },
         });
+      } else if (m.op === 'resume') {
+        if (
+          m.setupInstance !== setupVersion.instance ||
+          typeof m.surfaceId !== 'string' ||
+          !Number.isSafeInteger(m.controlEpoch)
+        )
+          throw Error(
+            'Control changed since this view was refreshed. Review the tab before handing it back.',
+          );
+        await lane.resume(m.session, { surfaceId: m.surfaceId, controlEpoch: m.controlEpoch });
       } else if (m.op === 'access') {
         lane.setAccess(m.session, m.access);
         await chrome.storage.local.set({ accessPolicies: Object.fromEntries(lane.policies) });
