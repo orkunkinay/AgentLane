@@ -34,6 +34,7 @@ async function exercise(mode) {
   const reached = join(directory, 'reached');
   const attempt = join(directory, 'attempt');
   const busy = join(directory, 'busy');
+  const pauseCycleDone = join(directory, 'pause-cycle-done');
   const registry = new ControlRegistry(control, true);
   const workspace = new Workspace(documents, [
     { name: 'target', body: 'original' },
@@ -60,6 +61,27 @@ async function exercise(mode) {
       `
       import { existsSync, writeFileSync } from 'node:fs';
       import { ControlRegistry } from ${JSON.stringify(pathToFileURL(join(source, 'src/control-registry.js')).href)};
+      import { Workspace } from ${JSON.stringify(pathToFileURL(join(source, 'src/workspace.js')).href)};
+      const pauseCycleDone = ${JSON.stringify(mode === 'global-pause' ? pauseCycleDone : null)};
+      if (pauseCycleDone) {
+        const transaction = Workspace.prototype.transactionWhenAvailable;
+        Workspace.prototype.transactionWhenAvailable = function (run, signal, options = {}) {
+          return transaction.call(this, run, signal, {
+            ...options,
+            retryAfterRollback(error) {
+              if (!options.retryAfterRollback?.(error)) return false;
+              // The failed write has rolled back. Let the parent finish the entire
+              // pause cycle before the next admission check can sample the marker.
+              const memory = new Int32Array(new SharedArrayBuffer(4));
+              const deadline = performance.now() + 3000;
+              while (!existsSync(pauseCycleDone) && performance.now() < deadline)
+                Atomics.wait(memory, 0, 0, 2);
+              if (!existsSync(pauseCycleDone)) throw Error('Missing pause-cycle completion witness.');
+              return true;
+            },
+          });
+        };
+      }
       const original = ControlRegistry.prototype.lockActiveConnection;
       let first = true;
       let refusals = 0;
@@ -132,6 +154,7 @@ async function exercise(mode) {
     if (mode === 'global-pause') {
       assert.equal(attentionControl('pause', directory), true);
       assert.equal(attentionControl('resume', directory), false);
+      await writeFile(pauseCycleDone, '');
     }
     if (mode === 'workspace-takeover') {
       workspace.hold(true);
