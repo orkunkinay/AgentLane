@@ -443,3 +443,14 @@ summary:focus-visible {
   font: inherit;
   padding: 5px 8px;
 }
+
+#browser-settings > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 12px 0 8px;
+}
+
+#browser-settings > summary[hidden] {
+  display: none;
+}

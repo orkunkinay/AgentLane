@@ -2,6 +2,10 @@ import { parseStartingPolicy } from './starting-websites.js';
 import { interventionReasons } from './errors.js';
 
 const form = document.querySelector('#setup-form');
+const browserSettings = document.querySelector('#browser-settings');
+const isPending = (session) =>
+  session.control === 'HUMAN_CONTROL' && session.intervention?.state === 'REQUESTED';
+let settingsCollapsible;
 const input = document.querySelector('#origins');
 const button = document.querySelector('#prepare');
 const buttonLabel = document.querySelector('#button-label');
@@ -71,9 +75,7 @@ function render() {
         : state.windowOpen
           ? 'Not connected'
           : 'Setup needed';
-  document.querySelector('#intro-copy').textContent = connected
-    ? 'Your agent has a workspace. Keep browsing in your usual Chrome window.'
-    : 'A separate Chrome window for your agent, with the logins you already use.';
+  document.querySelector('.intro').hidden = connected;
   document.querySelector('#access-consent').hidden = !state.consentRequired;
   consent.required = state.consentRequired;
   const locked = connecting || state.activeSessions > 0 || state.needsReload;
@@ -112,7 +114,14 @@ function render() {
     error.textContent = state.bridgeStartupError;
     error.hidden = false;
   }
-  document.querySelector('#ready-note').hidden = !connected;
+  const pending = (state.sessions || []).some(isPending);
+  const canCollapse = connected && !state.consentRequired;
+  if (canCollapse !== settingsCollapsible) {
+    browserSettings.open = !canCollapse || settingsCollapsible === false;
+    settingsCollapsible = canCollapse;
+    browserSettings.querySelector('summary').hidden = !canCollapse;
+  }
+  document.querySelector('#ready-note').hidden = !connected || pending;
   share.hidden = !state.windowOpen || state.consentRequired || state.needsReload;
   renderSessions();
   document.querySelector('#ready-copy').textContent = state.minimized
@@ -269,7 +278,14 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 });
 refresh();
 function renderSessions() {
-  const sessions = state.sessions || [];
+  const sessions = [...(state.sessions || [])].sort(
+    (a, b) => Number(isPending(b)) - Number(isPending(a)),
+  );
+  const pending = sessions.filter(isPending).length;
+  document.querySelector('#sessions-heading').textContent = pending
+    ? 'Action needed'
+    : 'Agent tabs';
+  document.querySelector('#session-help').hidden = pending > 0;
   document.querySelector('#sessions').hidden = sessions.length === 0;
   const list = document.querySelector('#session-list');
   const controlLabels = {
@@ -294,10 +310,12 @@ function renderSessions() {
       ' · ' +
       (session.staged ? (session.offered ? 'Offered to agent' : 'Ready for you') : controlLabel);
     row.append(title);
-    if (session.intervention?.state === 'REQUESTED') {
+    if (isPending(session)) {
       const prompt = document.createElement('p');
       prompt.textContent = interventionReasons[session.intervention.reason];
-      row.append(prompt);
+      const instructions = document.createElement('p');
+      instructions.textContent = 'Then return to your usual window and choose Hand back to agent.';
+      row.append(prompt, instructions);
     }
     const setupInstance = state.setupVersion.instance;
     const add = (label, op, extra = {}) => {

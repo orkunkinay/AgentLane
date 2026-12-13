@@ -150,6 +150,8 @@ try {
   await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
   assert.equal(await page.locator('#origins').inputValue(), 'https://www.google.com');
   assert.equal(await page.locator('#access-consent').isVisible(), false, 'consent persists');
+  assert.equal(await page.locator('#origins').isVisible(), false, 'ready settings start collapsed');
+  await page.getByText('Browser settings', { exact: true }).click();
   await page.locator('#origins').fill('https://www.google.com\nhttps://example.com/path');
   await page.getByRole('button', { name: 'Save starting websites', exact: true }).click();
   await page.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
@@ -170,6 +172,7 @@ try {
   await page.getByRole('button', { name: 'Save starting websites', exact: true }).click();
   await page.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
   await page.reload();
+  await page.getByText('Browser settings', { exact: true }).click();
   await page.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
   assert.equal(await any.isChecked(), true, 'mode survives reopening');
   assert.deepEqual(
@@ -335,6 +338,7 @@ try {
   await page.goto(url);
   await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
   await page.waitForFunction(() => !document.querySelector('#origins').disabled);
+  await page.getByText('Browser settings', { exact: true }).click();
   await page.locator('#origins').fill('https://www.google.com\nhttps://example.com');
   await page.getByRole('button', { name: 'Save starting websites', exact: true }).click();
   await page.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
