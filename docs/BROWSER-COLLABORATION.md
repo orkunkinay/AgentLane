@@ -94,7 +94,8 @@ a new action. The legacy open, screenshot and input path remains available.
 | `{ action: "status" }` | Wait briefly for the bridge, then report `workspaceId`, `workspaceState`, `recoveryRequired`, the caller's `surface` or null, and visible `offers`. This can run while the lane is focused, while the tab is held or before recovery. It does not select a tab. |
 | `{ action: "adopt", offerId, url }` | Claim the explicitly offered exact tab for the caller. `url` supplies the task's exact HTTP(S) origin; the path is never loaded. The offer must match the last committed origin and have no pending navigation. Workspace focus and ownership guards apply. |
 | `{ action: "handoff", reason }` | Fence input and create a bounded intervention on the owning tab. A repeated request while that intervention is active returns the same ID. No free-form page text or credential values are sent to the popup. |
-| `{ action: "wait", surfaceId, interventionId, waitSeconds? }` | Wait for the exact Chrome handback receipt on this MCP connection. A pending result can be awaited again without another request. The default is 20 seconds. |
+| Optional `returnOnSignIn` on an authentication handoff | Return after the exact application completion document commits and settles and Chrome reports the lane unfocused. Requires the [response contract](AUTONOMY.md#automatic-return-after-sign-in). |
+| `{ action: "wait", surfaceId, interventionId, waitSeconds? }` | Wait for the exact Chrome control-return receipt on this MCP connection. A pending result can be awaited again without another request. The default is 20 seconds. |
 | `{ action: "resume" }` | Reconcile only the caller's surviving capability. After explicit human handback, this is safe to call even if the same adapter already has control. It never allocates or navigates a tab. |
 
 The surface reports opaque `id`, `control`, connectivity, access, current

@@ -48,6 +48,14 @@ when conflicting styles would use native UI; unsupported browsers fail before ta
 navigation. In-page listboxes and human tabs are left unchanged. Closed shadow-root
 pickers and other native controls remain unverified escape paths.
 
+An authentication handoff can opt into return when a cooperating relying party
+serves its declared completion document. The browser matches a new guarded
+main-frame request, response and committed page and requires the lane to be
+unfocused. Only the application can attest its authenticated transaction.
+AgentLane handles a boolean completion marker and never reads the response body
+or saved credentials. Deliberate takeover and worker recovery retain explicit
+handback. [Completion contract](docs/AUTONOMY.md#automatic-return-after-sign-in)
+
 ## Local recovery metadata (0.2.0 source)
 
 The 0.2.0 extension enables journaling only after the updated disclosure is accepted.

@@ -124,12 +124,18 @@ already confirmed that Chrome filled the intended account and authorized
 submission, verify the expected sign-in origin and submit once using a fresh
 guarded click. Keep credentials in Chrome. A masked input or the site's text
 alone cannot establish which credential Chrome filled. Chrome-native credential
-lists are outside the lane interface. Never read credential fields or
+lists are outside the lane interface. When a verified provider renders multiple
+account choices in the page, ask only which visible account to use. After the
+reply, reobserve the exact origin and choose that account yourself. Never read credential fields or
 automatically repeat a failed or uncertain submission.
 
 When the next step needs the user, use `lane_open` with `action: "handoff"` and the
 most specific reason, such as `account_selection`, `security_challenge`, or
-`captcha`. Direct the user to the AgentLane toolbar badge and the exact action
+`captcha`. Supply `returnOnSignIn` only for a known relying-party completion
+page that implements the [authentication response contract](../../docs/AUTONOMY.md).
+If the handoff reports `automaticReturn`, the popup opens the tab for sign-in and
+can return control once the verified document settles and the operator switches
+back. For other sites follow the popup's handback instructions. Direct the user to the AgentLane toolbar badge and the exact action
 shown in the popup. Keep the turn active when the host allows it and call
 `lane_open` with `action: "wait"`, `surfaceId: <handoff.id>`, and
 `interventionId: <handoff.intervention.id>`. While it returns `waiting`, continue

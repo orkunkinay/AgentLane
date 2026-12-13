@@ -51,11 +51,10 @@ are not universally isolated. [Read the evidence and failures.](docs/EVIDENCE.md
    ```
 
 On current source, the AgentLane toolbar badge counts tabs waiting for you.
-Open the popup to see **Action needed** and the specific request. Once you
-complete the action and choose **Hand back to agent**, a running agent waiting
-on that tab can continue without a chat reply. Routine browsing and existing
-site sessions use no handoff. Browser settings are folded away when you reopen
-the connected popup. [Workflow and benchmark](docs/AUTONOMY.md).
+Open the popup to see **Action needed**. When the site provides a verified
+sign-in completion page, choose **Open for sign-in**, finish the challenge and
+switch back to your usual window. AgentLane can return control then. Other
+requests use **Hand back to agent**. [Workflow and benchmark](docs/AUTONOMY.md).
 
 The bundled skill teaches the agent the product and its operating rules. If you
 installed only the extension/MCP server, install the skill from this checkout:
