@@ -408,7 +408,7 @@ summary:focus-visible {
   margin: 0 0 8px;
 }
 #session-list {
-  max-height: 180px;
+  max-height: 320px;
   overflow-y: auto;
 }
 .session-row {
