@@ -13,6 +13,8 @@ const capture = process.argv.includes('--capture');
 const automatic = process.argv.includes('--automatic');
 const missingProof = process.argv.includes('--missing-proof');
 const automaticExpected = automatic && !missingProof;
+const noLiveWait = process.argv.includes('--no-live-wait');
+assert(!noLiveWait || automaticExpected);
 const compareHandback = automatic || process.argv.includes('--manual-handback');
 assert(!(baseline && automatic));
 let submissions = 0;
@@ -144,7 +146,7 @@ try {
       stderr: 'pipe',
     }),
   );
-  const pending = baseline || missingProof ? undefined : wait(8);
+  const pending = baseline || missingProof || noLiveWait ? undefined : wait(8);
   for (const [name, args] of [
     ['open', { url: origin + '/agent' }],
     ['screenshot', {}],
@@ -174,6 +176,7 @@ try {
     );
     await popup.getByText('In use', { exact: true }).waitFor();
   }
+  if (noLiveWait) await popup.getByRole('button', { name: 'Take control', exact: true }).waitFor();
   if (missingProof) assert.equal((await wait(1)).state, 'waiting');
   if (!automaticExpected) await popup.getByRole('button', { name: 'Hand back to agent' }).click();
   const attentionMs = performance.now() - start;
@@ -214,7 +217,8 @@ try {
       challengeSubmissions: submissions,
       taskEffects,
       completed: true,
-      liveWaitReturnedReceipt: !baseline,
+      liveWaitReturnedReceipt: !baseline && !noLiveWait,
+      browserReturnedWithoutLiveWait: noLiveWait,
       pendingUnchangedWhileUnavailable: baseline ? null : true,
       independentAgentCompletedDuringHold: true,
       externalCommunicationAdapters: 0,

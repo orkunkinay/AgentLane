@@ -63,7 +63,10 @@ async function observe(count) {
     await page.goto(origin);
     const username = page.getByRole('textbox', { name: 'Email' });
     await username.click();
-    const rendered = await page.locator('body').ariaSnapshot();
+    const rendered = [
+      await username.ariaSnapshot(),
+      ...(await page.getByRole('option').allTextContents()),
+    ].join('\n');
     const renderedTestIdentities = [...testAccounts.keys()].filter((id) =>
       rendered.includes(id),
     ).length;
