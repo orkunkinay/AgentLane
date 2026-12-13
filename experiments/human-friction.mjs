@@ -10,6 +10,11 @@ import { createRig } from './benchmark/rig.mjs';
 
 const baseline = process.argv.includes('--baseline');
 const capture = process.argv.includes('--capture');
+const automatic = process.argv.includes('--automatic');
+const missingProof = process.argv.includes('--missing-proof');
+const automaticExpected = automatic && !missingProof;
+const compareHandback = automatic || process.argv.includes('--manual-handback');
+assert(!(baseline && automatic));
 let submissions = 0;
 let prefilledSubmissions = 0;
 let taskEffects = 0;
@@ -30,8 +35,13 @@ const server = createServer((req, res) => {
         <button style="position:absolute;left:50px;top:120px;width:160px;height:44px">Sign in</button>
       </form>`);
   }
-  if (path === '/complete') {
+  if (path === '/challenge' && req.method === 'POST') {
     submissions++;
+    res.writeHead(303, { Location: '/complete' });
+    return res.end();
+  }
+  if (path === '/complete') {
+    if (submissions === 1 && !missingProof) res.setHeader('AgentLane-Authentication', 'complete');
     return res.end(`<h1>Challenge complete</h1>
       <form method="post" action="/task"><button style="position:absolute;left:50px;top:120px;width:160px;height:44px">Finish task</button></form>`);
   }
@@ -41,7 +51,7 @@ const server = createServer((req, res) => {
   }
   const html =
     path === '/auth'
-      ? '<h1>Test security challenge</h1><form action="/complete"><button>Complete challenge</button></form>'
+      ? '<h1>Test security challenge</h1><form action="/challenge" method="post"><button>Complete challenge</button></form>'
       : path === '/agent'
         ? '<h1>' +
           (req.headers.cookie?.includes('fixture=active') ? 'Signed in' : 'Sign in') +
@@ -57,6 +67,7 @@ try {
     backend: 'agentlane',
     timeout: 15000,
     skipOpen: true,
+    headed: compareHandback,
     sourceRoot: process.env.AGENTLANE_BENCH_SOURCE,
   });
   const popup = rig.human2;
@@ -89,7 +100,11 @@ try {
   assert.equal(await rig.worker.evaluate(() => chrome.action.getBadgeText({})), '');
   await rig.call('navigate', { url: origin + '/auth' });
   await page.waitForURL(origin + '/auth');
-  const receipt = await rig.call('open', { action: 'handoff', reason: 'security_challenge' });
+  const receipt = await rig.call('open', {
+    action: 'handoff',
+    reason: 'security_challenge',
+    ...(automatic ? { returnOnSignIn: origin + '/complete' } : {}),
+  });
   const wait = (waitSeconds) =>
     rig.call('open', {
       action: 'wait',
@@ -129,7 +144,7 @@ try {
       stderr: 'pipe',
     }),
   );
-  const pending = baseline ? undefined : wait(8);
+  const pending = baseline || missingProof ? undefined : wait(8);
   for (const [name, args] of [
     ['open', { url: origin + '/agent' }],
     ['screenshot', {}],
@@ -139,18 +154,32 @@ try {
     assert.ok(!res.isError, res.content[0]?.text);
   }
   const start = performance.now();
-  // Headless Chrome can report both windows focused after native window selection.
-  assert.equal(
-    await popup.getByRole('button', { name: 'Open this tab', exact: true }).isVisible(),
-    true,
-  );
+  const show = popup.getByRole('button', {
+    name: automatic ? 'Open for sign-in' : 'Open this tab',
+    exact: true,
+  });
+  if (compareHandback) {
+    await show.click();
+    await popup.getByText('Paused', { exact: true }).waitFor();
+  } else {
+    assert.equal(await show.isVisible(), true);
+  }
   await page.getByRole('button', { name: 'Complete challenge' }).click();
   await page.getByText('Challenge complete').waitFor();
-  await popup.getByRole('button', { name: 'Hand back to agent' }).click();
+  if (compareHandback) {
+    assert.equal((await rig.call('open', { action: 'status' })).surface.control, 'HUMAN_CONTROL');
+    await rig.worker.evaluate(
+      (id) => chrome.windows.update(id, { focused: true }),
+      rig.metadata.humanWindow,
+    );
+    await popup.getByText('In use', { exact: true }).waitFor();
+  }
+  if (missingProof) assert.equal((await wait(1)).state, 'waiting');
+  if (!automaticExpected) await popup.getByRole('button', { name: 'Hand back to agent' }).click();
   const attentionMs = performance.now() - start;
   const returned = baseline
     ? (await rig.call('open', { action: 'status' })).surface.intervention.state === 'RETURNED'
-    : (await pending).state === 'returned';
+    : (await (pending ?? wait(2))).state === 'returned';
   assert.equal(returned, true);
   const fresh = await rig.call('screenshot');
   assert.equal(await page.locator('h1').innerText(), 'Challenge complete');
@@ -164,13 +193,23 @@ try {
   if (!baseline) assert.equal((await wait(1)).state, 'ended');
   console.log(
     JSON.stringify({
-      mode: baseline ? 'status' : 'wait',
+      mode: missingProof
+        ? 'missing-proof'
+        : automatic
+          ? 'automatic-return'
+          : compareHandback
+            ? 'manual-return'
+            : baseline
+              ? 'status'
+              : 'wait',
       browser: rig.metadata.browserVersion.product,
       sharedSessionInterventions: 0,
       authorizedSitePrefillInterventions: 0,
       prefilledSubmissions,
       challengeInterventions: 1,
-      surrogateClicks: 2,
+      surrogateClicks: automaticExpected ? 2 : compareHandback ? 3 : 2,
+      handbackClicks: automaticExpected ? 0 : 1,
+      automaticReturn: automaticExpected,
       surrogateAttentionMs: Math.round(attentionMs),
       challengeSubmissions: submissions,
       taskEffects,

@@ -186,13 +186,45 @@ export class BrowserSafety {
           ) {
             await fail('DOCUMENT_TYPE_UNSUPPORTED');
           } else {
+            const proof = s.authReturn;
+            const request = proof?.request;
+            const response =
+              request &&
+              request.loader === p.networkId &&
+              request.frame === p.frameId &&
+              p.request.url === proof.url &&
+              p.responseStatusCode === 200 &&
+              get('agentlane-authentication') === 'complete' &&
+              /(?:^|,)\s*no-store\s*(?:,|$)/i.test(get('cache-control'))
+                ? request
+                : undefined;
+            if (response) proof.response = response;
             await send('Fetch.fulfillRequest', {
               requestId: p.requestId,
               responseCode: p.responseStatusCode,
               responseHeaders: documentHeaders(headers, lane.mode, lane.origins),
             });
+            if (response && proof.response === response) {
+              proof.accepted = true;
+              changed = true;
+            }
           }
         } else {
+          const proof = s.authReturn;
+          if (
+            proof?.opened &&
+            proof.epoch === s.controlEpoch &&
+            !source.sessionId &&
+            p.resourceType === 'Document' &&
+            p.networkId &&
+            p.frameId &&
+            p.request.method === 'GET' &&
+            p.request.url === proof.url
+          ) {
+            proof.request = { loader: p.networkId, frame: p.frameId };
+            proof.response = undefined;
+            proof.accepted = false;
+          }
           await send('Fetch.continueRequest', { requestId: p.requestId });
         }
       }

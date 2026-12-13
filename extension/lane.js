@@ -568,6 +568,7 @@ export class Lane {
     }
     s.controlEpoch++;
     s.suspended = true;
+    s.authReturn = undefined;
     s.frame = null;
     if (s.control === 'AGENT_CONTROL') s.control = 'DISCONNECTED';
     this.checkpoint().catch(() => {});
@@ -602,30 +603,92 @@ export class Lane {
         'Control changed since this view was refreshed. Review the tab before trying again.',
       );
   }
-  async resume(session, expected) {
+  async resume(session, expected, proof) {
     const s = await this.owned(session, true);
     this.assertExpectedControl(s, expected);
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
     if (s.staged || s.locating) throw Error('This tab cannot be handed back right now.');
     const epoch = s.controlEpoch;
+    const focusEpoch = this.focusEpoch;
+    if (proof) {
+      // Chrome must report the same completed document after the network and
+      // commit witnesses. Never focus the lane or trust a page-provided signal.
+      const tab = await this.api.tabs.get(s.tabId);
+      if (
+        tab.windowId !== this.windowId ||
+        tab.pendingUrl ||
+        tab.status !== 'complete' ||
+        tab.url !== proof.url
+      )
+        return;
+    }
     await this.assertLane();
     if (this.sessions.get(session) !== s || s.controlEpoch !== epoch || s.locating)
       throw Error('Ownership changed during handback');
     if (s.failed) throw Error(s.failed);
+    if (
+      proof &&
+      (s.authReturn !== proof ||
+        s.suspended ||
+        s.detached ||
+        s.safetyBlock ||
+        this.cancelled.has(session) ||
+        this.failed ||
+        this.focusEpoch !== focusEpoch ||
+        proof.revision !== s.navigationRevision ||
+        !proof.accepted ||
+        proof.committed !== proof.response)
+    )
+      return;
     s.controlEpoch++;
     s.control = s.suspended ? 'DISCONNECTED' : 'AGENT_CONTROL';
     s.frame = null;
     s.virtualPointer = null;
-    s.frameInvalidation = 'Explicit human handback; fresh observation required';
+    s.authReturn = undefined;
+    s.frameInvalidation = 'Browser control returned; fresh observation required';
     if (s.intervention) s.intervention = { ...s.intervention, state: 'RETURNED' };
     await this.checkpoint();
     return { control: s.control, observationRequired: true };
+  }
+  async maybeReturnAfterSignIn(s) {
+    const proof = s.authReturn;
+    if (
+      !proof?.opened ||
+      !proof.accepted ||
+      !proof.committed ||
+      proof.committed !== proof.response ||
+      proof.epoch !== s.controlEpoch ||
+      proof.revision !== s.navigationRevision ||
+      proof.checking ||
+      s.locating ||
+      s.suspended ||
+      s.detached ||
+      s.safetyBlock ||
+      s.control !== 'HUMAN_CONTROL'
+    )
+      return false;
+    proof.checking = true;
+    try {
+      return Boolean(
+        await this.resume(
+          s.session,
+          {
+            surfaceId: s.surfaceId,
+            controlEpoch: proof.epoch,
+          },
+          proof,
+        ),
+      );
+    } finally {
+      proof.checking = false;
+    }
   }
   setAccess(session, access) {
     if (!['observe', 'interact'].includes(access)) throw Error('Unknown access policy');
     const s = this.sessions.get(session);
     if (!s) throw Error('No owned tab');
     this.recordAccessPolicy(session, access);
+    s.authReturn = undefined;
     s.controlEpoch++;
     s.frame = null;
     s.access = access;
@@ -696,6 +759,7 @@ export class Lane {
       browserBlock: s.safetyBlock ?? null,
       failed: Boolean(s.failed),
       intervention: s.intervention ?? null,
+      ...(s.authReturn?.epoch === s.controlEpoch ? { automaticReturn: true } : {}),
       observationRequired: true,
     };
   }
@@ -857,6 +921,24 @@ export class Lane {
         s.controlEpoch !== context.expectedEpoch
       )
         throw new CoordinationError('HUMAN_CONTROL', 'The tab is already paused or disconnected.');
+      if (args.returnOnSignIn !== undefined) {
+        const target = new URL(this.url(args.returnOnSignIn));
+        const secure =
+          target.protocol === 'https:' ||
+          ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
+        if (
+          !['authentication', 'security_challenge', 'sso'].includes(args.reason) ||
+          !secure ||
+          target.search ||
+          target.hash ||
+          this.mode !== 'selected' ||
+          s.control !== 'AGENT_CONTROL'
+        )
+          throw Error(
+            'Automatic return requires a selected sign-in completion page and agent control.',
+          );
+        s.authReturn = { url: target.href, epoch: s.controlEpoch + 1 };
+      }
       // This command runs on the owner queue after all preceding input has settled.
       s.controlEpoch++;
       s.control = 'HUMAN_CONTROL';

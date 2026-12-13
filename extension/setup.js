@@ -314,7 +314,9 @@ function renderSessions() {
       const prompt = document.createElement('p');
       prompt.textContent = interventionReasons[session.intervention.reason];
       const instructions = document.createElement('p');
-      instructions.textContent = 'Then return to your usual window and choose Hand back to agent.';
+      instructions.textContent = session.automaticReturn
+        ? 'After signing in here, switch back to your usual window. AgentLane can then continue.'
+        : 'Then return to your usual window and choose Hand back to agent.';
       row.append(prompt, instructions);
     }
     const setupInstance = state.setupVersion.instance;
@@ -343,14 +345,14 @@ function renderSessions() {
         pendingNavigation.textContent = 'The previous navigation may still finish.';
         row.append(pendingNavigation);
       }
-      add('Open this tab', 'showTab');
+      add(session.automaticReturn ? 'Open for sign-in' : 'Open this tab', 'showTab');
       if (session.staged && !session.offered) add('Offer tab to agent', 'offer');
       if (session.staged) {
         const origin = document.createElement('p');
         origin.textContent = 'Sharing is limited to ' + session.stagedOrigin + ' at handover.';
         row.insertBefore(origin, row.querySelector('button'));
       }
-      if (!session.staged && session.signInOrigin)
+      if (!session.staged && !session.automaticReturn && session.signInOrigin)
         add('Sign in at ' + session.signInOrigin + ' in my window', 'openSignIn', {
           origin: session.signInOrigin,
         });

@@ -60,10 +60,20 @@ const startupMessages = {
   BROKER_ALREADY_RUNNING:
     'Another AgentLane host is using this state directory. Use the Chrome profile already connected to it.',
 };
+function checkSignInReturn(session) {
+  if (bridge !== 'connected') return;
+  lane.maybeReturnAfterSignIn(session).then(
+    (returned) => {
+      if (returned) notifySetup();
+    },
+    () => {},
+  );
+}
 function onOwnedTabUpdated(tabId, change) {
   if (!('title' in change || 'url' in change || 'status' in change)) return;
   for (const session of lane.sessions.values())
     if (session.tabId === tabId) {
+      checkSignInReturn(session);
       notifySetup();
       break;
     }
@@ -312,6 +322,7 @@ async function showTab(message) {
     await lane.owned(message.session, true);
     requireSetupControl(message);
     await chrome.tabs.update(s.tabId, { active: true });
+    if (s.authReturn?.epoch === s.controlEpoch) s.authReturn.opened = true;
   } finally {
     s.locating = false;
   }
@@ -353,6 +364,7 @@ async function setupState() {
           reofferOrigin: s.suspended && !s.staged ? lane.surface(s, tab).origin : null,
           offered: s.offered,
           intervention: s.intervention,
+          automaticReturn: s.authReturn?.epoch === s.controlEpoch,
           access: s.access,
           failed: Boolean(s.failed),
           title: tab?.title || 'Agent tab',
@@ -493,7 +505,29 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
     method === 'Page.navigatedWithinDocument'
   )
     lane.invalidate(source.tabId, method);
-  lane.safety.event(source, method, params, notifySetup);
+  if (method === 'Page.frameNavigated' && !source.sessionId && !params.frame.parentId) {
+    const s = [...lane.sessions.values()].find((owner) => owner.tabId === source.tabId);
+    const proof = s?.authReturn;
+    if (proof) {
+      const frame = params.frame;
+      if (
+        proof.response?.loader === frame.loaderId &&
+        proof.response.frame === frame.id &&
+        frame.url === proof.url
+      ) {
+        proof.committed = proof.response;
+        proof.revision = s.navigationRevision;
+        checkSignInReturn(s);
+      } else {
+        proof.committed = undefined;
+      }
+    }
+  }
+  lane.safety.event(source, method, params, () => {
+    const s = [...lane.sessions.values()].find((owner) => owner.tabId === source.tabId);
+    if (s) checkSignInReturn(s);
+    notifySetup();
+  });
 });
 chrome.windows.onRemoved.addListener((windowId) => {
   lane.windowRemoved(windowId);
@@ -501,9 +535,13 @@ chrome.windows.onRemoved.addListener((windowId) => {
 });
 chrome.windows.onFocusChanged.addListener((windowId) => {
   lane.focusChanged(windowId);
+  for (const session of lane.sessions.values()) checkSignInReturn(session);
   notifySetup();
 });
-chrome.windows.onBoundsChanged.addListener(notifySetup);
+chrome.windows.onBoundsChanged.addListener(() => {
+  for (const session of lane.sessions.values()) checkSignInReturn(session);
+  notifySetup();
+});
 chrome.tabs.onDetached.addListener((tabId) => {
   lane.tabDetached(tabId);
   lane.checkpoint().catch(() => {});
