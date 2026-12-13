@@ -77,9 +77,9 @@ failure nor guarantee arbitrary application sessions. [Chrome Tabs API](https://
   credential origin, selected account, submit destination or site script
   behavior. A masked field, nonempty field or screenshot is weaker still.
   `requestSubmit()` and coordinate clicks invoke arbitrary site behavior.
-  The source therefore ships no autonomous prefilled-password submission
-  contract. It provides one contextual human control path, even when the
-  user had authorized the original click. [CDP Autofill domain](https://chromedevtools.github.io/devtools-protocol/tot/Autofill/) · [MDN :autofill](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:autofill)
+  A user who has independently confirmed the intended account and already
+  authorized submission can delegate a single guarded click on the verified
+  sign-in origin. Other ambiguous prefill cases use the contextual handoff. [CDP Autofill domain](https://chromedevtools.github.io/devtools-protocol/tot/Autofill/) · [MDN :autofill](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:autofill)
 
 ## MCP protocol
 
@@ -94,6 +94,7 @@ a new action. The legacy open, screenshot and input path remains available.
 | `{ action: "status" }` | Wait briefly for the bridge, then report `workspaceId`, `workspaceState`, `recoveryRequired`, the caller's `surface` or null, and visible `offers`. This can run while the lane is focused, while the tab is held or before recovery. It does not select a tab. |
 | `{ action: "adopt", offerId, url }` | Claim the explicitly offered exact tab for the caller. `url` supplies the task's exact HTTP(S) origin; the path is never loaded. The offer must match the last committed origin and have no pending navigation. Workspace focus and ownership guards apply. |
 | `{ action: "handoff", reason }` | Fence input and create a bounded intervention on the owning tab. A repeated request while that intervention is active returns the same ID. No free-form page text or credential values are sent to the popup. |
+| `{ action: "wait", surfaceId, interventionId, waitSeconds? }` | Wait for the exact Chrome handback receipt on this MCP connection. A pending result can be awaited again without another request. The default is 20 seconds. |
 | `{ action: "resume" }` | Reconcile only the caller's surviving capability. After explicit human handback, this is safe to call even if the same adapter already has control. It never allocates or navigates a tab. |
 
 The surface reports opaque `id`, `control`, connectivity, access, current
@@ -138,7 +139,7 @@ bounded journal. The browser retains workspace/surface/control state and a
 fixed intervention reason. A requested intervention uses the broker operation
 ID for correlation. Browser-only dialog interventions have local IDs. Chrome
 events update the navigation revision and popup. There is no content telemetry,
-credential detection log or background polling. A lost mutating acknowledgement
+credential detection log or idle background polling. An active `lane_open wait` performs bounded status reads. A lost mutating acknowledgement
 is **OUTCOME_UNKNOWN**; journal and browser status are diagnostic, and neither
 triggers replay. Site confirmation determines whether a mutation took effect.
 
@@ -146,8 +147,8 @@ The default in-memory key cannot be reconstructed by a new MCP process.
 Opt-in persistent sessions are required for automatic ownership reconciliation
 across that boundary. No Chrome-restart or moved-tab adoption is supported.
 Neither transport recovery nor a popup action restarts a blocked conversation.
-The stdio server exposes tool calls; the user or MCP host must continue the same
-conversation once a tool has returned. The separately configured durable job
+A live `lane_open wait` call returns on observed handback and lets its running
+agent continue. A client that has ended its turn needs a way to schedule it again. The separately configured durable job
 runner and operator registry have their own checkpoints and wake conditions.
 [Session continuity](SESSION-CONTINUITY.md) · [Background runtime](BACKGROUND-RUNTIME.md)
 

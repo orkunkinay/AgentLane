@@ -78,7 +78,7 @@ authorized step manually, then chooses **Return control to agent**. A waiting
 request can also be declined. No application is activated by the request.
 After return, check `runtime_assistance_status`, observe and verify the result.
 Previously captured frames cannot authorize new virtual input after handback.
-Chrome setup and runtime assistance keep independent holds. If both are
+An ordinary MCP browser task can use the Chrome popup and `lane_open wait` directly. Use registry assistance when you need to hold a runtime adapter. Chrome setup and runtime assistance keep independent holds. If both are
 active, return control in both places. Once the runtime hold is released,
 `HUMAN_CONTROL` on an observation can identify a remaining Chrome hold
 and direct the caller to Chrome setup. The runtime records a confirmed
