@@ -20,8 +20,10 @@ const profile = z
       .max(64)
       .default([]),
     cancelGraceMs: z.number().int().min(1000).max(120000).optional(),
-    // One process reservation per task for a shared service or account.
-    resource: z.string().max(80).optional(),
+    resources: z
+      .array(z.string().regex(/^[a-z][a-z0-9_-]{0,79}$/))
+      .max(8)
+      .default([]),
   })
   .strict();
 export const configSchema = z
@@ -29,7 +31,9 @@ export const configSchema = z
     profiles: z
       .record(z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/), profile)
       .refine((profiles) => Object.keys(profiles).length > 0),
-    resources: z.record(z.string().min(1).max(80), z.number().int().min(1).max(64)).default({}),
+    resources: z
+      .record(z.string().regex(/^[a-z][a-z0-9_-]{0,79}$/), z.number().int().min(1).max(64))
+      .default({}),
     admission: z
       .object({
         mode: z.enum(['fixed', 'adaptive']).default('fixed'),
@@ -79,8 +83,8 @@ export const configSchema = z
         message: 'Linux child and high-water limits must fit under the slice budget.',
       });
     if (
-      Object.values(config.profiles).some(
-        ({ resource }) => resource && !Object.hasOwn(config.resources, resource),
+      Object.values(config.profiles).some(({ resources }) =>
+        resources.some((resource) => !Object.hasOwn(config.resources, resource)),
       )
     )
       ctx.addIssue({
@@ -118,7 +122,12 @@ export function execution(task, config) {
   }
   if ([profile.command, profile.cwd, ...args].some((value) => value.includes('\0')))
     throw Error('Command arguments contain a NUL byte.');
-  return { ...profile, args, stdoutSha256: task.stdoutSha256 };
+  return {
+    ...profile,
+    args,
+    resources: [...new Set(profile.resources)],
+    stdoutSha256: task.stdoutSha256,
+  };
 }
 export const configDigest = (config) =>
   createHash('sha256').update(JSON.stringify(config)).digest('hex');

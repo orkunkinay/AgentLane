@@ -54,16 +54,16 @@ test('managed queue enforces admission pause, resource eligibility and stale run
   const { queue } = fixture(t);
   const ids = [randomUUID(), randomUUID()];
   queue.submitBatch([
-    { id: ids[0], script: 'a', resource: 'browser', priority: 5 },
+    { id: ids[0], script: 'a', resources: ['browser', 'provider'], priority: 5 },
     { id: ids[1], script: 'b' },
   ]);
   queue.pauseAdmissions(true);
-  assert.equal(queue.claimManaged([]), undefined);
+  assert.equal(queue.claim([]), undefined);
   queue.pauseAdmissions(false);
-  const b = queue.claimManaged(['browser']);
+  const b = queue.claim(['provider']);
   assert.equal(b.id, ids[1]);
   queue.returnUnstarted(b);
-  const next = queue.claimManaged(['browser']);
+  const next = queue.claim(['browser']);
   queue.finish(b, null, 'completed');
   assert.equal(queue.status(next.id).state, 'running');
   queue.control(next.id, 'cancel');
@@ -132,7 +132,7 @@ test('managed supervisor holds live reservations, skips blocked resources and ga
   config.resources.chrome = 1;
   const ids = Array.from({ length: 3 }, () => randomUUID());
   queue.submitBatch(
-    ids.map((id, i) => ({ id, script: 'fixture', resource: i < 2 ? 'chrome' : null })),
+    ids.map((id, i) => ({ id, script: 'fixture', resources: i < 2 ? ['chrome'] : [] })),
   );
   const live = new Set(),
     released = new Set(),
@@ -186,7 +186,7 @@ test(
     const id = randomUUID();
     const check = createHash('sha256').update('verified').digest('hex');
     queue.submit(id, 'fixture');
-    const task = queue.claimManaged([]);
+    const task = queue.claim([]);
     backend.launch(
       task,
       run(
@@ -206,11 +206,11 @@ test(
     backend.forget(task);
     assert.equal(readFileSync(label, 'utf8'), 'a');
     const second = queue.submit(randomUUID(), 'fixture');
-    const unstarted = queue.claimManaged([]);
+    const unstarted = queue.claim([]);
     assert.equal(backend.inspect(unstarted).state, 'unstarted');
     queue.returnUnstarted(unstarted);
     backend.forget(unstarted);
-    const uncertain = queue.claimManaged([]);
+    const uncertain = queue.claim([]);
     backend.launch(uncertain, run("process.kill(process.ppid,'SIGKILL')"));
     const resolution = await until(() => {
       try {
@@ -227,5 +227,53 @@ test(
     backend.forget(uncertain);
     assert.equal(queue.status(second.id).state, 'outcome_unknown');
     assert.equal(queue.hasWork(), false);
+  },
+);
+
+test(
+  'an opted-in cancellation escalates only the owned macOS attempt',
+  { skip: process.platform !== 'darwin' },
+  async (t) => {
+    const { queue, config, root } = fixture(t);
+    config.profiles.node.cancelGraceMs = 1000;
+    const id = randomUUID();
+    const marker = join(root, 'ready');
+    const backend = await managedBackend(queue, config);
+    queue.submit(id, 'fixture');
+    const job = queue.claim();
+    backend.launch(
+      job,
+      execution(
+        {
+          profile: 'node',
+          input: [
+            '-e',
+            `process.on('SIGTERM',()=>{});require('fs').writeFileSync(${JSON.stringify(marker)},'ready');setTimeout(()=>{},5000)`,
+          ],
+        },
+        config,
+      ),
+    );
+    await until(() => {
+      try {
+        return readFileSync(marker, 'utf8');
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+    });
+    queue.control(id, 'cancel');
+    const status = await until(() => {
+      try {
+        const value = backend.inspect({ ...job, state: 'cancelling' });
+        return !value.alive && value;
+      } catch (error) {
+        if (error.code !== 'EPERM') throw error;
+        return false;
+      }
+    });
+    assert.equal(status.state, 'outcome_unknown');
+    queue.finish(job, status.result, status.state);
+    backend.forget(job);
+    assert.equal(queue.status(id).state, 'outcome_unknown');
   },
 );

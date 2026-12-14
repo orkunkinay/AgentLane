@@ -166,7 +166,11 @@ async function trial(mode, mix, seed, index) {
   const queuePath = join(root, 'queue-' + index);
   const config = configSchema.parse({
     profiles: {
-      node: { command: process.execPath, cwd: root, ...(v.browser ? { resource: 'chrome' } : {}) },
+      node: {
+        command: process.execPath,
+        cwd: root,
+        ...(v.browser ? { resources: ['chrome'] } : {}),
+      },
     },
     resources: v.browser ? { chrome: 3 } : {},
     linux,
@@ -211,7 +215,7 @@ async function trial(mode, mix, seed, index) {
           tasks.map(({ id, ...task }) => ({
             id,
             script: JSON.stringify(task),
-            resource: v.browser ? 'chrome' : null,
+            resources: v.browser ? ['chrome'] : [],
           })),
         );
         done = superviseManaged(
@@ -279,7 +283,10 @@ async function trial(mode, mix, seed, index) {
         const { state, result } = summary.get(id);
         return {
           state,
-          verified: result?.verified === true && (!v.browser || ledger.get('case-' + i) === 1),
+          verified:
+            state === 'completed' &&
+            result?.verified === true &&
+            (!v.browser || ledger.get('case-' + i) === 1),
           code: result?.code,
           reason: result?.reason,
           fixtureEffects: v.browser ? (ledger.get('case-' + i) ?? 0) : undefined,

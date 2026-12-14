@@ -31,12 +31,12 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
       } catch {
         uncertain++;
         live++;
-        if (attempt.resource) counts.set(attempt.resource, (counts.get(attempt.resource) ?? 0) + 1);
+        for (const name of attempt.resources) counts.set(name, (counts.get(name) ?? 0) + 1);
         continue;
       }
       if (status.alive) {
         live++;
-        if (attempt.resource) counts.set(attempt.resource, (counts.get(attempt.resource) ?? 0) + 1);
+        for (const name of attempt.resources) counts.set(name, (counts.get(name) ?? 0) + 1);
       } else {
         if (status.state === 'unstarted') queue.returnUnstarted(attempt);
         else {
@@ -106,7 +106,7 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
     if (canLaunch) {
       const generation = firewall.pauseGeneration();
       if (generation !== undefined && !firewall.admissionFence(generation)) {
-        const job = queue.claimManaged(blocked);
+        const job = queue.claim(blocked);
         if (job) {
           // The SQLite writer lock can delay a claim. Check the native pressure,
           // durable pause generation and cancellation after the claim returns.

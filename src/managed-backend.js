@@ -9,6 +9,7 @@ import {
   executeControl,
   groupPopulated,
   linuxObservation,
+  linuxProcessIdentity,
   macObservation,
 } from './managed-resources.js';
 
@@ -122,7 +123,7 @@ export async function managedBackend(queue, config) {
           !launched.rejected &&
           performance.now() - launched.since < 10000
         )
-          return { alive: true, resource: plan?.execution.resource };
+          return { alive: true };
         if (revoke(job))
           return launched && job.state !== 'cancelling'
             ? { state: 'failed', result: { reason: 'launcher did not confirm startup' } }
@@ -143,8 +144,15 @@ export async function managedBackend(queue, config) {
         throw Error('Attempt evidence is incomplete.');
       let alive = false;
       if (gate.boot === boot) {
-        if (limits) alive = groupPopulated(cgroupPath(groupFor(job)));
-        else {
+        if (limits) {
+          const group = groupFor(job);
+          alive = groupPopulated(cgroupPath(group));
+          if (alive && gate.birth) {
+            const current = linuxProcessIdentity(gate.pid);
+            if (!current || current.birth !== gate.birth || current.group !== group)
+              throw Error('A populated attempt group has no verified launcher.');
+          }
+        } else {
           try {
             process.kill(-gate.pid, 0);
             alive = true;
@@ -155,7 +163,7 @@ export async function managedBackend(queue, config) {
       }
       if (alive) {
         if (job.state === 'cancelling') publishReceipt(directory, 'cancel', { run: job.run }, true);
-        return { alive: true, resource: plan.execution.resource };
+        return { alive: true };
       }
       if (!result)
         return {

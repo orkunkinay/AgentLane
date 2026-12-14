@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readReceipt, publishReceipt } from '../src/attempt-receipt.js';
-import { cgroupPath, verifyGroup } from '../src/managed-resources.js';
+import { cgroupPath, linuxProcessIdentity, verifyGroup } from '../src/managed-resources.js';
 
 const [directory] = process.argv.slice(2);
 const plan = readReceipt(directory, 'plan');
@@ -12,13 +12,17 @@ const identity = { run: plan.run, boot: plan.boot, pid: process.pid };
 let group, controlError;
 if (plan.linux) {
   try {
-    const path = /^0::(\/[^\n]+)$/m.exec(readFileSync('/proc/self/cgroup', 'utf8'))?.[1];
-    if (path !== plan.linux.group || !/^[a-f0-9]{32}$/.test(process.env.INVOCATION_ID ?? ''))
+    const current = linuxProcessIdentity(process.pid);
+    if (
+      current?.group !== plan.linux.group ||
+      !/^[a-f0-9]{32}$/.test(process.env.INVOCATION_ID ?? '')
+    )
       throw Error('Service invocation does not match its launch intent.');
-    group = cgroupPath(path);
+    group = cgroupPath(current.group);
     verifyGroup(group, plan.linux);
     verifyGroup(join(group, '..'), plan.linux.parent);
     identity.invocation = process.env.INVOCATION_ID;
+    identity.birth = current.birth;
   } catch {
     controlError = true;
   }

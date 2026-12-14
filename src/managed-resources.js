@@ -47,6 +47,18 @@ export function verifyGroup(directory, { memory, pids, cpuPercent, high }) {
     throw Error('Effective cgroup settings do not meet the configured limits.');
 }
 
+export function linuxProcessIdentity(pid) {
+  try {
+    const stat = read('/proc/' + pid + '/stat');
+    const birth = stat.slice(stat.lastIndexOf(')') + 2).split(/\s+/)[19];
+    const group = /^0::(\/[^\n]+)$/m.exec(read('/proc/' + pid + '/cgroup'))?.[1];
+    if (!/^\d+$/.test(birth ?? '') || !group) throw Error('Unverified Linux process identity.');
+    return { birth, group };
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ESRCH') return;
+    throw error;
+  }
+}
 export function groupPopulated(group) {
   try {
     const value = /^populated ([01])$/m.exec(read(join(group, 'cgroup.events')))?.[1];

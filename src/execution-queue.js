@@ -3,6 +3,10 @@ import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { CoordinationError } from '../extension/errors.js';
+// Older managed fixtures stored one plain resource name. The SQL expression
+// accepts that representation alongside the canonical list.
+const reservations = `CASE WHEN json_valid(resource) THEN CASE WHEN json_type(resource)='array' THEN resource
+    ELSE json_array(resource) END ELSE json_array(resource) END`;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 function database(directory, name, create) {
   const path = join(directory, name);
@@ -117,7 +121,7 @@ export class ExecutionQueue {
       const insert = this.db.prepare(
         "INSERT INTO job(id,script,digest,priority,created,state) VALUES(?,?,?,?,?,'queued')",
       );
-      return items.map(({ id, script, priority = 0, resource = null }) => {
+      return items.map(({ id, script, priority = 0, resources = [] }) => {
         if (
           typeof id !== 'string' ||
           !uuid.test(id) ||
@@ -139,8 +143,10 @@ export class ExecutionQueue {
           if (count >= limit)
             throw Error('Execution queue history full. Create a new operator queue.');
           insert.run(id, script, digest, priority, Date.now());
-          if (this.kind === 'managed' && resource)
-            this.db.prepare('UPDATE job SET resource=? WHERE id=?').run(resource, id);
+          if (this.kind === 'managed' && resources.length)
+            this.db
+              .prepare('UPDATE job SET resource=? WHERE id=?')
+              .run(JSON.stringify(resources), id);
           count++;
         }
         return this.status(id);
@@ -185,9 +191,10 @@ export class ExecutionQueue {
   activeAttempts() {
     return this.db
       .prepare(
-        "SELECT id,run,state,resource FROM job WHERE state IN ('running','cancelling') ORDER BY rowid",
+        `SELECT id,run,state,${reservations} AS resources FROM job WHERE state IN ('running','cancelling') ORDER BY rowid`,
       )
-      .all();
+      .all()
+      .map((row) => ({ ...row, resources: JSON.parse(row.resources).filter(Boolean) }));
   }
   status(id) {
     const columns =
@@ -235,24 +242,19 @@ export class ExecutionQueue {
   hasWork() {
     return Boolean(this.db.prepare("SELECT 1 FROM job WHERE state='queued' LIMIT 1").get());
   }
-  claimManaged(blocked) {
-    return this.db
-      .prepare(
-        `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job
-        WHERE state='queued' AND (SELECT paused FROM admission WHERE id=1)=0
-        AND (resource IS NULL OR resource NOT IN (SELECT value FROM json_each(?)))
-        ORDER BY (created - priority * 30000),created,rowid LIMIT 1)
-        RETURNING id,script,run,resource`,
-      )
-      .get(randomUUID(), JSON.stringify(blocked));
-  }
-  claim() {
-    const gate = this.kind === 'managed' ? 'AND (SELECT paused FROM admission WHERE id=1)=0' : '';
+  claim(blocked = []) {
+    const managed = this.kind === 'managed';
+    const gate = managed
+      ? `AND (SELECT paused FROM admission WHERE id=1)=0
+      AND NOT EXISTS(SELECT 1 FROM json_each(${reservations})
+        WHERE value IN (SELECT value FROM json_each(?)))`
+      : '';
+    const args = managed ? [randomUUID(), JSON.stringify(blocked)] : [randomUUID()];
     return this.db
       .prepare(
         `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job WHERE state='queued' ${gate} ORDER BY (created - priority * 30000),created,rowid LIMIT 1) RETURNING id,script,run`,
       )
-      .get(randomUUID());
+      .get(...args);
   }
   returnUnstarted(job) {
     this.db

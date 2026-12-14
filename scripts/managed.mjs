@@ -60,7 +60,7 @@ try {
         tasks.map((item) => {
           const { id, priority, ...task } = submittedTask.parse(item);
           const resolved = execution(task, config);
-          return { id, priority, script: JSON.stringify(task), resource: resolved.resource };
+          return { id, priority, script: JSON.stringify(task), resources: resolved.resources };
         }),
       ),
     );
