@@ -70,6 +70,16 @@ export function groupPopulated(group) {
   }
 }
 
+export function linuxUsage(group) {
+  try {
+    const cpuMicros = Number(/^usage_usec (\d+)$/m.exec(read(join(group, 'cpu.stat')))?.[1]);
+    const memoryPeakBytes = numberAt(group, 'memory.peak');
+    if (Number.isFinite(cpuMicros) && Number.isFinite(memoryPeakBytes))
+      return { cpuMicros, memoryPeakBytes };
+  } catch {
+    // A telemetry failure never changes the exit receipt.
+  }
+}
 export function linuxObservation(directory, limits) {
   verifyGroup(directory, {
     memory: limits.memoryMax,

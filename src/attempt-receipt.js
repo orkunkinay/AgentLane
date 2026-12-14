@@ -19,6 +19,15 @@ export function readReceipt(directory, name) {
   }
 }
 
+export function syncDirectory(directory) {
+  const fd = openSync(directory, 'r');
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 export function publishReceipt(directory, name, value, exclusive = false) {
   const temporary = join(directory, randomUUID() + '.tmp');
   const target = join(directory, name);
@@ -32,12 +41,7 @@ export function publishReceipt(directory, name, value, exclusive = false) {
     }
     if (exclusive) linkSync(temporary, target);
     else renameSync(temporary, target);
-    const parent = openSync(directory, 'r');
-    try {
-      fsyncSync(parent);
-    } finally {
-      closeSync(parent);
-    }
+    syncDirectory(directory);
     return true;
   } catch (error) {
     if (exclusive && error.code === 'EEXIST') return false;

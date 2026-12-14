@@ -27,6 +27,7 @@ const { values: v } = parseArgs({
     timeout: { type: 'string', default: '60000' },
     seed: { type: 'string', default: '1223' },
     mix: { type: 'string' },
+    settle: { type: 'boolean' },
   },
 });
 if (!v.out) throw Error('Supply --out NEW-REPORT.json.');
@@ -90,6 +91,7 @@ const metadata = {
   modes,
   mixes,
   startSeed,
+  settle: v.settle ?? false,
   browser: v.browser ?? false,
   headed: v.headed ?? false,
 };
@@ -169,6 +171,7 @@ async function trial(mode, mix, seed, index) {
       node: {
         command: process.execPath,
         cwd: root,
+        cancelGraceMs: 1500,
         ...(v.browser ? { resources: ['chrome'] } : {}),
       },
     },
@@ -197,6 +200,19 @@ async function trial(mode, mix, seed, index) {
         : latest;
     };
   const run = async (tasks, training = false) => {
+    if (v.settle && actual) {
+      const until = performance.now() + 90000;
+      let healthy = 0;
+      while (healthy < 4 && performance.now() < until) {
+        const sample = actual();
+        healthy =
+          sample.high || sample.critical || sample.available <= config.admission.reserveBytes
+            ? 0
+            : healthy + 1;
+        await delay(500);
+      }
+      if (healthy < 4) throw Error('Resource pressure did not settle before this trial.');
+    }
     ledger = new Map();
     const samples = [],
       resources = [],
@@ -288,11 +304,27 @@ async function trial(mode, mix, seed, index) {
             result?.verified === true &&
             (!v.browser || ledger.get('case-' + i) === 1),
           code: result?.code,
+          elapsedMs: result?.elapsedMs,
+          usage: result?.usage,
           reason: result?.reason,
           fixtureEffects: v.browser ? (ledger.get('case-' + i) ?? 0) : undefined,
         };
       });
+      if (queue.activeAttempts().length) {
+        queue.pauseAdmissions(true);
+        for (const attempt of queue.activeAttempts()) {
+          try {
+            queue.control(attempt.id, 'cancel');
+          } catch (error) {
+            if (['running', 'cancelling'].includes(queue.status(attempt.id).state)) throw error;
+          }
+        }
+        const stopDeadline = performance.now() + 12000;
+        while (queue.activeAttempts().length && performance.now() < stopDeadline) await delay(100);
+        queue.pauseAdmissions(false);
+      }
       return {
+        unresolvedCleanup: queue.activeAttempts().length,
         mode,
         mix,
         seed,
@@ -329,6 +361,8 @@ try {
         writeFileSync(v.out, JSON.stringify({ metadata, observations }, null, 2) + '\n', {
           mode: 0o600,
         });
+        if (row.unresolvedCleanup)
+          throw Error('Outstanding fixture attempts. Stopped further trials.');
       }
     }
   }

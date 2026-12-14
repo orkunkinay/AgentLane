@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readReceipt, publishReceipt } from './attempt-receipt.js';
+import { readReceipt, publishReceipt, syncDirectory } from './attempt-receipt.js';
 import {
   bootIdentity,
   cgroupPath,
@@ -56,9 +56,40 @@ export async function managedBackend(queue, config) {
   const directoryFor = (job) => join(queue.directory, job.run);
   const groupFor = (job) => slice + '/' + unit(job.run);
   const pending = new Map();
+  const cancellations = new Map();
+  function cancel(job, directory, plan, gate) {
+    if (!cancellations.has(job.run)) {
+      publishReceipt(directory, 'cancel', { run: job.run }, true);
+      cancellations.set(job.run, performance.now());
+    }
+    const grace = plan.execution.cancelGraceMs;
+    const requested = cancellations.get(job.run);
+    if (!limits || grace === undefined || !gate.invocation || performance.now() - requested < grace)
+      return;
+    // Escalate from outside the workload. Its launcher can be stalled by a kernel limit.
+    cancellations.set(job.run, Infinity);
+    const service = unit(job.run);
+    executeControl(
+      '/usr/bin/systemctl',
+      ['--user', 'show', '-p', 'InvocationID', '--value', service],
+      controlOptions,
+    )
+      .then(({ stdout }) => {
+        if (stdout.trim() === gate.invocation)
+          return executeControl(
+            '/usr/bin/systemctl',
+            ['--user', 'stop', '--no-block', service],
+            controlOptions,
+          );
+      })
+      .catch(() => {
+        if (cancellations.has(job.run)) cancellations.set(job.run, performance.now());
+      });
+  }
   function revoke(job) {
     const directory = directoryFor(job);
     mkdirSync(directory, { recursive: true, mode: 0o700 });
+    syncDirectory(queue.directory);
     return publishReceipt(directory, 'dispatch', { run: job.run, boot, revoked: true }, true);
   }
   return {
@@ -66,6 +97,8 @@ export async function managedBackend(queue, config) {
     launch(job, execution) {
       const directory = directoryFor(job);
       mkdirSync(directory, { mode: 0o700 });
+      // The attempt directory must survive any crash that preserves the dispatch receipt.
+      syncDirectory(queue.directory);
       publishReceipt(directory, 'plan', {
         run: job.run,
         boot,
@@ -147,6 +180,7 @@ export async function managedBackend(queue, config) {
         if (limits) {
           const group = groupFor(job);
           alive = groupPopulated(cgroupPath(group));
+          if (alive && job.state === 'cancelling') cancel(job, directory, plan, gate);
           if (alive && gate.birth) {
             const current = linuxProcessIdentity(gate.pid);
             if (!current || current.birth !== gate.birth || current.group !== group)
@@ -162,7 +196,7 @@ export async function managedBackend(queue, config) {
         }
       }
       if (alive) {
-        if (job.state === 'cancelling') publishReceipt(directory, 'cancel', { run: job.run }, true);
+        if (!limits && job.state === 'cancelling') cancel(job, directory, plan, gate);
         return { alive: true };
       }
       if (!result)
@@ -178,6 +212,7 @@ export async function managedBackend(queue, config) {
     },
     forget(job) {
       pending.delete(job.run);
+      cancellations.delete(job.run);
       rmSync(directoryFor(job), { recursive: true, force: true });
     },
   };

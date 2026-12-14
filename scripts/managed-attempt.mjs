@@ -3,7 +3,12 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { readReceipt, publishReceipt } from '../src/attempt-receipt.js';
-import { cgroupPath, linuxProcessIdentity, verifyGroup } from '../src/managed-resources.js';
+import {
+  cgroupPath,
+  linuxProcessIdentity,
+  linuxUsage,
+  verifyGroup,
+} from '../src/managed-resources.js';
 
 const [directory] = process.argv.slice(2);
 const plan = readReceipt(directory, 'plan');
@@ -43,6 +48,7 @@ if (publishReceipt(directory, 'dispatch', identity, true)) {
         .filter((key) => process.env[key] !== undefined)
         .map((key) => [key, process.env[key]]),
     );
+    const startedAt = performance.now();
     const hash = createHash('sha256');
     const capture = [[], []],
       lengths = [0, 0];
@@ -94,6 +100,8 @@ if (publishReceipt(directory, 'dispatch', identity, true)) {
           signal,
           spawnError,
           cancellationRequested: stopping,
+          elapsedMs: Math.round(performance.now() - startedAt),
+          usage: group && linuxUsage(group),
           verified,
           stdoutSha256: digest,
           outputBytes: lengths,
