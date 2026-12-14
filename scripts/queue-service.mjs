@@ -13,15 +13,16 @@ const queue = ExecutionQueue.openForOperator(directory);
 try {
   const { socket, image } = queue.db.prepare('SELECT socket,image FROM grant_record').get();
   const browser = queue.kind === 'browser';
-  if (!browser && queue.kind !== 'terminal') throw Error('Unknown worker kind.');
-  const script = browser ? 'browser-worker.mjs' : 'shell-worker.mjs';
+  const managed = queue.kind === 'managed';
+  if (!browser && !managed && queue.kind !== 'terminal') throw Error('Unknown worker kind.');
+  const script = managed ? 'managed.mjs' : browser ? 'browser-worker.mjs' : 'shell-worker.mjs';
   const args = [
     process.execPath,
     fileURLToPath(new URL(script, import.meta.url)),
     'run',
     directory,
   ];
-  if (!browser) args.push(socket, image);
+  if (!browser && !managed) args.push(socket, image);
   const key = createHash('sha256').update(directory).digest('hex').slice(0, 24);
   console.log(
     workerService('org.agentlane.' + queue.kind + '-' + key, args, browser ? socket : stateDir),

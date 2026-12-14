@@ -1,16 +1,19 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { setPriority, constants } from 'node:os';
-export async function supervise(queue, firewall, operation, execute) {
+import { superviseManaged } from './managed-supervision.js';
+export async function supervise(queue, firewall, operation, execute, managed) {
   const lock = queue.workerLease();
   let stopping = false,
     active;
-  for (const signal of ['SIGINT', 'SIGTERM'])
-    process.once(signal, () => {
-      stopping = true;
-      active?.abort();
-    });
+  const signals = ['SIGINT', 'SIGTERM'];
+  const stop = () => {
+    stopping = true;
+    active?.abort();
+  };
+  for (const signal of signals) process.once(signal, stop);
   try {
     setPriority(0, constants.priority.PRIORITY_LOW);
+    if (managed) return await superviseManaged(queue, firewall, managed, () => stopping);
     queue.recover();
     while (!stopping) {
       // Empty and suspended queues need discovery polling, but consume no dispatch budget.
@@ -57,7 +60,8 @@ export async function supervise(queue, firewall, operation, execute) {
       }
     }
   } finally {
+    for (const signal of signals) process.off(signal, stop);
     lock.close();
-    queue.close();
+    if (!managed) queue.close();
   }
 }

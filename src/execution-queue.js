@@ -70,6 +70,14 @@ export class ExecutionQueue {
       if (grant?.socket !== socket || grant.image !== image || queueKind(this.db) !== kind)
         throw Error('Queue belongs to a different execution environment.');
       this.db.exec('CREATE TABLE IF NOT EXISTS checkpoint(id TEXT PRIMARY KEY, progress INTEGER)');
+      if (kind === 'managed' && create)
+        this.db
+          .exec(`CREATE TABLE admission(id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL,
+          generation INTEGER NOT NULL, sample TEXT, history TEXT);
+          INSERT INTO admission VALUES(1,0,0,NULL,NULL);
+          ALTER TABLE job ADD COLUMN resource TEXT;
+          CREATE INDEX job_state ON job(state);
+          CREATE INDEX job_schedule ON job(state, (created - priority * 30000), created);`);
     } catch (error) {
       this.db.close();
       throw error;
@@ -97,46 +105,96 @@ export class ExecutionQueue {
     }
   }
   submit(id, script, priority = 0) {
-    if (
-      !uuid.test(id) ||
-      typeof script !== 'string' ||
-      !script.length ||
-      Buffer.byteLength(script) > 8192 ||
-      script.includes('\0') ||
-      !Number.isInteger(priority) ||
-      Math.abs(priority) > 5
-    )
-      throw Error('Invalid execution job.');
-    const digest = createHash('sha256')
-      .update(JSON.stringify([script, priority]))
-      .digest('hex');
+    return this.submitBatch([{ id, script, priority }])[0];
+  }
+  submitBatch(items) {
+    if (!Array.isArray(items) || !items.length || items.length > 10000)
+      throw Error('Supply 1 to 10,000 jobs.');
+    const limit = this.kind === 'managed' ? 10000 : 512;
     return this.transaction(() => {
-      const prior = this.db.prepare('SELECT digest FROM job WHERE id=?').get(id);
-      if (prior && prior.digest !== digest)
-        throw Error('Job ID reused with different instructions.');
-      if (!prior) {
-        if (this.db.prepare('SELECT count(*) AS n FROM job').get().n >= 512)
-          throw Error('Execution queue history full. Create a new operator queue.');
-        this.db
-          .prepare(
-            "INSERT INTO job(id,script,digest,priority,created,state) VALUES(?,?,?,?,?,'queued')",
-          )
-          .run(id, script, digest, priority, Date.now());
-      }
-      return this.status(id);
+      let count = this.db.prepare('SELECT count(*) AS n FROM job').get().n;
+      const lookup = this.db.prepare('SELECT digest FROM job WHERE id=?');
+      const insert = this.db.prepare(
+        "INSERT INTO job(id,script,digest,priority,created,state) VALUES(?,?,?,?,?,'queued')",
+      );
+      return items.map(({ id, script, priority = 0, resource = null }) => {
+        if (
+          typeof id !== 'string' ||
+          !uuid.test(id) ||
+          typeof script !== 'string' ||
+          !script.length ||
+          Buffer.byteLength(script) > (this.kind === 'managed' ? 16384 : 8192) ||
+          script.includes('\0') ||
+          !Number.isInteger(priority) ||
+          Math.abs(priority) > 5
+        )
+          throw Error('Invalid execution job.');
+        const digest = createHash('sha256')
+          .update(JSON.stringify([script, priority]))
+          .digest('hex');
+        const prior = lookup.get(id);
+        if (prior && prior.digest !== digest)
+          throw Error('Job ID reused with different instructions.');
+        if (!prior) {
+          if (count >= limit)
+            throw Error('Execution queue history full. Create a new operator queue.');
+          insert.run(id, script, digest, priority, Date.now());
+          if (this.kind === 'managed' && resource)
+            this.db.prepare('UPDATE job SET resource=? WHERE id=?').run(resource, id);
+          count++;
+        }
+        return this.status(id);
+      });
     });
   }
-  list() {
+  list(before = Number.MAX_SAFE_INTEGER, limit = 512) {
+    if (this.kind !== 'managed')
+      return this.db
+        .prepare(
+          'SELECT id,state,created,priority FROM job ORDER BY created DESC,rowid DESC LIMIT 512',
+        )
+        .all();
     return this.db
       .prepare(
-        'SELECT id,state,created,priority FROM job ORDER BY created DESC,rowid DESC LIMIT 512',
+        'SELECT id,state,created,priority,rowid AS cursor FROM job WHERE rowid<? ORDER BY rowid DESC LIMIT ?',
+      )
+      .all(before, limit);
+  }
+  admission() {
+    const row = this.db.prepare('SELECT * FROM admission WHERE id=1').get();
+    return { ...row, sample: JSON.parse(row.sample), history: JSON.parse(row.history) };
+  }
+  pauseAdmissions(paused) {
+    this.db
+      .prepare('UPDATE admission SET paused=?,generation=generation+1 WHERE id=1')
+      .run(Number(paused));
+  }
+  recordAdmission(sample, history) {
+    this.db
+      .prepare('UPDATE admission SET sample=?,history=coalesce(?,history) WHERE id=1')
+      .run(JSON.stringify(sample), history ? JSON.stringify(history) : null);
+  }
+  counts() {
+    return Object.fromEntries(
+      this.db
+        .prepare('SELECT state,count(*) AS count FROM job GROUP BY state')
+        .all()
+        .map(({ state, count }) => [state, count]),
+    );
+  }
+  activeAttempts() {
+    return this.db
+      .prepare(
+        "SELECT id,run,state,resource FROM job WHERE state IN ('running','cancelling') ORDER BY rowid",
       )
       .all();
   }
   status(id) {
-    const row = this.db
-      .prepare('SELECT id,state,priority,created,result FROM job WHERE id=?')
-      .get(id);
+    const columns =
+      this.kind === 'managed'
+        ? 'id,state,priority,created,result,run'
+        : 'id,state,priority,created,result';
+    const row = this.db.prepare(`SELECT ${columns} FROM job WHERE id=?`).get(id);
     if (!row) throw Error('Unknown execution job.');
     const progress = this.db.prepare('SELECT progress FROM checkpoint WHERE id=?').get(id);
     return { ...row, ...progress, result: row.result ? JSON.parse(row.result) : null };
@@ -177,10 +235,22 @@ export class ExecutionQueue {
   hasWork() {
     return Boolean(this.db.prepare("SELECT 1 FROM job WHERE state='queued' LIMIT 1").get());
   }
-  claim() {
+  claimManaged(blocked) {
     return this.db
       .prepare(
-        `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job WHERE state='queued' ORDER BY (created - priority * 30000),created,rowid LIMIT 1) RETURNING id,script,run`,
+        `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job
+        WHERE state='queued' AND (SELECT paused FROM admission WHERE id=1)=0
+        AND (resource IS NULL OR resource NOT IN (SELECT value FROM json_each(?)))
+        ORDER BY (created - priority * 30000),created,rowid LIMIT 1)
+        RETURNING id,script,run,resource`,
+      )
+      .get(randomUUID(), JSON.stringify(blocked));
+  }
+  claim() {
+    const gate = this.kind === 'managed' ? 'AND (SELECT paused FROM admission WHERE id=1)=0' : '';
+    return this.db
+      .prepare(
+        `UPDATE job SET state='running',run=? WHERE id=(SELECT id FROM job WHERE state='queued' ${gate} ORDER BY (created - priority * 30000),created,rowid LIMIT 1) RETURNING id,script,run`,
       )
       .get(randomUUID());
   }
