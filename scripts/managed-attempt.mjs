@@ -33,7 +33,7 @@ if (publishReceipt(directory, 'dispatch', identity, true)) {
       reason: controlError ? 'resource enforcement verification failed' : 'cancelled before spawn',
     });
   else {
-    const { command, args, cwd, environment, stdoutSha256 } = plan.execution;
+    const { command, args, cwd, environment, stdoutSha256, cancelGraceMs } = plan.execution;
     const env = Object.fromEntries(
       ['HOME', 'PATH', 'LANG', 'TMPDIR', ...environment]
         .filter((key) => process.env[key] !== undefined)
@@ -45,16 +45,24 @@ if (publishReceipt(directory, 'dispatch', identity, true)) {
     const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let stopping = false,
       spawnError,
-      started = false;
+      started = false,
+      stopDeadline = Infinity;
     const stop = () => {
       if (stopping) return;
       stopping = true;
+      if (cancelGraceMs !== undefined) stopDeadline = performance.now() + cancelGraceMs;
       child.kill('SIGTERM');
     };
     process.on('SIGTERM', stop);
     process.on('SIGINT', stop);
     const timer = setInterval(() => {
       if (cancelled()) stop();
+      if (performance.now() >= stopDeadline) {
+        // The live launcher owns this process group. On Linux the service manager
+        // cleans its cgroup when the launcher exits.
+        if (plan.linux) process.exit(143);
+        else process.kill(-process.pid, 'SIGKILL');
+      }
     }, 100);
     child.once('spawn', () => {
       started = true;

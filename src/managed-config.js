@@ -19,6 +19,7 @@ const profile = z
       .array(z.string().regex(/^[A-Za-z_][A-Za-z_0-9]*$/))
       .max(64)
       .default([]),
+    cancelGraceMs: z.number().int().min(1000).max(120000).optional(),
     // One process reservation per task for a shared service or account.
     resource: z.string().max(80).optional(),
   })
@@ -58,6 +59,7 @@ export const configSchema = z
         tasksMax: z.number().int().min(8).max(65536),
         attemptTasksMax: z.number().int().min(4).max(65536),
         cpuPercent: z.number().int().min(10).max(10000),
+        attemptCpuPercent: z.number().int().min(10).max(10000).optional(),
       })
       .strict()
       .optional(),
@@ -69,7 +71,8 @@ export const configSchema = z
       limits &&
       (limits.memoryHigh >= limits.memoryMax ||
         limits.attemptMemoryMax > limits.memoryMax ||
-        limits.attemptTasksMax > limits.tasksMax)
+        limits.attemptTasksMax > limits.tasksMax ||
+        (limits.attemptCpuPercent ?? limits.cpuPercent) > limits.cpuPercent)
     )
       ctx.addIssue({
         code: 'custom',
@@ -109,9 +112,9 @@ export function execution(task, config) {
   } else {
     if (typeof task.input !== 'string' || !task.input.length)
       throw Error('An agent profile requires a prompt.');
-    args.push(
-      ...(profile.mode === 'codex' ? ['exec', '--', task.input] : ['--print', '--', task.input]),
-    );
+    if (profile.mode === 'codex') args.unshift('exec');
+    else args.push('--print');
+    args.push('--', task.input);
   }
   if ([profile.command, profile.cwd, ...args].some((value) => value.includes('\0')))
     throw Error('Command arguments contain a NUL byte.');

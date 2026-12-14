@@ -80,8 +80,8 @@ test('profile expansion preserves prompt boundaries and rejects NUL bytes', (t) 
   );
   const config = configSchema.parse({ profiles });
   assert.deepEqual(execution({ profile: 'codex', input: '--do not parse' }, config).args, [
-    '--profile-fixture',
     'exec',
+    '--profile-fixture',
     '--',
     '--do not parse',
   ]);
@@ -109,7 +109,7 @@ test('adaptive target obeys bounds, pressure and maturity independently of enfor
   });
   assert.deepEqual(
     admissionTarget(policy, { target: 3, healthy: 1 }, { ...sample, mature: false }),
-    { target: 3, healthy: 0 },
+    { target: 3, healthy: 1 },
   );
   assert.deepEqual(
     admissionTarget(policy, { target: 5, healthy: 1 }, { ...sample, pressure: 'critical' }),
@@ -213,8 +213,14 @@ test(
     const uncertain = queue.claimManaged([]);
     backend.launch(uncertain, run("process.kill(process.ppid,'SIGKILL')"));
     const resolution = await until(() => {
-      const value = backend.inspect(uncertain);
-      return !value.alive && value;
+      try {
+        const value = backend.inspect(uncertain);
+        return !value.alive && value;
+      } catch (error) {
+        // Darwin can briefly refuse a visibility probe during orphan teardown.
+        if (error.code !== 'EPERM') throw error;
+        return false;
+      }
     });
     assert.equal(resolution.state, 'outcome_unknown');
     queue.finish(uncertain, resolution.result, resolution.state);

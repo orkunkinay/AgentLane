@@ -27,7 +27,7 @@ const unitArgs = (limits) => [
   '--property=MemorySwapMax=0',
   '--property=MemoryMax=' + limits.attemptMemoryMax,
   '--property=TasksMax=' + limits.attemptTasksMax,
-  '--property=CPUQuota=' + limits.cpuPercent + '%',
+  '--property=CPUQuota=' + (limits.attemptCpuPercent ?? limits.cpuPercent) + '%',
   '--property=OOMPolicy=kill',
   '--property=StandardOutput=null',
   '--property=StandardError=journal',
@@ -73,7 +73,7 @@ export async function managedBackend(queue, config) {
           group: groupFor(job),
           memory: limits.attemptMemoryMax,
           pids: limits.attemptTasksMax,
-          cpuPercent: limits.cpuPercent,
+          cpuPercent: limits.attemptCpuPercent ?? limits.cpuPercent,
           parent: {
             memory: limits.memoryMax,
             pids: limits.tasksMax,

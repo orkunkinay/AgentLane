@@ -12,7 +12,7 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
   };
   let nextSample = 0,
     nextLaunch = 0,
-    lastLaunch = -Infinity,
+    changedAt = performance.now(),
     success = 0,
     lastOom,
     learned;
@@ -65,11 +65,12 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
         observation = undefined;
         pressure = 'unavailable';
       }
+      const priorTarget = controller.target;
       controller = admissionTarget(policy, controller, {
         pressure,
         active: live,
         waiting,
-        mature: now - lastLaunch >= policy.windowMs,
+        mature: now - changedAt >= policy.windowMs,
         successes: success,
       });
       if (
@@ -88,6 +89,7 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
         { at: Date.now(), target: controller.target, live, uncertain, pressure, observation },
         learned,
       );
+      if (controller.target !== priorTarget) changedAt = now;
       success = 0;
       learned = undefined;
     }
@@ -102,19 +104,21 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
       nextLaunch <= now &&
       live < controller.target;
     if (canLaunch) {
-      // Obtain a current observation at the launch boundary, independently of controller cadence.
-      let safe = false;
-      try {
-        const current = backend.observe();
-        safe = !current.critical && !current.high && current.available > policy.reserveBytes;
-      } catch {
-        /* Missing observations block admission. */
-      }
       const generation = firewall.pauseGeneration();
-      if (safe && generation !== undefined && !firewall.admissionFence(generation)) {
+      if (generation !== undefined && !firewall.admissionFence(generation)) {
         const job = queue.claimManaged(blocked);
         if (job) {
+          // The SQLite writer lock can delay a claim. Check the native pressure,
+          // durable pause generation and cancellation after the claim returns.
+          let safe = false;
+          try {
+            const current = backend.observe();
+            safe = !current.critical && !current.high && current.available > policy.reserveBytes;
+          } catch {
+            /* Missing observations block admission. */
+          }
           if (
+            !safe ||
             firewall.admissionFence(generation) ||
             queue.admission().generation !== state.generation ||
             queue.status(job.id).state === 'cancelling'
@@ -124,12 +128,11 @@ export async function superviseManaged(queue, firewall, { backend, config, execu
             // Leave a claim outstanding on exceptions. Recovery must win the durable
             // dispatch fence or find evidence before making this task eligible again.
             backend.launch(job, execute(job));
-            lastLaunch = now;
             nextLaunch = now + policy.launchIntervalMs;
           }
         }
       }
     }
-    await delay(tickMs);
+    await delay(waiting || live ? tickMs : 350);
   }
 }
