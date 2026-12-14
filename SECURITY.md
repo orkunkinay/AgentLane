@@ -157,3 +157,20 @@ with the same OS account and filesystem privileges is inside this trust
 boundary. Use separate grants when clients should not share staged data or
 queue controls. Chrome companions have independent broker ownership and share
 the web account authority of the selected Chrome profile.
+
+
+## Managed process queues
+
+Managed execution is an explicit local operator grant to run trusted commands.
+Jobs can act with the configured user's filesystem, environment, application and
+account permissions. Protect the queue, profile, task manifests and outputs. The
+queue retains prompts, arguments and bounded output during its documented
+lifetime. Environment allowlists reduce incidental exposure. Arguments can be
+visible to local process inspection. Avoid storing credentials in submitted
+instructions or output.
+
+Linux limits constrain processes in the verified workload cgroup. External
+services and processes delegated to another manager retain their own authority.
+macOS admission is advisory. A cancelled or interrupted command may already
+have produced an external effect. The runtime preserves uncertainty and never
+automatically replays a launched attempt without a verified result.

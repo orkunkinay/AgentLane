@@ -448,3 +448,7 @@ The [background runtime guide](docs/BACKGROUND-RUNTIME.md) covers multi-adapter
 MCP configuration, durable staged jobs, emergency suspension, the VS Code Control
 Center, offline shell execution and macOS window observation. These are opt-in
 source features with their own setup and validation limits.
+
+The [managed task runtime](docs/MANAGED-RUNTIME.md) runs batches of trusted commands
+through a durable queue with automatic admission, optional Codex and Claude Code
+profiles, macOS advisory controls and Linux systemd resource enforcement.
