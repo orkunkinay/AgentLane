@@ -96,7 +96,7 @@
       "tests": [
         "experiments/human-friction.mjs",
         "experiments/attention-latency.mjs",
-        "experiments/virtual-display.mjs"
+        "deploy/attention-test/run.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
@@ -169,13 +169,16 @@
         "src/mcp.js",
         "test/lane.test.js",
         "experiments/browser.mjs",
-        "experiments/dropdown.mjs"
+        "experiments/dropdown.mjs",
+        "experiments/browser-boundaries.mjs",
+        "experiments/setup.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
-        "docs/platform/results/shared.json"
+        "docs/platform/results/shared.json",
+        "docs/platform/BOUNDARIES.md"
       ],
-      "limitations": "Source MCP, navigation, setup and picker fixtures passed. Packaged regression pending. Closed shadow roots, native controls and arbitrary sites remain limited."
+      "limitations": "The first packaged sequence had a failed owner. Four diagnostic repeats and three isolated-target scenarios passed. Rerun against the integrated archive. Closed shadow roots and arbitrary native controls remain limited."
     },
     {
       "id": "DET-02",
@@ -192,13 +195,16 @@
       "tests": [
         "experiments/semantic-document.mjs",
         "experiments/scoped-chrome.mjs",
-        "experiments/isolated.mjs"
+        "experiments/isolated.mjs",
+        "experiments/platform-scroll.mjs",
+        "test/platform-grants.test.js"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md",
-        "docs/platform/results/paired-fast.json"
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/viewport.json"
       ],
-      "limitations": "Top-level viewport only, 96 named items and 4,096 scanned elements. Use visual MCP for supported frame operations."
+      "limitations": "Top-level controls and bounded document scrolling only. Nested scrolling and cross-frame semantic actions remain unsupported. The original MCP visual path covers rendered frames."
     },
     {
       "id": "OBS-01",
@@ -336,13 +342,16 @@
       "tests": [
         "test/models.test.js",
         "test/platform-session.test.js",
-        "experiments/comparison/learned.mjs"
+        "experiments/comparison/learned.mjs",
+        "test/platform-usage.test.js",
+        "integrations/cost/test_meter.py"
       ],
       "benchmarks": [
         "docs/platform/results/local-models-initial.json",
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/MODELS.md"
       ],
-      "limitations": "Real local models and mocked hosted adapters. No live provider requests or invoices. Token reservations are estimates."
+      "limitations": "Real local models and mocked hosted adapters. Offline calculator 1.3.1 validated with synthetic disjoint counts. No hosted inference or invoices. Token admission uses estimates."
     },
     {
       "id": "DUR-01",
@@ -451,12 +460,16 @@
       "tests": [
         "scripts/check-platform.mjs",
         "test/platform-cli.test.js",
-        "test/types/platform.ts"
+        "test/types/platform.ts",
+        "test/types/fleet.ts",
+        "examples/try-platform.mjs",
+        "examples/event-details.mjs",
+        "docs/MIGRATION.md"
       ],
       "benchmarks": [
         "docs/platform/capabilities.json"
       ],
-      "limitations": "Sixteen methods in the local source SDK. No published SDK. Runnable examples and migration guidance pending."
+      "limitations": "17 scoped methods and a trusted queue operator import are available in source. No published SDK. Full integration guide and packaged rerun pending."
     },
     {
       "id": "OBSERV-01",
@@ -475,14 +488,18 @@
         "test/models.test.js",
         "experiments/platform-safety.mjs",
         "experiments/reuse.mjs",
-        "experiments/fleet-soak.mjs"
+        "experiments/fleet-soak.mjs",
+        "test/platform-fleet-retention.test.js",
+        "test/platform-usage.test.js",
+        "integrations/cost/test_meter.py"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/reuse.json",
-        "docs/platform/results/fleet-soak.json"
+        "docs/platform/results/fleet-soak.json",
+        "docs/platform/MODELS.md"
       ],
       "limitations": "Local callbacks and operator CLI cover aggregate usage and status. Fleet memory and CPU samples are external synthetic process measurements. Ongoing dashboards and provider billing require trusted downstream sinks."
     },
@@ -530,7 +547,7 @@
         "experiments/platform-safety.mjs",
         "experiments/reuse.mjs",
         "experiments/fleet-soak.mjs",
-        "experiments/virtual-display.mjs",
+        "deploy/attention-test/run.mjs",
         "experiments/admission-refill.mjs"
       ],
       "benchmarks": [
@@ -859,13 +876,15 @@
         "test/platform-checkpoints.test.js",
         "test/platform-host.test.js",
         "test/fleet-worker.test.js",
-        "experiments/platform-safety.mjs"
+        "experiments/platform-safety.mjs",
+        "test/platform-fleet-retention.test.js"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
-        "docs/platform/results/platform-safety.json"
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/FLEET.md"
       ],
-      "limitations": "Logical disposal cannot promise physical erasure on copied media or upstream providers."
+      "limitations": "Purge on eligible live records verified against the primary database and WAL, including blocked checkpoints. Copies, backups, external providers, snapshots and physical media need their own retention policy."
     },
     {
       "id": "SEC-014",
@@ -880,7 +899,8 @@
       "tests": [
         "test/release.test.js",
         "test/migration.test.js",
-        "scripts/release-check.mjs"
+        "scripts/release-check.mjs",
+        "test/release-packaging.test.js"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md"

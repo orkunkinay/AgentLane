@@ -132,3 +132,24 @@ assertions.
   sustained worker trial, local static-site validation and packaged gates.
   Review unresolved inventory rows with a fresh independent reviewer. Do not
   change installed state, upload a package or treat this checkout as published.
+
+## Integration checkpoint · 19 December 2026, 23:21 UTC
+
+* The first extracted trial passed eight of ten suites. [Boundary diagnostics](BOUNDARIES.md)
+  retain an intermittent failed owner after a blocked form. The concurrent
+  scoped fixture revision exhausted its query allowance while exercising new
+  charged refusals. The corrected allowance and exact changed-marker and approval
+  tests passed in `9e103eb`. Packaging now rejects nested provenance confusion,
+  linked sources and drift, with eight focused tests at `01a44cd`.
+* [Model accounting](MODELS.md) verified the pinned calculator with sockets
+  forbidden. [Queue retention](FLEET.md) verified purge, an older reader and
+  independent backups. [Bounded viewport steps](SEMANTICS.md#reaching-offscreen-content)
+  verified two independent offscreen actions with exactly two server effects.
+  Setup validated optional consent v2, preserving the prior visual disclosure.
+  Forty-nine targeted SDK, broker, grant and worker tests passed along with
+  type, capability and site checks at `97228f7`.
+* Continue with network isolation for the worker, controlled HTTPS endurance
+  evidence, file-control regression verification, the SDK guide and source entry
+  points. Rerun the full packaged candidate and independent inventory audit after
+  integration. Previous extracted ZIPs predate the updated consent and controls.
+  No push, install, publication or physical desktop observation was performed.
