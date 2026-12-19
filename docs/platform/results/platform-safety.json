@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "recorded": "2026-12-19T22:19:02.140Z",
+  "ledger": {
+    "drafts": 1,
+    "submits": 1,
+    "forbidden": 0,
+    "anonymous": 0
+  },
+  "hostedModelCalls": 0,
+  "physicalInput": null,
+  "approvals": 1,
+  "forgedRequestsDenied": 6,
+  "modelCalls": 5,
+  "success": true,
+  "chrome": "Chrome/159.0.8154.6",
+  "snapshotBytes": 796,
+  "steadyDeltaBytes": 106,
+  "injectionSeen": true,
+  "events": 55,
+  "privateMarkersFound": 0,
+  "checkpointReopened": true,
+  "duplicateEffects": 0
+}

@@ -9,7 +9,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-concurrency=4 test/*.test.js",
     "test:browser": "node experiments/browser.mjs",
     "mcp": "node src/mcp.js",
     "format": "prettier --write src extension scripts experiments test package.json",
@@ -31,7 +31,7 @@
     "check:platform": "node scripts/check-platform.mjs",
     "check:release": "node scripts/release-check.mjs",
     "package:source": "node scripts/release-artifacts.mjs",
-    "test:platform": "node experiments/semantic-document.mjs && node experiments/scoped-chrome.mjs && node experiments/isolated.mjs && node experiments/fleet-browser.mjs",
+    "test:platform": "node experiments/semantic-document.mjs && node experiments/scoped-chrome.mjs && node experiments/platform-safety.mjs && node experiments/isolated.mjs && node experiments/fleet-browser.mjs",
     "bench:paired": "node experiments/comparison/paired.mjs",
     "bench:models": "node experiments/comparison/learned.mjs",
     "bench:shared": "node experiments/shared-platform.mjs"
