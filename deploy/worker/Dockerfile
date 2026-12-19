@@ -11,7 +11,7 @@ FROM dependencies AS runtime
 COPY src/ ./src/
 COPY extension/ ./extension/
 COPY scripts/fleet.mjs scripts/egress.mjs ./scripts/
-COPY deploy/worker/sandbox-smoke.mjs ./deploy/worker/sandbox-smoke.mjs
-RUN mkdir -p /state/fleet /config && chown -R node:node /state
+COPY deploy/worker/sandbox-smoke.mjs deploy/worker/collection-smoke.mjs ./deploy/worker/
+RUN mkdir -p /state /config && chown -R node:node /state && chmod 0700 /state
 USER node
 CMD ["node", "scripts/fleet.mjs", "work", "/config/fleet.json"]

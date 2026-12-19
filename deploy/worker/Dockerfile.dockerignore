@@ -12,3 +12,4 @@
 !deploy/
 !deploy/worker/
 !deploy/worker/sandbox-smoke.mjs
+!deploy/worker/collection-smoke.mjs

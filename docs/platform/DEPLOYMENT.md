@@ -84,4 +84,42 @@ At the initial 2026-12-19 checkpoint, Compose configuration and assertions for
 non-root identity, read-only roots, internal worker networking and absence of
 published ports passed. The pinned seccomp profile parsed with a default-deny
 policy and namespace syscall allowances. Entry-point syntax and formatting passed.
-The image build and sandbox launch remain pending until their results are recorded.
+The Linux/arm64 image built successfully with Node 24.24.0, Playwright 1.65.1 and
+Chromium 159.0.8154.6 (build 1255). The first sandbox launch failed because upstream
+seccomp gated `chroot` on a dropped container capability. The local profile now
+permits that syscall while Linux still checks namespace capabilities. Container
+capabilities remain dropped, and no-new-privileges remains enabled. See the
+[Linux user namespace capability model](https://man7.org/linux/man-pages/man7/user_namespaces.7.html).
+The second synthetic sandbox launch passed with network disabled, a read-only root,
+UID 1000, the shipped seccomp profile and the documented resource ceilings. The
+original failed trial is retained in ignored local artifacts. Fleet init and local
+health also passed using a disposable named volume with networking disabled.
+
+The tested image digest was
+`sha256:ee651fdc44330130217a86739a55692dd470f1944641c2042cf3b81c5c6e16a5`.
+This is development validation, not a published release image. Synthetic collection also passed through the real Fleet queue, `workOnce` and
+`launchFixture`, with one fixture HTTP request, expected extracted heading, no
+request on a second empty-queue run and rejection of a disallowed task path.
+The test injects an adapter mapping the loopback fixture origin to its logical
+public-origin grant. It does not test production origin enforcement, public HTTPS,
+DNS egress, host gateway denial or a live proxy connection.
+
+The exact collection test used the following invocation from the repository root.
+The image tag is a disposable local development image, not a registry release.
+
+```sh
+docker --context desktop-linux run --rm \
+  --name agentlane-collection-fixture-20261219 --network none \
+  --user 1000:1000 --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true \
+  --security-opt seccomp=deploy/worker/seccomp.json --init \
+  --pids-limit 256 --memory 2g --cpus 2 --shm-size 256m \
+  --tmpfs /tmp:rw,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=1770 \
+  --mount type=bind,source="$PWD/deploy/worker/collection-smoke.mjs",target=/app/deploy/worker/collection-smoke.mjs,readonly \
+  agentlane-platform-worker-20261219:fixture \
+  node /app/deploy/worker/collection-smoke.mjs
+```
+
+The test returned `synthetic_collection_passed` and
+`productionEgressTested: false`. External egress enforcement needs separate
+integration evidence.
