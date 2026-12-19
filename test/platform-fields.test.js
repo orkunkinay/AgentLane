@@ -107,3 +107,88 @@ test('deterministic labels strip exact prefixes only on complete, unambiguous ob
   ])
     assert.throws(() => validateFields([{ ...fields[0], ...change }]));
 });
+test('numeric grounding excludes grouped, exponential, percentage, date and Unicode fragments', () => {
+  const c = compileExtraction({
+    type: 'object',
+    properties: { value: { type: 'number' } },
+    required: ['value'],
+    additionalProperties: false,
+  });
+  for (const [name, value] of [
+    ['1,234', 234],
+    ['1 234', 234],
+    ['−42', 42],
+    ['1’234', 234],
+    ['1,234', 1],
+    ['2e3', 2],
+    ['42%', 42],
+    ['42‰', 42],
+    ['2026-12-19', 12],
+    ['12/19', 19],
+    ['12:30', 30],
+    ['１２3', 3],
+    ['α42', 42],
+    ['42.00', 42],
+  ])
+    assert.throws(() => c.parse({ value }, [{ name }]), { code: 'UNGROUNDED_RESULT' });
+  assert.equal(c.parse({ value: 42 }, [{ name: 'Price $42 USD' }]).value, 42);
+  assert.equal(c.parse({ value: -4.5 }, [{ name: 'Temperature -4.5 C' }]).value, -4.5);
+});
+test('literal grounding uses Unicode word boundaries and refuses invisible format marks', () => {
+  const c = compileExtraction({
+    type: 'object',
+    properties: { value: { type: 'string' } },
+    required: ['value'],
+    additionalProperties: false,
+  });
+  for (const [name, value] of [
+    ['cart', 'art'],
+    ['éclair', 'clair'],
+    ['東京駅', '東京'],
+  ])
+    assert.throws(() => c.parse({ value }, [{ name }]), { code: 'UNGROUNDED_RESULT' });
+  assert.equal(
+    c.parse({ value: 'North Hall' }, [{ name: 'Venue North   Hall' }]).value,
+    'North Hall',
+  );
+  assert.throws(() => c.parse({ value: 'ab' }, [{ name: 'a\u200bb' }]), {
+    code: 'EXTRACTION_INVALID',
+  });
+});
+test('schema limits and deterministic numeric precision fail closed', () => {
+  const properties = Object.fromEntries(
+    Array.from({ length: 65 }, (_, i) => ['a' + i, { type: 'string' }]),
+  );
+  assert.throws(
+    () =>
+      compileExtraction({
+        type: 'object',
+        properties,
+        required: Object.keys(properties),
+        additionalProperties: false,
+      }),
+    { code: 'EXTRACTION_UNSUPPORTED' },
+  );
+  let nested = { type: 'string' };
+  for (let i = 0; i < 6; i++)
+    nested = {
+      type: 'object',
+      properties: { a: nested },
+      required: ['a'],
+      additionalProperties: false,
+    };
+  assert.throws(() => compileExtraction(nested), { code: 'EXTRACTION_UNSUPPORTED' });
+  const fields = validateFields([
+    { name: 'amount', role: 'text', type: 'number', prefix: 'Amount' },
+  ]);
+  for (const amount of ['1,234', '42%', '2e3', '9007199254740993'])
+    assert.throws(
+      () =>
+        collectionResult(
+          { origin: 'https://fixture.test', items: [{ role: 'text', name: 'Amount ' + amount }] },
+          fields,
+          'https://fixture.test',
+        ),
+      { code: 'FIELD_NOT_READY' },
+    );
+});

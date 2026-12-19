@@ -65,7 +65,11 @@ export function collectionResult(observation, fields, origin) {
     if (typeof value !== 'string' || value.length > 160) throw Error('Invalid observation value');
     if (field.type === 'string') result[field.name] = value;
     else if (field.type === 'number') {
-      if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(value) || !Number.isFinite(Number(value)))
+      if (
+        !/^-?(?:\d+\.?\d*|\.\d+)$/.test(value) ||
+        !Number.isFinite(Number(value)) ||
+        (Number.isInteger(Number(value)) && !Number.isSafeInteger(Number(value)))
+      )
         throw Object.assign(Error('Field type mismatch'), { code: 'FIELD_NOT_READY' });
       result[field.name] = Number(value);
     } else {
@@ -153,7 +157,13 @@ export function compileExtraction(input) {
       if (
         !Array.isArray(items) ||
         items.length > 96 ||
-        items.some((i) => !plain(i) || typeof i.name !== 'string' || i.name.length > 160)
+        items.some(
+          (i) =>
+            !plain(i) ||
+            typeof i.name !== 'string' ||
+            i.name.length > 160 ||
+            /[\p{Cf}]/u.test(i.name),
+        )
       )
         fail('EXTRACTION_INVALID');
       const texts = items.map((i) => normalize(i.name));
@@ -181,11 +191,14 @@ export function compileExtraction(input) {
         }
         if (
           (s.type === 'string' &&
-            (typeof v !== 'string' || !normalize(v) || v.length > s.maxLength)) ||
+            (typeof v !== 'string' ||
+              !normalize(v) ||
+              v.length > s.maxLength ||
+              /[\p{Cf}]/u.test(v))) ||
           (['number', 'integer'].includes(s.type) &&
             (typeof v !== 'number' ||
               !Number.isFinite(v) ||
-              (s.type === 'integer' && !Number.isSafeInteger(v)))) ||
+              (Number.isInteger(v) && !Number.isSafeInteger(v)))) ||
           (s.type === 'boolean' && typeof v !== 'boolean')
         )
           fail('EXTRACTION_INVALID');
@@ -197,11 +210,21 @@ export function compileExtraction(input) {
           while (offset >= 0) {
             const before = t[offset - 1] || '',
               after = t[offset + literal.length] || '';
-            if (
-              s.type === 'string' ||
-              (!/[a-zA-Z0-9_.+-]/.test(before) && !/[a-zA-Z0-9_.]/.test(after))
-            )
-              return true;
+            const word = /[\p{L}\p{N}\p{M}_]/u;
+            const numeric = /[\p{L}\p{N}\p{M}_.+,\-/:％%‰−–—'’]/u;
+            const left =
+              s.type === 'number' || s.type === 'integer'
+                ? numeric.test(before)
+                : word.test(literal[0]) && word.test(before);
+            const right =
+              s.type === 'number' || s.type === 'integer'
+                ? numeric.test(after)
+                : word.test(literal.at(-1)) && word.test(after);
+            const grouped =
+              ['number', 'integer'].includes(s.type) &&
+              (/[\p{N}]\s+$/u.test(t.slice(0, offset)) ||
+                /^\s+[\p{N}]/u.test(t.slice(offset + literal.length)));
+            if (!left && !right && !grouped) return true;
             offset = t.indexOf(literal, offset + 1);
           }
           return false;

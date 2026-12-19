@@ -51,3 +51,32 @@ const record = await session.collect([
 
 This requires visible text such as `Venue North Hall` and `Ticket price 42`.
 Pass the exact label of the authorized data. Ambiguous observations need review.
+
+The grounding validator uses Unicode letter, number and combining-mark boundaries
+for textual and boolean literals. `art` does not match `cart`, and a CJK fragment
+does not match a longer contiguous CJK word. Whitespace normalization remains
+supported. Invisible Unicode format marks are rejected in observations and string
+outputs. Unicode normalization, translation and case folding are not performed.
+
+Numeric support is conservative. The exact JavaScript string representation of the
+finite output must occur as a complete numeric token. Adjacent letters, digits,
+combining marks, underscores, decimal punctuation, signs, grouping commas, date/time
+separators, percent and per-mille markers prevent a match. Thus 234 cannot ground in
+`1,234`, 2 cannot ground in `2e3`, 42 cannot ground in `42%`, and a date component
+cannot independently ground in `2026-12-19`. `Price $42 USD` supports 42. This does
+not convert localized grouping, percentages, units, dates or alternate decimal
+spellings. Return those values as grounded strings when their exact representation
+matters, and use an application-specific conversion with separate verification.
+Integer-valued outputs must remain within JavaScript's safe integer range.
+
+Deterministic collection numbers require a whole ASCII decimal value, optionally
+negative, with no grouping, exponent or unit suffix. Safe-integer limits apply to
+integer-valued results. Prefix extraction matches the exact normalized prefix plus
+one space and requires a complete observation and unique match. Prefixes distinguish
+`Ticket price` from `Ticket prices`; labels are not interpreted semantically.
+
+Eight focused parser tests cover numeric fragments, Unicode boundaries, invisible
+format characters, excessive schemas, duplicate prefixes and deterministic numeric
+precision. Fleet worker and platform session regressions are checked separately
+through their existing consumers. Literal grounding still cannot prove that a
+number belongs to the intended field when multiple labels contain it.
