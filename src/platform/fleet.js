@@ -326,12 +326,30 @@ export class Fleet {
         }
       : publicRow;
   }
+  list({ limit = 128, before = Number.MAX_SAFE_INTEGER } = {}) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 256 || !Number.isSafeInteger(before))
+      fail('INVALID_PAGE');
+    return this.db
+      .prepare(
+        'SELECT rowid AS cursor,id,state,created,priority,cost,deadline FROM jobs WHERE rowid<? ORDER BY rowid DESC LIMIT ?',
+      )
+      .all(before, limit);
+  }
   stats() {
     const g = this.grant();
     return {
       paused: !!g.paused,
       revoked: !!g.revoked,
       epoch: g.epoch,
+      oldestQueuedMs: (() => {
+        const r = this.db
+          .prepare("SELECT min(created) AS oldest FROM jobs WHERE state='queued'")
+          .get();
+        return r.oldest === null ? 0 : Math.max(0, Date.now() - r.oldest);
+      })(),
+      activeCost: this.db
+        .prepare("SELECT coalesce(sum(cost),0) AS n FROM jobs WHERE state IN ('running','unknown')")
+        .get().n,
       states: Object.fromEntries(
         this.db
           .prepare('SELECT state,count(*) AS n FROM jobs GROUP BY state')

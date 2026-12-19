@@ -1,8 +1,28 @@
-import { readFileSync, lstatSync } from 'node:fs';
-import { validateConfig, openFleet, submitCollection, workOnce } from '../src/platform/worker.js';
+import { openSync, closeSync, readSync, fstatSync, constants } from 'node:fs';
+import {
+  validateConfig,
+  openFleet,
+  submitCollection,
+  workOnce,
+  parseBoundedJSON,
+} from '../src/platform/worker.js';
 function read(path) {
-  if (lstatSync(path).size > 65536) throw Error('Configuration file too large');
-  return JSON.parse(readFileSync(path, 'utf8'));
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size > 65536) throw Error('Configuration file too large');
+    const buffer = Buffer.alloc(65537);
+    let used = 0,
+      n;
+    while (used < buffer.length && (n = readSync(fd, buffer, used, buffer.length - used, null)))
+      used += n;
+    if (used > 65536) throw Error('Configuration file too large');
+    return parseBoundedJSON(
+      new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, used)),
+    );
+  } finally {
+    closeSync(fd);
+  }
 }
 const [action, path, arg, extra] = process.argv.slice(2);
 let fleet;
@@ -18,7 +38,20 @@ try {
   else if (action === 'reconcile') result = fleet.control(action, { id: arg, outcome: extra });
   else if (action === 'cleanup') result = fleet.cleanup({ before: arg ? Number(arg) : undefined });
   else if (action === 'result') result = fleet.status(arg, { includePrivate: true });
-  else if (action === 'timeline') result = fleet.timeline(arg);
+  else if (action === 'monitor') result = { ...fleet.stats(), jobs: fleet.list() };
+  else if (action === 'ready') {
+    const { launchIsolated } = await import('../src/platform/isolated.js');
+    const backend = await launchIsolated({
+      origin: config.origin,
+      proxy: config.proxy,
+      allowedPaths: config.paths,
+    });
+    try {
+      result = { browser: true, queue: fleet.stats(), destinationContacted: false };
+    } finally {
+      await backend.close();
+    }
+  } else if (action === 'timeline') result = fleet.timeline(arg);
   else if (action === 'work') {
     const abort = new AbortController();
     process.once('SIGINT', () => abort.abort());

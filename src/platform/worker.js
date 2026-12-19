@@ -152,7 +152,8 @@ export function collectionResult(observation, fields, origin) {
   for (const field of fields) {
     const value = observation.items.filter((i) => i.role === field.role)[field.index]?.name;
     if (value === undefined) {
-      if (field.required) throw Error('Required field absent');
+      if (field.required)
+        throw Object.assign(Error('Required field absent'), { code: 'FIELD_NOT_READY' });
       result[field.name] = null;
       continue;
     }
@@ -160,10 +161,11 @@ export function collectionResult(observation, fields, origin) {
     if (field.type === 'string') result[field.name] = value;
     else if (field.type === 'number') {
       if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(value) || !Number.isFinite(Number(value)))
-        throw Error('Field type mismatch');
+        throw Object.assign(Error('Field type mismatch'), { code: 'FIELD_NOT_READY' });
       result[field.name] = Number(value);
     } else {
-      if (!['true', 'false'].includes(value)) throw Error('Field type mismatch');
+      if (!['true', 'false'].includes(value))
+        throw Object.assign(Error('Field type mismatch'), { code: 'FIELD_NOT_READY' });
       result[field.name] = value === 'true';
     }
   }
@@ -173,7 +175,18 @@ export function pressureCapacity(
   config,
   { free = freemem(), total = totalmem(), load = loadavg()[0], cpus = availableParallelism() } = {},
 ) {
-  return free < 256 * 1024 * 1024 || free / total < 0.05 || load > cpus * 2 ? 0 : config.capacity;
+  if (
+    ![free, total, load, cpus].every(Number.isFinite) ||
+    total <= 0 ||
+    cpus < 1 ||
+    free < 256 * 1024 * 1024 ||
+    free / total < 0.05 ||
+    load > cpus * 2
+  )
+    return 0;
+  const memorySlots = Math.floor(free / (384 * 1024 * 1024));
+  const cpuSlots = Math.max(1, Math.floor(cpus - load / 2));
+  return Math.min(config.capacity, memorySlots, cpuSlots);
 }
 export async function workOnce(
   fleet,
@@ -195,7 +208,7 @@ export async function workOnce(
   const timer = setTimeout(stop, Math.max(1, lease.deadline - Date.now()));
   const check = () => {
     controller.signal.throwIfAborted();
-    fleet.heartbeat(lease);
+    fleet.checked(lease);
   };
   try {
     const job = validateCollection({ id: lease.id, ...lease.payload }, config);
@@ -204,6 +217,7 @@ export async function workOnce(
       () => {
         try {
           check();
+          fleet.heartbeat(lease);
         } catch {
           stop();
         }
@@ -225,9 +239,32 @@ export async function workOnce(
     check();
     await backend.open(config.origin + job.path, ctx);
     check();
-    const observation = await backend.read(ctx);
-    check();
-    const result = collectionResult(observation, job.fields, config.origin);
+    let result;
+    const readyDeadline = Math.min(lease.deadline - 100, Date.now() + 5000);
+    for (let attempt = 0; attempt < 21; attempt++) {
+      check();
+      const observation = await backend.read(ctx);
+      check();
+      try {
+        result = collectionResult(observation, job.fields, config.origin);
+        break;
+      } catch (error) {
+        if (error.code !== 'FIELD_NOT_READY') throw error;
+        if (Date.now() >= readyDeadline || attempt === 20) {
+          fleet.finish(lease, 'failed', { failure: 'FIELDS_NOT_READY' });
+          return { worked: true, id: lease.id, state: 'failed' };
+        }
+        await new Promise((resolve) => {
+          const timer = setTimeout(done, Math.min(250, readyDeadline - Date.now()));
+          function done() {
+            clearTimeout(timer);
+            controller.signal.removeEventListener('abort', done);
+            resolve();
+          }
+          controller.signal.addEventListener('abort', done, { once: true });
+        });
+      }
+    }
     check();
     fleet.finish(lease, 'succeeded', result);
     return { worked: true, id: lease.id, state: 'succeeded' };
@@ -245,4 +282,23 @@ export async function workOnce(
     controller.abort();
     await backend?.close().catch(() => {});
   }
+}
+
+export function parseBoundedJSON(text) {
+  if (typeof text !== 'string' || Buffer.byteLength(text) > 65536) throw Error('JSON size limit');
+  const value = JSON.parse(text);
+  const stack = [[value, 0]];
+  let count = 0;
+  while (stack.length) {
+    const [node, depth] = stack.pop();
+    if (++count > 10000 || depth > 32) throw Error('JSON structure limit');
+    if (node && typeof node === 'object') {
+      for (const [key, child] of Object.entries(node)) {
+        if (['__proto__', 'prototype', 'constructor'].includes(key))
+          throw Error('Reserved JSON key');
+        stack.push([child, depth + 1]);
+      }
+    }
+  }
+  return value;
 }

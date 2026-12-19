@@ -61,3 +61,9 @@ operations only. It establishes no browser throughput, isolation or fleet uptime
 claim. Physical browser non-interruption requires the existing headed acceptance
 protocol. Lease expiration is detected when the scheduler is called, so an idle
 queue needs its operator worker to poll for recovery.
+
+`list({limit,before})` exposes metadata only, with a maximum page size of 256 and a
+row cursor for pagination. `stats()` also reports oldest queued age and active cost,
+including unknown reservations. These measurements describe queue state rather
+than destination effects. Trusted guard code can use `checked(lease)` for a read
+validation without extending its lease, and use `heartbeat(lease)` periodically.

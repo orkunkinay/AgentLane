@@ -99,3 +99,44 @@ test('restart resumes queued jobs and rejects stale output after cancellation', 
   assert.equal(f.status('one').state, 'unknown');
   assert.equal(f.status('one', { includePrivate: true }).result, null);
 });
+test('dynamic field readiness retries observations without repeated guard writes', async (t) => {
+  const { f, config } = fixture(t);
+  submitCollection(f, config, job('dynamic'));
+  let reads = 0,
+    writes = 0;
+  const original = f.heartbeat.bind(f);
+  f.heartbeat = (...args) => {
+    writes++;
+    return original(...args);
+  };
+  const launch = async () => ({
+    open: async (_, ctx) => {
+      for (let i = 0; i < 20; i++) ctx.check();
+    },
+    read: async (ctx) => {
+      ctx.check();
+      return {
+        origin: config.origin,
+        items: ++reads < 3 ? [] : [{ role: 'heading', name: 'Ready' }],
+      };
+    },
+    close: async () => {},
+  });
+  assert.equal((await workOnce(f, config, { launch, capacity: 2 })).state, 'succeeded');
+  assert.equal(reads, 3);
+  assert.equal(writes, 0);
+});
+test('bounded JSON parsing rejects excessive structure and reserved keys', async () => {
+  const { parseBoundedJSON } = await import('../src/platform/worker.js');
+  assert.deepEqual(parseBoundedJSON('{"valid":[1,true]}'), { valid: [1, true] });
+  assert.throws(() => parseBoundedJSON('['.repeat(34) + '0' + ']'.repeat(34)), /structure/);
+  assert.throws(() => parseBoundedJSON('{"__proto__":{}}'), /Reserved/);
+  assert.throws(() => parseBoundedJSON(' '.repeat(65537)), /size/);
+});
+test('pressure smoothly lowers admission before hard stop', () => {
+  const c = { capacity: 16 };
+  const GiB = 1024 ** 3;
+  assert.equal(pressureCapacity(c, { free: 2 * GiB, total: 16 * GiB, load: 2, cpus: 8 }), 5);
+  assert.equal(pressureCapacity(c, { free: 8 * GiB, total: 16 * GiB, load: 12, cpus: 8 }), 2);
+  assert.equal(pressureCapacity(c, { free: 8 * GiB, total: 16 * GiB, load: 17, cpus: 8 }), 0);
+});

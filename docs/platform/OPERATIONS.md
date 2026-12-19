@@ -98,3 +98,25 @@ Validation commands are `node --test test/fleet.test.js test/fleet-worker.test.j
 and `node experiments/fleet-browser.mjs`. The recorded initial browser fixture
 completed three verified extractions with no external requests. This establishes
 local fixture integration only, with no uptime or throughput guarantee.
+
+Dynamic pages receive up to 21 semantic reads across five seconds, bounded by the
+job deadline. Missing required fields and temporary type mismatches trigger another
+observation, without repeating navigation. Exhausting this readiness window records
+a known failed extraction with `FIELDS_NOT_READY`. Browser/protocol failures after
+dispatch retain unknown outcome classification. Cancellation or lost authorization
+prevents subsequent reads and result commitment. Guard checks only read SQLite;
+heartbeats write at one third of the lease duration.
+
+`node scripts/fleet.mjs monitor /config/fleet.json` returns up to 128 recent job
+metadata records, queue ages and active admission cost. It excludes page content.
+`node scripts/fleet.mjs ready /config/fleet.json` additionally starts and closes a
+sandboxed browser without contacting the destination. It tests browser startup,
+not proxy connectivity, DNS policy or destination availability. Use the controlled
+deployment smoke test for those boundaries. Configuration input is bounded to
+64 KiB, 32 levels and 10,000 JSON values, rejects reserved object keys, and accepts
+only regular files without following symlinks.
+
+Pressure sampling reduces capacity according to available memory (384 MiB per
+admission slot) and CPU load before stopping admission at the hard thresholds.
+These conservative estimates are advisory and can underutilize a workload. They
+are not browser memory guarantees and do not replace deployment resource limits.

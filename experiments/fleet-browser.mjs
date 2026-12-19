@@ -7,7 +7,9 @@ import { launchFixture } from '../src/platform/isolated.js';
 import { validateConfig, openFleet, submitCollection, workOnce } from '../src/platform/worker.js';
 const server = http.createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html');
-  res.end('<h1>Fixture events</h1><p>42</p>');
+  res.end(
+    '<h1>Fixture events</h1><p id=counter>Loading</p><script>setTimeout(()=>document.getElementById("counter").textContent="42",350)</script>',
+  );
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
