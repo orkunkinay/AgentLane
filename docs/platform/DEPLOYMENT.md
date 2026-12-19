@@ -123,3 +123,25 @@ docker --context desktop-linux run --rm \
 The test returned `synthetic_collection_passed` and
 `productionEgressTested: false`. External egress enforcement needs separate
 integration evidence.
+
+A separate controlled Docker network trial passed using the real sidecar and
+sandboxed `launchIsolated` worker. The fixture TCP server lived on a second internal
+network. The sidecar first connected once to establish that the fixture was live.
+The worker could not connect directly across networks. Its explicit CONNECT request
+for a synthetic hostname mapped to that fixture's private address returned 403.
+Actual Chromium navigation through the proxy also failed. The fixture ledger stayed
+at exactly one baseline connection. The test created and removed only its own
+containers and networks and published no ports.
+
+```sh
+node deploy/worker/network-smoke.mjs orchestrate agentlane-platform-worker-20261219:fixture
+```
+
+The orchestrator defaults to Docker context `desktop-linux`. Set
+`AGENTLANE_DOCKER_CONTEXT` explicitly for an authorized Linux test daemon. The test
+uses two internal networks so it cannot make an external production request. It
+checks private-address denial and cross-network isolation. It does not establish
+successful public HTTPS tunneling, external DNS denial, host gateway isolation,
+Internet-facing firewall configuration or malicious-tenant containment. A positive
+public HTTPS test requires an authorized controlled public endpoint whose DNS and
+TLS configuration satisfy the unchanged production egress policy.
