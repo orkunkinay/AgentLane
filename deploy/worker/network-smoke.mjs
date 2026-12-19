@@ -133,6 +133,7 @@ if (mode === 'fixture') {
       'node',
       'scripts/egress.mjs',
       '/config/fleet.json',
+      '--internal-network',
     ]);
     docker(['network', 'connect', '--alias', 'egress', ownNetworks[0], proxy]);
     docker(['exec', proxy, 'node', '/app/deploy/worker/network-smoke.mjs', 'baseline', address]);

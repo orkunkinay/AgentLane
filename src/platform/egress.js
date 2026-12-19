@@ -2,6 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import dns from 'node:dns/promises';
 import ipaddr from 'ipaddr.js';
+import { isAbsolute } from 'node:path';
 
 const MAX_CONNECTIONS = 32;
 const MAX_LIFETIME_MS = 120_000;
@@ -108,12 +109,24 @@ export async function startEgress({
   host = '127.0.0.1',
   port = 0,
   internalNetwork = false,
+  socketPath,
 }) {
   const allowed = new Set(parseOrigins(origins).map((origin) => new URL(origin).hostname));
   if (host === '0.0.0.0' && internalNetwork !== true)
     throw Error('Non-loopback binding requires an explicitly isolated internal network');
   if (!['127.0.0.1', '::1', '0.0.0.0'].includes(host)) throw Error('Invalid proxy bind address');
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Invalid proxy port');
+  if (
+    socketPath !== undefined &&
+    (typeof socketPath !== 'string' ||
+      !isAbsolute(socketPath) ||
+      socketPath.includes('\0') ||
+      Buffer.byteLength(socketPath) > 100 ||
+      port !== 0 ||
+      host !== '127.0.0.1' ||
+      internalNetwork)
+  )
+    throw Error('Invalid private proxy path');
   const sockets = new Set();
   const counters = { accepted: 0, denied: 0, active: 0, peak: 0 };
   let closing = false;
@@ -213,11 +226,14 @@ export async function startEgress({
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, host, resolve);
+    if (socketPath) server.listen({ path: socketPath, backlog: MAX_CONNECTIONS }, resolve);
+    else server.listen(port, host, resolve);
   });
   const bound = server.address();
   return {
-    url: `http://${host.includes(':') ? `[${host}]` : host}:${bound.port}`,
+    ...(socketPath
+      ? { socketPath }
+      : { url: `http://${host.includes(':') ? `[${host}]` : host}:${bound.port}` }),
     stats: () => ({ ...counters }),
     close: async () => {
       closing = true;

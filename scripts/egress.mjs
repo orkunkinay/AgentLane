@@ -1,17 +1,27 @@
-import { readFile } from 'node:fs/promises';
 import { startEgress } from '../src/platform/egress.js';
+import { read } from '../src/platform/operator-file.js';
+import { checkGateway, serveGateway } from '../src/platform/private-egress.js';
+import { validateConfig } from '../src/platform/worker.js';
 
 async function main() {
-  const path = process.argv[2];
-  if (!path || process.argv.length !== 3) throw Error('Invalid invocation');
-  const config = JSON.parse(await readFile(path, 'utf8'));
-  if (!config || typeof config.origin !== 'string') throw Error('Invalid config');
-  const proxy = await startEgress({
-    origins: [config.origin],
-    host: '0.0.0.0',
-    port: 8080,
-    internalNetwork: true,
-  });
+  const [path, mode] = process.argv.slice(2);
+  if (
+    !path ||
+    process.argv.length > 4 ||
+    ![undefined, '--health', '--internal-network'].includes(mode)
+  )
+    throw Error('Invalid invocation');
+  const config = read(path);
+  if (mode === '--health') return checkGateway(validateConfig(config));
+  const proxy =
+    mode === '--internal-network'
+      ? await startEgress({
+          origins: [config.origin],
+          host: '0.0.0.0',
+          port: 8080,
+          internalNetwork: true,
+        })
+      : await serveGateway(validateConfig(config));
   let closing = false;
   for (const signal of ['SIGTERM', 'SIGINT'])
     process.once(signal, () => {
