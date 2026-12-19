@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!src/
+!src/**/
+!src/**/*.js
+!extension/
+!extension/*.js
+!scripts/
+!scripts/fleet.mjs
+!scripts/egress.mjs
+!deploy/
+!deploy/worker/
+!deploy/worker/sandbox-smoke.mjs

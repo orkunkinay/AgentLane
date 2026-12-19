@@ -1,0 +1,53 @@
+services:
+  worker:
+    build:
+      context: ../..
+      dockerfile: deploy/worker/Dockerfile
+    init: true
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./seccomp.json
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2
+    shm_size: 256m
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=1770
+    volumes:
+      - ${AGENTLANE_FLEET_CONFIG:?Set an absolute operator config path}:/config/fleet.json:ro
+      - state:/state
+    dns: [127.0.0.1]
+    networks: [worker]
+    depends_on: [egress]
+    healthcheck:
+      test: [CMD, node, scripts/fleet.mjs, health, /config/fleet.json]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: 'no'
+  egress:
+    build:
+      context: ../..
+      dockerfile: deploy/worker/Dockerfile
+    command: [node, scripts/egress.mjs, /config/fleet.json]
+    init: true
+    user: '1000:1000'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    mem_limit: 128m
+    cpus: 0.5
+    volumes:
+      - ${AGENTLANE_FLEET_CONFIG:?Set an absolute operator config path}:/config/fleet.json:ro
+    networks: [worker, egress]
+    restart: 'no'
+networks:
+  worker:
+    internal: true
+  egress: {}
+volumes:
+  state: {}
