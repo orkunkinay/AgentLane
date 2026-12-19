@@ -1,0 +1,256 @@
+{
+  "schema": 1,
+  "at": "2026-12-19T21:53:28.294Z",
+  "trials": [
+    {
+      "mode": "mcp",
+      "concurrency": 1,
+      "elapsedMs": 2336.8097909999997,
+      "completed": [
+        {
+          "agent": 0,
+          "elapsedMs": 2143.7801659999986,
+          "receipt": "dispatched"
+        }
+      ],
+      "failures": [],
+      "humanTicks": 24,
+      "humanMaxLatencyMs": 167.09216600000036,
+      "humanMedianLatencyMs": 57.49474999999984,
+      "activationEvents": 0,
+      "executionActivationEvents": 0,
+      "freshConnectionWithoutReplay": null,
+      "blockedConflict": null,
+      "pausedReadDenied": true,
+      "peerDuringPause": null,
+      "receipts": [
+        1
+      ],
+      "extraEffects": 0,
+      "unrelatedCaptureTargets": 0,
+      "eventCount": 0,
+      "emissionsContainPageText": false,
+      "fairnessCompletionSpreadMs": 0
+    },
+    {
+      "mode": "mcp",
+      "concurrency": 2,
+      "elapsedMs": 3335.625709,
+      "completed": [
+        {
+          "agent": 1,
+          "elapsedMs": 3169.0256670000017,
+          "receipt": "dispatched"
+        },
+        {
+          "agent": 0,
+          "elapsedMs": 3222.0023340000007,
+          "receipt": "dispatched"
+        }
+      ],
+      "failures": [],
+      "humanTicks": 39,
+      "humanMaxLatencyMs": 140.19154100000014,
+      "humanMedianLatencyMs": 50.016749999998865,
+      "activationEvents": 0,
+      "executionActivationEvents": 0,
+      "freshConnectionWithoutReplay": null,
+      "blockedConflict": null,
+      "pausedReadDenied": true,
+      "peerDuringPause": true,
+      "receipts": [
+        1,
+        1
+      ],
+      "extraEffects": 0,
+      "unrelatedCaptureTargets": 0,
+      "eventCount": 0,
+      "emissionsContainPageText": false,
+      "fairnessCompletionSpreadMs": 52.976666999999
+    },
+    {
+      "mode": "mcp",
+      "concurrency": 5,
+      "elapsedMs": 11733.189208,
+      "completed": [
+        {
+          "agent": 3,
+          "elapsedMs": 10615.658,
+          "receipt": "dispatched"
+        },
+        {
+          "agent": 1,
+          "elapsedMs": 10615.677958,
+          "receipt": "dispatched"
+        },
+        {
+          "agent": 0,
+          "elapsedMs": 10677.690125000001,
+          "receipt": "dispatched"
+        },
+        {
+          "agent": 2,
+          "elapsedMs": 11120.855333,
+          "receipt": "dispatched"
+        },
+        {
+          "agent": 4,
+          "elapsedMs": 11190.025375000001,
+          "receipt": "dispatched"
+        }
+      ],
+      "failures": [],
+      "humanTicks": 110,
+      "humanMaxLatencyMs": 367.1374160000014,
+      "humanMedianLatencyMs": 44.88316699999996,
+      "activationEvents": 0,
+      "executionActivationEvents": 0,
+      "freshConnectionWithoutReplay": null,
+      "blockedConflict": null,
+      "pausedReadDenied": true,
+      "peerDuringPause": true,
+      "receipts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "extraEffects": 0,
+      "unrelatedCaptureTargets": 0,
+      "eventCount": 0,
+      "emissionsContainPageText": false,
+      "fairnessCompletionSpreadMs": 574.3673750000016
+    },
+    {
+      "mode": "scoped",
+      "concurrency": 1,
+      "elapsedMs": 3597.9111669999984,
+      "completed": [
+        {
+          "agent": 0,
+          "elapsedMs": 2057.292375000001,
+          "receipt": "verified"
+        }
+      ],
+      "failures": [],
+      "humanTicks": 24,
+      "humanMaxLatencyMs": 339.64604099999997,
+      "humanMedianLatencyMs": 97.25845800000025,
+      "activationEvents": 0,
+      "executionActivationEvents": 0,
+      "freshConnectionWithoutReplay": true,
+      "blockedConflict": 1,
+      "pausedReadDenied": true,
+      "peerDuringPause": null,
+      "receipts": [
+        1
+      ],
+      "extraEffects": 0,
+      "unrelatedCaptureTargets": 0,
+      "eventCount": 17,
+      "emissionsContainPageText": false,
+      "fairnessCompletionSpreadMs": 0
+    },
+    {
+      "mode": "scoped",
+      "concurrency": 2,
+      "elapsedMs": 5299.064833,
+      "completed": [
+        {
+          "agent": 0,
+          "elapsedMs": 3126.906417000002,
+          "receipt": "verified"
+        },
+        {
+          "agent": 1,
+          "elapsedMs": 3353.335541999997,
+          "receipt": "verified"
+        }
+      ],
+      "failures": [],
+      "humanTicks": 31,
+      "humanMaxLatencyMs": 535.0293339999989,
+      "humanMedianLatencyMs": 135.7156249999971,
+      "activationEvents": 0,
+      "executionActivationEvents": 0,
+      "freshConnectionWithoutReplay": true,
+      "blockedConflict": 1,
+      "pausedReadDenied": true,
+      "peerDuringPause": true,
+      "receipts": [
+        1,
+        1
+      ],
+      "extraEffects": 0,
+      "unrelatedCaptureTargets": 0,
+      "eventCount": 28,
+      "emissionsContainPageText": false,
+      "fairnessCompletionSpreadMs": 226.4291249999951
+    },
+    {
+      "mode": "scoped",
+      "concurrency": 5,
+      "elapsedMs": 8020.494375000002,
+      "completed": [
+        {
+          "agent": 0,
+          "elapsedMs": 6340.812624999999,
+          "receipt": "verified"
+        },
+        {
+          "agent": 1,
+          "elapsedMs": 6417.126250000001,
+          "receipt": "verified"
+        },
+        {
+          "agent": 2,
+          "elapsedMs": 6540.909625,
+          "receipt": "verified"
+        },
+        {
+          "agent": 3,
+          "elapsedMs": 6540.985832999999,
+          "receipt": "verified"
+        },
+        {
+          "agent": 4,
+          "elapsedMs": 6541.0088749999995,
+          "receipt": "verified"
+        }
+      ],
+      "failures": [],
+      "humanTicks": 53,
+      "humanMaxLatencyMs": 372.88287500000297,
+      "humanMedianLatencyMs": 109.45870899999863,
+      "activationEvents": 0,
+      "executionActivationEvents": 0,
+      "freshConnectionWithoutReplay": true,
+      "blockedConflict": 1,
+      "pausedReadDenied": true,
+      "peerDuringPause": true,
+      "receipts": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "extraEffects": 0,
+      "unrelatedCaptureTargets": 0,
+      "eventCount": 55,
+      "emissionsContainPageText": false,
+      "fairnessCompletionSpreadMs": 200.19625000000087
+    }
+  ],
+  "limitations": [
+    "Headless renderer surrogate only. Physical input, clipboard and desktop focus unmeasured.",
+    "One trial per cell. No inference, cost, memory or CPU comparison.",
+    "Scoped grants are ephemeral. Recovery verifies a fresh scope without replay, not durable scoped ownership recovery."
+  ],
+  "physicalMouse": null,
+  "physicalKeyboard": null,
+  "clipboard": null,
+  "spaceChanges": null,
+  "browser": "Chrome/159.0.8154.6"
+}
