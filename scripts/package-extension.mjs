@@ -22,6 +22,9 @@ if (
   JSON.stringify(['http://*/*', 'https://*/*'])
 )
   throw Error('Review unexpected host permission changes before packaging');
+const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));
+if (lock.version !== pkg.version || lock.packages[''].version !== pkg.version)
+  throw Error('Lockfile release versions must match');
 const files = [
   'manifest.json',
   'worker.js',
@@ -30,6 +33,7 @@ const files = [
   'browser-safety.js',
   'frame-witness.js',
   'document-actions.js',
+  'semantic.js',
   'continuity.js',
   'select-picker.js',
   'starting-websites.js',
@@ -44,7 +48,7 @@ const files = [
   'icons/icon-128.png',
   'icons/logo.png',
 ].sort();
-const output = resolve('artifacts/chrome-store');
+const output = resolve(process.env.AGENTLANE_PACKAGE_OUTPUT || 'artifacts/chrome-store');
 await mkdir(output, { recursive: true });
 const archive = join(output, `agentlane-${manifest.version}.zip`);
 const staging = await mkdtemp(join(tmpdir(), 'agentlane-package-'));
@@ -64,7 +68,10 @@ try {
   }
   // ZIP updates existing archives, so remove the generated output first to prevent stale members.
   await rm(archive, { force: true });
-  execFileSync('zip', ['-X', '-q', archive, ...files], { cwd: staging });
+  execFileSync('zip', ['-X', '-q', archive, ...files], {
+    cwd: staging,
+    env: { ...process.env, TZ: 'UTC' },
+  });
   const members = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' })
     .trim()
     .split('\n')
