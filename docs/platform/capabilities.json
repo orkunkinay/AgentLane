@@ -179,7 +179,7 @@
     },
     {
       "name": "observe",
-      "summary": "List allowed actions or propose one without execution.",
+      "summary": "List allowed actions or propose one without execution. Proposals expire within five seconds.",
       "modes": [
         "chrome",
         "isolated"
@@ -213,7 +213,7 @@
     },
     {
       "name": "execute",
-      "summary": "Dispatch one exact operator rule and optionally verify a visible result.",
+      "summary": "Use a one-time observed proposal or resolve a fresh operator rule by ID.",
       "modes": [
         "chrome",
         "isolated"
@@ -223,8 +223,67 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "link",
+                      "button",
+                      "checkbox",
+                      "textbox",
+                      "select"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "click",
+                      "fill",
+                      "select"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "review": {
+                    "type": "boolean"
+                  },
+                  "token": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "expiresAt": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "role",
+                  "mode",
+                  "name",
+                  "review",
+                  "token",
+                  "expiresAt"
+                ],
+                "additionalProperties": false
+              }
+            ]
           },
           "expect": {
             "type": "object",

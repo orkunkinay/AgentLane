@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { roles, policySchema, conditionSchema } from './policy.js';
+import { roles, policySchema, conditionSchema, proposalSchema } from './policy.js';
 
 const text = z.string().min(1).max(4096);
 const id = z.string().regex(/^[A-Za-z0-9_.-]{1,100}$/);
@@ -44,13 +44,13 @@ const methods = [
   ],
   [
     'observe',
-    'List allowed actions or propose one without execution.',
+    'List allowed actions or propose one without execution. Proposals expire within five seconds.',
     { instruction: text.optional(), ...modelOptions },
   ],
   [
     'execute',
-    'Dispatch one exact operator rule and optionally verify a visible result.',
-    { id, ...verification },
+    'Use a one-time observed proposal or resolve a fresh operator rule by ID.',
+    { id: z.union([id, proposalSchema]), ...verification },
   ],
   [
     'act',

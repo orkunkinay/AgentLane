@@ -57,6 +57,14 @@ async function approved(environment: string) {
   return session.execute('inspect', { expect: { role: 'heading', name: 'Catalog' } });
 }
 async function typed(session: BrowserSession) {
+  const [proposal] = await session.observe('Show details');
+  if (proposal) {
+    await session.execute(proposal);
+    // @ts-expect-error Observed action bindings cannot be edited.
+    proposal.id = 'other';
+    // @ts-expect-error A target reference is not an action proposal.
+    await session.execute({ id: 'inspect' });
+  }
   const result = await session.extract('Read event', {
     type: 'object',
     properties: {

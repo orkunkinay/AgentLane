@@ -42,3 +42,19 @@ as truncated. Mutations require a complete uniqueness check. Selects have a
 256-option limit and native form getters prevent named controls from changing
 how the form action is read. Browser style computation and layout can still
 take time outside the JavaScript traversal budget.
+
+## Executing an observation
+
+`session.observe()` returns the available proposals. Supplying an instruction
+selects at most one. Pass the full object to `session.execute(proposal)` for
+a one-use decision about that exact control. A new proposal set, an execution
+attempt, navigation, handoff, expiry or session closure invalidates the set.
+The session checks the token, operator rule, control identity, position and
+revision again after reading the document. The proposal must still be fresh
+when the input frame is ready, within five seconds of issuance. A required
+human review then has its own independent deadline.
+
+Passing `session.execute("rule-id")` explicitly resolves the current document
+again. It can match a newly rendered control. Both paths obtain a fresh
+single-use screenshot and apply the same grant, approval and outcome checks.
+Neither path accepts model-supplied input values or destinations.

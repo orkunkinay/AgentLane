@@ -29,6 +29,17 @@ export const targetSchema = z.strictObject({
   enabled: z.boolean(),
 });
 export const conditionSchema = z.strictObject({ role: z.enum(roles), name: label });
+const interactionRole = z.enum(['link', 'button', 'checkbox', 'textbox', 'select']);
+const interactionMode = z.enum(['click', 'fill', 'select']);
+export const proposalSchema = z.strictObject({
+  id: identifier,
+  role: interactionRole,
+  mode: interactionMode,
+  name: label,
+  review: z.boolean(),
+  token: z.string().uuid(),
+  expiresAt: z.number().int().positive(),
+});
 const roleList = z
   .array(z.enum(roles))
   .min(1)
@@ -37,8 +48,8 @@ const roleList = z
 const rule = z
   .strictObject({
     id: identifier,
-    mode: z.enum(['click', 'fill', 'select']),
-    role: z.enum(['link', 'button', 'checkbox', 'textbox', 'select']),
+    mode: interactionMode,
+    role: interactionRole,
     name: label,
     value: z.string().max(2048).optional(),
     destination: z.string().max(2048).optional(),

@@ -153,11 +153,13 @@ export interface VerifyOptions {
   timeoutMs?: number;
 }
 export interface ActionProposal {
-  id: string;
-  role: ActionRule['role'];
-  name: string;
-  mode: ActionRule['mode'];
-  review: boolean;
+  readonly id: string;
+  readonly role: ActionRule['role'];
+  readonly name: string;
+  readonly mode: ActionRule['mode'];
+  readonly review: boolean;
+  readonly token: string;
+  readonly expiresAt: number;
 }
 export interface ActionReceipt {
   id: string;
@@ -211,7 +213,7 @@ export interface BrowserSession extends AsyncDisposable {
   screenshot(): Promise<{ mimeType: 'image/png'; data: string }>;
   waitFor(expected: Marker, timeoutMs?: number): Promise<boolean>;
   observe(instruction?: string, options?: ModelOptions): Promise<ActionProposal[]>;
-  execute(id: string, options?: VerifyOptions): Promise<ActionReceipt>;
+  execute(id: string | ActionProposal, options?: VerifyOptions): Promise<ActionReceipt>;
   act(
     instruction: string,
     options?: ModelOptions & VerifyOptions & { reuse?: boolean },

@@ -467,3 +467,70 @@ test('label-format schemas present only granted operator choices, enforce exact 
   assert((await h.session.act('Show me the thing', { expect: done })).verified);
   assert.equal(h.actions.length, 1);
 });
+
+test('proposals are one-use, exact, session-local and fenced by target, layout and revision', async (t) => {
+  const one = harness(t);
+  const two = harness(t, { policy: { tenant: 'two' } });
+  const other = two.session;
+  const { session, state, actions, captures, backend } = one;
+  await Promise.all([session.open(), other.open()]);
+  const take = async () => (await session.observe('Show'))[0];
+  const first = await take();
+  assert(Object.isFrozen(first));
+  assert(!JSON.stringify(first).includes('ref'));
+  const stale = (proposal) => assert.rejects(session.execute(proposal), cause('TARGET_CHANGED'));
+  await assert.rejects(other.execute(first), cause('TARGET_CHANGED'));
+  assert.equal(two.captures(), 0);
+  for (const change of [
+    { token: randomUUID() },
+    { id: 'other' },
+    { review: true },
+    { value: 'other' },
+    { expiresAt: Date.now() + 60000 },
+  ]) {
+    const original = await take();
+    await stale({ ...original, ...change });
+    await stale(original);
+  }
+  const replaced = await take();
+  state.items[0] = item('button', 'Show');
+  await stale(replaced);
+  const moved = await take();
+  state.items[0].x++;
+  await stale(moved);
+  const navigated = await take();
+  state.revision = randomUUID();
+  await stale(navigated);
+  const previous = await take();
+  await take();
+  await stale(previous);
+  const handoff = await take();
+  backend.handoff = async () => ({ state: 'human' });
+  await session.handoff();
+  await stale(handoff);
+  assert.equal(captures(), 0);
+  assert.equal(actions.length, 0);
+  const last = await take();
+  const result = await session.execute(JSON.parse(JSON.stringify(last)), { expect: done });
+  assert(result.verified);
+  await stale(last);
+  assert.equal(captures(), 1);
+  assert.equal(actions.length, 1);
+});
+test('expiry during screenshot capture retires a proposal before approval or dispatch', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const { session, backend, actions } = harness(t);
+  await session.open();
+  const [proposal] = await session.observe();
+  assert.equal(proposal.expiresAt, Date.now() + 5000);
+  const capture = backend.capture;
+  backend.capture = async (ctx) => {
+    const result = await capture(ctx);
+    t.mock.timers.tick(5001);
+    return result;
+  };
+  await assert.rejects(session.execute(proposal), cause('TARGET_CHANGED'));
+  assert.deepEqual(actions, []);
+  backend.capture = capture;
+  assert.equal((await session.execute('show')).status, 'dispatched');
+});

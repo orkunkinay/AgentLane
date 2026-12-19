@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { policyFor, denied, needsReview, ruleFor } from './policy.js';
+import { policyFor, denied, needsReview, ruleFor, proposalSchema } from './policy.js';
 import { guarded, inference, instructionText } from './inference.js';
 import { compileExtraction, validateFields, collectionResult } from './fields.js';
 import {
@@ -17,13 +17,6 @@ function duration(value = 2000) {
   if (!Number.isInteger(value) || value < 0 || value > 30000) throw denied('INVALID_REQUEST');
   return value;
 }
-const proposal = ({ rule }) => ({
-  id: rule.id,
-  role: rule.role,
-  name: rule.name,
-  mode: rule.mode,
-  review: needsReview(rule),
-});
 const outcome = (rule, status) => ({
   id: rule.id,
   status,
@@ -60,6 +53,7 @@ export function executionSession({
     terminal;
   const counts = new Map(),
     history = observationHistory(policy),
+    proposals = new Map(),
     cache = new Map();
   const totals = {
     reads: 0,
@@ -98,6 +92,51 @@ export function executionSession({
   const allowMutation = () => {
     if (uncertain) throw denied('OPERATION_OUTCOME_UNKNOWN');
   };
+  // Proposals describe a concrete observation, not durable permission. Keep
+  // only the latest set of fingerprints and opaque tokens in this session.
+  const binding = (revision, target) => fingerprint([revision, target]);
+  function proposal({ rule, target, revision }) {
+    const token = randomUUID();
+    const remaining = Math.min(5000, policy.budgets.ms - elapsed(), policy.expiresAt - Date.now());
+    const expiresAt = Date.now() + remaining;
+    const item = Object.freeze({
+      id: rule.id,
+      role: rule.role,
+      name: rule.name,
+      mode: rule.mode,
+      review: needsReview(rule),
+      token,
+      expiresAt,
+    });
+    proposals.set(token, {
+      expiresAt,
+      deadline: performance.now() + remaining,
+      target: binding(revision, target),
+      rule,
+    });
+    return item;
+  }
+  function takeProposal(value) {
+    const parsed = proposalSchema.safeParse(value);
+    if (!parsed.success) throw denied('TARGET_CHANGED');
+    const item = parsed.data;
+    const prior = proposals.get(item.token);
+    if (
+      !prior ||
+      prior.expiresAt !== item.expiresAt ||
+      prior.rule.id !== item.id ||
+      prior.rule.name !== item.name ||
+      prior.rule.role !== item.role ||
+      prior.rule.mode !== item.mode ||
+      needsReview(prior.rule) !== item.review
+    )
+      throw denied('TARGET_CHANGED');
+    return prior;
+  }
+  function requireCurrent(prior) {
+    if (prior && (Date.now() >= prior.expiresAt || performance.now() >= prior.deadline))
+      throw denied('TARGET_CHANGED');
+  }
   async function read() {
     requireOpen();
     charge();
@@ -234,6 +273,7 @@ export function executionSession({
       emit('target.moved');
     }
     const { revision, frame } = await capture(true);
+    requireCurrent(choice.proposal);
     if (revision !== state.revision) throw denied('TARGET_CHANGED');
     const request = Object.freeze({
       id: rule.id,
@@ -284,16 +324,32 @@ export function executionSession({
     return outcome(rule, ok ? 'verified' : 'unverified');
   }
   async function execute(id, options = {}) {
-    const rule = ruleFor(policy, id);
+    allowMutation();
+    let prior;
+    try {
+      if (typeof id !== 'string') prior = takeProposal(id);
+    } finally {
+      proposals.clear();
+    }
+    requireCurrent(prior);
+    const rule = prior?.rule ?? ruleFor(policy, id);
     const state = await read();
     const expected =
       rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
-    if (observed(state, expected)) return outcome(rule, 'already_satisfied');
     const target = resolve(state, rule);
+    requireCurrent(prior);
+    if (prior && prior.target !== binding(state.revision, target)) throw denied('TARGET_CHANGED');
+    if (observed(state, expected)) return outcome(rule, 'already_satisfied');
     if (!target) throw denied('NO_ELIGIBLE_ACTION');
-    return dispatch({ rule, target, revision: state.revision }, options, undefined, state);
+    return dispatch(
+      { rule, target, revision: state.revision, proposal: prior },
+      options,
+      undefined,
+      state,
+    );
   }
   async function act(instruction, options = {}) {
+    proposals.clear();
     instructionText(instruction);
     allowMutation();
     const state = await read();
@@ -315,6 +371,7 @@ export function executionSession({
     return { ...receipt, reused: !!cached };
   }
   async function agent(instruction, options = {}) {
+    proposals.clear();
     instructionText(instruction);
     const goal = condition(policy, options.goal);
     duration(options.timeoutMs);
@@ -368,6 +425,7 @@ export function executionSession({
     }
   }
   async function visit(url, first) {
+    proposals.clear();
     if (first && opened) throw denied('SESSION_ALREADY_OPEN');
     if (!first) requireOpen();
     if (!policy.urls.includes(url)) throw denied();
@@ -396,6 +454,7 @@ export function executionSession({
     },
     waitFor: (expected, timeoutMs) => waitFor(condition(policy, expected), timeoutMs),
     observe: async (instruction, options = {}) => {
+      proposals.clear();
       if (instruction !== undefined) instructionText(instruction);
       const state = await read();
       const choices = candidates(state);
@@ -425,9 +484,11 @@ export function executionSession({
       charge();
       history.clear();
       cache.clear();
+      proposals.clear();
       return backend.handoff(ctx);
     },
     waitForHandback: async () => {
+      proposals.clear();
       if (!backend.waitForHandback) throw denied();
       requireOpen();
       charge();
@@ -444,6 +505,7 @@ export function executionSession({
     parent?.removeEventListener('abort', abort);
     history.clear();
     cache.clear();
+    proposals.clear();
     closePromise = Promise.resolve()
       .then(() => backend.close())
       .catch((error) => {
