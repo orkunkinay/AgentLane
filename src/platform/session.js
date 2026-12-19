@@ -249,26 +249,51 @@ export function executionSession({
       const id = randomUUID();
       const expiresAt = Math.min(Date.now() + 5000, policy.expiresAt);
       const { tenant, user, agent, origin, objective } = policy;
-      const answer = await guarded(
-        Promise.resolve(
-          approve(
-            Object.freeze({
-              id,
-              expiresAt,
-              tenant,
-              user,
-              agent,
-              origin,
-              objective,
-              action: rule,
-              revision: request.revision,
-              target: request.target,
-            }),
-            signal,
-          ),
-        ),
-        signal,
+      const approval = new AbortController();
+      const cancel = () => approval.abort();
+      signal.addEventListener('abort', cancel, { once: true });
+      let expired = false;
+      const timer = setTimeout(
+        () => {
+          expired = true;
+          cancel();
+        },
+        Math.max(1, expiresAt - Date.now()),
       );
+      let answer;
+      try {
+        answer = await guarded(
+          Promise.resolve().then(() =>
+            approve(
+              Object.freeze({
+                id,
+                expiresAt,
+                tenant,
+                user,
+                agent,
+                origin,
+                objective,
+                action: Object.freeze({
+                  ...rule,
+                  ...(request.expect ? { expect: request.expect } : {}),
+                }),
+                revision: request.revision,
+                target: request.target,
+              }),
+              approval.signal,
+            ),
+          ),
+          approval.signal,
+        );
+      } catch (error) {
+        check();
+        if (expired || Date.now() >= expiresAt) throw denied('APPROVAL_EXPIRED');
+        throw error;
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+        approval.abort();
+      }
       if (Date.now() >= expiresAt) throw denied('APPROVAL_EXPIRED');
       accepted = answer?.id === id && answer.approved === true;
     }
@@ -356,6 +381,19 @@ export function executionSession({
       expect: expected,
     });
     await review(request, rule);
+    if (needsReview(rule) && !backend.review) {
+      // An operator may finish reviewing after the application changes. Recheck
+      // semantic identity before handing the existing frame to the executor.
+      const latest = await read();
+      const nowTarget = resolve(latest, rule);
+      if (
+        latest.revision !== request.revision ||
+        !nowTarget ||
+        fingerprint(nowTarget) !== fingerprint(request.target) ||
+        observed(latest, request.expect)
+      )
+        throw denied('TARGET_CHANGED');
+    }
     charge();
     checkpoint?.before(rule.id);
     counts.set(rule.id, (counts.get(rule.id) ?? 0) + 1);

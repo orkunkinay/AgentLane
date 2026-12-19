@@ -97,3 +97,13 @@ server ledger and returned to the top. A second tab's draft and scroll
 offset survived. This fixture used an instrumented disposable profile
 and a loopback isolated browser. It does not exercise nested scrolling,
 physical keyboard or pointer behavior, or public network isolation.
+
+Isolated SDK operator callbacks receive the exact action including its dynamic
+expected marker. Their review signal is cancelled on parent cancellation, session
+expiry or the five-second review deadline. An uncooperative callback cannot keep
+the action pending indefinitely or authorize a later dispatch. After approval,
+the SDK reads the current semantic state and refuses a changed revision, control
+identity, label, position or newly present expected marker before submitting input.
+The isolated executor still performs its own final screenshot and target checks.
+This additional observation consumes the ordinary operation budget. Chrome popup
+review uses its existing executor-enforced review lifetime and exact request binding.

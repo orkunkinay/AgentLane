@@ -749,3 +749,62 @@ test('renewed sessions do not reset model calls, operation counts, token spend o
     if (limit === 'tokens') assert.equal(stopped.budget.tokens, 3004);
   }
 });
+test('isolated approvals expose dynamic conditions and refuse semantic changes after a delayed decision', async (t) => {
+  let release, displayed;
+  const h = harness(t, {
+    policy: { actions: [{ ...button, approval: 'required' }] },
+    approve: (p, signal) => {
+      displayed = p;
+      return new Promise((resolve) => {
+        release = () => resolve({ id: p.id, approved: true });
+      });
+    },
+  });
+  await h.session.open();
+  const pending = h.session.act('Show', { expect: done, timeoutMs: 0 });
+  while (!release) await new Promise((r) => setImmediate(r));
+  assert.deepEqual(displayed.action.expect, done);
+  assert(Object.isFrozen(displayed.action));
+  h.state.items[0] = { ...h.state.items[0], ref: 'a'.repeat(32) };
+  release();
+  await assert.rejects(pending, cause('TARGET_CHANGED'));
+  assert.equal(h.actions.length, 0);
+});
+test('isolated approval cancellation settles even when the operator callback ignores its signal', async (t) => {
+  const controller = new AbortController();
+  let displayed, approvalSignal;
+  const h = harness(t, {
+    signal: controller.signal,
+    policy: { actions: [{ ...button, approval: 'required' }] },
+    approve: (p, s) => {
+      displayed = p;
+      approvalSignal = s;
+      return new Promise(() => {});
+    },
+  });
+  await h.session.open();
+  const pending = h.session.act('Show', { expect: done });
+  while (!displayed) await new Promise((r) => setImmediate(r));
+  controller.abort();
+  await assert.rejects(pending, cause('OPERATION_CANCELLED'));
+  assert(approvalSignal.aborted);
+  assert.equal(h.actions.length, 0);
+});
+test('isolated approval expires without dispatch when a callback returns after the bounded review window', async (t) => {
+  let displayed, approvalSignal;
+  const h = harness(t, {
+    policy: { actions: [{ ...button, approval: 'required' }] },
+    approve: (p, s) => {
+      displayed = p;
+      approvalSignal = s;
+      return new Promise(() => {});
+    },
+  });
+  await h.session.open();
+  const started = Date.now();
+  await assert.rejects(h.session.act('Show', { expect: done }), cause('APPROVAL_EXPIRED'));
+  assert(Date.now() - started < 6500);
+  assert(approvalSignal.aborted);
+  assert(displayed.action.expect);
+  assert.equal(h.actions.length, 0);
+});
