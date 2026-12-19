@@ -118,13 +118,30 @@ ControlRegistry.prototype.requestHandoff = function (...args) {
       competing.every((reply) => reply.structuredContent?.code === 'HANDOFF_ADMISSION_PENDING'),
     );
     assert(competing.every((reply) => reply.structuredContent?.mayHaveExecuted === false));
-    assert(!result.isError, result.content[0].text);
-    assert.equal(JSON.parse(result.content[0].text).state, 'waiting');
+    // The writer's bounded backoff can outlast the 75 ms handoff admission
+    // window. A safe refusal is distinct from successful publication below.
+    if (result.isError) {
+      assert(
+        ['RESOURCE_BUSY', 'HANDOFF_OPERATIONS_PENDING'].includes(result.structuredContent?.code),
+      );
+      assert.equal(result.structuredContent.retrySafe, true);
+      assert.equal(result.structuredContent.mayHaveExecuted, false);
+      assert.equal(registry.pendingHandoffs().length, 0);
+    } else assert.equal(JSON.parse(result.content[0].text).state, 'waiting');
   } else {
     assert(competing.every((reply) => !reply.isError));
     assert.equal(result.structuredContent?.code, 'HANDOFF_OPERATIONS_PENDING');
   }
-  assert.equal(JSON.parse((await assistance('help')).content[0].text).state, 'waiting');
+  // Once the original action has settled, the exact same request ID must
+  // publish successfully. A refusal above never counts as a handoff.
+  const published = await assistance('help');
+  assert(!published.isError, published.content[0].text);
+  assert.equal(JSON.parse(published.content[0].text).state, 'waiting');
+  assert.equal(workspace.read('note').version, 2);
+  assert.equal(
+    registry.history(id).filter((row) => row.intent === 'observe').length,
+    requirePriority ? 0 : 6,
+  );
   assert.equal(registry.pendingHandoffs().length, 1);
   assert((await edit(2)).isError);
   registry.decideHandoff(id, 'help', 'take');
@@ -163,6 +180,7 @@ ControlRegistry.prototype.requestHandoff = function (...args) {
     JSON.stringify({
       handoffMs,
       publishedOnFirstRequest: !result.isError,
+      publishedAfterSettlement: !published.isError,
       competingAdmitted: competing.filter((reply) => !reply.isError).length,
       competingRefused: competing.filter((reply) => reply.isError).length,
       statusAndPeerAvailable: true,
