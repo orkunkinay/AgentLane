@@ -59,7 +59,6 @@ try {
     witness: (await chrome.storage.session.get('continuity')).continuity,
   }));
   assert(old.witness.owners.length === 1);
-  const browser = await rig.context.browser().newBrowserCDPSession();
   const internals = await rig.context.newPage();
   await internals.goto('chrome://serviceworker-internals');
 
@@ -80,14 +79,12 @@ try {
     'worker globals actually lost',
   );
   result.actualWorkerGlobalsLost = true;
-  await setup.waitForFunction(() =>
-    document.querySelector('#session-list').textContent.includes('HUMAN_CONTROL'),
-  );
+  const handback = setup.getByRole('button', { name: 'Hand back to agent', exact: true });
+  await handback.waitFor();
   const state = await worker.evaluate(() =>
     [...benchLane.sessions.values()].map((s) => ({ tab: s.tabId, control: s.control })),
   );
-  assert.equal(state[0].tab, old.owner);
-  assert.equal(state[0].control, 'HUMAN_CONTROL');
+  assert.deepEqual(state, [{ tab: old.owner, control: 'HUMAN_CONTROL' }]);
   result.actualWorkerTerminationReconcilesExactTarget = true;
   // The setup control is the human authorization surface; agent calls cannot resume.
   await worker.evaluate(() => benchConnect());
@@ -95,9 +92,13 @@ try {
   const refused = await raw('open', { url: origin + '/must-not-navigate' });
   assert(refused.isError);
   result.handbackRequired = true;
-  await setup.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
-  await setup.waitForFunction(
-    () => !document.querySelector('#session-list').textContent.includes('HUMAN_CONTROL'),
+  await handback.click();
+  await setup.getByRole('button', { name: 'Take control', exact: true }).waitFor();
+  assert.deepEqual(
+    await worker.evaluate(() =>
+      [...benchLane.sessions.values()].map((s) => ({ tab: s.tabId, control: s.control })),
+    ),
+    [{ tab: old.owner, control: 'DISCONNECTED' }],
   );
   const recovered = await call('open', { url: origin + '/must-not-navigate' });
   assert(recovered.recovered);
