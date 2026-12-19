@@ -357,7 +357,11 @@ try {
     await page.goto(url);
     await page.getByRole('button', { name: 'Create agent window', exact: true }).waitFor();
   };
+  // An old local SDK consent did not disclose the optional scroll capability.
+  // The ordinary visual disclosure and website policy remain valid.
+  await worker.evaluate(() => chrome.storage.local.set({ semanticConsentVersion: 1 }));
   await restart();
+  assert.equal(await page.locator('#semantic-consent').isChecked(), false);
   assert.equal(
     await page.locator('#origins').inputValue(),
     'https://www.google.com\nhttps://example.com',
@@ -367,9 +371,18 @@ try {
     true,
   );
   await page.getByRole('radio', { name: 'Any website', exact: true }).check();
+  await page.locator('#sdk-access > summary').click();
+  await page.locator('#semantic-consent').check();
   await page.locator('#prepare').click();
   await page.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
+  assert.equal(
+    await worker.evaluate(
+      async () => (await chrome.storage.local.get('semanticConsentVersion')).semanticConsentVersion,
+    ),
+    2,
+  );
   await restart();
+  assert.equal(await page.locator('#semantic-consent').isChecked(), true);
   assert.equal(
     await page.getByRole('radio', { name: 'Any website', exact: true }).isChecked(),
     true,

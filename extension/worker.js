@@ -8,6 +8,7 @@ import {
   restoreAccessPolicies,
 } from './starting-websites.js';
 export const lane = new Lane(chrome);
+const semanticConsentVersion = 2;
 let preparing = false;
 const confirmations = new Map();
 lane.confirmScope = (owner, { id }) =>
@@ -57,7 +58,7 @@ const settingsReady = chrome.storage.local
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
     accessConsent = saved.accessConsentVersion === 4;
     lane.documentConsent = accessConsent;
-    lane.semanticConsent = accessConsent && saved.semanticConsentVersion === 1;
+    lane.semanticConsent = accessConsent && saved.semanticConsentVersion === semanticConsentVersion;
     environmentId = saved.browserEnvironmentId;
     if (typeof environmentId !== 'string' || !/^[0-9a-f-]{36}$/.test(environmentId)) {
       environmentId = crypto.randomUUID();
@@ -575,7 +576,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       await chrome.storage.local.set({
         startingPolicy: policy,
         accessConsentVersion: 4,
-        semanticConsentVersion: semanticConsent ? 1 : 0,
+        semanticConsentVersion: semanticConsent ? semanticConsentVersion : 0,
       });
       lane.semanticConsent = semanticConsent;
       accessConsent = true;

@@ -1,0 +1,35 @@
+{
+  "browser": "Chrome/159.0.8154.6",
+  "results": [
+    {
+      "mode": "isolated-fixture",
+      "scrolls": [
+        "moved",
+        "unchanged",
+        "moved"
+      ],
+      "captures": 4,
+      "click": "verified",
+      "websiteEffects": 1,
+      "modelCalls": 0,
+      "excessDenied": true,
+      "staleProposalDenied": true
+    },
+    {
+      "mode": "chrome",
+      "scrolls": [
+        "moved",
+        "unchanged",
+        "moved"
+      ],
+      "captures": 4,
+      "click": "verified",
+      "websiteEffects": 1,
+      "modelCalls": 0,
+      "excessDenied": true,
+      "staleProposalDenied": true
+    }
+  ],
+  "humanDraft": "intact",
+  "humanScrollY": 0
+}

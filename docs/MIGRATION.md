@@ -29,6 +29,9 @@ Node.js 22.13.0 or newer is required. The eight legacy `lane_*` tools remain ava
 Scoped protocol v2 and the [optional SDK](platform/SDK.md) require matching source
 components and separate consent in **Browser settings → Optional SDK access**.
 An older extension cannot provide those SDK operations.
+SDK consent version 2 discloses bounded scrolling. Version 1 does not carry
+forward. Check the optional box again only after reviewing the new disclosure.
+Existing SDK grants omit `maxScrolls` and still cannot scroll.
 
 To roll back, finish sessions and retain all private state for review. Restore the
 known working source and lockfile in the original installation path, run `npm ci`

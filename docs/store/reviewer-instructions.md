@@ -149,7 +149,9 @@ the historical 0.1.1 submitted ZIP. Do not submit a rebuilt archive under its ol
 
 The Optional SDK access checkbox is separate and disabled by default. Enable it
 only for a trusted test application. It allows bounded page text and control-label
-reads, screenshots and named-control operations in that application's owned tabs.
+reads, screenshots, bounded scrolling and named-control operations in that application's owned tabs.
+SDK disclosure version 2 requires fresh consent if version 1 was accepted.
+Scrolling is disabled unless an operator sets a positive per-grant limit.
 Input values, credential controls and editable contents are excluded from semantic
 reads. Screenshots and ordinary page text can contain sensitive information.
 

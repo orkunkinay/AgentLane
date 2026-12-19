@@ -69,3 +69,31 @@ expected marker is absent immediately before input, including accessibility-labe
 changes that leave screenshot pixels identical. A no-effect refusal consumes the
 frame and action attempt budget. Seven grant tests and the disposable scoped
 Chrome fixture cover authorization and this dispatch race.
+
+## Reaching offscreen content
+
+Set the optional grant field `maxScrolls` to an integer from 1 to 100.
+Omitting it denies scrolling and preserves earlier checkpoint scopes.
+`session.scroll('down')` or `session.scroll('up')` consumes one frame,
+one scroll attempt and one step. It moves the owned top-level document by
+80% of its viewport height, capped at 608 CSS pixels. It has no coordinate,
+distance, frame-selection or window-selection argument. A site may react to
+scrolling, including by making requests. Obtain a fresh observation before
+choosing another action. Scrolling invalidates outstanding proposals.
+
+A successful receipt distinguishes `moved` and `unchanged` by comparing the
+immediate vertical offsets. An unchanged offset may also reflect a scroll
+lock or nested scroll area. A stale frame can return `refused`. A missing
+acknowledgement fences subsequent input. Internal PNGs stay hidden from
+callers without a pixel grant. The separate version 2 SDK disclosure in
+personal Chrome must be accepted, even for an operator with a prior version 1
+acceptance. The eight visual MCP tools retain their existing contract.
+
+[Disposable Chrome 159 measurements](results/viewport.json) from
+`node experiments/platform-scroll.mjs` exercised both backends with a
+synthetic 1300-pixel document. Each reached an initially invisible button,
+refused stale and over-budget work, verified one effect in an independent
+server ledger and returned to the top. A second tab's draft and scroll
+offset survived. This fixture used an instrumented disposable profile
+and a loopback isolated browser. It does not exercise nested scrolling,
+physical keyboard or pointer behavior, or public network isolation.
