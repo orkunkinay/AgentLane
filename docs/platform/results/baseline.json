@@ -1,0 +1,1055 @@
+{
+  "sourceRevision": "853520d3803c493f48fff216c8e5ab7d26e0cabb",
+  "sourceDirty": true,
+  "sourceNote": "The temporary node_modules symlink was visible to Git during the timed trial. Every one of the recorded source hashes matched the pinned commit.",
+  "sourceHashes": {
+    "src/native-host.js": "9c693f90fed4912bc4e6b00e5e543051484b99e8f1248e18c14568a4d6ca6a56",
+    "src/attention-firewall.js": "e1f06cddff6e66dce7e0ee2804b0d6701eca962135a9c71a85f0302ffd5cb0a4",
+    "src/resource-policy.js": "ab3f5cab850b0cefe4d7e864949cda3b807f880e83ebc69caff6b1658e8197d7",
+    "experiments/benchmark/admission.mjs": "0e71871dd42bca812679c63aa73cad06039a0e45598861ba05c10091b397d0fc",
+    "experiments/benchmark/admission-trace.mjs": "58afd44cbddc5c68455adf3b3c6fef2c5081a4b93e143be02793ec5e64fb80c7",
+    "experiments/benchmark/rig.mjs": "1b58e82827b3fba6e6296ed23ff728aa1bd057b1a9e6ce45537b2754f5fe1cef",
+    "experiments/benchmark/frame-reservations.mjs": "8a2b079f334e809706f7b121ac7848b664d6df4f2447a4a0bd6c41e25cf145bf",
+    "experiments/benchmark/input-queue.mjs": "3e0ed249cd84ab907b3437eb21bfa88ede56595b9c1f536634aa6b06e50784c7",
+    "experiments/benchmark/reservation-overlay.mjs": "977e5302a5be39a088834e63bba185542d6335d43998d74a3c2cfeeb54bca770",
+    "experiments/reliability.mjs": "54f2ba873c9e108a3f5d29dd26e66f8a26ed7ce8d9ebf6095921bafee7b7e89a",
+    "src/client.js": "d34712be3e3b5177d8a2015879ae8067dde524ff10962b9b68308419b93189cf",
+    "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+    "src/broker-store.js": "87570cdf2108957293ea169fb7bb46a1b28c2ccd9e550312f77d9880ccad0ca0",
+    "src/session-key.js": "842bc0d754e734456eae345f6588d1840eb893109a38fb6e35406de174f1f66d",
+    "extension/lane.js": "ae1d4238e0ba440c7eba5ce8404448fc48262be403e14abc28bffd8e7c4f5e2a",
+    "extension/worker.js": "0b2eb9bf849de19499549cb390f23811a6ce5085ff182c9285598e8f2d7bfd66",
+    "extension/errors.js": "a3d3f2c38365fba7a68b39c2e7940a8c634d5b6eba75d486208c08c122859ce7",
+    "extension/starting-websites.js": "57d2a866d93991e78d22dbbc02896ef8e61d1f427dbe69e8394b6077db3ac54d",
+    "extension/select-picker.js": "d818a2d31adf0a3dba9727a3c29b125ae36e65cd6fdf676fcfb0b1cc078f9f21",
+    "src/framing.js": "e63ddea18aad5537ca4eada7d781d9f2a968c7efd60ae5e93e01f363d6c1fefd",
+    "src/paths.js": "b27a587b45a33fefcd3b963dc0ac4ca376c9c98f543a237315df4c4c04e8c903",
+    "extension/browser-safety.js": "5f5b476dafbdc26ad0baf09193cff1380c313443f204828f653cec728b69b203",
+    "extension/frame-witness.js": "1b45495d34eef2954bc63984d96059b1dbd4c0972afedc19adf4a274d1e88d3f",
+    "extension/continuity.js": "d17b650a0aad90fbae230d2c1fff1c5ae46a248e00cb7452184b56562d1df875",
+    "extension/manifest.json": "0483db992a54ec6115edd59332fc70d2d5e12fc6b2bf7bb09aa077ed51c0bc2a"
+  },
+  "nodeVersion": "24.18.0",
+  "os": "darwin",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "sdkVersion": "1.32.2",
+  "unit": {
+    "passed": 244,
+    "skipped": 4,
+    "failed": 1,
+    "failure": "test/runtime.test.js assistance reservation, registry busy at runtime-handoff-admission.mjs:121"
+  },
+  "dependencyAudit": {
+    "critical": 1,
+    "package": "cross-spawn@7.0.6"
+  },
+  "workflow": {
+    "version": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "mode": "headless",
+    "backend": "MCP stdio + native messaging + Unix socket + real chrome.debugger",
+    "syntheticHttpOnlySession": true,
+    "visualCoordinateWorkflow": true,
+    "trustedClickAndText": true,
+    "contentEditableMutationIsolated": true,
+    "concurrentRendererRounds": 30,
+    "recreatedTabs": 0,
+    "dynamicMenuAndLinkNavigation": true,
+    "navigationProbes": [
+      {
+        "kind": "iframe",
+        "captureAttempts": 2,
+        "inputAccepted": true
+      },
+      {
+        "kind": "history",
+        "captureAttempts": 2,
+        "inputAccepted": true
+      }
+    ],
+    "humanFieldUnchanged": true,
+    "humanSelectedTabPreserved": true,
+    "nativeMonitor": "NOT RUN",
+    "osKeyboardMouseSpaces": "Physical human participation NOT TESTED",
+    "realExistingAccount": "NOT TESTED"
+  },
+  "concurrency": {
+    "resourceCaveat": "Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.",
+    "results": [
+      {
+        "agents": 1,
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 11,
+          "rssKiB": 738736,
+          "lifetimeCpuPercent": 29.9
+        },
+        "resourcesAfter": {
+          "processes": 12,
+          "rssKiB": 846960,
+          "lifetimeCpuPercent": 9.5
+        },
+        "screenshotSamples": [
+          371.27087500000016,
+          426.130459,
+          431.88483300000007,
+          480.26104100000157
+        ],
+        "ok": true,
+        "sideEffects": 1,
+        "durationMs": 4854.3517919999995,
+        "screenshotP50Ms": 429.007646,
+        "screenshotP95Ms": 473.00460980000133
+      },
+      {
+        "agents": 1,
+        "activity": "renderer-active",
+        "simulatedHumanCycles": 58,
+        "humanAcceptance": "renderer surrogate",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 11,
+          "rssKiB": 779712,
+          "lifetimeCpuPercent": 23.8
+        },
+        "resourcesAfter": {
+          "processes": 12,
+          "rssKiB": 842288,
+          "lifetimeCpuPercent": 11.299999999999999
+        },
+        "screenshotSamples": [
+          298.35183400000096,
+          359.09979100000055,
+          500.51287500000035,
+          537.7102920000016
+        ],
+        "ok": true,
+        "sideEffects": 1,
+        "durationMs": 4072.2527499999997,
+        "screenshotP50Ms": 429.80633300000045,
+        "screenshotP95Ms": 532.1306794500014
+      },
+      {
+        "agents": 2,
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 12,
+          "rssKiB": 878224,
+          "lifetimeCpuPercent": 39.2
+        },
+        "resourcesAfter": {
+          "processes": 14,
+          "rssKiB": 998080,
+          "lifetimeCpuPercent": 9.1
+        },
+        "screenshotSamples": [
+          304.809792,
+          322.71487499999785,
+          350.7847499999989,
+          360.45520899999974,
+          429.5603749999973,
+          476.6677499999969,
+          508.661458999999,
+          655.8401659999981
+        ],
+        "ok": true,
+        "sideEffects": 2,
+        "durationMs": 4303.146540999998,
+        "screenshotP50Ms": 395.0077919999985,
+        "screenshotP95Ms": 604.3276185499983
+      },
+      {
+        "agents": 2,
+        "activity": "renderer-active",
+        "simulatedHumanCycles": 71,
+        "humanAcceptance": "renderer surrogate",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 12,
+          "rssKiB": 811392,
+          "lifetimeCpuPercent": 24.099999999999998
+        },
+        "resourcesAfter": {
+          "processes": 14,
+          "rssKiB": 993424,
+          "lifetimeCpuPercent": 17.2
+        },
+        "screenshotSamples": [
+          258.9611670000013,
+          407.21816599999875,
+          416.16337499999645,
+          464.43775000000096,
+          493.2462919999998,
+          565.2895409999983,
+          584.4520000000011,
+          612.070291
+        ],
+        "ok": true,
+        "sideEffects": 2,
+        "durationMs": 7385.5297500000015,
+        "screenshotP50Ms": 478.8420210000004,
+        "screenshotP95Ms": 602.4038891500004
+      },
+      {
+        "agents": 5,
+        "activity": "idle",
+        "simulatedHumanCycles": 0,
+        "humanAcceptance": "idle human fixture",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 15,
+          "rssKiB": 1045840,
+          "lifetimeCpuPercent": 66.4
+        },
+        "resourcesAfter": {
+          "processes": 20,
+          "rssKiB": 1422768,
+          "lifetimeCpuPercent": 20.200000000000003
+        },
+        "screenshotSamples": [
+          389.7088339999973,
+          416.54820800000016,
+          422.7927920000002,
+          476.79104100000404,
+          518.3857500000013,
+          523.6474589999998,
+          568.2424159999937,
+          599.9713330000013,
+          621.9424999999974,
+          691.2933339999945,
+          705.8885829999999,
+          707.5460000000021,
+          710.0819169999959,
+          823.5066669999942,
+          903.7989159999997,
+          937.007540999999,
+          951.1606249999968,
+          983.8033329999962,
+          984.1661249999961,
+          1047.1286249999976
+        ],
+        "ok": true,
+        "sideEffects": 5,
+        "durationMs": 11694.547290999995,
+        "screenshotP50Ms": 698.5909584999972,
+        "screenshotP95Ms": 987.3142499999963
+      },
+      {
+        "agents": 5,
+        "activity": "renderer-active",
+        "simulatedHumanCycles": 86,
+        "humanAcceptance": "renderer surrogate",
+        "desktopAcceptance": "NOT_MEASURED",
+        "resourcesBefore": {
+          "processes": 15,
+          "rssKiB": 948576,
+          "lifetimeCpuPercent": 17.5
+        },
+        "resourcesAfter": {
+          "processes": 20,
+          "rssKiB": 1495008,
+          "lifetimeCpuPercent": 20.200000000000006
+        },
+        "screenshotSamples": [
+          245.49824999999691,
+          245.69458300000406,
+          408.12400000000343,
+          435.0236670000013,
+          476.6391250000015,
+          525.1159589999952,
+          568.1562080000003,
+          593.9879169999986,
+          609.3720829999947,
+          611.5962910000017,
+          630.2488329999978,
+          643.4944170000017,
+          662.2413339999985,
+          700.3956249999974,
+          721.4521669999958,
+          843.3622079999986,
+          844.5369159999973,
+          868.2462910000031,
+          875.6657500000001,
+          898.4302499999976
+        ],
+        "ok": true,
+        "sideEffects": 5,
+        "durationMs": 10410.055249999998,
+        "screenshotP50Ms": 620.9225619999997,
+        "screenshotP95Ms": 876.803975
+      }
+    ]
+  },
+  "recovery": {
+    "browser": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/159.0.8154.6",
+      "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "jsVersion": "15.9.128.1"
+    },
+    "results": {
+      "mcpRestartPreservedExactTab": true,
+      "mcpRecoveryMs": 490.21591699999954,
+      "competingLeaseRejected": true,
+      "nativeRestartPreservedExactTab": true,
+      "nativeRestartRecoveredWithoutSetup": true,
+      "nativeRecoveryMs": 830.8507079999999,
+      "committedEffectNotReplayed": true,
+      "fiveMutationKindsExactlyOnceInFixture": true,
+      "lossBeforeServerCommit": true,
+      "manualFallbackPreservedExactTab": true,
+      "lostRegistryFailsClosed": true
+    },
+    "effects": 5,
+    "effectsByKind": {
+      "message": 1,
+      "record": 1,
+      "order": 1,
+      "form": 1,
+      "delete": 1
+    },
+    "faultTiming": "form before server commit; message/record/order/delete after server commit; all before client acknowledgement",
+    "workerRestart": "capability-memory-loss simulation only",
+    "physicalIsolation": "not measured"
+  },
+  "friction": {
+    "mode": "wait",
+    "browser": "Chrome/159.0.8154.6",
+    "sharedSessionInterventions": 0,
+    "authorizedSitePrefillInterventions": 0,
+    "prefilledSubmissions": 1,
+    "challengeInterventions": 1,
+    "surrogateClicks": 2,
+    "handbackClicks": 1,
+    "automaticReturn": false,
+    "surrogateAttentionMs": 544,
+    "challengeSubmissions": 1,
+    "taskEffects": 1,
+    "completed": true,
+    "liveWaitReturnedReceipt": true,
+    "browserReturnedWithoutLiveWait": false,
+    "pendingUnchangedWhileUnavailable": true,
+    "independentAgentCompletedDuringHold": true,
+    "externalCommunicationAdapters": 0
+  },
+  "capture": {
+    "clients": 3,
+    "framesPerClient": 20,
+    "ms": 12025.939833,
+    "times": [
+      [
+        0,
+        573.4668339999989,
+        695324
+      ],
+      [
+        1,
+        892.6360000000004,
+        695356
+      ],
+      [
+        2,
+        984.6550830000015,
+        695360
+      ],
+      [
+        0,
+        941.9988329999996,
+        695324
+      ],
+      [
+        1,
+        662.5137080000004,
+        695356
+      ],
+      [
+        2,
+        772.9914580000004,
+        695360
+      ],
+      [
+        0,
+        404.1697499999991,
+        695324
+      ],
+      [
+        1,
+        507.6909169999999,
+        695356
+      ],
+      [
+        2,
+        551.3780420000003,
+        695360
+      ],
+      [
+        0,
+        540.2587909999984,
+        695324
+      ],
+      [
+        1,
+        537.597749999999,
+        695356
+      ],
+      [
+        2,
+        440.60533399999986,
+        695360
+      ],
+      [
+        0,
+        462.5939589999998,
+        695324
+      ],
+      [
+        1,
+        489.68633299999965,
+        695356
+      ],
+      [
+        2,
+        531.8759580000005,
+        695360
+      ],
+      [
+        0,
+        620.3295419999995,
+        695324
+      ],
+      [
+        1,
+        564.853165999999,
+        695356
+      ],
+      [
+        2,
+        563.7839170000007,
+        695360
+      ],
+      [
+        0,
+        540.0647499999995,
+        695324
+      ],
+      [
+        1,
+        661.9405420000003,
+        695356
+      ],
+      [
+        2,
+        688.4939999999988,
+        695360
+      ],
+      [
+        0,
+        637.3149589999994,
+        695324
+      ],
+      [
+        1,
+        666.4923340000005,
+        695356
+      ],
+      [
+        2,
+        615.2039999999997,
+        695360
+      ],
+      [
+        0,
+        569.3383749999994,
+        695324
+      ],
+      [
+        1,
+        533.6353749999998,
+        695356
+      ],
+      [
+        2,
+        508.6439160000009,
+        695360
+      ],
+      [
+        0,
+        590.9459580000002,
+        695324
+      ],
+      [
+        1,
+        364.721375000001,
+        695356
+      ],
+      [
+        2,
+        604.3951670000006,
+        695360
+      ],
+      [
+        0,
+        614.2161250000008,
+        695324
+      ],
+      [
+        1,
+        855.4471659999981,
+        695356
+      ],
+      [
+        2,
+        528.0256249999984,
+        695360
+      ],
+      [
+        0,
+        549.3599580000009,
+        695324
+      ],
+      [
+        2,
+        577.4209580000024,
+        695360
+      ],
+      [
+        1,
+        639.3111669999998,
+        695356
+      ],
+      [
+        0,
+        649.9907920000005,
+        695324
+      ],
+      [
+        2,
+        510.79554199999984,
+        695360
+      ],
+      [
+        1,
+        579.2292080000007,
+        695356
+      ],
+      [
+        0,
+        482.2637910000012,
+        695324
+      ],
+      [
+        2,
+        382.72820800000045,
+        695360
+      ],
+      [
+        1,
+        607.7907080000004,
+        695356
+      ],
+      [
+        0,
+        389.4077500000021,
+        695324
+      ],
+      [
+        2,
+        682.4124159999992,
+        695360
+      ],
+      [
+        1,
+        482.9941250000011,
+        695356
+      ],
+      [
+        0,
+        723.1208329999972,
+        695324
+      ],
+      [
+        2,
+        495.6527920000008,
+        695360
+      ],
+      [
+        1,
+        529.2420840000013,
+        695356
+      ],
+      [
+        0,
+        482.1747920000016,
+        695324
+      ],
+      [
+        2,
+        477.0465839999997,
+        695360
+      ],
+      [
+        1,
+        583.1084169999995,
+        695356
+      ],
+      [
+        0,
+        530.572417000003,
+        695324
+      ],
+      [
+        2,
+        663.3758749999979,
+        695360
+      ],
+      [
+        1,
+        422.7250409999979,
+        695356
+      ],
+      [
+        0,
+        777.36175,
+        695324
+      ],
+      [
+        2,
+        502.25670900000114,
+        695360
+      ],
+      [
+        1,
+        939.3401660000018,
+        695356
+      ],
+      [
+        0,
+        572.8412500000013,
+        695324
+      ],
+      [
+        2,
+        797.090833000002,
+        695360
+      ],
+      [
+        1,
+        490.0924159999995,
+        695356
+      ]
+    ],
+    "samples": [
+      [
+        457.578125,
+        "2",
+        988.546875,
+        212.875,
+        50.875
+      ],
+      [
+        452.828125,
+        "2",
+        1004.09375,
+        211.625,
+        51.078125
+      ],
+      [
+        452.828125,
+        "2",
+        1017.1875,
+        210.84375,
+        58.609375
+      ],
+      [
+        452.828125,
+        "2",
+        1024.5,
+        219.875,
+        58.859375
+      ],
+      [
+        452.828125,
+        "2",
+        1030.453125,
+        221.703125,
+        68.546875
+      ],
+      [
+        420.390625,
+        "2",
+        1037.765625,
+        235.0625,
+        68.515625
+      ],
+      [
+        652.515625,
+        "2",
+        1037.0625,
+        235.0625,
+        69.40625
+      ],
+      [
+        400.625,
+        "2",
+        1019.59375,
+        236.421875,
+        66.5
+      ],
+      [
+        400.625,
+        "2",
+        1008.203125,
+        235.46875,
+        73.53125
+      ],
+      [
+        400.625,
+        "2",
+        1016.765625,
+        240.875,
+        74.65625
+      ],
+      [
+        395.484375,
+        "2",
+        1016.40625,
+        247.921875,
+        82.890625
+      ],
+      [
+        395.484375,
+        "2",
+        1019.125,
+        254.296875,
+        82.328125
+      ],
+      [
+        395.484375,
+        "2",
+        1019.34375,
+        268.328125,
+        83.140625
+      ],
+      [
+        395.484375,
+        "2",
+        1019.171875,
+        273.4375,
+        86.96875
+      ],
+      [
+        395.484375,
+        "2",
+        1023.25,
+        280.09375,
+        87.421875
+      ],
+      [
+        332.53125,
+        "2",
+        1024.125,
+        280.25,
+        88.609375
+      ],
+      [
+        394.765625,
+        "2",
+        1028.640625,
+        284.859375,
+        89.171875
+      ],
+      [
+        394.765625,
+        "2",
+        1018.375,
+        273.96875,
+        85.625
+      ],
+      [
+        394.765625,
+        "2",
+        1022.328125,
+        273.046875,
+        85.625
+      ],
+      [
+        280.296875,
+        "2",
+        1031.296875,
+        281.671875,
+        89.4375
+      ],
+      [
+        314.578125,
+        "2",
+        1024.3125,
+        282.859375,
+        91.921875
+      ],
+      [
+        316.5,
+        "2",
+        1025.453125,
+        289.15625,
+        91.6875
+      ],
+      [
+        316.5,
+        "2",
+        1028.734375,
+        288.421875,
+        93.953125
+      ],
+      [
+        316.5,
+        "2",
+        1029.9375,
+        288.734375,
+        96
+      ],
+      [
+        280.921875,
+        "2",
+        1024.75,
+        289.59375,
+        95.15625
+      ],
+      [
+        280.921875,
+        "2",
+        1032.71875,
+        294,
+        99.359375
+      ],
+      [
+        280.921875,
+        "2",
+        1035.125,
+        300.171875,
+        99.359375
+      ],
+      [
+        280.921875,
+        "2",
+        1038.828125,
+        306.78125,
+        99.78125
+      ],
+      [
+        280.921875,
+        "2",
+        1039.03125,
+        306.78125,
+        99.75
+      ],
+      [
+        140.15625,
+        "2",
+        1037.4375,
+        304.640625,
+        106.265625
+      ],
+      [
+        171.4375,
+        "2",
+        1044.890625,
+        305.96875,
+        106.53125
+      ],
+      [
+        107.46875,
+        "2",
+        1040.171875,
+        309.78125,
+        101.625
+      ],
+      [
+        107.46875,
+        "2",
+        1038.984375,
+        297.34375,
+        105.515625
+      ],
+      [
+        107.46875,
+        "2",
+        1039.984375,
+        296.875,
+        101.265625
+      ],
+      [
+        222.09375,
+        "2",
+        1039.765625,
+        301.765625,
+        103.5
+      ],
+      [
+        153.171875,
+        "2",
+        1036.578125,
+        301.765625,
+        103.5
+      ],
+      [
+        392.578125,
+        "2",
+        1035.609375,
+        297.65625,
+        102.375
+      ],
+      [
+        392.578125,
+        "2",
+        1043.125,
+        303.109375,
+        105.953125
+      ],
+      [
+        392.578125,
+        "2",
+        1047.28125,
+        307.421875,
+        109.421875
+      ],
+      [
+        144.34375,
+        "2",
+        1040.046875,
+        304.625,
+        112.625
+      ],
+      [
+        125.828125,
+        "2",
+        1050.484375,
+        309.28125,
+        110.390625
+      ],
+      [
+        146.59375,
+        "2",
+        1048.375,
+        299.796875,
+        106.375
+      ],
+      [
+        142.5625,
+        "2",
+        1040.21875,
+        298.75,
+        105.28125
+      ],
+      [
+        142.5625,
+        "2",
+        1040.703125,
+        295.796875,
+        105.359375
+      ],
+      [
+        142.5625,
+        "2",
+        1041.46875,
+        294.4375,
+        106.515625
+      ],
+      [
+        171.28125,
+        "2",
+        1037.96875,
+        284.21875,
+        98.09375
+      ],
+      [
+        127.375,
+        "2",
+        1039.03125,
+        287.015625,
+        102.203125
+      ],
+      [
+        127.375,
+        "2",
+        1034.375,
+        292.078125,
+        102.078125
+      ],
+      [
+        127.375,
+        "2",
+        1024.453125,
+        295.109375,
+        105.25
+      ],
+      [
+        195.390625,
+        "2",
+        1015.765625,
+        280.65625,
+        100.25
+      ],
+      [
+        148.578125,
+        "2",
+        1018.015625,
+        286,
+        100.25
+      ],
+      [
+        105.34375,
+        "2",
+        1018.03125,
+        286,
+        99.796875
+      ],
+      [
+        115.359375,
+        "2",
+        1008.609375,
+        277.515625,
+        95.609375
+      ],
+      [
+        176.25,
+        "2",
+        1009.5,
+        272.3125,
+        95.546875
+      ],
+      [
+        176.25,
+        "2",
+        1005.71875,
+        272.046875,
+        93.34375
+      ],
+      [
+        149.046875,
+        "2",
+        997.53125,
+        264.828125,
+        91.5625
+      ],
+      [
+        149.046875,
+        "2",
+        994.515625,
+        266.328125,
+        82.9375
+      ]
+    ]
+  }
+}

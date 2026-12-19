@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 1,
+  "baseline": "853520d3803c493f48fff216c8e5ab7d26e0cabb",
+  "items": [
+    {
+      "id": "RES-01",
+      "scope": [
+        2
+      ],
+      "acceptance": "Pin current release and source, trace runtime, inference, caching, reliability, licenses and managed boundaries.",
+      "dependencies": [],
+      "status": "verified",
+      "tests": [
+        "docs/platform/STAGEHAND.md"
+      ],
+      "benchmarks": [
+        "docs/platform/COMPARISON.md"
+      ],
+      "limitations": "Managed service internals are unverified."
+    },
+    {
+      "id": "RES-02",
+      "scope": [
+        3,
+        22
+      ],
+      "acceptance": "Compare primary browser, model, scheduling, orchestration and evaluation approaches. Test the concrete hypotheses.",
+      "dependencies": [],
+      "status": "partial",
+      "tests": [
+        "docs/platform/RESEARCH.md"
+      ],
+      "benchmarks": [],
+      "limitations": "See R-01 through R-07 for experiments."
+    },
+    {
+      "id": "BASE-01",
+      "scope": [
+        4
+      ],
+      "acceptance": "Record checkout, preserve existing work, audit broker, UI, tests, runtime, release path and run unmodified baseline.",
+      "dependencies": [],
+      "status": "verified",
+      "tests": [
+        "docs/platform/CHECKPOINT.md"
+      ],
+      "benchmarks": [
+        "docs/platform/results/baseline.json"
+      ],
+      "limitations": "The baseline has one registry contention failure and four skipped tests."
+    },
+    {
+      "id": "OWN-01",
+      "scope": [
+        1,
+        5,
+        13
+      ],
+      "acceptance": "Preserve exact ownership, input freshness, moved tabs, observe-only, revocation, private handback and independent peers.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "test/lane.test.js",
+        "test/client.test.js",
+        "experiments/human-friction.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/baseline.json"
+      ],
+      "limitations": "Physical behavior and new surfaces require separate qualification."
+    },
+    {
+      "id": "OWN-02",
+      "scope": [
+        5,
+        13,
+        18
+      ],
+      "acceptance": "Count control latency, unrequested activation, mouse, keyboard, clipboard and human work preservation by completed task.",
+      "dependencies": [
+        "OWN-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/PHYSICAL-ACCEPTANCE.md"
+      ],
+      "benchmarks": [
+        "docs/platform/results/baseline.json"
+      ],
+      "limitations": "Physical participation and desktop measurements pending."
+    },
+    {
+      "id": "SCH-01",
+      "scope": [
+        6,
+        18
+      ],
+      "acceptance": "Remove blocking resource samples, bound pressure waits and preserve FIFO cancellation and independent control progress.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "test/resource-telemetry.test.js",
+        "test/capture-memory.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/ADMISSION.md"
+      ],
+      "limitations": "Injected telemetry has been measured. Recheck full broker workloads."
+    },
+    {
+      "id": "SCH-02",
+      "scope": [
+        6,
+        14,
+        15
+      ],
+      "acceptance": "Atomically claim dependencies, costs, exclusivity and deadlines with aging, fencing, expiry, cancellation and capacity backpressure.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "DET-01",
+      "scope": [
+        4,
+        16
+      ],
+      "acceptance": "Keep eight MCP contracts for visual navigation, file transfer, focus-safe input, frames, owned targets and handoff.",
+      "dependencies": [
+        "OWN-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "experiments/browser.mjs",
+        "experiments/dropdown.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/baseline.json"
+      ],
+      "limitations": "No public selectors, credential or raw protocol API."
+    },
+    {
+      "id": "DET-02",
+      "scope": [
+        4,
+        7,
+        8
+      ],
+      "acceptance": "Return bounded hit-tested semantic controls with document-local references, refuse stale, hidden or ambiguous targets.",
+      "dependencies": [
+        "OWN-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "experiments/semantic-document.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/SEMANTICS.md"
+      ],
+      "limitations": "Validate integration on both transports."
+    },
+    {
+      "id": "OBS-01",
+      "scope": [
+        7,
+        8,
+        10
+      ],
+      "acceptance": "Offer scoped reads, deltas, hybrid pixels and deterministic predicates. Bound data before capture and model dispatch.",
+      "dependencies": [
+        "DET-02"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "PLAN-01",
+      "scope": [
+        4,
+        8,
+        10
+      ],
+      "acceptance": "Resolve instructions into multiple validated proposals, dispatch only authorized targets, and verify explicit outcomes.",
+      "dependencies": [
+        "OBS-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "PLAN-02",
+      "scope": [
+        4,
+        8,
+        14
+      ],
+      "acceptance": "Run bounded multi-step objectives with cancellation, postconditions, checkpoints and safe recovery from interrupted actions.",
+      "dependencies": [
+        "PLAN-01",
+        "DUR-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "DATA-01",
+      "scope": [
+        4,
+        7,
+        10
+      ],
+      "acceptance": "Return schema-validated structured data from bounded observations. Test truth separately from schema success.",
+      "dependencies": [
+        "OBS-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "CACHE-01",
+      "scope": [
+        9,
+        22
+      ],
+      "acceptance": "Scope plan reuse to the grant, user, tenant, site and task. Revalidate fresh state, evict on misfit and never cache approvals.",
+      "dependencies": [
+        "PLAN-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "MODEL-01",
+      "scope": [
+        10
+      ],
+      "acceptance": "Support interchangeable constrained model adapters, fallback on malformed inference, budgets and billed-versus-estimated metrics.",
+      "dependencies": [
+        "OBS-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "DUR-01",
+      "scope": [
+        14
+      ],
+      "acceptance": "Separate dispatch completion and final assertion, enforce budgets, reconcile unknown attempts once with explicit evidence.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "test/browser-workflow.test.js",
+        "test/execution-queue.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/DURABLE.md"
+      ],
+      "limitations": "A page assertion cannot prove a remote business transaction."
+    },
+    {
+      "id": "DUR-02",
+      "scope": [
+        14,
+        15
+      ],
+      "acceptance": "Persist objective work independently of clients, fence crashed workers, recover unstarted leases and never repeat uncertain effects.",
+      "dependencies": [
+        "SCH-02"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "HOST-01",
+      "scope": [
+        15
+      ],
+      "acceptance": "Provision and recycle disposable sandboxed Chromium, bound navigation/egress and expose no public CDP.",
+      "dependencies": [
+        "DET-02",
+        "SEC-008"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "HOST-02",
+      "scope": [
+        15,
+        19
+      ],
+      "acceptance": "Provide reproducible unprivileged Linux deployment, per-tenant storage/network separation, health, scaling and example collection.",
+      "dependencies": [
+        "HOST-01",
+        "DUR-02"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "DX-01",
+      "scope": [
+        16
+      ],
+      "acceptance": "Provide typed composable SDK, constrained tools, capability and schema discovery, examples and stable classified failures.",
+      "dependencies": [
+        "DET-02"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "OBSERV-01",
+      "scope": [
+        19
+      ],
+      "acceptance": "Expose aggregate resource and action timelines, denials, recoveries, usage, cache and cost without content.",
+      "dependencies": [
+        "SCH-02",
+        "PLAN-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "BENCH-01",
+      "scope": [
+        17,
+        18
+      ],
+      "acceptance": "Compare matched tasks, models or scripted callbacks, cold/warm latency, truth and duplicate effects. Keep failed trials.",
+      "dependencies": [
+        "RES-01",
+        "DATA-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "BENCH-02",
+      "scope": [
+        17,
+        18
+      ],
+      "acceptance": "Run shared-browser, interruption, security, long-running recovery, cost and pressure fixtures with explicit evidence limits.",
+      "dependencies": [
+        "SCH-01",
+        "DUR-02",
+        "OBSERV-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "DOC-01",
+      "scope": [
+        20
+      ],
+      "acceptance": "Align site, documentation, troubleshooting, setup, privacy, operations, migration and agent-facing entry points. Inspect mobile and desktop.",
+      "dependencies": [
+        "DX-01",
+        "HOST-02"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "REL-01",
+      "scope": [
+        21
+      ],
+      "acceptance": "Pin dependencies and CI, verify build, declarations, SBOM, secret and dependency scans, archive contents, migration and rollback.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    },
+    {
+      "id": "SEC-001",
+      "scope": [
+        12
+      ],
+      "acceptance": "Malicious client targets another tab or tenant. Assign identity at the trusted boundary, reject caller target substitution and check target membership on every dispatch and after awaited preparation.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "`lane.js` ownership/generation checks and `test/lane.test.js`. Add tenant identity at any server worker boundary."
+    },
+    {
+      "id": "SEC-002",
+      "scope": [
+        12
+      ],
+      "acceptance": "Stale grant, lease or approval reaches replacement target. Bind authority to tenant, principal, environment, target generation, origins, operations, expiry and revocation epoch. Recheck immediately before dispatch.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Current control epochs and single live session lease. Introduce granular grants without weakening existing fences."
+    },
+    {
+      "id": "SEC-003",
+      "scope": [
+        12
+      ],
+      "acceptance": "Compromised client sends unrestricted protocol commands. Strictly validate bounded operation schemas in the executor, prohibit raw CDP/evaluation, credential storage access and unrelated target enumeration.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Fixed public tools, framing and transport tests. New SDK calls must pass the same executor checks."
+    },
+    {
+      "id": "SEC-004",
+      "scope": [
+        12
+      ],
+      "acceptance": "Website or poisoned memory instructs privilege escalation or data transfer. Treat all observations and cached plans as data. Reject operations outside grants regardless of model explanation. Model detection may inform review but cannot grant access.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Narrow current protocol and document-origin policy. Add adversarial fixture tests at the capability boundary."
+    },
+    {
+      "id": "SEC-005",
+      "scope": [
+        12
+      ],
+      "acceptance": "Sensitive mutation uses forged or stale approval. Trusted approval binds exact operation, parameters, destination, principal and browser revision. Consume once and invalidate after relevant state change or expiry.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Human control epochs exist. Current client approval instructions do not implement general sensitive-action authorization. UI semantics cannot be inferred reliably from coordinates alone."
+    },
+    {
+      "id": "SEC-006",
+      "scope": [
+        12
+      ],
+      "acceptance": "Observation discloses secrets or another target. Authorize before capture and before model egress. Scope every returned frame/semantic read to owned target, bound payloads, disable raw retention by default.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Owned screenshots, one-use frames and capture fences. Reliable universal screenshot redaction is unavailable. Explicitly authorize sensitive observation categories rather than promising redaction."
+    },
+    {
+      "id": "SEC-007",
+      "scope": [
+        12
+      ],
+      "acceptance": "Cache leaks private data or repeats mutation. Scope by tenant, user, environment, origin and authorization epoch. Cache plans separately from page content, validate current preconditions and require new sensitive-action authority.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "No general intelligent plan cache established by this review. Test crossed scopes and invalidation before enabling reuse."
+    },
+    {
+      "id": "SEC-008",
+      "scope": [
+        12
+      ],
+      "acceptance": "Server browser reaches internal infrastructure. Enforce egress at network boundary for all browser traffic, including redirects, frames, WebSockets and background requests. Deny metadata, loopback, private/link-local addresses unless explicitly provisioned.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Personal browser document allowlists do not provide SSRF protection. Server egress needs address resolution/rebinding and redirect tests using controlled endpoints."
+    },
+    {
+      "id": "SEC-009",
+      "scope": [
+        12
+      ],
+      "acceptance": "Disconnect causes duplicate side effect or indefinite lock. Journal dispatch before effect, preserve unknown outcomes, expire recoverable leases, cancel queued work and reconcile ambiguous effects without replay.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Broker journal, `test/broker-store.test.js`, `test/client.test.js`, recovery experiment. Completion means acknowledgement, not verified task success."
+    },
+    {
+      "id": "SEC-010",
+      "scope": [
+        12
+      ],
+      "acceptance": "Resource exhaustion starves human or other agents. Bound connections, request sizes, queue length, capture memory, wall time and model budget. Cancel waiting work fairly and release resources on failure.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Capture queue, memory budget and fairness tests. Server CPU/memory/network limits require deployment evidence."
+    },
+    {
+      "id": "SEC-011",
+      "scope": [
+        12
+      ],
+      "acceptance": "Unsafe handback or impersonation resumes conflicting work. Human takeover revokes dispatch, suspends conflicting jobs and private entry suppresses agent observation. Resume only from trusted control receipt and fresh state.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Popup control and continuity tests. Page text or model claims must never stand in for trusted handback."
+    },
+    {
+      "id": "SEC-012",
+      "scope": [
+        12
+      ],
+      "acceptance": "File transfer or download escapes authority. Require exact recipient origin, authorized content category and bounded bytes. Restrict worker file roots, reject path escapes, quarantine untrusted downloads and never execute them automatically.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Existing guarded transfer operations and native chooser restrictions. Isolated worker filesystem policy still needs dedicated tests."
+    },
+    {
+      "id": "SEC-013",
+      "scope": [
+        12
+      ],
+      "acceptance": "Logs, journals and deletion leave sensitive content. Log opaque IDs and classifications by default. Document each store, retention deadline, cleanup and crash leftovers. Test SQLite WAL/deleted-page handling and artifact cleanup.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Core browser journal stores metadata. Optional job queues retain instructions and output and need separate retention controls. Provider deletion cannot be guaranteed by local cleanup."
+    },
+    {
+      "id": "SEC-014",
+      "scope": [
+        12
+      ],
+      "acceptance": "Supply-chain or update compromise changes privileged code. Pin dependencies and CI actions, review permissions and package allowlists, generate SBOM and scan release contents for secrets. Verify upgrade/rollback without overwriting active installations.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Existing package/installer tests and extension archive scripts. A completed scan is required for each candidate release."
+    },
+    {
+      "id": "SEC-015",
+      "scope": [
+        12
+      ],
+      "acceptance": "Compromised relay replays or swaps authority. Authenticate transports with established libraries, validate audience/tenant at worker, enforce request IDs and expiry, revoke connections and bound retries.",
+      "dependencies": [
+        "BASE-01"
+      ],
+      "status": "partial",
+      "tests": [
+        "docs/platform/THREATS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Current local-only Unix transport is not remote authentication. Remote service must fail closed until these controls are tested."
+    },
+    {
+      "id": "AUDIT-01",
+      "scope": [
+        23,
+        24
+      ],
+      "acceptance": "Independently review remaining inventory and reopen actionable defects, regression results and release blockers.",
+      "dependencies": [
+        "RES-01",
+        "RES-02",
+        "BASE-01",
+        "OWN-01",
+        "OWN-02",
+        "SCH-01",
+        "SCH-02",
+        "DET-01",
+        "DET-02",
+        "OBS-01",
+        "PLAN-01",
+        "PLAN-02",
+        "DATA-01",
+        "CACHE-01",
+        "MODEL-01",
+        "DUR-01",
+        "DUR-02",
+        "HOST-01",
+        "HOST-02",
+        "DX-01",
+        "OBSERV-01",
+        "BENCH-01",
+        "BENCH-02",
+        "DOC-01",
+        "REL-01",
+        "SEC-001",
+        "SEC-002",
+        "SEC-003",
+        "SEC-004",
+        "SEC-005",
+        "SEC-006",
+        "SEC-007",
+        "SEC-008",
+        "SEC-009",
+        "SEC-010",
+        "SEC-011",
+        "SEC-012",
+        "SEC-013",
+        "SEC-014",
+        "SEC-015"
+      ],
+      "status": "planned",
+      "tests": [],
+      "benchmarks": [],
+      "limitations": "Awaiting integration and verification."
+    }
+  ]
+}
