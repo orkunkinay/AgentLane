@@ -115,6 +115,28 @@ export interface ModelRequest {
   signal: AbortSignal;
   maxOutputTokens: number;
 }
+export interface ModelUsageEvent {
+  readonly format: 'agentlane-model-usage-1';
+  readonly sessionId: string;
+  readonly call: number;
+  readonly attempt: number;
+  readonly task: ModelRequest['task'];
+  readonly startedAt: string;
+  readonly elapsedMs: number;
+  readonly visual: boolean;
+  readonly provider: 'openai' | 'anthropic' | 'custom';
+  readonly model?: string;
+  readonly usage: Readonly<Usage> | null;
+  readonly pricing: Readonly<{
+    serviceTier: 'default' | 'standard' | 'priority' | 'flex' | null;
+    input_tokens: number;
+    output_tokens: number;
+    cached_input_tokens: number;
+    cache_write_tokens: number;
+    cache_write_1h_tokens: number;
+    reasoning_tokens: number;
+  }> | null;
+}
 export interface ModelAdapter {
   readonly id: string;
   infer(request: ModelRequest): Promise<{ output: unknown; usage: Usage; model?: string }>;
@@ -300,6 +322,7 @@ export interface SessionOptions {
   models?: readonly ModelAdapter[];
   signal?: AbortSignal;
   onEvent?: (event: ExecutionEvent) => void;
+  onUsage?: (event: ModelUsageEvent) => void;
   checkpoints?: Checkpoints;
 }
 export function chromeEnvironment(options?: { signal?: AbortSignal }): Promise<string>;

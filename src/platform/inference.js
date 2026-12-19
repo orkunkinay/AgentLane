@@ -1,4 +1,5 @@
 import { denied } from './policy.js';
+import { billingFor } from './models.js';
 
 export function instructionText(value) {
   if (typeof value !== 'string' || !value.trim() || value.length > 4096)
@@ -25,7 +26,16 @@ const supportedFailure = new Set([
   'EXTRACTION_INVALID',
   'UNGROUNDED_RESULT',
 ]);
-export function inference({ policy, models = [], check, signal, emit, capture }) {
+export function inference({
+  policy,
+  models = [],
+  check,
+  signal,
+  emit,
+  capture,
+  onUsage,
+  sessionId,
+}) {
   const adapters = new Map();
   const spent = new Map();
   if (!Array.isArray(models) || models.length > policy.models.length) throw denied('MODEL_DENIED');
@@ -33,34 +43,49 @@ export function inference({ policy, models = [], check, signal, emit, capture })
     const grant = policy.models.find((m) => m.id === adapter?.id);
     if (!grant || typeof adapter.infer !== 'function' || adapters.has(grant.id))
       throw denied('MODEL_DENIED');
-    adapters.set(grant.id, { infer: adapter.infer.bind(adapter), grant });
+    adapters.set(grant.id, { adapter, infer: adapter.infer.bind(adapter), grant });
   }
   let calls = 0,
     tokens = 0,
     uncertain = false;
-  function record(id, usage, checkpoint, reservation) {
+  function record(id, usage, checkpoint, reservation, request) {
     const valid = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 100000000;
-    if (
-      !usage ||
-      !valid(usage.inputTokens) ||
-      !valid(usage.outputTokens) ||
-      !valid(usage.cachedInputTokens) ||
-      usage.cachedInputTokens > usage.inputTokens
-    ) {
+    const inputTokens = usage?.inputTokens,
+      outputTokens = usage?.outputTokens,
+      cachedInputTokens = usage?.cachedInputTokens;
+    const countsValid =
+      valid(inputTokens) &&
+      valid(outputTokens) &&
+      valid(cachedInputTokens) &&
+      cachedInputTokens <= inputTokens;
+    const receipt = countsValid
+      ? Object.freeze({ inputTokens, outputTokens, cachedInputTokens })
+      : null;
+    if (onUsage) {
+      try {
+        const event = Object.freeze({
+          format: 'agentlane-model-usage-1',
+          sessionId,
+          call: calls,
+          ...request,
+          ...billingFor(adapters.get(id).adapter, receipt ? usage : undefined),
+          usage: receipt,
+        });
+        Promise.resolve(onUsage(event)).catch(() => {});
+      } catch {}
+    }
+    if (!receipt) {
       uncertain = true;
+      if (signal.aborted) check();
       throw denied('MODEL_USAGE_UNKNOWN');
     }
     const counts = spent.get(id) ?? { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
-    for (const key of Object.keys(counts)) counts[key] += usage[key];
+    for (const key of Object.keys(counts)) counts[key] += receipt[key];
     spent.set(id, counts);
-    tokens += usage.inputTokens + usage.outputTokens;
-    emit('model.usage', {
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-      cachedInputTokens: usage.cachedInputTokens,
-    });
-    checkpoint?.recordUsage(reservation, usage.inputTokens, usage.outputTokens);
-    if (tokens > policy.budgets.tokens || usage.outputTokens > policy.budgets.outputTokens)
+    tokens += inputTokens + outputTokens;
+    emit('model.usage', receipt);
+    checkpoint?.recordUsage(reservation, inputTokens, outputTokens);
+    if (tokens > policy.budgets.tokens || outputTokens > policy.budgets.outputTokens)
       throw denied('BUDGET_EXHAUSTED');
   }
   async function run({ task, instruction, state, options = {}, choices, extraction, checkpoint }) {
@@ -133,6 +158,8 @@ export function inference({ policy, models = [], check, signal, emit, capture })
       // without a usage receipt, a replacement must not infer again.
       const reservation = checkpoint?.reserveModel(reserve + policy.budgets.outputTokens);
       calls++;
+      const startedAt = new Date().toISOString();
+      const start = performance.now();
       emit('model.start', { attempt: attempt + 1, items: items.length, visual });
       let response, failure;
       try {
@@ -154,11 +181,13 @@ export function inference({ policy, models = [], check, signal, emit, capture })
       } catch (error) {
         failure = error;
       }
-      if (signal.aborted) {
-        uncertain = true;
-        check();
-      }
-      record(id, failure ? failure.usage : response?.usage, checkpoint, reservation);
+      record(id, failure ? failure.usage : response?.usage, checkpoint, reservation, {
+        task,
+        visual,
+        attempt: attempt + 1,
+        startedAt,
+        elapsedMs: Math.round(performance.now() - start),
+      });
       check();
       let reason = 'MODEL_OUTPUT_INVALID';
       if (failure) {

@@ -18,7 +18,7 @@ export async function chromeEnvironment(options = {}) {
 async function start(mode, config) {
   let backend;
   try {
-    const { environment, models, approve, onEvent, checkpoints, signal, proxy } = config;
+    const { environment, models, approve, onEvent, onUsage, checkpoints, signal, proxy } = config;
     const policy = policyFor(config.policy);
     if (signal?.aborted) throw denied('OPERATION_CANCELLED');
     if (mode === 'chrome') {
@@ -43,6 +43,7 @@ async function start(mode, config) {
       models,
       approve,
       onEvent,
+      onUsage,
       signal,
       checkpoints,
       boundary: mode === 'chrome' ? 'chrome/' + environment : 'isolated',

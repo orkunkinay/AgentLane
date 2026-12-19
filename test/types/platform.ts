@@ -49,7 +49,16 @@ estimateCost(
 ).amount satisfies number;
 
 async function approved(environment: string) {
-  await using session = await connectChrome({ policy, environment });
+  await using session = await connectChrome({
+    policy,
+    environment,
+    onUsage(event) {
+      event.pricing?.reasoning_tokens satisfies number | undefined;
+      event.usage?.inputTokens satisfies number | undefined;
+      // @ts-expect-error Billing receipts contain no privileged payload.
+      event.instruction;
+    },
+  });
   await session.open();
   const snapshot = await session.inspect();
   const next = await session.inspect({ since: snapshot.cursor });

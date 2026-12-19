@@ -36,6 +36,7 @@ export function executionSession({
   models,
   approve,
   onEvent,
+  onUsage,
   checkpoints,
   signal: parent,
 }) {
@@ -178,7 +179,7 @@ export function executionSession({
     totals.captures++;
     return shot;
   }
-  const reasoning = inference({ policy, models, check, signal, emit, capture });
+  const reasoning = inference({ policy, models, check, signal, emit, capture, onUsage, sessionId });
   async function waitFor(expected, timeoutMs) {
     const stop = performance.now() + duration(timeoutMs);
     let interval = 60;
