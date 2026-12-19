@@ -1,0 +1,6 @@
+{
+  "id": "public-heading-001",
+  "path": "/",
+  "fields": [{ "name": "title", "role": "heading", "type": "string", "required": true }],
+  "timeoutMs": 60000
+}

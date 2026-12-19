@@ -1,0 +1,100 @@
+# Public collection workers
+
+The isolated collection worker supports bounded deterministic extraction from one
+operator-selected public HTTPS origin. Each job opens a fresh browser process and
+context, navigates to a permitted exact pathname, reads visible semantic items,
+and validates explicitly requested fields. It uses no model, profile imports or
+credentials. GET/HEAD restrictions do not guarantee that a remote server treats a
+request as free of side effects. Grant only public collection destinations.
+
+Use a deployment with separate network enforcement such as `deploy/worker`.
+The proxy must resolve and enforce public addresses. Browser routing alone is
+insufficient to enforce server network isolation. Browser sandboxing remains enabled.
+The worker itself opens no network control listener. The local queue and configured
+OS identity provide authority, so mutually hostile tenants need separate principals.
+
+Create an operator JSON configuration with exactly these fields. Optional
+`leaseMs` defaults to 30000 and `maxJobs` to 4096.
+
+```json
+{
+  "tenant": "public-collection",
+  "origin": "https://www.wikipedia.org",
+  "proxy": "http://egress:8080",
+  "directory": "/state/fleet",
+  "capacity": 2,
+  "paths": ["/"]
+}
+```
+
+The domain is illustrative. Do not infer that the example field schema fits its
+current page. Review the destination and its collection permissions before use.
+Paths accept no queries or fragments. Configuration changes require a fresh queue,
+because the fingerprint binds tenant, destination, proxy, capacity, paths and limits.
+Protect config and queue storage against other users and untrusted processes.
+
+Run the CLI inside the prepared worker environment.
+
+```sh
+node scripts/fleet.mjs init /config/fleet.json
+node scripts/fleet.mjs submit /config/fleet.json examples/public-collection.json
+node scripts/fleet.mjs work /config/fleet.json
+node scripts/fleet.mjs health /config/fleet.json
+node scripts/fleet.mjs status /config/fleet.json public-heading-001
+node scripts/fleet.mjs result /config/fleet.json public-heading-001
+node scripts/fleet.mjs timeline /config/fleet.json public-heading-001
+node scripts/fleet.mjs pause /config/fleet.json
+node scripts/fleet.mjs resume /config/fleet.json
+node scripts/fleet.mjs cancel /config/fleet.json public-heading-001
+node scripts/fleet.mjs revoke /config/fleet.json
+```
+
+The `result` command explicitly returns private stored payload/result data.
+Ordinary status, health and timelines omit content. Health verifies queue access
+and its configuration fingerprint. It does not prove browser or proxy readiness.
+Failures print a fixed diagnostic rather than private input or browser errors.
+SIGTERM and SIGINT stop admission and abort the active browser operations.
+
+A job names an ID, permitted path and up to 16 fields. Each field selects a role and
+zero-based index among visible semantic items. Roles are heading, text, listitem,
+cell, status and link. Types are string, number and boolean. Booleans require exact
+`true` or `false`. Numbers use decimal notation without locale separators. Missing
+optional fields return null. Required fields default to true. Observation is bounded
+to 96 items, names to 160 characters and the visible viewport. This is a deliberately
+limited extraction interface. Schema success does not establish semantic truth.
+
+Read permission comes from the operator configuration and validated job. Every
+asynchronous browser boundary checks the lease before continuing. An expired,
+cancelled, paused or revoked job cannot commit a result. A dispatch whose outcome
+became uncertain retains its queue reservations. Stop old workers and inspect the
+destination before explicit reconciliation.
+
+```sh
+node scripts/fleet.mjs reconcile /config/fleet.json public-heading-001 succeeded
+node scripts/fleet.mjs cleanup /config/fleet.json 1790000000000
+```
+
+Reconciliation records an operator decision. It does not replay a job. Retention
+removes completed history older than the supplied Unix millisecond timestamp only
+when dependency references permit removal. It also ends ID deduplication for removed
+jobs. Unknown outcomes remain for review. Payload/result storage is bounded private
+JSON and may remain in storage snapshots or backups. See [fleet semantics](FLEET.md).
+
+Capacity is capped at 16. Admission pauses under low free memory or high system
+load. This is advisory sampling rather than cgroup enforcement. Independent read
+jobs can run concurrently in separate browsers. Operators must configure process,
+memory and CPU limits at the deployment boundary. No browser process is reused
+across jobs. Polling, browser startup and conservative uncertain outcomes limit
+throughput, so measure against the intended workload before increasing capacity.
+
+The reusable trusted interface is `workOnce(fleet,config,options)` from
+`src/platform/worker.js`. Applications submit validated jobs with
+`submitCollection(fleet,config,input)`. A trusted injected launch factory exists
+for synthetic fixtures. Keep that injection outside untrusted job/config data.
+The controlled browser experiment translates the public configuration to a local
+fixture only in experiment code. Production never enables that translation.
+
+Validation commands are `node --test test/fleet.test.js test/fleet-worker.test.js`
+and `node experiments/fleet-browser.mjs`. The recorded initial browser fixture
+completed three verified extractions with no external requests. This establishes
+local fixture integration only, with no uptime or throughput guarantee.
