@@ -11,8 +11,27 @@ try {
     }),
   );
   await page.goto('http://fixture.test/');
-  const call = (request) =>
-    page.evaluate(semanticDocument, { origin: 'http://fixture.test', ...request });
+  const session = await page.context().newCDPSession(page);
+  const makeWorld = async () => {
+    const { frameTree } = await session.send('Page.getFrameTree');
+    return (
+      await session.send('Page.createIsolatedWorld', {
+        frameId: frameTree.frame.id,
+        worldName: 'semantic-fixture',
+      })
+    ).executionContextId;
+  };
+  let world = await makeWorld();
+  const call = async (request) => {
+    const response = await session.send('Runtime.callFunctionOn', {
+      executionContextId: world,
+      functionDeclaration: semanticDocument.toString(),
+      arguments: [{ value: { origin: 'http://fixture.test', ...request } }],
+      returnByValue: true,
+    });
+    if (response.exceptionDetails) throw Error(JSON.stringify(response.exceptionDetails));
+    return response.result.value;
+  };
   const read = await call({ mode: 'read' });
   assert(!JSON.stringify(read).includes('SECRET'));
   assert(!JSON.stringify(read).includes('HIDDEN'));
@@ -37,7 +56,48 @@ try {
   });
   const duplicate = (await call({ mode: 'read' })).items.find((i) => i.name === 'Saved');
   assert.deepEqual(await call({ mode: 'click', target: duplicate }), { performed: false });
-  console.log(JSON.stringify({ browser: browser.version(), assertions: 10, result: 'passed' }));
+  await page.evaluate(() => {
+    document.body.innerHTML = '<button>Replace</button>';
+  });
+  const original = (await call({ mode: 'read' })).items[0];
+  await page.evaluate(() =>
+    document.querySelector('button').replaceWith(document.querySelector('button').cloneNode(true)),
+  );
+  assert.deepEqual(await call({ mode: 'click', target: original }), { performed: false });
+  const newer = (await call({ mode: 'read' })).items[0];
+  assert.notEqual(original.ref, newer.ref);
+  await page.reload();
+  world = await makeWorld();
+  assert.deepEqual(await call({ mode: 'click', target: original }), { performed: false });
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<div style="opacity:0"><button>Invisible</button></div><p>Prefix<span hidden>SECRET_HIDDEN</span></p><p>Prefix<span contenteditable>SECRET_EDIT</span></p><input aria-label="CODE_SECRET" autocomplete="one-time-code"><button>' +
+      'A'.repeat(161) +
+      '</button>';
+  });
+  const privateRead = JSON.stringify(await call({ mode: 'read' }));
+  for (const forbidden of [
+    'Invisible',
+    'SECRET_HIDDEN',
+    'SECRET_EDIT',
+    'CODE_SECRET',
+    'A'.repeat(161),
+  ])
+    assert(!privateRead.includes(forbidden));
+  await page.evaluate(() => {
+    document.body.innerHTML = '<button>Cap</button>' + '<div></div>'.repeat(4097);
+  });
+  const capped = await call({ mode: 'read' });
+  assert(capped.truncated);
+  assert.deepEqual(await call({ mode: 'click', target: capped.items[0] }), { performed: false });
+  console.log(
+    JSON.stringify({
+      browser: browser.version(),
+      assertions: 20,
+      isolatedWorld: true,
+      result: 'passed',
+    }),
+  );
 } finally {
   await browser.close();
 }

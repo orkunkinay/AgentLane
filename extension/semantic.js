@@ -2,11 +2,14 @@
 export function semanticDocument(request) {
   const denied = request?.mode === 'read' ? null : { performed: false };
   if (!request || request.origin !== location.origin) return denied;
+  const key = '__agentlaneSemanticReferences';
+  if (!Object.hasOwn(globalThis, key))
+    Object.defineProperty(globalThis, key, { value: new WeakMap() });
+  const refs = globalThis[key];
   const clean = (s) =>
     String(s || '')
       .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 160);
+      .trim();
   const candidates = [];
   let visited = 0;
   const walker = document.createTreeWalker(document.body || document.documentElement, 1);
@@ -37,20 +40,34 @@ export function semanticDocument(request) {
                       : ['p', 'span'].includes(tag)
                         ? 'text'
                         : null;
+    if (
+      element instanceof HTMLInputElement &&
+      /password|cc-|one-time|username/.test(element.autocomplete)
+    )
+      role = null;
     if (element.getAttribute('role') === 'status') role = 'status';
     if (
       !sensitive &&
       role &&
       !element.querySelector(
-        'input[type=password], [contenteditable]:not([contenteditable=false]), textarea',
+        'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
       )
     ) {
+      let visible = true;
+      for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+        const css = getComputedStyle(ancestor);
+        if (css.visibility !== 'visible' || css.display === 'none' || Number(css.opacity) === 0) {
+          visible = false;
+          break;
+        }
+      }
       const rect = element.getBoundingClientRect();
       const x = Math.floor(rect.left + rect.width / 2),
         y = Math.floor(rect.top + rect.height / 2);
       const style = getComputedStyle(element);
       const hit = x >= 0 && x < 1100 && y >= 0 && y < 760 ? document.elementFromPoint(x, y) : null;
       if (
+        visible &&
         rect.width > 0 &&
         rect.height > 0 &&
         style.visibility === 'visible' &&
@@ -64,14 +81,28 @@ export function semanticDocument(request) {
           element.getAttribute('aria-label') ||
           (element.labels
             ? Array.from(element.labels)
-                .map((l) => l.innerText)
+                .map((l) =>
+                  l.querySelector(
+                    'input[type=password], textarea, [contenteditable], [hidden], [aria-hidden=true]',
+                  )
+                    ? ''
+                    : l.innerText,
+                )
                 .join(' ')
             : '');
         const name = clean(
           label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : element.innerText),
         );
-        if (name)
+        if (name && name.length <= 160) {
+          if (!refs.has(element))
+            refs.set(
+              element,
+              Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+                b.toString(16).padStart(2, '0'),
+              ).join(''),
+            );
           candidates.push({
+            ref: refs.get(element),
             element,
             role,
             name,
@@ -80,6 +111,7 @@ export function semanticDocument(request) {
             enabled:
               !element.matches(':disabled') && element.getAttribute('aria-disabled') !== 'true',
           });
+        }
       }
     }
     element = walker.nextNode();
@@ -91,13 +123,14 @@ export function semanticDocument(request) {
       truncated: candidates.length > 96 || !!element,
     };
   const target = request.target;
-  if (!target || !['click', 'fill', 'select'].includes(request.mode)) return denied;
+  if (element || !target || !['click', 'fill', 'select'].includes(request.mode)) return denied;
   const matches = candidates.filter((c) => c.role === target.role && c.name === target.name);
   if (matches.length !== 1) return denied;
   const c = matches[0],
     control = c.element;
   if (
     !c.enabled ||
+    c.ref !== target.ref ||
     c.x !== target.x ||
     c.y !== target.y ||
     !Number.isInteger(target.x) ||
@@ -121,7 +154,8 @@ export function semanticDocument(request) {
     return { performed: true };
   }
   if (request.mode === 'select') {
-    if (c.role !== 'select' || typeof request.value !== 'string') return denied;
+    if (c.role !== 'select' || typeof request.value !== 'string' || control.options.length > 4096)
+      return denied;
     const options = Array.from(control.options).filter(
       (o) => clean(o.label) === request.value && !o.disabled && !o.parentElement.disabled,
     );
