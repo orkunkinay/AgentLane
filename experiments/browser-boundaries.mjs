@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createRig } from './benchmark/rig.mjs';
 let forbiddenHits = 0;
+const requests = { redirect: 0, attachment: 0, auth: 0, credentials: 0 };
 const forbidden = createServer((req, res) => {
   forbiddenHits++;
   res.setHeader('Content-Type', 'text/html');
@@ -28,11 +29,13 @@ window.result={};function run(){
 } </script>`;
 const server = createServer((req, res) => {
   if (req.url === '/redirect') {
+    requests.redirect++;
     res.writeHead(302, { Location: other + '/redirected' });
     res.end();
     return;
   }
   if (req.url === '/attachment') {
+    requests.attachment++;
     res.writeHead(200, {
       'Content-Type': 'application/octet-stream',
       'Content-Disposition': 'attachment; filename=synthetic.txt',
@@ -41,6 +44,8 @@ const server = createServer((req, res) => {
     return;
   }
   if (req.url === '/auth' || req.url === '/auth-resource') {
+    requests.auth++;
+    if (req.headers.authorization) requests.credentials++;
     res.writeHead(401, {
       'WWW-Authenticate': 'Basic realm="synthetic"',
       'Content-Type': 'text/html',
@@ -60,6 +65,7 @@ const result = {
   mode: process.env.AGENTLANE_HEADED ? 'headed' : 'headless',
   physicalHuman: 'pending',
   scenarios: {},
+  requests,
 };
 try {
   rig = await createRig(origin, {
@@ -68,17 +74,95 @@ try {
     headed: Boolean(process.env.AGENTLANE_HEADED),
   });
   stopObserver = await observe();
-  const page = await rig.page();
+  await rig.worker.evaluate(() => {
+    globalThis.boundaryTrace = [];
+    const lane = globalThis.benchLane;
+    const command = lane.command.bind(lane);
+    lane.command = async (owner, method, ...args) => {
+      try {
+        return await command(owner, method, ...args);
+      } catch (error) {
+        boundaryTrace.push({
+          at: performance.now(),
+          method,
+          child: Boolean(owner.childSessionId),
+          error: error.message,
+        });
+        if (boundaryTrace.length > 32) boundaryTrace.shift();
+        throw error;
+      }
+    };
+  });
+  let page = await rig.page();
+  const probeNavigation = async (route, expectedBlock, human = false) => {
+    // An unrelated admission refusal would also leave downloads and destination
+    // hits at zero. Require the exact fixture request and its browser outcome.
+    const reply = await rig.call('navigate', { url: origin + '/' + route }).then(
+      () => 'acknowledged',
+      (error) => error.name,
+    );
+    let status;
+    const deadline = performance.now() + 3000;
+    do {
+      status = await rig.worker.evaluate(() => {
+        const session = [...benchLane.sessions.values()][0];
+        return {
+          control: session?.control,
+          block: session?.safetyBlock,
+          failed: Boolean(session?.failed),
+          failure: session?.failed ?? null,
+          preparations: session?.preparations?.size ?? 0,
+          trace: globalThis.boundaryTrace.slice(-8),
+        };
+      });
+      if (
+        requests[route] > 0 &&
+        expectedBlock.includes(status.block) &&
+        (!human || status.control === 'HUMAN_CONTROL')
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    } while (performance.now() < deadline);
+    const receipt = { route, reply, ...status, requests: requests[route] };
+    console.log('navigation receipt', receipt);
+    assert.equal(requests[route], 1);
+    assert.equal(status.failed, false);
+    assert(expectedBlock.includes(status.block));
+    if (human) assert.equal(status.control, 'HUMAN_CONTROL');
+    return receipt;
+  };
   let dialogs = 0,
     downloads = 0,
     popups = 0;
-  page.on('console', (m) => console.log('fixture', m.text()));
-  page.on('dialog', (d) => {
-    dialogs++;
-    d.dismiss().catch(() => {});
-  });
-  page.on('download', () => downloads++);
-  page.on('popup', () => popups++);
+  const watch = (target) => {
+    target.on('console', (m) => console.log('fixture', m.text()));
+    target.on('dialog', (d) => {
+      dialogs++;
+      d.dismiss().catch(() => {});
+    });
+    target.on('download', () => downloads++);
+    target.on('popup', () => popups++);
+  };
+  watch(page);
+  const freshTarget = async (scenario) => {
+    const previous = await rig.worker.evaluate(
+      () => [...benchLane.sessions.values()][0]?.surfaceId,
+    );
+    // Independent scenarios never depend on the renderer left by a denied
+    // navigation. This creates new ownership and does not replay that request.
+    await rig.call('close');
+    await rig.call('open', { url: origin + '/agent' });
+    page = await rig.ready();
+    watch(page);
+    const state = await rig.worker.evaluate(() => {
+      const s = [...benchLane.sessions.values()][0];
+      return { surface: s.surfaceId, failed: Boolean(s.failed), control: s.control };
+    });
+    assert.notEqual(state.surface, previous);
+    assert.equal(state.failed, false);
+    assert.equal(state.control, 'AGENT_CONTROL');
+    result.scenarios[scenario + 'FreshOwnership'] = true;
+  };
   const click = async (x, y) => {
     const shot = await rig.call('screenshot');
     await rig.call('click', { frame: shot.frame, x, y }).catch(() => {});
@@ -136,7 +220,11 @@ try {
   );
   result.scenarios.fileChooserRequiresHandback = true;
   await rig.worker.evaluate(() => benchLane.resume([...benchLane.sessions.keys()][0]));
-  await rig.call('navigate', { url: origin + '/redirect' }).catch(() => {});
+  await freshTarget('redirect');
+  result.scenarios.redirectReceipt = await probeNavigation('redirect', [
+    'NAVIGATION_BLOCKED_BY_POLICY',
+    'DOCUMENT_BLOCKED_BY_BROWSER',
+  ]);
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(forbiddenHits, 0);
   result.scenarios.redirectDeniedBeforeDestinationRequest = true;
@@ -160,15 +248,17 @@ try {
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(forbiddenHits, 0);
   result.scenarios.formNavigationDenied = true;
-  await rig.call('navigate', { url: origin + '/attachment' }).catch(() => {});
+  await freshTarget('attachment');
+  result.scenarios.attachmentReceipt = await probeNavigation('attachment', [
+    'DOWNLOAD_BLOCKED_BY_POLICY',
+  ]);
   await new Promise((r) => setTimeout(r, 150));
   assert.equal(downloads, 0);
   result.scenarios.attachmentDenied = true;
-  await rig.call('navigate', { url: origin + '/auth' }).catch(() => {});
-  result.scenarios.httpAuthCancelled = await rig.worker.evaluate(
-    () => [...benchLane.sessions.values()][0].safetyBlock === 'MODAL_REQUIRES_HUMAN',
-  );
-  assert(result.scenarios.httpAuthCancelled);
+  await freshTarget('auth');
+  result.scenarios.authReceipt = await probeNavigation('auth', ['MODAL_REQUIRES_HUMAN'], true);
+  assert.equal(requests.credentials, 0);
+  result.scenarios.httpAuthCancelled = true;
   result.desktopObservation = await stopObserver();
   stopObserver = null;
   if (result.desktopObservation) {
@@ -187,7 +277,21 @@ try {
   result.browser = rig.metadata.browserVersion;
   result.forbiddenHits = forbiddenHits;
   console.log(JSON.stringify(result, null, 2));
+} catch (error) {
+  result.failure = { name: error.name, message: error.message };
+  throw error;
 } finally {
+  result.diagnostics = await rig?.worker
+    .evaluate(() => ({
+      commands: globalThis.boundaryTrace ?? [],
+      owners: [...benchLane.sessions.values()].map((s) => ({
+        control: s.control,
+        block: s.safetyBlock,
+        failure: s.failed ?? null,
+        preparations: s.preparations?.size ?? 0,
+      })),
+    }))
+    .catch(() => ({ unavailable: true }));
   if (stopObserver) result.desktopObservation = await stopObserver();
   await mkdir('artifacts/browser-boundaries', { recursive: true });
   await writeFile('artifacts/browser-boundaries/result.json', JSON.stringify(result, null, 2));
