@@ -95,7 +95,11 @@ a still-current capability; independent sessions remain usable. The affected own
 requires explicit cleanup/recreation. The queue is not simply released to
 continue mutating after an uncertain in-flight command. Only a transient inactive-page capture is retried, for up to eight read-only
    attempts. Clicks, typing and navigation are never automatically repeated.
-   The bridge deadline is 30 s.
+   The bridge deadline is 30 s after admission. Captures and bounded document downloads can first wait
+   up to 12 s in the [broker memory queue](BACKGROUND-RUNTIME.md#screenshot-memory).
+   The updated worker records a single-use marker against the owner and its
+   control epoch before admission. A takeover and handback invalidate it even
+   if no pixels have been requested yet. Older workers lack this extra fence.
 Malformed/oversized messages are bounded; outbound native messages are under 1 MiB,
 inbound native responses under 16 MiB, socket requests under 64 KiB.
 

@@ -251,7 +251,7 @@ For a running shell request, use MCP cancellation.
 
 Each adapter has an allowlist and applies the shared policy before dispatch.
 Admission uses a process-local token bucket with a burst of 48 units and a refill
-of 40 units per second in balanced mode. High one-minute CPU load, a discharging battery at 20% or below, or operator setting AGENTLANE_RESOURCE_MODE=conserve reduces the refill to 12. At 5% battery or below, new expensive operations and job steps wait. These decisions use system-wide metrics and a once-per-minute power sample. Expensive actions also check available memory (free plus sampled purgeable pages on macOS).
+of 40 units per second in balanced mode. High one-minute CPU load, a discharging battery at 20% or below, or operator setting AGENTLANE_RESOURCE_MODE=conserve reduces the refill to 12. At 5% battery or below, new expensive operations and job steps wait. These decisions use system-wide metrics and a once-per-minute power sample. Screenshots, structure observations and bounded downloads use the [screenshot queue](#screenshot-memory). Other expensive actions check available memory (free plus sampled purgeable pages on macOS).
 When multiple browser clients share a bridge, each owner has a 24-unit
 allowance that refills at half the shared rate. A verified persistent or
 recoverable transient owner keeps its allowance across reconnects to the
@@ -277,6 +277,27 @@ without document contents or arguments. Existing browser focus, generation,
 token, ownership and journal checks continue to apply after admission. This policy
 governs AgentLane entry points. Other same-user processes, extensions, global
 system activity and actions through unrelated tools are outside that boundary.
+
+### Screenshot memory
+
+Each browser bridge queues up to one memory-intensive request per client in arrival order.
+The host samples macOS pressure and VM counters asynchronously. Critical or
+unknown pressure stops admission. Normal and warning levels permit up to four
+and two pixel slots respectively. Chrome still serializes readback.
+The host budgets 64 MiB of reserve plus 64 MiB per capture for surfaces, PNG
+and transport copies. Structure observations and bounded downloads each cost
+half a slot. These estimates guide scheduling and do not cap actual allocations.
+
+The estimate adds the larger of purgeable bytes and a fraction of
+non-speculative file-backed bytes to free memory. The fraction is one eighth
+at normal pressure and one sixteenth at warning because active or dirty files
+may be costly to reclaim. The estimate excludes compressed pages, swap and
+the inactive list as separate sources of credit. Other platforms use free memory alone.
+
+Replies, timeouts and disconnects release slots. The queue rechecks on release
+and backs off from 100 to 800 ms during shortages. After 12 seconds a waiting
+request returns `RESOURCE_BUSY` with `resource.waitExpired` before dispatch.
+The MCP adapter does not restart this wait. Input is never replayed.
 
 ## VS Code Control Center
 

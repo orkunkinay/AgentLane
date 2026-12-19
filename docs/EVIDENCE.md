@@ -635,3 +635,38 @@ stopped the trial. Three real VS Code launches exercised 600 editor API edits
 under alternating baseline and Chrome load. The report includes phase timings,
 failed trials, raw data and the scope of physical observation.
 [Runtime engineering report](RUNTIME-VALIDATION.md).
+
+## December 19 browser memory admission
+
+On a 24 GiB Mac, headless Chrome 159 ran three concurrent MCP clients against
+synthetic pages with a noisy 500 × 340 canvas. Each requested 50 frames.
+The human fixture retained its draft. Run `node experiments/capture-memory.mjs 3 50`.
+The baseline used the runtime from `e9c33e4`. The revised run used `45522b5`.
+
+| Measure | Baseline | Revised |
+| --- | ---: | ---: |
+| Frames with a token | 121/150 | 150/150 |
+| Clients completing all 50 | 0/3 | 3/3 |
+| Elapsed seconds | 55.33 | 18.80 |
+| Median / p95 request ms including failures | 442 / 2381 | 352 / 531 |
+| Sampled peak browser tree RSS MiB | 1162 | 1152 |
+| Sampled peak combined MCP RSS MiB | 311 | 367 |
+| Sampled peak host RSS MiB | 102 | 137 |
+
+All 29 failures reported memory pressure. Both runs saw warning pressure
+throughout. The old estimate fell below the cutoff in 191/274 baseline and
+48/94 revised samples at 200 ms intervals. Loads differed and more
+successful captures can increase resident memory. RSS includes shared pages,
+and the host is part of the browser tree. Peaks can fall between samples.
+
+With four clients and 300 frames each at `95865bb`, all 1,200 succeeded in 151 seconds
+under warning pressure. The old estimate fell below 128 MiB in 489/751 samples.
+Mean host RSS by quarter was 116, 112, 123 and 117 MiB, with a 155 MiB peak.
+Combined MCP means were 382, 379, 374 and 363 MiB. Browser tree means were
+1171, 1142, 1144 and 1134 MiB. This short run showed no sustained upward trend.
+It cannot establish a lifetime bound or rule out leaks in arbitrary tabs.
+
+A disposable host with five injected critical readings returned its first
+real frame after 2.62 seconds without intervention. Fifty live capacity probes
+took 1.8 ms median and 2.9 ms p95. No real exhaustion was induced. These tests
+did not access the original editor or measure physical desktop interference.
