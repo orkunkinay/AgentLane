@@ -182,3 +182,24 @@ External DNS, production public TLS infrastructure, general host-gateway isolati
 long-running workloads and hostile tenant containment still require their own
 qualification. The runtime Dockerfile now copies the project license and seccomp
 third-party notices into the image, and its context allowlist includes those files.
+
+## Configuration parser consistency
+
+The worker and browser now share document-path and proxy parsing. Encoded paths,
+queries, fragments, backslashes, duplicate paths, control characters and paths that
+URL parsing would normalize are rejected before queue startup. This prevents a
+configuration from accepting a job that the browser will later refuse. Proxy URLs
+must be canonical HTTP origins with an explicit nondefault port and a valid DNS
+hostname or IP literal. Credentials, trailing-dot hostnames, paths and normalization
+are refused. The documented `http://egress:8080` configuration remains valid. Existing
+configurations that relied on normalized URLs require an explicit corrected grant;
+no running configuration is rewritten automatically.
+
+The proxy destination is operator configuration and must still point to the paired
+internal sidecar. URL syntax does not attest network placement. The CONNECT proxy
+validates public addresses after DNS resolution and pins the numeric destination,
+while browser document and method policy adds a separate execution boundary. Neither
+control inspects encrypted application semantics. On 2026-12-19, eighteen focused
+configuration/worker/egress tests and the real disposable isolated browser fixture
+passed after this consistency change. The ongoing endurance trial uses its recorded
+immutable image; it does not certify later source edits absent a rebuilt-image run.

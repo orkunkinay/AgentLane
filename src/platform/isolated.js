@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import { randomUUID, createHash } from 'node:crypto';
 import { semanticDocument } from '../../extension/semantic.js';
-import { parseOrigins } from './egress.js';
+import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 
 export function fixtureOrigin(value) {
   const url = new URL(value);
@@ -11,40 +11,15 @@ export function fixtureOrigin(value) {
 }
 export async function launchIsolated({ origin, proxy, signal, allowedPaths }) {
   parseOrigins([origin]);
-  const p = new URL(proxy);
-  if (
-    p.protocol !== 'http:' ||
-    p.username ||
-    p.password ||
-    p.pathname !== '/' ||
-    p.search ||
-    p.hash
-  )
-    throw Error('Invalid internal proxy');
-  return launch(origin, { server: p.origin }, signal, allowedPaths);
+  const server = parseProxy(proxy);
+  return launch(origin, { server }, signal, allowedPaths);
 }
 export async function launchFixture({ origin, signal, allowedPaths, useBundledChrome = false }) {
   return launch(fixtureOrigin(origin), undefined, signal, allowedPaths, useBundledChrome);
 }
 export function documentPaths(origin, values) {
   if (values === undefined) return () => true;
-  if (!Array.isArray(values) || !values.length || values.length > 128)
-    throw Error('Invalid document paths');
-  const paths = new Set(
-    values.map((value) => {
-      if (typeof value !== 'string' || value.length > 2048) throw Error('Invalid document path');
-      const url = new URL(value, origin);
-      if (
-        url.origin !== origin ||
-        url.pathname !== value ||
-        url.search ||
-        url.hash ||
-        /[%\\]/.test(value)
-      )
-        throw Error('Invalid document path');
-      return value;
-    }),
-  );
+  const paths = new Set(parseDocumentPaths(origin, values));
   return (value) => {
     try {
       const url = new URL(value);

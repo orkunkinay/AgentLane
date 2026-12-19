@@ -7,6 +7,50 @@ const MAX_CONNECTIONS = 32;
 const MAX_LIFETIME_MS = 120_000;
 const DNS_TIMEOUT_MS = 5_000;
 
+export function parseProxy(value) {
+  if (typeof value !== 'string' || value.length > 2048) throw Error('Invalid internal proxy');
+  const url = new URL(value);
+  const host = url.hostname;
+  const address = host.startsWith('[') ? host.slice(1, -1) : host;
+  const ip = net.isIP(address);
+  const validHost =
+    ip ||
+    (host.length <= 253 &&
+      host.split('.').every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)));
+  if (
+    value !== url.origin ||
+    url.protocol !== 'http:' ||
+    url.username ||
+    url.password ||
+    !url.port ||
+    !validHost ||
+    host.endsWith('.')
+  )
+    throw Error('Invalid internal proxy');
+  return url.origin;
+}
+export function parseDocumentPaths(origin, paths) {
+  if (
+    !Array.isArray(paths) ||
+    !paths.length ||
+    paths.length > 128 ||
+    new Set(paths).size !== paths.length
+  )
+    throw Error('Invalid document paths');
+  return paths.map((path) => {
+    if (
+      typeof path !== 'string' ||
+      !path.startsWith('/') ||
+      path.length > 2048 ||
+      /[%?#\\\u0000-\u0020]/.test(path)
+    )
+      throw Error('Invalid document path');
+    const url = new URL(path, origin);
+    if (url.origin !== origin || url.pathname !== path) throw Error('Invalid document path');
+    return path;
+  });
+}
+
 export function parseOrigins(origins) {
   if (!Array.isArray(origins) || !origins.length || origins.length > 128)
     throw Error('Provide 1–128 exact HTTPS origins');

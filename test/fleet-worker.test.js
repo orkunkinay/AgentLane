@@ -158,3 +158,18 @@ test('execution and submission reject a mismatched fleet configuration before cl
   assert.equal(f.status('one').state, 'queued');
   assert.equal(f.status('two'), null);
 });
+
+test('worker rejects paths that the browser would refuse before queue creation', () => {
+  const base = {
+    tenant: 'fixture',
+    origin: 'https://www.wikipedia.org',
+    proxy: 'http://egress:8080',
+    directory: '/tmp/fixture',
+    capacity: 1,
+    paths: ['/'],
+  };
+  for (const path of ['/%2f', '/x#hash', '/x?query', '/a/../b', '/']) {
+    if (path === '/') assert.equal(validateConfig(base).paths[0], '/');
+    else assert.throws(() => validateConfig({ ...base, paths: [path] }));
+  }
+});

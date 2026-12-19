@@ -152,3 +152,23 @@ test('successful tunnel pins validated numeric address and releases resources', 
     await new Promise((resolve) => fixture.close(resolve));
   }
 });
+
+test('proxy and document configuration reject parser normalization and inconsistent paths', async () => {
+  const { parseProxy, parseDocumentPaths } = await import('../src/platform/egress.js');
+  assert.equal(parseProxy('http://egress:8080'), 'http://egress:8080');
+  assert.equal(parseProxy('http://127.0.0.1:8080'), 'http://127.0.0.1:8080');
+  for (const value of [
+    'http://egress',
+    'http://egress:8080/',
+    'http://egress:8080/#',
+    'http://EGRESS:8080',
+    'http://a@egress:8080',
+    'http://egress.:8080',
+    'http://egress:80',
+    'http://egress:8080\\n',
+  ])
+    assert.throws(() => parseProxy(value), value);
+  for (const path of ['/%61', '/x?y', '/x#z', '/a/../b', '/x\\\\y', '/ x', '//foreign.org'])
+    assert.throws(() => parseDocumentPaths('https://allowed.org', [path]), path);
+  assert.throws(() => parseDocumentPaths('https://allowed.org', ['/', '/']));
+});

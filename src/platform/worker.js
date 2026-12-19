@@ -3,7 +3,7 @@ export { collectionResult } from './fields.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 import { freemem, totalmem, loadavg, availableParallelism } from 'node:os';
-import { parseOrigins } from './egress.js';
+import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 import { Fleet } from './fleet.js';
 const object = (v, keys) => {
   if (
@@ -37,15 +37,10 @@ export function validateConfig(input) {
     maxJobs = 4096,
   } = input;
   parseOrigins([origin]);
-  const p = new URL(proxy);
+  const proxyOrigin = parseProxy(proxy);
+  parseDocumentPaths(origin, paths);
   if (
     !name(tenant) ||
-    p.protocol !== 'http:' ||
-    p.username ||
-    p.password ||
-    p.pathname !== '/' ||
-    p.search ||
-    p.hash ||
     typeof directory !== 'string' ||
     !isAbsolute(directory) ||
     !Number.isInteger(capacity) ||
@@ -74,7 +69,7 @@ export function validateConfig(input) {
   return {
     tenant,
     origin,
-    proxy: p.origin,
+    proxy: proxyOrigin,
     directory,
     capacity,
     paths: [...paths].sort(),
