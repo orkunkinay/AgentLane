@@ -61,6 +61,8 @@ test('pause cancels old authority and revoke is permanent', (t) => {
   assert.throws(() => f.finish(a, 'succeeded'), /STALE_LEASE/);
   assert.equal(f.claim({ workerId: 'w' }), null);
   f.control('resume');
+  assert.equal(f.claim({ workerId: 'blocked' }), null);
+  f.control('reconcile', { id: 'a', outcome: 'succeeded' });
   f.submit({ id: 'b', payload: {} });
   const b = f.claim({ workerId: 'w' });
   f.control('cancel', { id: b.id });
@@ -102,4 +104,47 @@ test('multiple processes claim without duplicate jobs', async (t) => {
   assert.equal(f.stats().states.succeeded, 30);
   for (let i = 0; i < 30; i++)
     assert.equal(f.timeline(`j${i}`).filter((e) => e.state === 'dispatched').length, 1);
+});
+test('killed subprocess claims recover only before dispatch', async (t) => {
+  const { fleet: f, dir } = fixture(t, { leaseMs: 100 });
+  const module = new URL('../src/platform/fleet.js', import.meta.url).href;
+  async function killAfterClaim(id, dispatch) {
+    f.submit({ id, payload: {} });
+    await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          `import {Fleet} from ${JSON.stringify(module)};const f=new Fleet(${JSON.stringify(dir)},'tenant','${hash}');const j=f.claim({workerId:'killed'});${dispatch ? 'f.dispatched(j);' : ''}console.log('ready');setInterval(()=>{},1000);`,
+        ],
+        { stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      child.on('error', reject);
+      child.stdout.once('data', () => child.kill('SIGKILL'));
+      child.on('exit', (code, signal) =>
+        signal === 'SIGKILL' ? resolve() : reject(Error('unexpected child exit')),
+      );
+    });
+    await new Promise((r) => setTimeout(r, 120));
+  }
+  await killAfterClaim('before', false);
+  const lease = f.claim({ workerId: 'replacement' });
+  assert.equal(lease.id, 'before');
+  f.finish(lease, 'succeeded');
+  await killAfterClaim('after', true);
+  assert.equal(f.claim({ workerId: 'replacement' }), null);
+  assert.equal(f.status('after').state, 'unknown');
+});
+test('bounded priority offset admits older work and cleanup preserves dependencies', (t) => {
+  const { fleet: f } = fixture(t);
+  f.submit({ id: 'old', payload: {}, priority: -5 });
+  f.db.prepare('UPDATE jobs SET created=? WHERE id=?').run(Date.now() - 400000, 'old');
+  for (let i = 0; i < 100; i++) f.submit({ id: `high${i}`, payload: {}, priority: 5 });
+  const lease = f.claim({ workerId: 'w' });
+  assert.equal(lease.id, 'old');
+  f.finish(lease, 'succeeded');
+  f.submit({ id: 'dependent', payload: {}, dependencies: ['old'] });
+  assert.equal(f.cleanup({ before: Date.now() }).removed, 0);
+  assert.equal(f.status('old').state, 'succeeded');
 });
