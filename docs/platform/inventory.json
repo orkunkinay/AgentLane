@@ -26,12 +26,20 @@
       ],
       "acceptance": "Compare primary browser, model, scheduling, orchestration and evaluation approaches. Test the concrete hypotheses.",
       "dependencies": [],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/RESEARCH.md"
+        "docs/platform/RESEARCH.md",
+        "docs/platform/COMPARISON.md",
+        "docs/platform/LOCAL-MODELS.md"
       ],
-      "benchmarks": [],
-      "limitations": "See R-01 through R-07 for experiments."
+      "benchmarks": [
+        "docs/platform/results/paired.json",
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/capture-methods.json",
+        "docs/platform/results/local-models-initial.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Small synthetic tasks. Managed services and upstream benchmark leaderboards are not reproduced."
     },
     {
       "id": "BASE-01",
@@ -60,16 +68,18 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/lane.test.js",
         "test/client.test.js",
-        "experiments/human-friction.mjs"
+        "experiments/scoped-chrome.mjs",
+        "experiments/shared-platform.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/baseline.json"
+        "docs/platform/results/shared.json",
+        "docs/platform/results/responsiveness.json"
       ],
-      "limitations": "Physical behavior and new surfaces require separate qualification."
+      "limitations": "No proof of isolation from account effects or arbitrary websites."
     },
     {
       "id": "OWN-02",
@@ -84,12 +94,15 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/PHYSICAL-ACCEPTANCE.md"
+        "experiments/human-friction.mjs",
+        "experiments/attention-latency.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/baseline.json"
+        "docs/platform/results/baseline.json",
+        "docs/platform/results/shared.json",
+        "docs/platform/results/responsiveness.json"
       ],
-      "limitations": "Physical participation and desktop measurements pending."
+      "limitations": "Host load was high. Physical mouse, clipboard, keyboard, foreground app and Spaces need controlled user participation."
     },
     {
       "id": "SCH-01",
@@ -101,15 +114,18 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/resource-telemetry.test.js",
-        "test/capture-memory.test.js"
+        "test/capture-memory.test.js",
+        "test/attention-firewall.test.js",
+        "experiments/telemetry-latency.mjs"
       ],
       "benchmarks": [
-        "docs/platform/ADMISSION.md"
+        "docs/platform/ADMISSION.md",
+        "docs/platform/results/responsiveness.json"
       ],
-      "limitations": "Injected telemetry has been measured. Recheck full broker workloads."
+      "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
     {
       "id": "SCH-02",
@@ -122,10 +138,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "test/fleet.test.js",
+        "test/fleet-worker.test.js",
+        "experiments/fleet.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/FLEET.md"
+      ],
+      "limitations": "One SQLite authority per local tenant shard. Unknown outcomes keep reservations until reconciled."
     },
     {
       "id": "DET-01",
@@ -140,13 +162,16 @@
       ],
       "status": "partial",
       "tests": [
+        "src/mcp.js",
+        "test/lane.test.js",
         "experiments/browser.mjs",
         "experiments/dropdown.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/baseline.json"
+        "docs/platform/results/baseline.json",
+        "docs/platform/results/shared.json"
       ],
-      "limitations": "No public selectors, credential or raw protocol API."
+      "limitations": "Candidate navigation and packaged browser regression checks pending. Native menus and closed shadow roots have explicit limits."
     },
     {
       "id": "DET-02",
@@ -159,14 +184,17 @@
       "dependencies": [
         "OWN-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "experiments/semantic-document.mjs"
+        "experiments/semantic-document.mjs",
+        "experiments/scoped-chrome.mjs",
+        "experiments/isolated.mjs"
       ],
       "benchmarks": [
-        "docs/platform/SEMANTICS.md"
+        "docs/platform/SEMANTICS.md",
+        "docs/platform/results/paired-fast.json"
       ],
-      "limitations": "Validate integration on both transports."
+      "limitations": "Top-level viewport only, 96 named items and 4,096 scanned elements. Use visual MCP for supported frame operations."
     },
     {
       "id": "OBS-01",
@@ -180,10 +208,17 @@
       "dependencies": [
         "DET-02"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "test/platform-host.test.js",
+        "test/platform-session.test.js",
+        "test/models.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/results/capture-methods.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Delta transfer and hybrid representation need dedicated byte and accuracy measurements. Authorized pixels may contain secrets."
     },
     {
       "id": "PLAN-01",
@@ -196,10 +231,16 @@
       "dependencies": [
         "OBS-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "test/platform-session.test.js",
+        "experiments/scoped-chrome.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Model choices can be wrong even inside an explicit grant. Visible markers are only application evidence, not external receipts."
     },
     {
       "id": "PLAN-02",
@@ -215,10 +256,15 @@
         "PLAN-01",
         "DUR-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "test/platform-checkpoints.test.js",
+        "test/platform-session.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Process and fake backend tests pass. End-to-end objective resume and browser verification still pending."
     },
     {
       "id": "DATA-01",
@@ -231,10 +277,18 @@
       "dependencies": [
         "OBS-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "test/platform-fields.test.js",
+        "test/platform-session.test.js",
+        "experiments/fleet-browser.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/local-models-initial.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "A literal match is necessary but insufficient for semantic truth. Small models misidentified venues."
     },
     {
       "id": "CACHE-01",
@@ -246,10 +300,14 @@
       "dependencies": [
         "PLAN-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "test/platform-session.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/results/paired-fast.json"
+      ],
+      "limitations": "Grant-local choice caching only. Verify measured warm reuse across repeated browser layouts and eviction after failure."
     },
     {
       "id": "MODEL-01",
@@ -261,10 +319,17 @@
       "dependencies": [
         "OBS-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "test/models.test.js",
+        "test/platform-session.test.js",
+        "experiments/comparison/learned.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/local-models-initial.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Real local models and mocked hosted adapters. No live provider requests or invoices. Token reservations are estimates."
     },
     {
       "id": "DUR-01",
@@ -275,15 +340,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/browser-workflow.test.js",
-        "test/execution-queue.test.js"
+        "test/execution-queue.test.js",
+        "experiments/browser-jobs.mjs"
       ],
       "benchmarks": [
         "docs/platform/DURABLE.md"
       ],
-      "limitations": "A page assertion cannot prove a remote business transaction."
+      "limitations": "Explicit reconciliation records operator evidence. A completed command alone cannot prove site success."
     },
     {
       "id": "DUR-02",
@@ -295,10 +361,17 @@
       "dependencies": [
         "SCH-02"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "test/platform-checkpoints.test.js",
+        "test/fleet-worker.test.js",
+        "test/fleet.test.js",
+        "experiments/fleet-browser.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/FLEET.md"
+      ],
+      "limitations": "Surviving metadata cannot restore a lost login or tab. An external supervisor must restart terminated processes."
     },
     {
       "id": "HOST-01",
@@ -310,10 +383,17 @@
         "DET-02",
         "SEC-008"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "test/egress.test.js",
+        "test/isolated.test.js",
+        "experiments/isolated.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/ISOLATED.md",
+        "docs/platform/DEPLOYMENT.md"
+      ],
+      "limitations": "Private network denial and sandboxed collection measured. Positive public HTTPS via deployed egress remains unverified."
     },
     {
       "id": "HOST-02",
@@ -326,10 +406,16 @@
         "HOST-01",
         "DUR-02"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "deploy/worker/Dockerfile",
+        "scripts/fleet.mjs",
+        "examples/public-collection.json"
+      ],
+      "benchmarks": [
+        "docs/platform/DEPLOYMENT.md"
+      ],
+      "limitations": "Linux arm64 container measured. One tenant per trusted OS/network boundary. Multi-host scaling uses independent shards."
     },
     {
       "id": "DX-01",
@@ -340,10 +426,16 @@
       "dependencies": [
         "DET-02"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "scripts/check-platform.mjs",
+        "test/platform-cli.test.js",
+        "test/types/platform.ts"
+      ],
+      "benchmarks": [
+        "docs/platform/capabilities.json"
+      ],
+      "limitations": "Sixteen methods in the local source SDK. No published SDK. Runnable examples and migration guidance pending."
     },
     {
       "id": "OBSERV-01",
@@ -355,10 +447,17 @@
         "SCH-02",
         "PLAN-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "test/platform-session.test.js",
+        "test/fleet.test.js",
+        "test/models.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/results/shared.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Events are local and require an operator sink. CPU and browser memory figures require separate measurement."
     },
     {
       "id": "BENCH-01",
@@ -371,10 +470,18 @@
         "RES-01",
         "DATA-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "experiments/comparison/paired.mjs",
+        "experiments/comparison/learned.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/paired.json",
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/local-models-initial.json",
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "Small synthetic sample, one host. Browser infrastructure and model output quality are separate outcomes."
     },
     {
       "id": "BENCH-02",
@@ -388,10 +495,18 @@
         "DUR-02",
         "OBSERV-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "experiments/shared-platform.mjs",
+        "experiments/attention-latency.mjs",
+        "experiments/fleet.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/shared.json",
+        "docs/platform/results/responsiveness.json",
+        "docs/platform/FLEET.md"
+      ],
+      "limitations": "Virtual desktop, explicit negative suite, longitudinal and cache measurements still pending."
     },
     {
       "id": "DOC-01",
@@ -403,10 +518,16 @@
         "DX-01",
         "HOST-02"
       ],
-      "status": "planned",
-      "tests": [],
+      "status": "partial",
+      "tests": [
+        "index.html",
+        "docs/index.html",
+        "privacy/index.html",
+        "docs/store/reviewer-instructions.md",
+        "scripts/check-site.mjs"
+      ],
       "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "limitations": "Static pages updated. Source installation, migration, troubleshooting and complete visual pass pending."
     },
     {
       "id": "REL-01",
@@ -417,10 +538,17 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "partial",
+      "tests": [
+        "test/release.test.js",
+        "scripts/release-artifacts.mjs",
+        "test/migration.test.js",
+        ".github/workflows/test.yml"
+      ],
+      "benchmarks": [
+        "docs/platform/RELEASE.md"
+      ],
+      "limitations": "Rebuild fully committed candidate and verify extracted artifacts. Hosted CI, publication, store review and installation are outside this task."
     },
     {
       "id": "SEC-001",
@@ -431,12 +559,17 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-host.test.js",
+        "test/platform-grants.test.js",
+        "test/lane.test.js",
+        "test/fleet-worker.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "`lane.js` ownership/generation checks and `test/lane.test.js`. Add tenant identity at any server worker boundary."
+      "benchmarks": [
+        "docs/platform/results/shared.json"
+      ],
+      "limitations": "Same UID local processes are trusted. Personal profiles cannot separate hostile tenants."
     },
     {
       "id": "SEC-002",
@@ -447,12 +580,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-grants.test.js",
+        "test/platform-checkpoints.test.js",
+        "experiments/scoped-chrome.mjs"
       ],
-      "benchmarks": [],
-      "limitations": "Current control epochs and single live session lease. Introduce granular grants without weakening existing fences."
+      "benchmarks": [
+        "docs/platform/SEMANTICS.md"
+      ],
+      "limitations": "An effect already entering Chrome cannot be recalled."
     },
     {
       "id": "SEC-003",
@@ -463,12 +600,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-host.test.js",
+        "test/platform-grants.test.js",
+        "test/framing.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Fixed public tools, framing and transport tests. New SDK calls must pass the same executor checks."
+      "benchmarks": [
+        "docs/platform/SEMANTICS.md"
+      ],
+      "limitations": "Chrome debugger and the broker remain privileged trusted code."
     },
     {
       "id": "SEC-004",
@@ -481,10 +622,13 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-session.test.js",
+        "test/platform-host.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Narrow current protocol and document-origin policy. Add adversarial fixture tests at the capability boundary."
+      "benchmarks": [
+        "docs/platform/results/local-models-choice.json"
+      ],
+      "limitations": "An untrusted page cannot expand grants. Real injection fixture with forbidden receiver still pending."
     },
     {
       "id": "SEC-005",
@@ -495,12 +639,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "experiments/scoped-chrome.mjs",
+        "experiments/semantic-document.mjs",
+        "test/platform-session.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Human control epochs exist. Current client approval instructions do not implement general sensitive-action authorization. UI semantics cannot be inferred reliably from coordinates alone."
+      "benchmarks": [
+        "docs/platform/SEMANTICS.md"
+      ],
+      "limitations": "UI review cannot predict arbitrary site event handlers. Manual review required by default."
     },
     {
       "id": "SEC-006",
@@ -513,10 +661,14 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "experiments/semantic-document.mjs",
+        "test/platform-host.test.js",
+        "test/models.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Owned screenshots, one-use frames and capture fences. Reliable universal screenshot redaction is unavailable. Explicitly authorize sensitive observation categories rather than promising redaction."
+      "benchmarks": [
+        "docs/platform/results/shared.json"
+      ],
+      "limitations": "Explicit pixel and label access can include sensitive data. No general redaction guarantee."
     },
     {
       "id": "SEC-007",
@@ -529,10 +681,12 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-session.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "No general intelligent plan cache established by this review. Test crossed scopes and invalidation before enabling reuse."
+      "benchmarks": [
+        "docs/platform/results/paired-fast.json"
+      ],
+      "limitations": "No persistent raw plans. Additional cache invalidation and repeated workflow tests pending."
     },
     {
       "id": "SEC-008",
@@ -545,10 +699,13 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/egress.test.js",
+        "experiments/isolated.mjs"
       ],
-      "benchmarks": [],
-      "limitations": "Personal browser document allowlists do not provide SSRF protection. Server egress needs address resolution/rebinding and redirect tests using controlled endpoints."
+      "benchmarks": [
+        "docs/platform/DEPLOYMENT.md"
+      ],
+      "limitations": "Private Docker network denial tested. Public HTTPS, host gateway and external DNS containment remain open."
     },
     {
       "id": "SEC-009",
@@ -559,12 +716,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-checkpoints.test.js",
+        "test/fleet-worker.test.js",
+        "test/execution-queue.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Broker journal, `test/broker-store.test.js`, `test/client.test.js`, recovery experiment. Completion means acknowledgement, not verified task success."
+      "benchmarks": [
+        "docs/platform/FLEET.md"
+      ],
+      "limitations": "Unknown effects require operator evidence."
     },
     {
       "id": "SEC-010",
@@ -575,12 +736,18 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/attention-firewall.test.js",
+        "test/capture-memory.test.js",
+        "test/fleet.test.js",
+        "test/platform-session.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Capture queue, memory budget and fairness tests. Server CPU/memory/network limits require deployment evidence."
+      "benchmarks": [
+        "docs/platform/results/shared.json",
+        "docs/platform/results/responsiveness.json"
+      ],
+      "limitations": "Resource sampling is advisory. OS pressure can cause abstention and longer delays."
     },
     {
       "id": "SEC-011",
@@ -591,12 +758,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "docs/platform/THREATS.md"
+        "experiments/scoped-chrome.mjs",
+        "experiments/setup.mjs",
+        "test/lane.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Popup control and continuity tests. Page text or model claims must never stand in for trusted handback."
+      "benchmarks": [
+        "docs/platform/results/shared.json"
+      ],
+      "limitations": "Explicit handback cannot verify human identity against a compromised browser or OS user."
     },
     {
       "id": "SEC-012",
@@ -609,10 +780,14 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/lane.test.js",
+        "experiments/browser.mjs",
+        "experiments/isolated.mjs"
       ],
-      "benchmarks": [],
-      "limitations": "Existing guarded transfer operations and native chooser restrictions. Isolated worker filesystem policy still needs dedicated tests."
+      "benchmarks": [
+        "docs/platform/results/baseline.json"
+      ],
+      "limitations": "No file API on scoped SDK. Legacy transfers retain existing controls and require explicit human authorization."
     },
     {
       "id": "SEC-013",
@@ -625,10 +800,14 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/platform-checkpoints.test.js",
+        "test/platform-host.test.js",
+        "test/fleet-worker.test.js"
       ],
-      "benchmarks": [],
-      "limitations": "Core browser journal stores metadata. Optional job queues retain instructions and output and need separate retention controls. Provider deletion cannot be guaranteed by local cleanup."
+      "benchmarks": [
+        "docs/platform/OPERATIONS.md"
+      ],
+      "limitations": "Logical disposal cannot promise physical erasure on copied media or upstream providers."
     },
     {
       "id": "SEC-014",
@@ -641,10 +820,14 @@
       ],
       "status": "partial",
       "tests": [
-        "docs/platform/THREATS.md"
+        "test/release.test.js",
+        "test/migration.test.js",
+        "scripts/release-check.mjs"
       ],
-      "benchmarks": [],
-      "limitations": "Existing package/installer tests and extension archive scripts. A completed scan is required for each candidate release."
+      "benchmarks": [
+        "docs/platform/RELEASE.md"
+      ],
+      "limitations": "Final release scans and archive gate pending."
     },
     {
       "id": "SEC-015",
@@ -655,12 +838,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "alternative",
       "tests": [
+        "test/transport.test.js",
+        "test/session-key.test.js",
+        "test/platform-host.test.js"
+      ],
+      "benchmarks": [
         "docs/platform/THREATS.md"
       ],
-      "benchmarks": [],
-      "limitations": "Current local-only Unix transport is not remote authentication. Remote service must fail closed until these controls are tested."
+      "limitations": "No new remote browser relay or exposed CDP listener. Use private queues inside isolated worker boundaries."
     },
     {
       "id": "AUDIT-01",

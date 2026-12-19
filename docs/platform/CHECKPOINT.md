@@ -66,3 +66,36 @@ repeat an uncertain action. Recreate the disposable fixtures from source.
 The personal installation, real browser and existing ignored evidence are
 outside the test boundary. A final review must revisit every partial or blocked
 row and retain the failures, including events that pass on a later run.
+
+## Integration checkpoint · 19 December 2026
+
+Use the inventory as an acceptance ledger. The current source adds the typed
+`agentlane/platform` entry point, one-use environment grants, separate popup
+consent, application predicates, exact operator actions, constrained model
+adapters, bounded collection and extraction, checkpoint reconciliation and a
+sandboxed worker queue. Eight personal MCP names are preserved. Read
+[the machine inventory](capabilities.json), [session semantics](SEMANTICS.md),
+[objective checkpoints](CHECKPOINTS.md), [fleet operations](OPERATIONS.md) and
+[the deployment envelope](DEPLOYMENT.md). All commits are local.
+
+* `6894a91` passed `npm run typecheck`, `npm run check:platform` and CLI tests.
+  `74ad5e7` added queue-enforced capacity, disposal and attempt-bound reconciliation.
+* The scoped Chrome fixture verified one accepted receipt, zero unauthorized
+  effects, forged/stale decisions, revocation while queued and human takeover.
+  An initial test raced the popup refresh. The new test directly verifies the
+  concurrent settings refusal before waiting for the view to update.
+* [Shared trials](SHARED.md) recorded 16/16 exact effects. [Paired responsiveness](RESPONSIVENESS.md)
+  recorded 54/54 with no unexpected activation. Host load and a concurrent
+  download limit interpretation. These headless tests omit physical controls.
+* [Browser comparisons](COMPARISON.md) retain both timing cohorts, including
+  AgentLane's slower results. [Local models](LOCAL-MODELS.md) records wrong
+  selections and extractions. A revised extraction prompt regressed and was
+  reverted. Two demo models give no production accuracy guarantee.
+* The first integrated `npm test` ran all 327 tests with local native helpers.
+  One AppKit observation failed to render under load. Preserve this result
+  and check targeted plus full reruns before making any passing claim.
+* Remaining work includes explicit negative browser fixtures, cache and
+  autonomous recovery measurements, virtual desktop qualification, service
+  deployment review, docs, refreshed assets, packaged checks and an independent
+  review of all acceptance rows. No task used private accounts or installed a
+  personal profile, native registration, skill or browser extension.
