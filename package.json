@@ -27,11 +27,14 @@
     "build:native": "node scripts/build-native.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.25.0",
-    "zod": "^4.6.7"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ipaddr.js": "2.5.0",
+    "playwright": "1.65.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "playwright": "^1.56.0",
-    "prettier": "^3.10.1"
+    "@types/node": "22.20.8",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3"
   }
 }
