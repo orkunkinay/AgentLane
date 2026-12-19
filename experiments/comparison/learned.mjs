@@ -239,7 +239,11 @@ async function run(api, model, tool) {
           approval: 'routine',
         })),
         models: [
-          { id, ...(tool === 'agentlane-slim' ? { roles: ['button', 'heading', 'text'] } : {}) },
+          {
+            id,
+            ...(tool === 'agentlane-label' ? { choice: 'label' } : {}),
+            ...(tool !== 'agentlane' ? { roles: ['button', 'heading', 'text'] } : {}),
+          },
         ],
         expiresAt: Date.now() + 600000,
         budgets: {
@@ -307,6 +311,8 @@ async function run(api, model, tool) {
                   z.object({ venue: z.string(), price: z.number().int() }),
                 )
               ).data;
+          trial.venueCorrect = result?.venue === task.venue;
+          trial.priceCorrect = result?.price === task.price;
           trial.verified =
             result?.venue === task.venue &&
             result?.price === task.price &&
@@ -329,7 +335,7 @@ async function run(api, model, tool) {
         if (!trial.verified) trial.reason = 'incorrect_or_missing_result';
       } catch (e) {
         trial.reason = trial.rejected
-          ? 'out_of_fixture_proposal'
+          ? 'empty_or_disallowed_proposal'
           : [
                 'MODEL_OUTPUT_INVALID',
                 'NO_ELIGIBLE_ACTION',
@@ -365,11 +371,11 @@ try {
     results.models = models;
     results.ollama = version;
     for (const [i, model] of models.entries()) {
-      const order = ['stagehand', 'agentlane', 'agentlane-slim'];
+      const order = ['stagehand', 'agentlane', 'agentlane-slim', 'agentlane-label'];
       for (const tool of i ? order.reverse() : order) await run(api, model.name, tool);
     }
   });
 } finally {
   await new Promise((resolve) => server.close(resolve));
 }
-if (results.trials.length !== 36) throw Error('Incomplete local comparison');
+if (results.trials.length !== 48) throw Error('Incomplete local comparison');

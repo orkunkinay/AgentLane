@@ -79,6 +79,7 @@ export const policySchema = z.strictObject({
         id: z.string().regex(/^[A-Za-z0-9._:/-]{1,192}$/),
         vision: z.boolean().default(false),
         roles: roleList.optional(),
+        choice: z.enum(['index', 'label']).default('index'),
       }),
     )
     .max(4)

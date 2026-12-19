@@ -446,3 +446,24 @@ test('read-only handoff suspends actions until explicit return and current inspe
   assert.equal((await h.session.waitForHandback()).state, 'agent');
   assert((await h.session.inspect()).items.length);
 });
+test('label-format schemas present only granted operator choices, enforce exact matches and support abstention', async (t) => {
+  const outputs = ['Unknown', 0, '', 'Show'];
+  const h = harness(t, {
+    policy: { models: [{ id: 'fixture', choice: 'label', roles: ['button'] }] },
+    models: [
+      {
+        id: 'fixture',
+        infer: async ({ schema }) => {
+          assert.deepEqual(schema.properties.choice.enum, ['', 'Show']);
+          return { usage, output: { choice: outputs.shift() } };
+        },
+      },
+    ],
+  });
+  await h.session.open();
+  await assert.rejects(h.session.act('Show me the thing'), cause('MODEL_OUTPUT_INVALID'));
+  assert.deepEqual(await h.session.observe('Show me the thing'), []);
+  assert.equal(h.actions.length, 0);
+  assert((await h.session.act('Show me the thing', { expect: done })).verified);
+  assert.equal(h.actions.length, 1);
+});

@@ -24,3 +24,16 @@ STAGEHAND_PREFIX=experiments/comparison node experiments/comparison/learned.mjs
 ```
 
 Retain every row in the output at `artifacts/platform/local-models.json`. Real autonomy requires independent task evidence, tight grants and review of consequential choices.
+
+## Choice format experiment
+
+The [second run](results/local-models-choice.json) repeated both models with an additional label-choice configuration and a revised extraction instruction. These 48 independent trials use the original six tasks. A failed or empty model proposal cannot authorize an action. Stagehand's guard rejected empty and out-of-fixture choices before execution.
+
+| Configuration | Correct actions / 8 | Wrong effects | Correct records / 4 | Reported tokens per verified task including failures |
+| --- | ---: | ---: | ---: | ---: |
+| Stagehand 4.5.0 | 0 | 1 | 2 | 7,374 |
+| AgentLane indexes | 4 | 4 | 0 | 895 |
+| AgentLane filtered indexes | 4 | 4 | 0 | 553.5 |
+| AgentLane filtered labels | 5 | 3 | 0 | 445.4 |
+
+For the Qwen model, the four label choices were correct, compared with three index choices. SmolLM selected one correct button in each configuration. For a specific authorized model, `choice: "label"` restricts output to one exact permitted label or the empty string to abstain. Duplicate labels are refused. Index selection remains the default. The prompt telling the model to omit labels and units did not improve extraction. All AgentLane responses in the second run had the correct price but the wrong venue. The first prompt was restored. Use the [deterministic field recipe](EXTRACTION.md) where reliable labels exist. Keep sensitive actions subject to human approval. Results are limited to these tasks, model versions and harness settings. Zero temperature does not guarantee reproducibility across machines.
