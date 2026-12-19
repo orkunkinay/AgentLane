@@ -9,7 +9,7 @@ export function fixtureOrigin(value) {
     throw Error('Invalid fixture origin');
   return value;
 }
-export async function launchIsolated({ origin, proxy, signal }) {
+export async function launchIsolated({ origin, proxy, signal, allowedPaths }) {
   parseOrigins([origin]);
   const p = new URL(proxy);
   if (
@@ -21,12 +21,41 @@ export async function launchIsolated({ origin, proxy, signal }) {
     p.hash
   )
     throw Error('Invalid internal proxy');
-  return launch(origin, { server: p.origin }, signal);
+  return launch(origin, { server: p.origin }, signal, allowedPaths);
 }
-export async function launchFixture({ origin, signal }) {
-  return launch(fixtureOrigin(origin), undefined, signal);
+export async function launchFixture({ origin, signal, allowedPaths }) {
+  return launch(fixtureOrigin(origin), undefined, signal, allowedPaths);
 }
-async function launch(origin, proxy, signal) {
+export function documentPaths(origin, values) {
+  if (values === undefined) return () => true;
+  if (!Array.isArray(values) || !values.length || values.length > 128)
+    throw Error('Invalid document paths');
+  const paths = new Set(
+    values.map((value) => {
+      if (typeof value !== 'string' || value.length > 2048) throw Error('Invalid document path');
+      const url = new URL(value, origin);
+      if (
+        url.origin !== origin ||
+        url.pathname !== value ||
+        url.search ||
+        url.hash ||
+        /[%\\]/.test(value)
+      )
+        throw Error('Invalid document path');
+      return value;
+    }),
+  );
+  return (value) => {
+    try {
+      const url = new URL(value);
+      return url.origin === origin && paths.has(url.pathname) && !url.search && !url.hash;
+    } catch {
+      return false;
+    }
+  };
+}
+async function launch(origin, proxy, signal, allowedPaths) {
+  const documentAllowed = documentPaths(origin, allowedPaths);
   signal?.throwIfAborted();
   const browser = await chromium.launch({
     headless: true,
@@ -52,6 +81,12 @@ async function launch(origin, proxy, signal) {
     ctx?.signal?.throwIfAborted();
     if (typeof ctx?.check !== 'function') throw Error('Execution fence required');
     ctx.check();
+    if (
+      page &&
+      page.url() !== 'about:blank' &&
+      (!allowed(page.url()) || !documentAllowed(page.url()))
+    )
+      throw Error('Document denied');
     if (closed) throw Error('Worker closed');
   };
   const allowed = (value) => {
@@ -90,6 +125,7 @@ async function launch(origin, proxy, signal) {
     await context.route('**/*', (route) => {
       if (
         !allowed(route.request().url()) ||
+        (route.request().isNavigationRequest() && !documentAllowed(route.request().url())) ||
         (proxy && !['GET', 'HEAD'].includes(route.request().method())) ||
         (page && route.request().isNavigationRequest() && route.request().frame().page() !== page)
       ) {
@@ -118,7 +154,9 @@ async function launch(origin, proxy, signal) {
     await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
     cdp.on('Fetch.requestPaused', (event) => {
       const permitted =
-        allowed(event.request.url) && (!proxy || ['GET', 'HEAD'].includes(event.request.method));
+        allowed(event.request.url) &&
+        (event.resourceType !== 'Document' || documentAllowed(event.request.url)) &&
+        (!proxy || ['GET', 'HEAD'].includes(event.request.method));
       if (!permitted) counts.deniedRequests++;
       void cdp
         .send(permitted ? 'Fetch.continueRequest' : 'Fetch.failRequest', {
@@ -167,7 +205,7 @@ async function launch(origin, proxy, signal) {
     }
     async function navigate(url, ctx) {
       return run(ctx, async () => {
-        if (!allowed(url)) throw Error('Origin denied');
+        if (!allowed(url) || !documentAllowed(url)) throw Error('Origin denied');
         invalidate();
         fence(ctx);
         await page.goto(url, { timeout: 10000, waitUntil: 'domcontentloaded' });

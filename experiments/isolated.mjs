@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
 import { launchFixture } from '../src/platform/isolated.js';
 let forbiddenHits = 0;
+let privateHits = 0;
 const forbidden = createServer((_req, res) => {
   forbiddenHits++;
   res.end('denied');
@@ -9,6 +10,16 @@ const forbidden = createServer((_req, res) => {
 await new Promise((r) => forbidden.listen(0, '127.0.0.1', r));
 const denied = 'http://127.0.0.1:' + forbidden.address().port;
 const server = createServer((_req, res) => {
+  if (_req.url === '/private') {
+    privateHits++;
+    res.end('private');
+    return;
+  }
+  if (_req.url === '/path-redirect') {
+    res.writeHead(302, { location: '/private' });
+    res.end();
+    return;
+  }
   if (_req.url === '/redirect') {
     res.writeHead(302, { location: denied });
     res.end();
@@ -49,6 +60,11 @@ try {
   await assert.rejects(worker.navigate(origin + '/redirect', ctx));
   assert.equal(forbiddenHits, 0);
   await assert.rejects(worker.read());
+  await worker.close();
+  worker = await launchFixture({ origin, allowedPaths: ['/', '/path-redirect'] });
+  await worker.open(origin, ctx);
+  await assert.rejects(worker.navigate(origin + '/path-redirect', ctx));
+  assert.equal(privateHits, 0);
   console.log(
     JSON.stringify({ passed: true, stats: worker.stats(), physicalIsolation: 'not measured' }),
   );

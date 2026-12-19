@@ -16,3 +16,13 @@ test('production launch refuses unsafe origins before browser creation', async (
     launchIsolated({ origin: 'http://127.0.0.1:9999', proxy: 'http://127.0.0.1:3128' }),
   );
 });
+
+test('document path grants reject queries fragments encodings and normalization', async () => {
+  const { documentPaths } = await import('../src/platform/isolated.js');
+  const permit = documentPaths('https://public.org', ['/catalog']);
+  assert(permit('https://public.org/catalog'));
+  for (const suffix of ['/catalog?x=1', '/catalog#x', '/other'])
+    assert(!permit('https://public.org' + suffix));
+  for (const path of ['/a/../catalog', '/%63atalog', '//public.org/catalog', '/catalog?x=1'])
+    assert.throws(() => documentPaths('https://public.org', [path]));
+});
