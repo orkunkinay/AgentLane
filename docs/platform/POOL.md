@@ -45,8 +45,10 @@ lease preservation and synthetic cgroup accounting. Run
 uses the same eight deterministic tasks and two slots in five counterbalanced
 trials. The result is in [results/pool-hol.json](results/pool-hol.json).
 
-The recorded median was 350.01 ms for batch scheduling and 260.82 ms for independent
-slots, a 1.34 ratio on this synthetic control trial. This measures scheduling
+The final recorded median was 361.37 ms for batch scheduling and 246.83 ms for
+independent slots, a 1.46 ratio on this synthetic control trial. The earlier
+invocation is retained in [results/pool-hol-initial.json](results/pool-hol-initial.json)
+and measured 350.01 ms versus 260.82 ms (1.34 ratio) before callback timeout wrapping. This measures scheduling
 behavior only. It uses timers without browsers, models or paid inference. It
 establishes no production throughput, latency or cost comparison. Browser workload
 measurements remain separate in [FLEET-SOAK.md](FLEET-SOAK.md).
