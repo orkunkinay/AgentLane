@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { CaptureQueue } from './capture-queue.js';
 import net from 'node:net';
 import { mkdir, lstat, chmod, unlink } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
@@ -30,6 +31,11 @@ const store = await openBrokerStore(stateDir).catch(async (error) => {
 });
 // Do not unlink an existing socket: another Chrome profile may own it.
 const pending = new Map();
+const captures = new CaptureQueue(() => {
+  let count = 0;
+  for (const request of pending.values()) if (request.op === 'screenshot') count++;
+  return count;
+});
 const recoveryStatuses = new Set();
 const recoveryWaiters = new Map();
 const deferredReceipts = new Map();
@@ -93,6 +99,7 @@ function takePending(id) {
   const request = pending.get(id);
   if (!request) return;
   pending.delete(id);
+  if (request.op === 'screenshot') captures.wake();
   recoveryStatuses.delete(id);
   clearTimeout(request.timer);
   return request;
@@ -130,6 +137,7 @@ let collaboration = false;
 let companionOpenFence = false;
 let companionAdoptFence = false;
 let readOnlyObservation = false;
+let captureFenceSupported = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (
@@ -141,6 +149,7 @@ decoder.on('data', (m) => {
     collaboration = m.collaboration === 1;
     companionOpenFence = collaboration && m.companionOpenFence === 1;
     companionAdoptFence = collaboration && m.companionAdoptFence === 1;
+    captureFenceSupported = collaboration && m.captureFence === 1;
     readOnlyObservation = collaboration && m.readOnlyObservation === 1;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
@@ -509,72 +518,100 @@ const server = net.createServer((socket) => {
           : undefined;
         const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
-        firewall.require(m.op, {
-          owner: client.commandOwner ?? client,
-          competing: establishedClients > Number(!provisional),
-        });
-        let journaled = journalEnabled;
-        let inspectionOnly = false;
-        const priorOpened = client.opened;
-        const markOpened =
-          client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
-        let id;
-        if (journaled) {
-          try {
-            if (deferredReceipts.size || deferredClosures.size || deferredRevocations.size)
-              restoreReceipts();
-            id = recordAdmission(session, m.id, m.op, markOpened, fence);
-          } catch (error) {
-            // Observation on an exact surface cannot grant a token without a journal receipt.
-            const knownSurface = expectedSurface && expectedSurface === client.surfaceId;
-            if (
-              error.details?.code !== 'BROWSER_JOURNAL_UNAVAILABLE' ||
-              (m.op !== 'status' && !knownSurface)
-            )
-              throw error;
-            journaled = false;
-            inspectionOnly = exactObservation;
+        const captureFence =
+          m.op === 'screenshot' && captureFenceSupported ? randomUUID() : undefined;
+        const dispatch = () => {
+          if (socket.destroyed || stopping) return;
+          if (m.op === 'screenshot') {
+            fence();
+            if (pending.size - recoveryStatuses.size >= clientLimit)
+              throw new CoordinationError(
+                'BROWSER_BROKER_CAPACITY',
+                'The browser bridge has reached its in-flight request limit.',
+                { retrySafe: true },
+              );
           }
-        }
-        id ??= randomUUID();
-        establish();
-        clearTimeout(firstRecoveryTimer);
-        firstRecoveryTimer = undefined;
-        if (markOpened) client.opened = true;
-        client.busy = true;
-        client.requestId = m.id;
-        const timer = setTimeout(() => {
-          const request = takePending(id);
-          if (request) finishInterrupted(id, request);
-          socket.destroy();
-        }, 30000);
-        // Session and routing ID are host-owned; caller cannot impersonate a lane.
-        pending.set(id, {
-          socket,
-          timer,
-          requestId,
-          client,
-          session,
-          op: m.op,
-          priorOpened,
-          releaseRecovery: recoveryOnly ? endWithReply : undefined,
-          journaled,
-        });
-        if (recoveryStatus) recoveryStatuses.add(id);
-        if (m.protocol === 2 && journaled)
-          socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
-        send({
-          id,
-          session,
-          op: m.op,
-          args: m.args,
-          persistent: client.persistent,
-          transient: client.transient,
-          pauseGeneration,
-          expectedSurface,
-          inspectionOnly,
-          recover: client.recover,
-        });
+          firewall.require(m.op, {
+            captureReserved: m.op === 'screenshot',
+            owner: client.commandOwner ?? client,
+            competing: establishedClients > Number(!provisional),
+          });
+          let journaled = journalEnabled;
+          let inspectionOnly = false;
+          const priorOpened = client.opened;
+          const markOpened =
+            client.persistent && (m.op === 'adopt' || (m.op === 'open' && !m.args?.resumeOnly));
+          let id;
+          if (journaled) {
+            try {
+              if (deferredReceipts.size || deferredClosures.size || deferredRevocations.size)
+                restoreReceipts();
+              id = recordAdmission(session, m.id, m.op, markOpened, fence);
+            } catch (error) {
+              // Observation on an exact surface cannot grant a token without a journal receipt.
+              const knownSurface = expectedSurface && expectedSurface === client.surfaceId;
+              if (
+                error.details?.code !== 'BROWSER_JOURNAL_UNAVAILABLE' ||
+                (m.op !== 'status' && !knownSurface)
+              )
+                throw error;
+              journaled = false;
+              inspectionOnly = exactObservation;
+            }
+          }
+          id ??= randomUUID();
+          establish();
+          clearTimeout(firstRecoveryTimer);
+          firstRecoveryTimer = undefined;
+          if (markOpened) client.opened = true;
+          client.busy = true;
+          client.requestId = m.id;
+          const timer = setTimeout(() => {
+            const request = takePending(id);
+            if (request) finishInterrupted(id, request);
+            socket.destroy();
+          }, 30000);
+          // Session and routing ID are host-owned; caller cannot impersonate a lane.
+          pending.set(id, {
+            socket,
+            timer,
+            requestId,
+            client,
+            session,
+            op: m.op,
+            priorOpened,
+            releaseRecovery: recoveryOnly ? endWithReply : undefined,
+            journaled,
+          });
+          if (recoveryStatus) recoveryStatuses.add(id);
+          if (m.protocol === 2 && journaled)
+            socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
+          send({
+            id,
+            session,
+            op: m.op,
+            args: m.args,
+            persistent: client.persistent,
+            transient: client.transient,
+            pauseGeneration,
+            expectedSurface,
+            inspectionOnly,
+            captureFence,
+            recover: client.recover,
+          });
+        };
+        if (m.op === 'screenshot') {
+          // Record ownership in the worker before waiting for memory. This message
+          // cannot capture a frame, select a tab or issue an input token.
+          if (captureFence) send({ event: 'captureFence', session, captureFence });
+          client.busy = true;
+          client.requestId = m.id;
+          captures.enqueue(socket, dispatch, (error) => {
+            client.busy = false;
+            client.requestId = null;
+            if (!socket.destroyed) reportError(error, requestId);
+          });
+        } else dispatch();
       } catch (e) {
         reportError(e, requestId);
         if (refusing) return;
@@ -582,6 +619,7 @@ const server = net.createServer((socket) => {
     }
   });
   socket.on('close', () => {
+    captures.cancel(socket);
     clearWait();
     const unusedRecovery = firstRecoveryTimer !== undefined;
     clearTimeout(firstRecoveryTimer);

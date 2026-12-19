@@ -4,6 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
 import { ReplyLineDecoder } from './framing.js';
+import { captureWaitMs } from './capture-queue.js';
 import { AttentionFirewall, browserPauseRequired } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
 
@@ -265,7 +266,10 @@ export class BrowserClient {
       if (claimsTab) this.mayOwnTab = true;
       try {
         const result = await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => socket.destroy(), 35000);
+          const timer = setTimeout(
+            () => socket.destroy(),
+            35000 + (op === 'screenshot' ? captureWaitMs : 0),
+          );
           const id = randomUUID();
           this.pending = {
             resolve,

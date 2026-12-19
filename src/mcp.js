@@ -55,6 +55,7 @@ async function dispatch(operation, args, signal, pauseGeneration) {
       if (
         !['screenshot', 'structure'].includes(operation) ||
         attempt === 3 ||
+        error.details?.resource?.waitExpired ||
         error.details?.code !== 'RESOURCE_BUSY' ||
         error.details.mayHaveExecuted !== false
       )

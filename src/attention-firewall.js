@@ -143,7 +143,7 @@ export class AttentionFirewall {
   inspect(operation, ownerContext) {
     return this.#assess(operation, ownerContext).decision;
   }
-  #assess(operation, { owner, competing = false } = {}) {
+  #assess(operation, { owner, competing = false, captureReserved = false } = {}) {
     if (!Object.hasOwn(this.rules, operation)) return { decision: 'unsupported' };
     // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
     const cost = this.rules[operation];
@@ -154,7 +154,11 @@ export class AttentionFirewall {
     if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive)
       return { decision: policy.mode === 'thermal limit' ? 'thermal limit' : 'battery reserve' };
     const resource = { mode: policy.mode, scope: 'shared' };
-    if (cost >= 2 && this.free() < minimumAvailable)
+    if (
+      cost >= 2 &&
+      !(operation === 'screenshot' && captureReserved) &&
+      this.free() < minimumAvailable
+    )
       return { decision: 'memory pressure', resource };
     const now = this.clock();
     // Keep the aggregate bucket unchanged. Charge live browser owners even when they are alone
