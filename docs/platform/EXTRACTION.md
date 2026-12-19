@@ -33,3 +33,21 @@ to export `collectionResult` for compatibility.
 Run `node --test test/platform-fields.test.js` for fixture validation without a paid
 model. These tests establish the parser contract, including refusal of fabricated
 values and extra properties. They do not measure model extraction accuracy.
+
+## Known, labelled records
+
+For repeated collection, prefer an explicit field recipe. An optional `prefix`
+selects exactly one item of the requested role beginning with that label and
+a space. The returned value excludes the label. A truncated observation, a
+duplicate prefix or a missing required field fails validation. Do not combine
+`prefix` with `index`. The same recipe works in the isolated fleet and SDK.
+
+```js
+const record = await session.collect([
+  {name: 'venue', role: 'text', prefix: 'Venue', type: 'string'},
+  {name: 'price', role: 'text', prefix: 'Ticket price', type: 'number'},
+]);
+```
+
+This requires visible text such as `Venue North Hall` and `Ticket price 42`.
+Pass the exact label of the authorized data. Ambiguous observations need review.

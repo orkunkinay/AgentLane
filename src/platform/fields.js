@@ -12,10 +12,18 @@ export function validateFields(fields) {
   if (!Array.isArray(fields) || !fields.length || fields.length > 16)
     throw Error('Invalid collection field');
   const clean = fields.map((f) => {
-    object(f, ['name', 'role', 'type', 'index', 'required']);
-    const { name: n, role, type, index = 0, required = true } = f;
+    object(f, ['name', 'role', 'type', 'index', 'required', 'prefix']);
+    const { name: n, role, type, index = 0, required = true, prefix } = f;
     if (
       !name(n) ||
+      ['constructor', '__proto__', 'prototype'].includes(n) ||
+      (prefix !== undefined &&
+        (f.index !== undefined ||
+          typeof prefix !== 'string' ||
+          prefix.length < 1 ||
+          prefix.length > 120 ||
+          /[\p{Cc}\p{Cf}]/u.test(prefix) ||
+          prefix !== prefix.trim().replace(/\s+/gu, ' '))) ||
       !['heading', 'text', 'listitem', 'cell', 'status', 'link'].includes(role) ||
       !['string', 'number', 'boolean'].includes(type) ||
       !Number.isInteger(index) ||
@@ -24,7 +32,7 @@ export function validateFields(fields) {
       typeof required !== 'boolean'
     )
       throw Error('Invalid collection field');
-    return { name: n, role, type, index, required };
+    return { name: n, role, type, ...(prefix === undefined ? { index } : { prefix }), required };
   });
   if (new Set(clean.map((f) => f.name)).size !== clean.length)
     throw Error('Duplicate collection field');
@@ -39,7 +47,15 @@ export function collectionResult(observation, fields, origin) {
     throw Error('Invalid observation');
   const result = Object.create(null);
   for (const field of fields) {
-    const value = observation.items.filter((i) => i.role === field.role)[field.index]?.name;
+    const items = observation.items.filter((i) => i.role === field.role);
+    let value;
+    if (field.prefix !== undefined) {
+      const start = field.prefix + ' ';
+      const matching = items.filter((i) => typeof i.name === 'string' && i.name.startsWith(start));
+      if (observation.truncated || matching.length > 1)
+        throw Object.assign(Error('Field not unique'), { code: 'FIELD_NOT_READY' });
+      value = matching[0]?.name.slice(start.length);
+    } else value = items[field.index]?.name;
     if (value === undefined) {
       if (field.required)
         throw Object.assign(Error('Required field absent'), { code: 'FIELD_NOT_READY' });

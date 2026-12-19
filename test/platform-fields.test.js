@@ -77,3 +77,33 @@ test('deterministic collection exports preserve role indexed conversion', () => 
     'Widget',
   );
 });
+test('deterministic labels strip exact prefixes only on complete, unambiguous observations', () => {
+  const fields = validateFields([
+    { name: 'price', type: 'number', role: 'text', prefix: 'Ticket price' },
+    { name: 'venue', role: 'text', type: 'string', prefix: 'Venue' },
+  ]);
+  assert.deepEqual(validateFields(fields), fields);
+  const observation = {
+    origin: 'https://demo.invalid',
+    items: ['Venue North Hall', 'Ticket price 42', 'Ticket prices 50'].map((name) => ({
+      role: 'text',
+      name,
+    })),
+  };
+  const collect = () => collectionResult(observation, fields, observation.origin);
+  assert.deepEqual({ ...collect() }, { price: 42, venue: 'North Hall' });
+  observation.items.reverse();
+  assert.equal(collect().price, 42);
+  observation.truncated = true;
+  assert.throws(collect, { code: 'FIELD_NOT_READY' });
+  observation.truncated = false;
+  observation.items.push({ role: 'text', name: 'Ticket price 11' });
+  assert.throws(collect, { code: 'FIELD_NOT_READY' });
+  for (const change of [
+    { name: '__proto__' },
+    { prefix: '' },
+    { prefix: ' Ambiguous' },
+    { index: 0 },
+  ])
+    assert.throws(() => validateFields([{ ...fields[0], ...change }]));
+});
