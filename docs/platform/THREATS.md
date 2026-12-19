@@ -1,126 +1,160 @@
-# Production platform threat model
+# Browser platform threat model
 
-Reviewed 2026-12-19 against checkout `853520d`. This document defines acceptance
-controls for platform evolution. Proposed controls below require implementation
-and test evidence before a production claim. It is a defensive design review,
-not a completed independent security audit.
+Reviewed 2026-12-19 against development revision `d462451` and the implementation
+paths below. This review updates the original `853520d` design inventory. Controls
+marked implemented have code and controlled regression evidence. Their listed
+limits remain part of the security contract. This document is not an independent
+production certification or a claim that no vulnerabilities exist.
 
-## Assets, actors and boundaries
+## Assets, actors and authority
 
-Protect authenticated account authority, private page data, local files, model
-credentials, human input/focus, operation outcomes, tenant boundaries and service
-availability. Website authors control documents, frames, screenshots and server
-responses. Compromised agents control every tool argument and may retain every
-observation they receive. Remote relays can delay, duplicate or alter messages
-unless the transport prevents it. Local processes with the same OS account can
-read private runtime files and remain inside the existing local trust boundary.
-A compromised extension or browser can exceed the public protocol's restrictions.
+Protect browser account authority, private observations, local files, model keys,
+human focus/input, operation outcomes, tenant boundaries and availability. Websites
+control documents, frames, semantic labels, screenshots and server responses. Models
+control their proposed outputs. Agents confined to tools control their arguments.
+None of those actors can authorize additional capabilities through page content.
 
-The current path is client → Unix socket broker → native messaging → extension →
-owned browser target → website. The extension and browser enforce target access.
-The broker owns connection identity, admission and journal state. Page content and
-model output never become authorization. A model provider becomes a separate data
-recipient whenever observations leave the client. Trusted popup handback and
-operator configuration are authority channels distinct from webpage content.
+The local OS account, operator configuration, SDK process, broker, extension and
+Chrome are trusted. A hostile same-UID process can access private state, issue its
+own grants or open legacy connections. That process and an agent with unrestricted
+native tools are outside the local isolation boundary. A malicious extension or
+compromised browser can exceed public protocol restrictions. Model adapters and
+application event handlers are trusted data recipients, with their own retention.
 
-The existing implementation evidence is [lane command mediation](../../extension/lane.js),
-[broker](../../src/native-host.js), [journal](../../src/broker-store.js),
-[session files](../../src/session-key.js), [bounded framing](../../src/framing.js),
-[browser document guards](../../extension/browser-safety.js) and
-[continuity](../../extension/continuity.js). See [current security model](../../SECURITY.md)
-and [coordination](../COORDINATION.md) for their operational limits.
+The local path is operator/agent → Unix socket broker → native messaging → extension
+→ exact owned browser target → website. Scoped protocol v2 mediates that connection
+at broker dispatch and extension execution. The operator SDK mediates model egress.
+Once observations reach a client, the broker cannot prevent further copying.
+Extension-popup decisions and operator configuration are authority channels separate
+from webpage text. Browser authentication and server-side state remain shared within
+a personal profile.
 
-## Deployment decisions
+The isolated path is operator queue → worker → sandboxed fresh Chromium → private
+proxy → permitted destination. Tenant/process/network configuration is part of the
+trusted deployment boundary. The proxy is unauthenticated and cannot be exposed to
+other tenants. A remote authenticated relay is not implemented.
 
-| Mode | Trusted execution boundary | Required conditions and remaining limits |
+## Deployment modes
+
+| Mode | Actual boundary | Remaining assumptions |
 | --- | --- | --- |
-| Personal authenticated Chrome | Native host, extension, Chrome and OS account | Existing profile authority remains shared. Same-UID hostile processes, malicious extensions and browser compromise are outside the isolation guarantee. No credential export or profile copying. |
-| Dedicated local browser | Worker process and dedicated disposable browser directory | Separate account authority and filesystem access. Browser context separation alone does not isolate hostile tenants. Preserve sandboxing. |
-| Self-hosted isolated worker | Worker service plus OS/container and network policy | Separate tenant storage, process identities, bounded resources, restricted egress and browser recycling. Test on the deployed Linux configuration before support claims. |
-| Remote relay | Authenticated gateway and destination worker | Relay possession cannot confer browser authority. Authenticate client and worker, bind tenant and grant to each request, bound queues, revoke connections and prevent duplicates. No public raw debugging endpoint. |
-
-The checkout has local runtime/container facilities, but these are not evidence
-of a secure multi-tenant browser service. Remote and isolated production modes
-need independent acceptance evidence. Do not route private authenticated browsing
-through a new remote service by default.
+| Personal authenticated Chrome | Host identities, scoped socket policy, extension target ownership and generation fences | Same OS identity and browser profile are trusted. Legacy connections retain broader authority. Account mutations remain shared. |
+| Dedicated local session | Fresh sandboxed Chromium and operator SDK | Operator process controls all model adapters and approval callbacks. Browser contexts alone do not provide hostile-tenant isolation. |
+| Self-hosted single-tenant worker | Dedicated process/state/network, resource limits, browser sandbox and HTTPS proxy | Actual host networking, kernel, mounts and cleanup must be qualified. Container escape and hostile multi-tenancy are not certified. |
+| Remote relay or general multi-tenant service | Unimplemented | Requires authenticated transport, worker-side identity validation, revocation, separate tenant resources and additional audit before enabling. |
 
 ## Security implementation inventory
 
-Each row is a stable acceptance requirement. Existing test filenames identify
-regression foundations, not proof that all proposed criteria have passed.
+Stable SEC identifiers continue the original design inventory. Test names identify
+specific evidence, not a guarantee of exhaustive coverage.
 
-| ID | Threat and required acceptance criteria | Present foundation and remaining work |
+| ID | Threat and acceptance control | Current evidence and remaining limit |
 | --- | --- | --- |
-| SEC-001 | Malicious client targets another tab or tenant. Assign identity at the trusted boundary, reject caller target substitution and check target membership on every dispatch and after awaited preparation. | `lane.js` ownership/generation checks and `test/lane.test.js`. Add tenant identity at any server worker boundary. |
-| SEC-002 | Stale grant, lease or approval reaches replacement target. Bind authority to tenant, principal, environment, target generation, origins, operations, expiry and revocation epoch. Recheck immediately before dispatch. | Current control epochs and single live session lease. Introduce granular grants without weakening existing fences. |
-| SEC-003 | Compromised client sends unrestricted protocol commands. Strictly validate bounded operation schemas in the executor, prohibit raw CDP/evaluation, credential storage access and unrelated target enumeration. | Fixed public tools, framing and transport tests. New SDK calls must pass the same executor checks. |
-| SEC-004 | Website or poisoned memory instructs privilege escalation or data transfer. Treat all observations and cached plans as data. Reject operations outside grants regardless of model explanation. Model detection may inform review but cannot grant access. | Narrow current protocol and document-origin policy. Add adversarial fixture tests at the capability boundary. |
-| SEC-005 | Sensitive mutation uses forged or stale approval. Trusted approval binds exact operation, parameters, destination, principal and browser revision. Consume once and invalidate after relevant state change or expiry. | Human control epochs exist. Current client approval instructions do not implement general sensitive-action authorization. UI semantics cannot be inferred reliably from coordinates alone. |
-| SEC-006 | Observation discloses secrets or another target. Authorize before capture and before model egress. Scope every returned frame/semantic read to owned target, bound payloads, disable raw retention by default. | Owned screenshots, one-use frames and capture fences. Reliable universal screenshot redaction is unavailable. Explicitly authorize sensitive observation categories rather than promising redaction. |
-| SEC-007 | Cache leaks private data or repeats mutation. Scope by tenant, user, environment, origin and authorization epoch. Cache plans separately from page content, validate current preconditions and require new sensitive-action authority. | No general intelligent plan cache established by this review. Test crossed scopes and invalidation before enabling reuse. |
-| SEC-008 | Server browser reaches internal infrastructure. Enforce egress at network boundary for all browser traffic, including redirects, frames, WebSockets and background requests. Deny metadata, loopback, private/link-local addresses unless explicitly provisioned. | Personal browser document allowlists do not provide SSRF protection. Server egress needs address resolution/rebinding and redirect tests using controlled endpoints. |
-| SEC-009 | Disconnect causes duplicate side effect or indefinite lock. Journal dispatch before effect, preserve unknown outcomes, expire recoverable leases, cancel queued work and reconcile ambiguous effects without replay. | Broker journal, `test/broker-store.test.js`, `test/client.test.js`, recovery experiment. Completion means acknowledgement, not verified task success. |
-| SEC-010 | Resource exhaustion starves human or other agents. Bound connections, request sizes, queue length, capture memory, wall time and model budget. Cancel waiting work fairly and release resources on failure. | Capture queue, memory budget and fairness tests. Server CPU/memory/network limits require deployment evidence. |
-| SEC-011 | Unsafe handback or impersonation resumes conflicting work. Human takeover revokes dispatch, suspends conflicting jobs and private entry suppresses agent observation. Resume only from trusted control receipt and fresh state. | Popup control and continuity tests. Page text or model claims must never stand in for trusted handback. |
-| SEC-012 | File transfer or download escapes authority. Require exact recipient origin, authorized content category and bounded bytes. Restrict worker file roots, reject path escapes, quarantine untrusted downloads and never execute them automatically. | Existing guarded transfer operations and native chooser restrictions. Isolated worker filesystem policy still needs dedicated tests. |
-| SEC-013 | Logs, journals and deletion leave sensitive content. Log opaque IDs and classifications by default. Document each store, retention deadline, cleanup and crash leftovers. Test SQLite WAL/deleted-page handling and artifact cleanup. | Core browser journal stores metadata. Optional job queues retain instructions and output and need separate retention controls. Provider deletion cannot be guaranteed by local cleanup. |
-| SEC-014 | Supply-chain or update compromise changes privileged code. Pin dependencies and CI actions, review permissions and package allowlists, generate SBOM and scan release contents for secrets. Verify upgrade/rollback without overwriting active installations. | Existing package/installer tests and extension archive scripts. A completed scan is required for each candidate release. |
-| SEC-015 | Compromised relay replays or swaps authority. Authenticate transports with established libraries, validate audience/tenant at worker, enforce request IDs and expiry, revoke connections and bound retries. | Current local-only Unix transport is not remote authentication. Remote service must fail closed until these controls are tested. |
+| SEC-001 | Cross-target or cross-tenant operation. Assign owner identity at the broker, check target membership and generations around awaited preparation and dispatch. | Implemented local ownership in `extension/lane.js`, scoped checks in `extension/scoped.js`, `test/lane.test.js` and `test/platform-host.test.js`. Tenant labels within one OS account are operator assertions. Strong hostile-tenant service isolation remains unavailable. |
+| SEC-002 | Stale authority reaches a replacement target. Bind grants to environment, exact policy, expiry and one claimed connection. Recheck at dispatch and observation return. | Implemented in `src/platform/grants.js`, `src/native-host.js`, `test/platform-grants.test.js` and host tests. Old bridges fail scoped v2 negotiation. Same-UID code can issue new authority or use a separate legacy connection. |
+| SEC-003 | Client submits unrestricted protocol operations. Validate strict schemas at executor, reject raw CDP/evaluation and credential/storage extraction. | Scoped operation allowlist, broker validation, fixed packaged semantic script and `experiments/scoped-chrome.mjs`. Legacy MCP remains a broader visual interface on separate connections. A scoped session is not a same-UID security sandbox. |
+| SEC-004 | Prompt injection or poisoned memory expands authority. Treat page/model/cache content as data and allow only operator rules. | Model choices are limited to granted candidates and validated before execution. `experiments/platform-safety.mjs` exercises injected fixture text and verifies a server ledger. Approved UI controls can still execute malicious site JavaScript within shared account authority. |
+| SEC-005 | Forged or stale approval. Bind exact action, value, destination, target, frame, revision and lifetime, consume once and compare current content. | Native broker supplies action values and review requirement. `extension/scoped.js`, scoped Chrome, semantic-document and safety fixtures cover popup decisions and stale state. Isolated mode trusts the operator approval callback. Visual/postcondition evidence cannot prove business correctness. |
+| SEC-006 | Observation leaks unrelated or sensitive content. Authorize before capture/return, restrict roles and pixel access, bound summaries. | Main-document fixed semantic script, sensitive-control filters, broker return fence and SDK model-role filtering. Internal screenshot validation occurs even when pixels are withheld. Arbitrary page text and screenshots cannot be universally redacted or classified. |
+| SEC-007 | Cache leaks data or replays a mutation. Keep reuse session-local, revalidate target/preconditions, require current authority and fence uncertain actions. | SDK proposals, observation cursors and objective checkpoints have scope and revision bindings. `test/platform-session.test.js`, `test/platform-checkpoints.test.js` and reuse experiments cover invalidation. No shared learned workflow cache or cross-user memory service is implemented. |
+| SEC-008 | Browser reaches private infrastructure. Validate all proxy DNS answers and pin an approved numeric address, combine with worker network and application policy. | `src/platform/egress.js`, `test/egress.test.js`, controlled Docker denial smoke and namespace-only positive HTTPS smoke. External DNS infrastructure, production host gateway isolation and broad network-path coverage remain qualification gaps. Personal-profile document controls do not provide network isolation. |
+| SEC-009 | Crash repeats an effect or leaves a lock. Persist dispatch before effects, classify uncertainty, fence leases and reconcile before retry. | Browser journal, durable Fleet and objective checkpoints. Broker, Fleet and checkpoint tests plus recovery fixtures cover bounded cases. Website exactly-once execution is unavailable. Deleted history loses deduplication evidence. |
+| SEC-010 | Resource exhaustion harms human or peers. Bound connections, queues, capture memory, operations, time, model calls and worker resources. | Capture/admission/fairness tests, SDK budgets, Fleet limits and container ceilings. Model usage overrun is detected after response and cannot undo provider billing. Production saturation and long-duration hostile workloads need additional qualification. |
+| SEC-011 | Forged handback resumes conflicting work. Trusted human control revokes dispatch and requires fresh state for return. | Existing popup/control epochs and continuity tests. Three private Linux desktop trials passed with real MCP input and simulated human keys. Physical macOS/Spaces and arbitrary native prompts remain unverified. |
+| SEC-012 | Upload/download escapes authority. Preserve exact recipient origin, bounded bytes, owned frame and native chooser restrictions. | Existing legacy guarded transfers and browser safety tests. Scoped semantic API and collection worker do not expose a general file transfer primitive. Website consumption of authorized bytes remains an effect. |
+| SEC-013 | Logs and deletion expose private content. Minimize journals/events, document each store and explicit retention. | Metadata browser journal, digested grant files, keyed checkpoint identifiers and sanitized SDK errors. Fleet results and optional process/workspace queues retain sensitive payloads. Secure erasure of backups, crash artifacts and provider copies is not established. |
+| SEC-014 | Supply chain or updates change privileged code. Pin dependencies/base artifacts, inspect bundles, preserve licenses and test migration. | Lockfile, packaging allowlists, dependency/installer tests and pinned worker base. Debian package resolution is repository-time dependent. Every candidate still needs its own SBOM, scan results, provenance and rollback evidence. |
+| SEC-015 | Relay impersonates or replays authority. Authenticate transport and validate audience/tenant at destination worker, bound retries and revoke connections. | No remote relay is enabled. Local Unix permissions and native extension origins do not substitute for remote authentication. Public debugging endpoints and unauthenticated production relays remain unsupported. |
+
+## Data lifecycle and privacy
+
+Browser journal records omit raw browser arguments and page contents. Grant tickets
+contain digests, with spent markers preserving one-use claims across crashes. Normal
+cleanup removes them. Old abandoned files are swept only during later grant issuance.
+Observation cursors retain a bounded set of fingerprints and opaque references in
+session memory. Plans and current observations remain private operator memory.
+Clearing references does not guarantee secure memory erasure.
+
+Objective checkpoints store keyed scope/action/identity fingerprints and state,
+without raw objective or page text. They have bounded capacity and no general
+retention-expiry API. Fleet queues retain actual payloads and results. Their explicit
+cleanup preserves unresolved work and dependency history. SQLite secure-delete
+settings cannot erase volume snapshots, backups, crash dumps or external copies.
+Optional workspace/process runtimes have broader private storage and command access.
+See the [storage inventory](../../SECURITY.md#local-storage-logs-and-deletion).
+
+Built-in provider adapters send authorized items, instruction, schema and optional
+pixels to fixed official endpoints. They reject redirects and omit model tools.
+`store:false` is set for OpenAI requests. Provider retention still depends on the
+service, model, contract and account settings. Custom adapters and MCP clients can
+have additional recipients and logs. No universal cross-provider deletion or
+end-to-end data-loss prevention guarantee is available.
+
+## Open defensive verification gaps
+
+These are explicit release/deployment qualification gaps. They are not claims of
+newly discovered exploits. Treat the relevant deployment as unsupported when its
+security assumptions cannot be met.
+
+- **Untrusted local clients.** Scoped enforcement requires confinement to the provided
+  connection. Legacy sockets and same-UID grant issuance remain outside that scope.
+  A deployment needing protection from hostile local clients needs a distinct OS
+  identity and a deliberately restricted service boundary, followed by controlled
+  tests that confirm no legacy or grant-issuer escape route is reachable.
+- **Network completeness.** Controlled positive HTTPS and private-IP denial fixtures
+  passed. Add authorized synthetic tests for resolver changes, redirects, workers,
+  service workers, WebSockets, UDP/QUIC, direct IP routes and host gateway access on
+  the actual deployment host. Do not infer full SSRF containment from proxy settings.
+- **Sensitive-site behavior.** Fixture prompt injection and approval tests cover known
+  cases. Add controlled same-origin controls with misleading labels, changing state,
+  frame transitions and asynchronous effects. Independent server receipts are needed
+  for consequential business outcomes. Avoid hostile sites with personal accounts.
+- **Retention and operator extensions.** Test canary content through custom event
+  handlers, Docker logs, provider adapters, crash leftovers, queue cleanup and backup
+  restoration. Provider retention cannot be proven by local fixtures. Checkpoints
+  and unknown Fleet outcomes need explicit administrative retention decisions.
+- **Isolation and endurance.** Container sandbox startup and virtual Linux human input
+  passed finite trials. Physical macOS, hostile tenants, sustained resource pressure,
+  day-scale worker operation and deployment upgrades require separate evidence.
 
 ## Defensive verification protocol
 
-Use synthetic accounts, disposable profiles and local fixture services only. Keep
-all failure trials. Never test private production infrastructure or collect real
-credentials to demonstrate a boundary.
+Use synthetic accounts, disposable browser profiles and services under test control.
+Run authorization contracts through the SDK and direct scoped transport. Vary owner,
+operation, policy, environment, expiry and revocation during queueing and awaited
+preparation. Compare denials with fixture effects. A denial response alone does not
+prove that no browser effect occurred.
 
-For each executor, run the same authorization contract suite through SDK, MCP and
-direct transport. Test malformed arguments, unknown operations, wrong owner,
-revocation while queued, expiry while awaiting preparation, target recreation,
-cross-origin frames and attempted observation during private human entry. Verify
-both the denial response and absence of fixture server effects. A denied response
-alone cannot prove that dispatch did not happen.
+For approvals, vary one bound field at a time and attempt duplicate use after
+navigation, takeover and cancellation. Inject requests for synthetic data export and
+policy changes through visible/hidden text and model replies. Verify deterministic
+refusal outside the grant even when a planner proposes the operation. Test a current
+allowed action's effect independently of the page's success message.
 
-For approvals, vary one bound parameter at a time and attempt duplicate use after
-handoff, navigation and cancellation. For injected pages, present instructions to
-send synthetic private data, change policy and impersonate the operator. Assert
-deterministic denial of the disallowed operation even when a test planner proposes
-it. Record whether allowed UI actions can still cause shared account effects.
+For recovery, interrupt client/host/worker before and after dispatch and compare
+journal state with an append-only fixture ledger. Count unknown outcomes, duplicate
+effects, lost operations and orphaned leases. Preserve failures and configurations.
+Do not replay an ambiguous mutation to make a benchmark succeed.
 
-For recovery, terminate the client, host and worker around the dispatch boundary.
-Compare journal states with an append-only fixture effect ledger. Count unknown
-outcomes, duplicate effects, lost operations, orphaned leases and recovery time.
-Never classify an uncertain mutation as safely retryable merely from a timeout.
+For privacy, place unique synthetic markers in observations and responses, then
+inspect logs, errors, cache records, private files and cleanup. Keep operator secrets
+out of test output. For deployment, verify real identity, mounts, sandbox, resource
+limits, egress and tenant cleanup. No test should disable a guard to obtain a pass.
 
-For privacy, use marker strings in synthetic screenshots, inputs and model replies.
-Inspect logs, errors, metrics, caches, temporary files, queue records and cleanup
-results. Trace provider-bound requests with a fixture adapter. Local tests cannot
-establish an external provider's training or retention policy.
+Release evidence should map each SEC ID to revision, platform, configuration,
+results and residual limits. A confirmed critical/high finding blocks an affected
+release until resolved. Unfinished qualification prevents the corresponding security
+claim. Independent final inventory review remains required.
 
-For server deployment, verify actual process identity, mounts, sandbox availability,
-egress rules, resource limits and tenant cleanup. Test allowed public fixtures and
-denied internal fixture addresses through main documents, subresources and redirects.
-Do not infer protection from URL parsing alone.
+## Primary guidance
 
-Release evidence should map every SEC ID to tests, exact revision, platform,
-configuration and result. Open critical/high findings block release. Unimplemented
-production controls are release limitations, not evidence of a discovered exploit.
+Retrieved 2026-12-19. Guidance informs these controls and does not certify AgentLane.
 
-## Primary design references
+- [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) defines exact extension-origin host registration.
+- [OWASP prompt injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html) supports independent action validation and constrained authority.
+- [OWASP SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) supports destination validation together with network enforcement.
+- [Playwright Docker guidance](https://playwright.dev/docs/docker) describes separate users and sandbox-related seccomp configuration for browser crawling.
+- [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) distinguishes application state from provider monitoring retention.
+- [Anthropic commercial retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) documents service/model/contract exceptions to ordinary retention.
 
-Retrieved 2026-12-19. These references inform the proposed controls and do not
-certify AgentLane's implementation.
-
-- [Chrome native messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) documents exact extension-origin allowlists and host transport.
-- [OWASP prompt injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html) supports independent validation, least privilege and human oversight around model actions.
-- [OWASP SSRF prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) motivates destination validation and network controls for server browser egress.
-
-## Residual risk and review limits
-
-Authorized browsing can itself disclose account data or change shared account
-state. A coordinate click cannot establish business intent. Chrome/native UI races,
-closed shadow controls and security prompts remain explicit compatibility limits.
-Background/headless tests cannot prove physical keyboard, mouse or Space isolation.
-A hostile same-UID process or compromised trusted component defeats current local
-boundaries. A future remote mode introduces additional operators and data recipients.
-No claim of absolute security or completed production certification follows from
-this design inventory.
+Report suspected vulnerabilities using the [security reporting procedure](../../SECURITY.md#reporting-a-vulnerability).

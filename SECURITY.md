@@ -1,176 +1,177 @@
-# Security model
+# Security model and reporting
 
-AgentLane is a local trusted browser controller. It is not a sandbox against malicious
-processes running as your macOS user, a malicious extension, a compromised Chrome,
-or an agent that also has native computer/shell tools. It is experimental software;
-review the extension before granting debugger access to a real profile.
+This document describes the current development source. Installed store packages,
+older native hosts and running MCP processes can have different capabilities. Check
+versions and the [release inventory](docs/platform/inventory.json) before relying on
+a control. AgentLane operates with authenticated account authority and remains
+subject to the limitations below. No absolute security or completed independent
+production certification is claimed.
 
-## What is restricted
+## Trust and supported boundaries
 
-- No cookie/password/token extraction or profile replication implementation.
-- No TCP listener. Native host extension-origin allowlist, owner-only directory and
-  Unix socket. Different OS users cannot normally connect through those permissions.
-- Each connection receives an unforgeable host-assigned routing identity. Optional
-  persistent sessions require an owner-only bearer capability file, bind to the
-  Chrome-local environment ID and permit one live socket lease; a caller cannot
-  choose another session ID. See [coordination](docs/COORDINATION.md). Agents can operate only their own created tab or an exact guarded tab offered
-  through the trusted extension popup. Unrelated and moved human tabs are outside
-  the tool interface. One live lease and the extension control epoch fence writers.
-  [Browser collaboration](docs/BROWSER-COLLABORATION.md) documents share authority.
-- Fixed methods, bounded payloads and viewport coordinates; no agent-facing arbitrary
-  JavaScript, arbitrary DOM reads, CDP passthrough, local-file selection, clipboard or OS-shortcut API. Updated source accepts narrowly scoped role summaries and text transfers described in the runtime guide.
-- Moved tabs are detached, uncertain ownership fails closed, timeouts poison the lane,
-  and disconnected queued mutations are cancelled. No best-effort focus restoration.
+The local native host, extension, Chrome, operator SDK and OS account are trusted.
+Websites, screenshots, extracted text, model output and stored navigation information
+are untrusted. Native messaging uses exact extension-origin allowlists, bounded
+framing and an owner-only Unix socket. The local browser broker has no TCP listener.
+The separate isolated-worker egress proxy is a TCP service restricted to its private
+worker network. See [Chrome's native messaging contract](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
 
-Before establishing the bridge, setup requires an affirmative screenshot/input
-processing disclosure. The accepted disclosure version is stored locally. The public
-[privacy policy](https://orkunkinay.github.io/AgentLane/privacy/) describes screenshot
-handling through the configured MCP client/provider and local settings/retention.
+A hostile process with the same OS identity can read private files, issue its own
+local grants or use legacy browser connections. AgentLane does not isolate that
+process, an agent with unrestricted shell tools, a malicious extension or a
+compromised browser. Confine an untrusted agent to the interface its operator
+provides. Personal Chrome profiles share authentication and server-side authority.
+Separate tabs do not provide strong tenant isolation.
 
-Browsing policy is stored locally as an explicit `selected` or `any` mode. Only a
-fresh installation without saved configuration receives a selected Google default.
-Older empty or invalid configurations remain selected with no permitted addresses
-until corrected. The extension rejects non-HTTP(S) URLs and embedded credentials in
-both modes. In source 0.2.0, tab-scoped declarative rules and Fetch interception
-also check main/subframe document origins, including redirects/forms/links. Site
-subresource traffic remains unfiltered; this is not a network/DLP sandbox. Store
-0.1.1 only restricts direct tool navigation. Changing modes requires no active
-sessions. See [browser boundaries](docs/BROWSER-BOUNDARIES.md) for permissions and
-modal restrictions. Worker recovery requires a browser-session witness and explicit
-human handback; Chrome restart clears that witness and fails closed. See
-[session continuity](docs/SESSION-CONTINUITY.md).
+## Local scoped browser protocol v2
 
-The backend installs a fixed isolated-world presentation script only in owned tabs
-and their child frames. It styles ordinary select dropdowns with Chrome's in-page
-picker, retaining the original controls and events. This internal script exposes no
-page content, selectors or evaluation API to the agent. It blocks picker activation
-when conflicting styles would use native UI; unsupported browsers fail before task
-navigation. In-page listboxes and human tabs are left unchanged. Closed shadow-root
-pickers and other native controls remain unverified escape paths.
+The operator SDK issues a one-use private-file witness binding the exact policy and
+browser environment. The native host claims it exclusively and binds the socket to
+a host-assigned owner. The caller cannot select another tab or session. The broker
+validates operation schemas, exact navigation URLs, action rules, expiry, operation
+and action budgets, and revocation. It rechecks grants at dispatch and before
+returning observations. The extension checks ownership, control generation,
+document URL and fresh observation state at the browser boundary. Older bridges
+without scoped protocol v2 fail the scoped connection handshake.
 
-An authentication handoff can opt into return when a cooperating relying party
-serves its declared completion document. The browser matches a new guarded
-main-frame request, response and committed page and requires the lane to be
-unfocused. Only the application can attest its authenticated transaction.
-AgentLane handles a boolean completion marker and never reads the response body
-or saved credentials. Deliberate takeover and worker recovery retain explicit
-handback. [Completion contract](docs/AUTONOMY.md#automatic-return-after-sign-in)
+The policy identifies tenant, user, agent, objective, origin, exact URLs, readable
+roles, pixel access and permitted actions. Those identity labels are operator
+configuration within one trusted OS account. They do not authenticate independent
+remote tenants. The actual enforcement is in
+[grants](src/platform/grants.js), [native dispatch](src/native-host.js),
+[scoped extension controls](extension/scoped.js) and [lane ownership](extension/lane.js).
 
-## Local recovery metadata (0.2.0 source)
+Semantic observation uses a fixed packaged script in the owned main document.
+It returns a bounded visible viewport summary, with allowed roles and opaque target
+references. Password and recognized credential controls are excluded. These finite
+filters cannot recognize every sensitive value displayed by an application.
+Arbitrary JavaScript, raw CDP, cookies, authentication headers, password databases,
+profile copying and unrestricted storage reads are absent from the public interface.
+When pixel access is disabled, trusted browser processes can still capture internal
+images to validate an action. Those images are withheld from the scoped client.
 
-The 0.2.0 extension enables journaling only after the updated disclosure is accepted.
-An older extension remains compatible but operates without journal retention; its
-response metadata reports `coordination.journal: false`. The native host uses Node.js 22.13+ built-in SQLite for a kernel-held singleton lock
-and a synchronous, bounded operation journal. A dead process releases its lock;
-startup does not infer ownership from PID liveness. Journal records contain opaque
-IDs, operation names, timestamps and outcomes, never arguments, URLs, screenshots
-or typed text. On restart an interrupted dispatch is marked OUTCOME_UNKNOWN; it is
-not replayed. COMPLETED means browser acknowledgement, not confirmed website effect.
-Duplicate IDs are suppressed within the retained journal window (4,096 records),
-not an exactly-once website guarantee. Owner-only files remain within the same-UID
-trust boundary. Corruption fails closed; preserve the file for explicit review.
+Actions bind exact role, label, mode, operator-supplied value, destination where
+applicable, target reference, coordinates, frame and revision. Sensitive actions
+require trusted extension-popup approval by default. An operator may preauthorize
+an exact routine rule. Conservative label checks can require additional review,
+but labels cannot establish business risk. The extension consumes the exact review
+and compares a fresh image before execution. Navigation, control changes, expiry
+or changed content invalidate the action. A final browser race remains possible.
+A page can assign unexpected JavaScript behavior to an otherwise approved control.
 
-## Authority retained and risks
+Visible postconditions provide application evidence. They do not prove that a
+server transaction is correct or that page-supplied success text is truthful.
+Unknown effects require reconciliation. Never infer retry safety from a timeout.
 
-| Threat | Mitigation | Residual risk |
-|---|---|---|
-| Cookie export | No extraction commands; storage stays in Chrome | Debugger permission is broad; compromised extension could extract data |
-| Page prompt injection | Narrow protocol and agent instructions | Screenshots can still induce authorized-looking harmful clicks |
-| Human tab manipulation | Host identity + owned tab map + window check | Shared application/server state and named windows are not isolated |
-| Focus theft | Separate window, no activation APIs, Tab blocked, focus guard | Browser/native prompts, popups, races and untested Chrome behavior remain |
-| Local unauthorized process | 0700 directory, 0600 socket, manifest allowlist | Any process with the same UID is within the trust boundary |
-| Stale screenshot click | Single-use token, navigation invalidation | Dynamic layout and check/dispatch races remain |
-| Renderer/extension failure | Timeouts, detach, poison and explicit reset | Orphaned tabs/windows, stale socket after crash |
-| Cross-origin exposure | Selected websites checks direct opening/navigation by exact origin; explicit Any website permits HTTP(S) | Redirects, links, iframes, resources and popups are not filtered |
-| Download/upload | Source intercepts native file choosers and forbids native downloads on guarded documents. Text and binary uploads require a frame and an exact recipient origin. Downloads require a visible same-origin download link. | Websites can immediately consume supplied bytes. The client can retain returned download contents. Other browser UI and older releases have different boundaries. |
-| Permission/auth flow | Stop and hand to human | Browser UI may already have activated before the stop |
+## Legacy MCP and human ownership
 
-Screenshots and typed text travel through the local MCP client and may be submitted
-to its model provider. They can contain private account data. Local-only transport
-does not imply local-only model processing. Core code does not write screenshots,
-page text or input text to logs; experiment artifacts do contain fixture screenshots
-and local observer metadata. `artifacts/` is ignored by Git. Do not attach real account
-screenshots or browser profiles to bug reports.
+The eight legacy `lane_*` tools retain their existing visual interaction contract.
+They enforce owned targets, origin policy, screenshot tokens, focus/minimization
+guards and human handback. They do not inherit scoped SDK action rules, model grants
+or general sensitive-action approval. A scoped socket rejects legacy input methods,
+but the broker continues to accept separate legacy connections for compatibility.
+Do not give an untrusted client direct same-UID broker access and claim that a scoped
+session limits all of its authority.
 
-Sharing authentication also shares *authority*: an agent can perform account actions
-through visible page UI. Confirm consequential actions under your agent's normal
-policy. The toolset cannot enforce whether a particular visible button is harmless.
-It cannot prevent logout, server-side mutations or storage writes from affecting the
-human's session. Existing tab-local sessionStorage, authentication-bound popups,
-passkeys and fresh consent may need a human or may be unsupported.
+The existing screenshot/input disclosure and separate semantic consent must be
+accepted for their respective features. Selected websites restrict direct navigation
+and, in updated source, guarded main/subframe document destinations. Scoped sessions
+add exact document URLs. Subresource traffic and shared account effects remain
+outside that document policy. Explicit Any website mode permits HTTP(S), with
+credentials and non-HTTP(S) schemes rejected. This is not a network or data-loss
+prevention boundary. See [browser boundaries](docs/BROWSER-BOUNDARIES.md).
 
-Do not use AgentLane for arbitrary hostile sites or security-critical workflows until its
-remaining browser-UI escape paths are addressed. No credential harvesting is needed
-to validate the design: use the included synthetic HttpOnly session first.
+Moved tabs lose ownership. Queued work, revoked generations and interrupted
+continuations cannot adopt a replacement. Human takeover suspends conflicting
+operations. Private credential entry belongs in trusted browser sign-in, followed
+by verified handback. Cooperating sign-in completion documents have the narrower
+[completion contract](docs/AUTONOMY.md#automatic-return-after-sign-in).
+Native prompts, closed-shadow controls, security interstitials, notifications and
+OS authentication sheets remain finite compatibility boundaries.
 
-## Uninstall
+## Operator models and information disclosure
 
-Disable/remove the extension, remove its `agentlane` MCP entry and the manifest
-`~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json`.
-Close only windows you recognize as AgentLane lanes. After its native host has exited,
-remove `~/.agentlane/native-host` and any stale `~/.agentlane/browser.sock`. Do not delete Chrome
-profile files. To report a bug, provide versions, a synthetic reproduction and redacted
-logs. This repository has no designated hosted security-reporting service yet.
+Model adapters run in the trusted operator process. The SDK filters authorized
+roles and candidates, validates outputs and budgets, and transmits pixels only
+when both policy and model grants allow them. Models cannot authorize a new rule.
+These controls apply to the provided SDK path. A client that receives authorized
+observations can copy or transmit them elsewhere. Custom adapters and event handlers
+are trusted code and can retain their inputs. Native browser grants do not provide
+end-to-end model-provider data-loss prevention.
 
-For a renamed installation, see [migration and legacy cleanup](docs/MIGRATION.md).
-An active legacy socket/host must be preserved until its sessions finish; do not
-remove a Chrome profile or broaden extension allowlists during migration.
+The built-in adapters use fixed official OpenAI and Anthropic HTTPS endpoints,
+reject redirects, omit model tools and return sanitized error codes. API keys are
+explicit operator configuration held in adapter closures. AgentLane's adapters do
+not persist raw prompts or responses. OpenAI requests set `store:false`, which does
+not guarantee zero provider retention. Provider agreements, model-specific handling
+and account settings determine retention. Review
+[OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) and
+[Anthropic commercial retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)
+before sending private observations. An MCP client can have its own provider and
+retention policy independently of these adapters.
 
-## Browser policy grants and remaining escape paths
+## Local storage, logs and deletion
 
-Unreleased source adds declarativeNetRequest and HTTP(S) host permissions to append
-Chrome-enforced sandbox/Permissions Policy headers and restrict owned-tab document
-requests. The extension's installation grant is broad; rules are tab-scoped and never
-installed on unrelated human tabs. Browser rules outlive worker termination but are
-cleared on browser restart. Restrictive headers already committed into a document
-remain until navigation/reload, even after release. Orphans can retain guarded behavior
-until reviewed and reloaded by the human. Disabling the extension does not undo a
-document's already-committed CSP.
+| Store | Actual contents and retention limits |
+| --- | --- |
+| Browser broker journal | Bounded opaque operation/session metadata, names, times and outcomes. No browser arguments, URLs, screenshots or typed text. Interrupted mutation dispatch becomes unknown. Duplicate suppression lasts only within retained history. |
+| Scoped grant files | Digests and spent-ticket markers. The token and policy remain in the operator process. Disconnect cleanup removes tickets. Abandoned old records are swept on later issuance, subject to capacity limits. This is not scheduled deletion. |
+| SDK memory | Observations, screenshots and proposals while needed. Observation cursors retain bounded fingerprints. Session close clears references, without a secure-memory-erasure guarantee. |
+| Objective checkpoints | Keyed identifiers, scope/action fingerprints, outcomes, attempts and reconciliation evidence digests. They omit raw objectives and page contents. Capacity is bounded. No automatic retention expiry or secure deletion API is promised. |
+| Fleet queue | Private job payloads, paths, extraction schemas, results and metadata. Explicit cleanup removes eligible terminal jobs after the chosen cutoff and preserves unresolved/dependent records. Secure-delete SQLite settings do not erase backups, filesystem snapshots or external copies. |
+| Optional workspace/process queues | Can retain private text, commands, arguments, document changes and output. Their operator grants and retention differ from browser-only journals. |
+| Diagnostics and experiments | Application callbacks, client logs, Docker logs and fixture artifacts have separate retention. Do not enable verbose page logging or attach personal profiles/screenshots to reports. |
 
-No universal prevention claim covers notifications, browser security interstitials,
-color/date pickers, closed-shadow controls, extension bugs, OS authentication sheets
-or the non-atomic check/dispatch interval. Permissions Policy is a finite feature
-list, not a guarantee that all future browser prompts are denied. Same-origin script
-execution/forms and account authority remain enabled. Do not infer network isolation
-or credential redaction from document-origin controls. The finite acceptance observer
-records counts only and is development instrumentation, never continuous monitoring.
+Local SQLite files, journals, temporary files, crash dumps, backups and filesystem
+snapshots need operator retention controls. A crash can leave temporary browser
+profiles or files. Stop workers and inspect uncertain operations before deleting
+state. Deleting history also removes deduplication evidence. Local cleanup cannot
+revoke copies already delivered to a client or model provider. There is no universal
+auditable secure-erasure guarantee.
 
-## Optional background runtime
+## Self-hosted isolated workers
 
-The workspace, Docker and native observation adapters grant different access.
-The launching configuration selects each adapter and its resources. Treat the
-private workspace database, unsaved text, diagnostics, rendered previews and
-container output as data available to the configured MCP client. Granting the
-same workspace to multiple clients grants shared read, edit and job control.
-The local Docker Engine and trusted pinned image are privileged dependencies. A separate single-use native capture grant can disclose the selected window to the configured MCP client. Its grant lifetime, TCC requirements and window-versus-document identity boundary are documented in the runtime guide.
-The per-process admission policy and emergency pause have a dispatch boundary.
-Effects already in flight can complete. Scope, resource ceilings, retention and
-cleanup are detailed in the [runtime security and setup guide](docs/BACKGROUND-RUNTIME.md).
+The [deployment envelope](docs/platform/DEPLOYMENT.md) uses fresh sandboxed non-root
+Chromium, read-only roots, dropped capabilities, no-new-privileges, private worker
+networks and bounded resources. A dedicated HTTPS CONNECT proxy checks canonical
+public-origin grants, validates all DNS answers and pins a numeric destination.
+The application also restricts document paths and methods. Read-oriented GET/HEAD
+requests can still cause application side effects. The proxy cannot inspect TLS
+contents, encrypted Host headers or business intent.
 
-The browser and terminal workers bind their queues to the operator-selected
-environment. A kernel-held SQLite lock fences concurrent workers. Job
-instructions can contain private text, URLs or shell commands. Files in each
-queue directory, including SQLite journals and previously deleted pages, are
-sensitive. An ambiguous external effect requires operator reconciliation.
-The dashboard reads the private directories the operator selects. A process
-with the same OS account and filesystem privileges is inside this trust
-boundary. Use separate grants when clients should not share staged data or
-queue controls. Chrome companions have independent broker ownership and share
-the web account authority of the selected Chrome profile.
+Use a separate project, process, state volume and network for each tenant. The proxy
+has no client authentication and must stay on its paired private network, with no
+host-published port. No remote authenticated relay or general hostile multi-tenant
+browser service is implemented. Do not expose a raw browser debugging endpoint.
+Containers share a host kernel, and deployment requires verification on that host.
+Never disable Chromium sandboxing to make a test or workload run.
 
+Controlled tests cover synthetic extraction, namespace-only positive HTTPS,
+private-address CONNECT denial and private Linux desktop concurrency. They do not
+establish public DNS infrastructure security, general host-gateway isolation,
+physical macOS isolation, hostile-tenant containment or long-term service reliability.
+See [threat inventory](docs/platform/THREATS.md),
+[safety fixtures](docs/platform/SAFETY-TESTS.md) and
+[virtual desktop results](docs/platform/VIRTUAL-DESKTOP.md).
 
-## Managed process queues
+## Reporting a vulnerability
 
-Managed execution is an explicit local operator grant to run trusted commands.
-Jobs can act with the configured user's filesystem, environment, application and
-account permissions. Protect the queue, profile, task manifests and outputs. The
-queue retains prompts, arguments and bounded output during its documented
-lifetime. Environment allowlists reduce incidental exposure. Arguments can be
-visible to local process inspection. Avoid storing credentials in submitted
-instructions or output.
+Use the repository's GitHub Security tab and its
+[private vulnerability-reporting option](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/report-privately)
+if available. Availability has not been asserted here. If no private option
+is offered, open a minimal public issue requesting a private reporting route without
+posting sensitive details. No dedicated security mailbox, response deadline or
+bounty program is currently specified.
 
-Linux limits constrain processes in the verified workload cgroup. External
-services and processes delegated to another manager retain their own authority.
-macOS admission is advisory. A cancelled or interrupted command may already
-have produced an external effect. The runtime preserves uncertainty and never
-automatically replays a launched attempt without a verified result.
+Provide the source revision, installed extension/native-host versions, OS/browser
+versions, affected boundary, impact and a minimal synthetic reproduction. Include
+expected and observed effects and redacted logs. Never include live credentials,
+private account data, real browser profiles or another person's screenshots. Test
+only your own authorized fixtures. Preserve uncertain outcomes and avoid repeating
+real side effects while investigating. Maintainers should record assessment,
+mitigation, regression evidence and any affected release versions before publication.
+
+To remove the local integration, follow [migration and cleanup](docs/MIGRATION.md).
+Disable the extension and stop its own sessions before removing that installation's
+native registration or state. Preserve unrelated profiles and live hosts. Do not
+remove Chrome profile files as ordinary AgentLane cleanup.
