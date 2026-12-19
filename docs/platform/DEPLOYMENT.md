@@ -145,3 +145,40 @@ successful public HTTPS tunneling, external DNS denial, host gateway isolation,
 Internet-facing firewall configuration or malicious-tenant containment. A positive
 public HTTPS test requires an authorized controlled public endpoint whose DNS and
 TLS configuration satisfy the unchanged production egress policy.
+
+## Positive HTTPS collection fixture
+
+The namespace-only HTTPS smoke executes the real production `launchIsolated`,
+`startEgress`, Fleet queue and `workOnce` against a synthetic heading. It creates
+one internal Docker network. A short-lived setup helper assigns `11.0.0.1/32` to
+loopback inside a dedicated container network namespace. No public subnet is routed
+through the Docker VM or host. The runtime proxy and browser retain all capability
+drops. Only the setup helper has NET_ADMIN. A synthetic self-signed certificate is
+trusted in the disposable browser container's NSS database. Host trust and personal
+browser profiles remain untouched. Production IP validation and TLS checking stay
+active. The certificate and key are removed with the fixture directory.
+
+```sh
+docker --context desktop-linux build -t agentlane-platform-https-fixture:20261219 -f deploy/worker/https-fixture.Dockerfile .
+node deploy/worker/https-smoke.mjs orchestrate agentlane-platform-https-fixture:20261219
+```
+
+The test-only Dockerfile derives from the existing local development image
+`agentlane-platform-worker-20261219:fixture` and adds `iproute2` and NSS tools.
+Build the normal worker image under that local tag first when reproducing it.
+These tools and setup capabilities are absent from the shipped runtime image.
+
+On 2026-12-19 the positive collection passed on Docker Desktop Linux/arm64 with
+sandboxed Chromium 159. The expected heading was returned, the HTTPS fixture saw
+exactly one request, and a second worker visit found an empty queue. Both fixture
+networks stayed internal. The negative network smoke also passed again with one
+baseline TCP connection and zero extra connections after direct, CONNECT and
+browser denials. A first positive-fixture orchestration attempt failed because
+Docker forbids `--add-host` with container network sharing. A dedicated read-only
+fixture hosts file resolved that harness configuration issue.
+
+This establishes a successful production code path in a controlled namespace.
+External DNS, production public TLS infrastructure, general host-gateway isolation,
+long-running workloads and hostile tenant containment still require their own
+qualification. The runtime Dockerfile now copies the project license and seccomp
+third-party notices into the image, and its context allowlist includes those files.

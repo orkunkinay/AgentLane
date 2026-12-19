@@ -13,3 +13,7 @@
 !deploy/worker/
 !deploy/worker/sandbox-smoke.mjs
 !deploy/worker/collection-smoke.mjs
+
+!LICENSE
+!deploy/worker/LICENSE.playwright
+!deploy/worker/THIRD_PARTY.md

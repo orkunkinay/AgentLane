@@ -8,6 +8,8 @@ RUN npm ci --ignore-scripts --omit=dev && \
     rm -rf /var/lib/apt/lists/* /root/.npm && \
     chmod -R a+rX /opt/browsers
 FROM dependencies AS runtime
+COPY LICENSE ./LICENSE
+COPY deploy/worker/LICENSE.playwright deploy/worker/THIRD_PARTY.md ./deploy/worker/
 COPY src/ ./src/
 COPY extension/ ./extension/
 COPY scripts/fleet.mjs scripts/egress.mjs ./scripts/
