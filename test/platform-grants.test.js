@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { claimGrant, issueGrant } from '../src/platform/grants.js';
+import { needsReview, policyFor } from '../src/platform/policy.js';
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'grant-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const environment = randomUUID();
+  const origin = 'https://catalog.invalid';
+  const url = origin + '/start';
+  const policy = {
+    tenant: 'company',
+    user: 'person',
+    agent: 'collector',
+    objective: 'test',
+    origin,
+    urls: [url],
+    actions: [
+      {
+        id: 'fill',
+        name: 'Query',
+        role: 'textbox',
+        mode: 'fill',
+        value: 'private input',
+        approval: 'routine',
+      },
+    ],
+    expiresAt: Date.now() + 60000,
+  };
+  const action = {
+    id: 'fill',
+    frame: randomUUID(),
+    revision: '1',
+    target: { role: 'textbox', name: 'Query', enabled: true, x: 12, y: 18, ref: 'a'.repeat(32) },
+  };
+  const ticket = issueGrant(dir, environment, policy);
+  return {
+    dir,
+    environment,
+    ticket,
+    policy,
+    action,
+    url,
+    claim: () => claimGrant(dir, environment, ticket),
+  };
+}
+const denied = (e) => e.details?.code === 'CAPABILITY_DENIED';
+test('exact environment and immutable policy bind a ticket once across owners', (t) => {
+  const { ticket, policy, dir, environment, claim } = fixture(t);
+  assert.throws(() => claimGrant(dir, randomUUID(), ticket), denied);
+  assert.throws(
+    () => claimGrant(dir, environment, { ...ticket, policy: { ...policy, pixels: true } }),
+    denied,
+  );
+  assert.throws(
+    () => claimGrant(dir, environment, { ...ticket, policy: { ...policy, user: 'another' } }),
+    denied,
+  );
+  const lease = claim();
+  assert.throws(claim, denied);
+  const path = join(dir, 'platform-grants');
+  for (const name of readdirSync(path)) {
+    const body = readFileSync(join(path, name), 'utf8');
+    assert.match(body, /^[a-f0-9]{64}$/);
+    assert(!body.includes(ticket.token));
+  }
+  ticket.revoke();
+  assert.throws(lease.check, (e) => e.details?.code === 'GRANT_REVOKED');
+  assert.doesNotThrow(() => lease.allow('close', {}));
+  assert.throws(() => lease.allow('screenshot', {}));
+  lease.cleanup();
+  assert.throws(claim, denied);
+  assert.deepEqual(readdirSync(path), []);
+});
+test('request cannot change target, mode, data, review, recipient or action count', (t) => {
+  const { claim, url, action } = fixture(t);
+  const { allow } = claim();
+  assert.throws(() => allow('semantic', {}), denied);
+  assert.throws(() => allow('open', { url, companionParent: {} }), denied);
+  assert.throws(() => allow('open', { url: url + '?transfer' }), denied);
+  allow('open', { url });
+  for (const op of [
+    '__resume',
+    'type',
+    'click',
+    'eval',
+    'attachBytes',
+    'adopt',
+    'workflowFill',
+    'structure',
+    'Page.navigate',
+  ])
+    assert.throws(() => allow(op, {}), denied);
+  assert.throws(() => allow('screenshot', { allowLaneSelection: true }), denied);
+  assert.throws(() => allow('semanticAction', { ...action, value: 'different' }), denied);
+  assert.throws(() => allow('semanticAction', { ...action, review: false }), denied);
+  assert.throws(
+    () => allow('semanticAction', { ...action, target: { ...action.target, name: 'Pay' } }),
+    denied,
+  );
+  assert.deepEqual(allow('semanticAction', action), {
+    ...action,
+    mode: 'fill',
+    value: 'private input',
+    review: false,
+  });
+  assert.throws(() => allow('semanticAction', action), denied);
+});
+test('private file permission, expiry, narrow URL and schema validation fail closed', (t) => {
+  const { dir, policy, claim } = fixture(t);
+  chmodSync(join(dir, 'platform-grants'), 0o755);
+  assert.throws(claim, denied);
+  for (const change of [
+    { expiresAt: Date.now() - 100 },
+    { origin: 'https://catalog.invalid:443' },
+    { tenant: '*' },
+    { urls: ['https://x@catalog.invalid/'] },
+    { urls: ['https://other.invalid/'] },
+    { urls: ['blob:https://catalog.invalid/id'] },
+    { agent: 'bad/' },
+    { models: [{ id: 'vision', vision: true }] },
+    { actions: policy.actions.concat(policy.actions) },
+    { unknown: true },
+  ]) {
+    assert.throws(
+      () => policyFor({ ...policy, ...change }),
+      (e) => e.details?.code === 'INVALID_GRANT',
+    );
+  }
+  assert(needsReview({ name: 'Send message', approval: 'routine' }));
+  assert(needsReview({ name: 'Continue' }));
+  assert(!needsReview({ name: 'Continue', approval: 'routine' }));
+});

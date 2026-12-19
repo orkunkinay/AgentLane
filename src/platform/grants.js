@@ -1,0 +1,150 @@
+// Local operator and native broker only. A ticket is a one-use, private-file
+// witness for an exact in-memory grant. No URL, form value or token goes to disk.
+import { createHash, randomBytes } from 'node:crypto';
+import {
+  closeSync,
+  constants,
+  fsyncSync,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { z } from 'zod';
+import { denied, needsReview, policyFor, ruleFor, targetSchema } from './policy.js';
+
+const hash = (value) => createHash('sha256').update(value).digest('hex');
+const digest = (token, environment, policy) => hash(JSON.stringify([token, environment, policy]));
+function root(dir, create = false) {
+  const path = join(dir, 'platform-grants');
+  if (create) mkdirSync(path, { mode: 0o700, recursive: true });
+  for (const p of [dir, path]) {
+    const info = lstatSync(p);
+    if (!info.isDirectory() || info.uid !== process.getuid() || info.mode & 0o077) throw denied();
+  }
+  return path;
+}
+function writeOnce(path, data) {
+  const fd = openSync(path, 'wx', 0o600);
+  try {
+    writeFileSync(fd, data);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+function readRecord(path) {
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const f = fstatSync(fd);
+    if (
+      !f.isFile() ||
+      f.nlink !== 1 ||
+      f.uid !== process.getuid() ||
+      f.mode & 0o077 ||
+      f.size !== 64
+    )
+      throw denied();
+    return readFileSync(fd, 'utf8');
+  } finally {
+    closeSync(fd);
+  }
+}
+function remove(path) {
+  try {
+    unlinkSync(path);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+}
+export function issueGrant(dir, environment, source) {
+  if (typeof environment !== 'string' || !/^[\da-f-]{36}$/.test(environment)) throw denied();
+  const policy = policyFor(source);
+  const token = randomBytes(32).toString('hex');
+  const path = join(root(dir, true), hash(token));
+  writeOnce(path, digest(token, environment, policy));
+  return Object.freeze({ token, policy, revoke: () => remove(path) });
+}
+
+const none = z.strictObject({});
+const url = z.strictObject({ url: z.string().max(2048) });
+const input = z.strictObject({
+  id: z.string().max(100),
+  target: targetSchema,
+  frame: z.string().uuid(),
+  revision: z.string().max(160),
+});
+const schema = new Map([
+  ['open', url],
+  ['navigate', url],
+  ['semantic', none],
+  ['screenshot', none],
+  ['close', none],
+  ['status', none],
+  ['semanticReview', input],
+  ['semanticAction', input],
+  ['handoff', z.strictObject({ reason: z.literal('manual_review') })],
+]);
+export const scopedOperations = new Set(['semantic', 'semanticReview', 'semanticAction']);
+export function claimGrant(dir, environment, request) {
+  try {
+    const { token, policy: source } = request;
+    if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) throw denied();
+    const policy = policyFor(source);
+    const id = hash(token),
+      path = join(root(dir), id);
+    const witness = digest(token, environment, policy);
+    if (readRecord(path) !== witness) throw denied();
+    // Exclusive ticket survives a host crash. Losing a connection never revives it.
+    writeOnce(path + '.used', id);
+    const expiresAt = Math.min(policy.expiresAt, Date.now() + policy.budgets.ms);
+    let remaining = policy.budgets.operations,
+      opened = false;
+    const counts = new Map();
+    function check() {
+      try {
+        if (Date.now() >= expiresAt || readRecord(path) !== witness) throw denied();
+      } catch {
+        throw denied('GRANT_REVOKED');
+      }
+    }
+    return {
+      scope: Object.freeze({ id, origin: policy.origin, pixels: policy.pixels, expiresAt }),
+      check,
+      cleanup() {
+        remove(path);
+        remove(path + '.used');
+      },
+      allow(op, raw) {
+        const parsed = schema.get(op)?.safeParse(raw);
+        if (!parsed?.success) throw denied();
+        const args = parsed.data;
+        if (op === 'close' || op === 'status') return args;
+        check();
+        if (--remaining < 0) throw denied('BUDGET_EXHAUSTED');
+        if (op === 'open' ? opened : !opened) throw denied();
+        if (op === 'open' || op === 'navigate') {
+          if (!policy.urls.includes(args.url)) throw denied();
+          opened = true;
+        }
+        if (op === 'screenshot' && !policy.pixels && !policy.actions.length) throw denied();
+        if (op === 'semanticReview' || op === 'semanticAction') {
+          const rule = ruleFor(policy, args.id, args.target);
+          const spent = counts.get(rule.id) ?? 0;
+          if (spent >= rule.limit) throw denied();
+          const review = needsReview(rule);
+          if (op === 'semanticReview' && !review) throw denied();
+          if (op === 'semanticAction') counts.set(rule.id, spent + 1);
+          return { ...args, mode: rule.mode, value: rule.value, review };
+        }
+        return args;
+      },
+    };
+  } catch {
+    throw denied();
+  }
+}
