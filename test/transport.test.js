@@ -486,3 +486,84 @@ test(
     }
   },
 );
+
+test(
+  'broker drops disconnected capture waiters and releases failed and abandoned captures',
+  { timeout: 10000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'al-capture-'));
+    const path = join(dir, 'browser.sock');
+    // Hold one slot in the disposable host to make admission order deterministic.
+    const preload = `import {CaptureQueue} from '${new URL('../src/capture-queue.js', import.meta.url).href}';
+ const enqueue=CaptureQueue.prototype.enqueue;
+ CaptureQueue.prototype.enqueue=function(...args){this.sample=async()=>1;return enqueue.apply(this,args)};`;
+    const host = spawn(
+      process.execPath,
+      ['--import', 'data:text/javascript,' + encodeURIComponent(preload), 'src/native-host.js'],
+      {
+        env: { ...process.env, AGENTLANE_STATE_DIR: dir },
+        stdio: ['pipe', 'pipe', 'inherit'],
+      },
+    );
+    const exited = once(host, 'exit');
+    const decoder = new NativeDecoder();
+    const messages = on(decoder, 'data', { close: ['end'] });
+    host.stdout.pipe(decoder);
+    const sockets = [];
+    t.after(async () => {
+      for (const socket of sockets) socket.destroy();
+      host.stdin.end();
+      await exited;
+      await rm(dir, { recursive: true, force: true });
+    });
+    const read = async () => (await messages.next()).value[0];
+    assert.equal((await read()).event, 'ready');
+    host.stdin.write(
+      nativeFrame({
+        event: 'disclosure',
+        version: 2,
+        collaboration: 1,
+        captureFence: 1,
+        environmentId: 'cef6a925-94e9-49c9-99b2-d05cb14fb000',
+      }),
+    );
+    assert.equal((await read()).event, 'disclosureAccepted');
+    const request = async () => {
+      const socket = net.createConnection(path);
+      sockets.push(socket);
+      await once(socket, 'connect');
+      socket.write(JSON.stringify({ id: 'ready', op: 'status' }) + '\n');
+      const status = await read();
+      assert.equal(status.op, 'status');
+      host.stdin.write(nativeFrame({ id: status.id, result: { surface: null } }));
+      await once(socket, 'data');
+      socket.pause();
+      socket.write(JSON.stringify({ id: 'shot', op: 'screenshot' }) + '\n');
+      const marker = await read();
+      assert.equal(marker.event, 'captureFence');
+      return marker;
+    };
+    const first = await request();
+    const started = await read();
+    assert.equal(started.captureFence, first.captureFence);
+    const cancelled = await request();
+    const second = await request();
+    sockets[1].destroy();
+    const closed = await read();
+    assert.equal(closed.op, 'disconnect');
+    assert.equal(closed.session, cancelled.session);
+    host.stdin.write(nativeFrame({ id: started.id, error: 'synthetic capture failure' }));
+    const admitted = await read();
+    assert.equal(admitted.captureFence, second.captureFence);
+    const third = await request();
+    sockets[2].destroy();
+    assert.equal((await read()).op, 'disconnect');
+    const fresh = await read();
+    assert.equal(fresh.captureFence, third.captureFence);
+    host.stdin.write(nativeFrame({ id: admitted.id, result: { frame: 'late' } }));
+    host.stdin.write(nativeFrame({ id: fresh.id, result: { frame: 'current' } }));
+    sockets[3].resume();
+    const [reply] = await once(sockets[3], 'data');
+    assert.equal(JSON.parse(reply).result.frame, 'current');
+  },
+);
