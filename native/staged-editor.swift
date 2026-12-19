@@ -1,6 +1,9 @@
-// An application-local text view for an explicitly staged document. It never orders a window.
-import AppKit
+// Bounded offscreen staged text. No application, view, window or desktop APIs.
+
+import CoreGraphics
+import CoreText
 import Foundation
+import ImageIO
 
 struct Request: Decodable {
   let body: String
@@ -23,105 +26,128 @@ func runEditor() throws {
   }
   guard bytes.count <= 524288 else { throw EditorError.input }
   let request = try JSONDecoder().decode(Request.self, from: bytes)
-  let count = request.body.utf16.count
+  let source = request.body as NSString
+  let count = source.length
   guard request.body.utf8.count <= 65536, (0...count).contains(request.offset),
     (0...count - request.offset).contains(request.length), (0...1_000_000).contains(request.top)
   else { throw EditorError.input }
-  let app = NSApplication.shared
-  guard app.activationPolicy() == .prohibited || app.setActivationPolicy(.prohibited) else {
-    throw EditorError.layout
+  if request.action == "insert", let value = request.insert, value.utf8.count <= 65536 {
+    let body = source.replacingCharacters(
+      in: NSRange(location: request.offset, length: request.length), with: value)
+    guard body.utf8.count <= 65536 else { throw EditorError.input }
+    try FileHandle.standardOutput.write(
+      contentsOf: JSONSerialization.data(withJSONObject: [
+        "body": body, "offset": request.offset + (value as NSString).length,
+      ]))
+    return
   }
-  let width: CGFloat = 1000
-  let height: CGFloat = 760
-  let text = NSTextView(frame: NSRect(x: 0, y: 0, width: width, height: height))
-  text.isRichText = false
-  text.font = NSFont.monospacedSystemFont(ofSize: 16, weight: .regular)
-  text.textColor = .black
-  text.backgroundColor = .white
-  text.textContainerInset = NSSize(width: 12, height: 12)
-  text.string = request.body
-  guard let manager = text.layoutManager, let container = text.textContainer else {
-    throw EditorError.layout
-  }
-  container.containerSize = NSSize(width: width - 24, height: CGFloat.greatestFiniteMagnitude)
-  manager.ensureLayout(for: container)
-  let documentHeight = max(height, ceil(manager.usedRect(for: container).maxY) + 24)
-  text.setFrameSize(NSSize(width: width, height: documentHeight))
-  let top = min(CGFloat(request.top), documentHeight - height)
-  let selection = NSRange(location: request.offset, length: request.length)
-  text.setSelectedRange(selection)
-  var response: [String: Any] = [:]
-  if request.action == "hit", let x = request.x, let y = request.y, (0..<1000).contains(x),
-    (0..<760).contains(y)
+  guard ["observe", "hit"].contains(request.action) else { throw EditorError.input }
+  let width = 1000
+  let height = 760
+  let inset: CGFloat = 12
+  let padding: CGFloat = 5
+  let textWidth = CGFloat(width) - 2 * (inset + padding)
+  let font = CTFontCreateWithName("Menlo-Regular" as CFString, 16, nil)
+  let black = CGColor(gray: 0, alpha: 1)
+  // A trailing empty line supplies a stable insertion position even for empty text.
+  let layoutText = request.body + "\u{200B}"
+  let attributed = NSAttributedString(
+    string: layoutText,
+    attributes: [
+      NSAttributedString.Key(kCTFontAttributeName as String): font,
+      NSAttributedString.Key(kCTForegroundColorAttributeName as String): black,
+    ])
+  let setter = CTFramesetterCreateWithAttributedString(attributed)
+  let suggested = CTFramesetterSuggestFrameSizeWithConstraints(
+    setter, CFRange(location: 0, length: 0), nil, CGSize(width: textWidth, height: 10_000_000), nil)
+  let layoutHeight = max(CGFloat(height) - 2 * inset, ceil(suggested.height) + 1)
+  let documentHeight = max(CGFloat(height), layoutHeight + 2 * inset)
+  let top = min(CGFloat(request.top), documentHeight - CGFloat(height))
+  let path = CGPath(
+    rect: CGRect(x: 0, y: 0, width: textWidth, height: layoutHeight), transform: nil)
+  let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), path, nil)
+  let lines = CTFrameGetLines(frame) as! [CTLine]
+  guard !lines.isEmpty, lines.count <= 65537 else { throw EditorError.layout }
+  var origins = Array(repeating: CGPoint.zero, count: lines.count)
+  CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+  if request.action == "hit", let x = request.x, let y = request.y, (0..<width).contains(x),
+    (0..<height).contains(y)
   {
-    let point = NSPoint(x: CGFloat(x), y: CGFloat(y) + top)
-    let insertion = text.characterIndexForInsertion(at: point)
-    guard (0...count).contains(insertion) else { throw EditorError.layout }
-    response = ["offset": insertion, "top": Int(top)]
-  } else if request.action == "insert", let value = request.insert, value.utf8.count <= 65536 {
-    text.insertText(value, replacementRange: selection)
-    guard text.string.utf8.count <= 65536 else { throw EditorError.input }
-    response = ["body": text.string, "offset": text.selectedRange().location]
-  } else if request.action == "observe" {
-    let rect = NSRect(x: 0, y: top, width: width, height: height)
-    guard
-      let bitmap = NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: Int(width), pixelsHigh: Int(height), bitsPerSample: 8,
-        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
-        bytesPerRow: 0, bitsPerPixel: 0),
-      let context = NSGraphicsContext(bitmapImageRep: bitmap)
-    else { throw EditorError.layout }
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(cgContext: context.cgContext, flipped: true)
-    let transform = NSAffineTransform()
-    transform.translateX(by: 0, yBy: height + top)
-    transform.scaleX(by: 1, yBy: -1)
-    transform.concat()
-    NSColor.white.setFill()
-    rect.fill()
-    // Draw the same TextKit layout used by hit testing; no WindowServer capture.
-    let origin = text.textContainerOrigin
-    let glyphs = manager.glyphRange(
-      forBoundingRect: rect.offsetBy(dx: -origin.x, dy: -origin.y), in: container)
-    if selection.length > 0 {
-      let selected = manager.glyphRange(forCharacterRange: selection, actualCharacterRange: nil)
-      manager.enumerateEnclosingRects(
-        forGlyphRange: selected, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
-        in: container
-      ) { bounds, _ in
-        NSColor(calibratedRed: 0.75, green: 0.86, blue: 1, alpha: 1).setFill()
-        bounds.offsetBy(dx: origin.x, dy: origin.y).fill()
-      }
-    }
-    manager.drawGlyphs(forGlyphRange: glyphs, at: origin)
-    if selection.length == 0 {
-      var caret = NSRect(
-        x: origin.x + container.lineFragmentPadding, y: origin.y, width: 1.5, height: 19)
-      if manager.numberOfGlyphs > 0 {
-        if selection.location == count && !manager.extraLineFragmentUsedRect.isEmpty {
-          let extra = manager.extraLineFragmentRect
-          caret.origin = NSPoint(
-            x: origin.x + extra.minX + container.lineFragmentPadding, y: origin.y + extra.minY)
-        } else {
-          let glyph = manager.glyphIndexForCharacter(at: min(selection.location, count - 1))
-          let box = manager.boundingRect(
-            forGlyphRange: NSRange(location: glyph, length: 1), in: container)
-          caret.origin = NSPoint(
-            x: origin.x + (selection.location == count ? box.maxX : box.minX),
-            y: origin.y + box.minY)
-          caret.size.height = max(1, box.height)
-        }
-      }
-      NSColor.systemBlue.setFill()
-      caret.fill()
-    }
-    NSGraphicsContext.restoreGraphicsState()
-    guard let png = bitmap.representation(using: .png, properties: [:]), png.count <= 2_097_152
-    else { throw EditorError.layout }
-    response = ["data": png.base64EncodedString(), "top": Int(top), "height": Int(documentHeight)]
-  } else {
-    throw EditorError.input
+    let point = CGPoint(
+      x: CGFloat(x) - inset - padding, y: layoutHeight - (CGFloat(y) + top - inset))
+    let index = origins.indices.min(by: {
+      abs(origins[$0].y - point.y) < abs(origins[$1].y - point.y)
+    })!
+    let line = lines[index]
+    let range = CTLineGetStringRange(line)
+    let hit = CTLineGetStringIndexForPosition(line, CGPoint(x: point.x - origins[index].x, y: 0))
+    let offset = max(0, min(count, hit == kCFNotFound ? range.location + range.length : hit))
+    try FileHandle.standardOutput.write(
+      contentsOf: JSONSerialization.data(withJSONObject: ["offset": offset, "top": Int(top)]))
+    return
   }
-  try FileHandle.standardOutput.write(contentsOf: JSONSerialization.data(withJSONObject: response))
+  guard request.action == "observe",
+    let context = CGContext(
+      data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+  else { throw EditorError.layout }
+  context.setFillColor(CGColor(gray: 1, alpha: 1))
+  context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+  context.translateBy(x: inset + padding, y: CGFloat(height) + top - inset - layoutHeight)
+  context.textMatrix = .identity
+  if request.length > 0 {
+    context.setFillColor(CGColor(red: 0.75, green: 0.86, blue: 1, alpha: 1))
+    for (index, line) in lines.enumerated() {
+      let range = CTLineGetStringRange(line)
+      let low = max(range.location, request.offset)
+      let high = min(range.location + range.length, request.offset + request.length)
+      if low >= high { continue }
+      var ascent: CGFloat = 0
+      var descent: CGFloat = 0
+      var leading: CGFloat = 0
+      CTLineGetTypographicBounds(line, &ascent, &descent, &leading)
+      let x1 = CTLineGetOffsetForStringIndex(line, low, nil)
+      let x2 = CTLineGetOffsetForStringIndex(line, high, nil)
+      context.fill(
+        CGRect(
+          x: origins[index].x + min(x1, x2), y: origins[index].y - descent,
+          width: max(1, abs(x2 - x1)), height: ascent + descent))
+    }
+  }
+  // Draw only the viewport's lines. The full bounded layout still supplies
+  // exact selection/hit offsets without painting offscreen glyphs.
+  for (index, line) in lines.enumerated() {
+    let y = origins[index].y + CGFloat(height) + top - inset - layoutHeight
+    if y < -64 || y > CGFloat(height) + 64 { continue }
+    context.textPosition = origins[index]
+    CTLineDraw(line, context)
+  }
+  if request.length == 0 {
+    let index =
+      lines.indices.last(where: { CTLineGetStringRange(lines[$0]).location <= request.offset }) ?? 0
+    var ascent: CGFloat = 0
+    var descent: CGFloat = 0
+    var leading: CGFloat = 0
+    CTLineGetTypographicBounds(lines[index], &ascent, &descent, &leading)
+    let x = CTLineGetOffsetForStringIndex(lines[index], request.offset, nil)
+    context.setFillColor(CGColor(red: 0, green: 0.48, blue: 1, alpha: 1))
+    context.fill(
+      CGRect(
+        x: origins[index].x + x, y: origins[index].y - descent, width: 1.5, height: ascent + descent
+      ))
+  }
+  guard let image = context.makeImage() else { throw EditorError.layout }
+  let png = NSMutableData()
+  guard let destination = CGImageDestinationCreateWithData(png, "public.png" as CFString, 1, nil)
+  else { throw EditorError.layout }
+  CGImageDestinationAddImage(destination, image, nil)
+  guard CGImageDestinationFinalize(destination), png.length <= 2_097_152 else {
+    throw EditorError.layout
+  }
+  try FileHandle.standardOutput.write(
+    contentsOf: JSONSerialization.data(withJSONObject: [
+      "data": (png as Data).base64EncodedString(), "top": Int(top),
+      "height": Int(ceil(documentHeight)),
+    ]))
 }
 do { try runEditor() } catch { exit(1) }
