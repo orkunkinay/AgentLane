@@ -76,3 +76,38 @@ It does not remove unknown evidence or allow active payload deletion. `capacity`
 is an init option (default 1024 for the generic library, configured capacity for
 collection queues). Older queue schemas migrate to capacity one and gain exact
 attempt identities. Migration occurs only after the tenant and fingerprint match.
+
+Explicit storage purge is available as `purge({before,auditBefore=before})`.
+Both timestamps are Unix milliseconds, and `auditBefore` must not exceed `before`.
+The transaction clears private payload/result for eligible terminal jobs and
+removes their audit events older than the audit cutoff. Eligibility uses the
+terminal transition time, so a long-running job that just completed does not
+expire because its submission was old. Older schemas assign terminal timestamps
+at migration time to avoid prematurely expiring retained results. Queued, running
+and unknown jobs remain protected. Job IDs, instruction digests, dependency links,
+final states and reconciliation digests remain, preserving deduplication.
+
+After committing logical deletion with SQLite secure deletion enabled, purge
+requests a nonblocking `wal_checkpoint(TRUNCATE)`. The returned
+`checkpointPending` flag remains true if another reader holds a snapshot or a
+checkpoint cannot complete. Retry the same purge after readers close. Do not
+unlink WAL/journal files, force reader termination or claim physical cleanup while
+this flag is true. A reader that already loaded a snapshot can continue seeing its
+old data. Purge does not shrink allocated main-database storage. Freed pages are
+zeroed by secure deletion and reused by SQLite. Avoid adding VACUUM to a running
+worker's control path because it requires heavier exclusive maintenance.
+
+`retentionStatus()` reports aggregate private terminal job count, protected job
+count, allocated database bytes, free pages and last purge counts/time/pending
+status. It includes no job arguments or page content. A previous pending flag is
+conservative until explicit retry. Final job metadata and the bounded global
+retention summary remain audit evidence after event removal.
+
+This strategy controls this database and its live SQLite sidecars only. It cannot
+erase storage snapshots, backups, copied files, model/client histories, OS caches
+or values already read by another process. Protect and expire backups separately.
+Same-UID processes remain trusted and can bypass these library controls through
+filesystem access. Synthetic tests scan the main database and WAL after successful
+purge, verify retained snapshots block physical cleanup, preserve unknown/active
+jobs, verify duplicate suppression, and demonstrate that a preexisting backup
+still contains its original private sentinel.

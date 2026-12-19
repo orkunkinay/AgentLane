@@ -95,6 +95,17 @@ export class Fleet {
           for (const r of this.db.prepare('SELECT id FROM jobs WHERE epoch IS NOT NULL').all())
             this.db.prepare('UPDATE jobs SET attempt=? WHERE id=?').run(randomUUID(), r.id);
         }
+        if (!columns.some((c) => c.name === 'terminal_at')) {
+          this.db.exec('ALTER TABLE jobs ADD COLUMN terminal_at INTEGER');
+          this.db
+            .prepare(
+              "UPDATE jobs SET terminal_at=? WHERE state IN ('succeeded','failed','cancelled','blocked')",
+            )
+            .run(Date.now());
+        }
+        this.db.exec(
+          'CREATE TABLE IF NOT EXISTS retention(id INTEGER PRIMARY KEY CHECK(id=1),time INTEGER,disposed INTEGER,audits INTEGER,checkpoint_pending INTEGER)',
+        );
         if (!columns.some((c) => c.name === 'evidence'))
           this.db.exec('ALTER TABLE jobs ADD COLUMN evidence TEXT');
       });
@@ -124,7 +135,13 @@ export class Fleet {
     this.db.exec('DELETE FROM events WHERE seq <= (SELECT coalesce(max(seq),0)-32768 FROM events)');
   }
   transition(id, state) {
-    this.db.prepare('UPDATE jobs SET state=?,token=NULL,expires=NULL WHERE id=?').run(state, id);
+    this.db
+      .prepare('UPDATE jobs SET state=?,token=NULL,expires=NULL,terminal_at=? WHERE id=?')
+      .run(
+        state,
+        ['succeeded', 'failed', 'cancelled', 'blocked'].includes(state) ? Date.now() : null,
+        id,
+      );
     this.event(id, state);
   }
   recover(now = Date.now()) {
@@ -429,6 +446,82 @@ export class Fleet {
       }
       return { disposed };
     });
+  }
+  purge({ before, auditBefore = before } = {}) {
+    const now = Date.now();
+    if (
+      !Number.isSafeInteger(before) ||
+      before > now ||
+      !Number.isSafeInteger(auditBefore) ||
+      auditBefore > before
+    )
+      fail('INVALID_RETENTION');
+    const result = this.tx(() => {
+      const rows = this.db
+        .prepare(
+          "SELECT id FROM jobs WHERE terminal_at<? AND state IN ('succeeded','failed','cancelled','blocked')",
+        )
+        .all(before);
+      let disposed = 0,
+        audits = 0;
+      for (const { id } of rows) {
+        disposed += this.db
+          .prepare(
+            'UPDATE jobs SET payload=NULL,result=NULL WHERE id=? AND (payload IS NOT NULL OR result IS NOT NULL)',
+          )
+          .run(id).changes;
+        audits += this.db
+          .prepare('DELETE FROM events WHERE id=? AND time<?')
+          .run(id, auditBefore).changes;
+      }
+      this.db
+        .prepare('INSERT OR REPLACE INTO retention VALUES(1,?,?,?,1)')
+        .run(now, disposed, audits);
+      return { disposed, audits };
+    });
+    // Never unlink SQLite sidecars or force another reader to release a snapshot.
+    let pending = true,
+      checkpoint;
+    this.db.exec('PRAGMA busy_timeout=0');
+    try {
+      checkpoint = this.db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get();
+      pending = !!checkpoint.busy;
+    } catch {
+      /* Logical purge committed, physical checkpoint must be retried. */
+    } finally {
+      this.db.exec('PRAGMA busy_timeout=5000');
+    }
+    // This row contains only aggregate counts. A subsequent WAL frame cannot restore purged data.
+    this.db.prepare('UPDATE retention SET checkpoint_pending=? WHERE id=1').run(Number(pending));
+    return {
+      ...result,
+      checkpointPending: pending,
+      checkpoint: checkpoint
+        ? { busy: checkpoint.busy, frames: checkpoint.log, checkpointed: checkpoint.checkpointed }
+        : null,
+    };
+  }
+  retentionStatus() {
+    return {
+      lastPurge:
+        this.db
+          .prepare(
+            'SELECT time,disposed,audits,checkpoint_pending AS checkpointPending FROM retention WHERE id=1',
+          )
+          .get() || null,
+      privateTerminalJobs: this.db
+        .prepare(
+          "SELECT count(*) AS n FROM jobs WHERE state IN ('succeeded','failed','cancelled','blocked') AND (payload IS NOT NULL OR result IS NOT NULL)",
+        )
+        .get().n,
+      protectedJobs: this.db
+        .prepare("SELECT count(*) AS n FROM jobs WHERE state IN ('running','unknown','queued')")
+        .get().n,
+      databaseBytes:
+        this.db.prepare('PRAGMA page_count').get().page_count *
+        this.db.prepare('PRAGMA page_size').get().page_size,
+      freePages: this.db.prepare('PRAGMA freelist_count').get().freelist_count,
+    };
   }
   cleanup({ before = Date.now() - 86400000 } = {}) {
     if (!Number.isSafeInteger(before) || before > Date.now()) fail('INVALID_RETENTION');

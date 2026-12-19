@@ -37,6 +37,10 @@ try {
   else if (action === 'cancel') result = fleet.control(action, { id: arg });
   else if (action === 'reconcile') result = fleet.control(action, read(arg));
   else if (action === 'cleanup') result = fleet.cleanup({ before: arg ? Number(arg) : undefined });
+  else if (action === 'purge') {
+    result = fleet.purge({ before: Number(arg), auditBefore: extra ? Number(extra) : Number(arg) });
+    if (result.checkpointPending) process.exitCode = 2;
+  } else if (action === 'retention') result = fleet.retentionStatus();
   else if (action === 'dispose') result = fleet.dispose({ id: arg });
   else if (action === 'result') result = fleet.status(arg, { includePrivate: true });
   else if (action === 'monitor') result = { ...fleet.stats(), jobs: fleet.list() };

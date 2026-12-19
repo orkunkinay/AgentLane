@@ -139,3 +139,14 @@ but cannot erase filesystem snapshots, backups or already delivered results.
 CLI failures include only a fixed error code and fixed diagnostic, with no raw
 exception text. A zero command exit indicates the control command ran, not that a
 browser objective succeeded. Inspect each job state and typed result separately.
+
+For age-based private-data and old audit disposal with explicit SQLite reclamation,
+run `node scripts/fleet.mjs purge /config/fleet.json CUTOFF_MS [AUDIT_CUTOFF_MS]`.
+The JSON result distinguishes logical disposal from a completed physical WAL
+checkpoint. Exit code 2 means logical disposal committed but checkpoint remains
+pending, commonly because another reader holds a snapshot. Close the reader through
+its ordinary lifecycle and repeat the command. Exit code 1 indicates command failure.
+`node scripts/fleet.mjs retention /config/fleet.json` returns aggregate retention and
+storage telemetry. These commands retain IDs/digests and never make an old job
+eligible for replay. Unknown and active work remain protected. Backups and copies
+require their own independent retention policy. See [fleet storage limits](FLEET.md).
