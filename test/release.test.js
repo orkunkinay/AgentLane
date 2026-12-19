@@ -108,3 +108,24 @@ test('recursive syntax checks include CJS and nested failures while excluding in
   await writeFile(join(root, 'src/nested/example.cjs'), 'module.exports = {;');
   assert.throws(() => execFileSync(process.execPath, [script], { cwd: root, stdio: 'pipe' }));
 });
+
+test('source paths reject symlinked files and parent directories and ancestor repositories', async (t) => {
+  const { regularReleaseFile, reviewedReleasePaths } =
+    await import('../scripts/release-artifacts.mjs');
+  const { mkdtemp, mkdir, writeFile, rm, symlink } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { execFileSync } = await import('node:child_process');
+  const root = await mkdtemp(join(tmpdir(), 'al-release-links-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'actual'));
+  await writeFile(join(root, 'actual/file.js'), 'export const n=1;');
+  await regularReleaseFile(root, 'actual/file.js');
+  await symlink(join(root, 'actual/file.js'), join(root, 'linked.js'));
+  await symlink(join(root, 'actual'), join(root, 'linked-directory'));
+  await assert.rejects(regularReleaseFile(root, 'linked.js'), /regular/);
+  await assert.rejects(regularReleaseFile(root, 'linked-directory/file.js'), /regular/);
+  await assert.rejects(regularReleaseFile(root, '../outside'), /Invalid/);
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  assert.throws(() => reviewedReleasePaths(join(root, 'actual')), /own repository root/);
+});

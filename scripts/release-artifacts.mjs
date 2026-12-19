@@ -8,10 +8,13 @@ import {
   utimes,
   rm,
   lstat,
+  realpath,
+  rename,
 } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { releaseCheck, scanSecret } from './release-check.mjs';
@@ -25,9 +28,32 @@ export function releasePath(path) {
     )
   );
 }
+export async function regularReleaseFile(root, path) {
+  if (
+    typeof path !== 'string' ||
+    path.startsWith('/') ||
+    path.split('/').some((part) => !part || part === '.' || part === '..')
+  )
+    throw Error('Invalid release path');
+  const parts = path.split('/');
+  for (let index = 0; index < parts.length; index++) {
+    const info = await lstat(join(root, ...parts.slice(0, index + 1)));
+    if (
+      info.isSymbolicLink() ||
+      (index === parts.length - 1 ? !info.isFile() : !info.isDirectory())
+    )
+      throw Error('Release source must contain regular files and directories');
+  }
+}
 export function reviewedReleasePaths(root) {
   const list = (args) =>
     execFileSync('git', args, { cwd: root }).toString().split('\0').filter(Boolean);
+  const top = execFileSync('git', ['rev-parse', '--show-toplevel'], {
+    cwd: root,
+    encoding: 'utf8',
+  }).trim();
+  if (realpathSync(top) !== realpathSync(root))
+    throw Error('Source release requires its own repository root');
   const changed = list(['diff', '--name-only', '-z', 'HEAD']).filter(releasePath);
   const untracked = list(['ls-files', '--others', '--exclude-standard', '-z']).filter(releasePath);
   if (changed.length || untracked.length)
@@ -67,7 +93,7 @@ export function cycloneDx(lock) {
   };
 }
 export async function buildRelease(root = '.', output = 'artifacts/release') {
-  root = resolve(root);
+  root = await realpath(root);
   output = resolve(output);
   const checked = await releaseCheck(root);
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json')));
@@ -77,13 +103,12 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     throw Error('Commit reviewed scoped extension before release');
   const staging = await mkdtemp(join(tmpdir(), 'agentlane-release-'));
   await mkdir(output, { recursive: true });
+  const archiveDirectory = await mkdtemp(join(output, '.agentlane-source-'));
   try {
     const inventory = [];
     for (const path of paths) {
-      const source = join(root, path),
-        info = await lstat(source);
-      if (!info.isFile() || info.isSymbolicLink())
-        throw Error('Release source must be regular files');
+      await regularReleaseFile(root, path);
+      const source = join(root, path);
       const bytes = await readFile(source);
       if (scanSecret(bytes.toString('utf8')))
         throw Error('Potential credential in release distribution');
@@ -123,13 +148,17 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
       const names = (await readdir(join(root, path)))
         .filter((n) => /^(?:licen[cs]e|copying|notice)(?:\.|$)/i.test(n))
         .sort();
-      if (!names.length) throw Error('Dependency license notice missing');
+      let noticeFiles = 0;
       for (const name of names) {
-        if (!(await lstat(join(root, path, name))).isFile()) continue;
+        const info = await lstat(join(root, path, name));
+        if (info.isSymbolicLink()) throw Error('Dependency license notice must be a regular file');
+        if (!info.isFile()) continue;
+        noticeFiles++;
         notices.push(
           `Dependency ${path} ${item.version}\nFile ${name}\n\n${await readFile(join(root, path, name), 'utf8')}`,
         );
       }
+      if (!noticeFiles) throw Error('Dependency license notice missing');
     }
     reviewedReleasePaths(root);
     if (
@@ -138,14 +167,8 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
       throw Error('Source commit changed during release build');
     const provenance = {
       files: inventory,
-      sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
-        cwd: root,
-        encoding: 'utf8',
-      }).trim(),
-      sourceDirty: !!execFileSync('git', ['status', '--porcelain'], {
-        cwd: root,
-        encoding: 'utf8',
-      }).trim(),
+      sourceCommit: commit,
+      sourceDirty: false,
       lockSha256: checked.lockSha256,
     };
     await writeFile(
@@ -172,31 +195,29 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     }
     const members = inventory.map((x) => x.path).sort();
     const archive = join(output, `agentlane-source-${lock.version}.zip`);
-    await rm(archive, { force: true });
-    execFileSync('zip', ['-X', '-q', archive, ...members], {
+    const pendingArchive = join(archiveDirectory, 'source.zip');
+    execFileSync('zip', ['-X', '-q', pendingArchive, ...members], {
       cwd: staging,
       env: { ...process.env, TZ: 'UTC' },
     });
-    const actual = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' })
+    const actual = execFileSync('unzip', ['-Z1', pendingArchive], { encoding: 'utf8' })
       .trim()
-      .split('\n')
-      .sort();
+      .split('\n');
     if (JSON.stringify(actual) !== JSON.stringify(members))
       throw Error('Source archive members differ');
     for (const item of inventory)
       if (
         digest(
-          execFileSync('unzip', ['-p', archive, item.path], { maxBuffer: 16 * 1024 * 1024 }),
+          execFileSync('unzip', ['-p', pendingArchive, item.path], { maxBuffer: 16 * 1024 * 1024 }),
         ) !== item.sha256
       )
         throw Error('Archive digest differs');
+    await rename(pendingArchive, archive);
     const report = {
       version: lock.version,
-      sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
-        cwd: root,
-        encoding: 'utf8',
-      }).trim(),
-      sourceDirty: !!execFileSync('git', ['status', '--porcelain'], {
+      sourceCommit: commit,
+      sourceDirty: false,
+      checkoutDirty: !!execFileSync('git', ['status', '--porcelain'], {
         cwd: root,
         encoding: 'utf8',
       }).trim(),
@@ -209,6 +230,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     return report;
   } finally {
     await rm(staging, { recursive: true, force: true });
+    await rm(archiveDirectory, { recursive: true, force: true });
   }
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

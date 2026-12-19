@@ -1,0 +1,173 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  mkdtemp,
+  mkdir,
+  cp,
+  copyFile,
+  readFile,
+  writeFile,
+  rm,
+  symlink,
+  readdir,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+
+test('extracted extension uses its own provenance inside another repository and rejects altered or linked sources', async (t) => {
+  const parent = await mkdtemp(join(tmpdir(), 'al-package-fixture-'));
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  execFileSync('git', ['init', '-q'], { cwd: parent });
+  const root = join(parent, 'extracted');
+  await mkdir(join(root, 'scripts'), { recursive: true });
+  await cp('extension', join(root, 'extension'), { recursive: true });
+  for (const file of ['package.json', 'package-lock.json']) await copyFile(file, join(root, file));
+  for (const file of ['package-extension.mjs', 'release-artifacts.mjs', 'release-check.mjs'])
+    await copyFile(join('scripts', file), join(root, 'scripts', file));
+  const files = [];
+  for (const file of [
+    'package.json',
+    'package-lock.json',
+    ...(await readdir(join(root, 'extension'), { recursive: true })).map(
+      (name) => 'extension/' + name,
+    ),
+  ]) {
+    try {
+      const bytes = await readFile(join(root, file));
+      files.push({ path: file, sha256: createHash('sha256').update(bytes).digest('hex') });
+    } catch (error) {
+      if (error.code !== 'EISDIR') throw error;
+    }
+  }
+  const provenance = { sourceCommit: 'a'.repeat(40), sourceDirty: false, files };
+  await writeFile(join(root, 'source-provenance.json'), JSON.stringify(provenance));
+  const build = (name, tz = 'UTC') =>
+    execFileSync(process.execPath, ['scripts/package-extension.mjs'], {
+      cwd: root,
+      env: { ...process.env, TZ: tz, AGENTLANE_PACKAGE_OUTPUT: join(parent, name) },
+      stdio: 'pipe',
+    });
+  build('first');
+  build('second', 'Pacific/Honolulu');
+  const first = JSON.parse(await readFile(join(parent, 'first/build-info.json')));
+  const second = JSON.parse(await readFile(join(parent, 'second/build-info.json')));
+  assert.equal(first.sourceCommit, provenance.sourceCommit);
+  assert.equal(first.sourceDirty, false);
+  assert.equal(first.sha256, second.sha256);
+  const names = execFileSync(
+    'unzip',
+    ['-Z1', join(parent, 'first', `agentlane-${first.version}.zip`)],
+    { encoding: 'utf8' },
+  )
+    .trim()
+    .split('\n');
+  assert.deepEqual(names, [...names].sort());
+  assert.equal(names.length, 22);
+  await writeFile(join(root, 'extension/semantic.js'), '// modified fixture');
+  assert.throws(() => build('tampered'));
+  await copyFile('extension/semantic.js', join(root, 'extension/semantic.js'));
+  await rm(join(root, 'extension/semantic.js'));
+  await symlink(resolve('extension/semantic.js'), join(root, 'extension/semantic.js'));
+  assert.throws(() => build('symlink'));
+  await rm(join(root, 'extension/semantic.js'));
+  await copyFile('extension/semantic.js', join(root, 'extension/semantic.js'));
+  await rm(join(root, 'source-provenance.json'));
+  assert.throws(() => build('missing-provenance'));
+  execFileSync('git', ['init', '-q'], { cwd: root });
+  execFileSync('git', ['config', 'user.name', 'Fixture'], { cwd: root });
+  execFileSync('git', ['config', 'user.email', 'fixture@example.invalid'], { cwd: root });
+  execFileSync('git', ['add', '.'], { cwd: root });
+  execFileSync('git', ['commit', '-qm', 'Fixture'], { cwd: root });
+  build('clean');
+  assert.equal(
+    JSON.parse(await readFile(join(parent, 'clean/build-info.json'))).sourceDirty,
+    false,
+  );
+  await writeFile(join(root, 'unrelated.txt'), 'Human work remains untouched');
+  build('dirty');
+  assert.equal(JSON.parse(await readFile(join(parent, 'dirty/build-info.json'))).sourceDirty, true);
+  assert.equal(await readFile(join(root, 'unrelated.txt'), 'utf8'), 'Human work remains untouched');
+  assert.deepEqual(
+    (await readdir(join(parent, 'dirty'))).sort(),
+    [
+      `agentlane-${first.version}.zip`,
+      `agentlane-${first.version}.zip.sha256`,
+      'build-info.json',
+    ].sort(),
+  );
+});
+
+test('clean source archives reproduce notices and member order and preserve a prior archive on failure', async (t) => {
+  const { buildRelease } = await import('../scripts/release-artifacts.mjs');
+  const parent = await mkdtemp(join(tmpdir(), 'al-source-fixture-'));
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  const root = join(parent, 'repo');
+  await mkdir(root);
+  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
+  git('init', '-q');
+  git('config', 'user.name', 'Fixture');
+  git('config', 'user.email', 'fixture@example.invalid');
+  for (const dir of ['src', 'extension', 'scripts', 'node_modules/fixture'])
+    await mkdir(join(root, dir), { recursive: true });
+  const pkg = { name: 'fixture', version: '0.2.0', dependencies: { fixture: '1.0.0' } };
+  const lock = {
+    name: 'fixture',
+    version: '0.2.0',
+    packages: {
+      '': pkg,
+      'node_modules/fixture': {
+        version: '1.0.0',
+        resolved: 'https://registry.npmjs.org/fixture/-/fixture-1.0.0.tgz',
+        integrity: 'sha512-' + Buffer.alloc(64).toString('base64'),
+        license: 'MIT',
+      },
+    },
+  };
+  for (const [file, value] of [
+    ['package.json', pkg],
+    ['package-lock.json', lock],
+    ['extension/manifest.json', { version: '0.2.0' }],
+    ['node_modules/fixture/package.json', { name: 'fixture', version: '1.0.0' }],
+  ])
+    await writeFile(join(root, file), JSON.stringify(value));
+  await writeFile(join(root, '.gitignore'), 'node_modules/\n');
+  await writeFile(join(root, 'node_modules/fixture/LICENSE'), 'MIT fixture notice');
+  await writeFile(join(root, 'extension/scoped.js'), 'export const fixture = true;');
+  git('add', '.');
+  git('commit', '-qm', 'Fixture');
+  const a = await buildRelease(root, join(parent, 'first'));
+  await writeFile(join(root, 'unrelated.txt'), 'Preserved human scratch file');
+  const b = await buildRelease(root, join(parent, 'second'));
+  assert.equal(b.checkoutDirty, true);
+  assert.equal(a.sha256, b.sha256);
+  assert.equal(a.sourceDirty, false);
+  assert.equal(
+    await readFile(join(parent, 'first/THIRD-PARTY-NOTICES.txt'), 'utf8'),
+    await readFile(join(parent, 'second/THIRD-PARTY-NOTICES.txt'), 'utf8'),
+  );
+  const archive = join(parent, 'first', a.archive);
+  const names = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' }).trim().split('\n');
+  assert.deepEqual(names, [...names].sort());
+  await symlink(join(root, 'extension/scoped.js'), join(root, 'src/linked.js'));
+  git('add', '.');
+  git('commit', '-qm', 'Linked fixture');
+  await assert.rejects(buildRelease(root, join(parent, 'first')), /regular/);
+  assert.equal(
+    createHash('sha256')
+      .update(await readFile(archive))
+      .digest('hex'),
+    a.sha256,
+  );
+  assert(!(await readdir(join(parent, 'first'))).some((name) => name.startsWith('.agentlane-')));
+  git('rm', 'src/linked.js');
+  git('commit', '-qm', 'Remove linked fixture');
+  await mkdir(join(root, 'src'), { recursive: true });
+  await rm(join(root, 'node_modules/fixture/LICENSE'));
+  await mkdir(join(root, 'node_modules/fixture/LICENSE'));
+  await assert.rejects(buildRelease(root, join(parent, 'first')), /notice missing/);
+  await rm(join(root, 'node_modules/fixture/LICENSE'), { recursive: true });
+  await symlink(join(root, 'extension/scoped.js'), join(root, 'node_modules/fixture/LICENSE'));
+  await assert.rejects(buildRelease(root, join(parent, 'first')), /notice must be a regular/);
+});

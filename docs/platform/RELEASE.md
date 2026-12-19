@@ -81,3 +81,35 @@ platform inventory validation and release checks. Linux arm64 ran the same twelv
 tests in a network-disabled, read-only container with 512 MiB memory and one CPU.
 These focused results do not establish the full browser matrix or hosted CI status.
 The full GitHub workflow still requires its own successful hosted run.
+
+## Archive provenance and filesystem checks
+
+An extracted tree inside an unrelated Git checkout uses its packaged provenance.
+It cannot inherit that checkout's commit. A source distribution build requires its
+own repository root. Extension trials may use a dirty working tree and record the
+dirty flag and input file digests in `build-info.json`; unrelated work stays intact.
+Source distributions require committed allowlisted files as described above.
+
+Both archive builders reject symlinked source files and directories. Extension
+packaging verifies that each copied file still matches its initial digest. Source
+notices require at least one actual regular notice file per installed dependency,
+and reject symlinked notices. ZIP members must appear in sorted order, with fixed
+UTC timestamps and regular file modes. Pending ZIPs live in private temporary
+folders on the output filesystem so final rename also works across container
+mounts. The builders verify the pending archive before replacing a previous ZIP,
+and remove temporary folders on success and failure.
+
+Synthetic tests cover clean and dirty extension trials, extraction inside another
+repository, missing or changed provenance, symlinks, timezone reproducibility,
+source notice repeatability, sorted members and preservation of an earlier archive
+when a later source build fails. Provenance digests establish consistency with the
+reviewed artifact. They do not authenticate a publisher without a trusted delivery
+or signing channel.
+
+The source ZIP's provenance describes the distributed inputs, which must be clean.
+The separate manifest records `checkoutDirty` for unrelated work outside the source
+allowlist. Such work does not alter archive bytes. This also prevents generated
+output placed outside the ignored artifact directory from changing the next ZIP's
+provenance. Source reproducibility applies to the same dependency installation and
+platform, because notices for unavailable optional dependencies describe that build
+platform explicitly.
