@@ -258,3 +258,112 @@ test('staged bitmap admission waits for a fresh memory sample but a pause invali
     );
   }
 });
+
+test('refill estimates serve four waiters within one bounded window without changing capacity', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-refill-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let now = 0;
+  const waits = [];
+  const gate = new AttentionFirewall('workspace', {
+    directory,
+    free: () => 1e9,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+    clock: () => now,
+    wait: (ms) => new Promise((resolve) => waits.push({ at: now + ms, resolve })),
+  });
+  gate.budget = 0;
+  const completed = [];
+  const pending = Array.from({ length: 4 }, () =>
+    gate.admitObservation('workspace_diff').then(() => completed.push(now)),
+  );
+  await assert.rejects(gate.admitObservation('workspace_diff'), /capacity/);
+  while (waits.length) {
+    now = Math.min(...waits.map((w) => w.at));
+    const due = waits.filter((w) => w.at <= now);
+    for (const w of due) {
+      waits.splice(waits.indexOf(w), 1);
+      w.resolve();
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  await Promise.all(pending);
+  assert.deepEqual(completed, [50, 100, 150, 200]);
+  assert.equal(gate.observations, 0);
+  assert.equal(gate.budget, 0);
+});
+
+test('pressure admission retains bounded backoff and never dispatches after its deadline', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-pressure-deadline-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let now = 0;
+  const waits = [];
+  const gate = new AttentionFirewall('workspace', {
+    directory,
+    free: () => 0,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+    clock: () => now,
+    wait: async (ms) => {
+      waits.push(ms);
+      now += ms;
+    },
+  });
+  await assert.rejects(
+    gate.admitObservation('workspace_diff'),
+    (error) => error.details?.code === 'RESOURCE_BUSY',
+  );
+  assert.deepEqual(waits, [250, 500, 1000]);
+  assert.equal(now, 1750);
+  assert.equal(gate.observations, 0);
+  assert.equal(gate.budget, 48);
+});
+
+test('a refill wait cannot cross a completed human pause cycle', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-refill-pause-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let now = 0;
+  const gate = new AttentionFirewall('workspace', {
+    directory,
+    free: () => 1e9,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+    clock: () => now,
+    wait: async (ms) => {
+      attentionControl('pause', directory);
+      attentionControl('resume', directory);
+      now += ms;
+    },
+  });
+  gate.budget = 0;
+  await assert.rejects(
+    gate.admitObservation('workspace_diff'),
+    (error) => error.details?.pauseReason === 'generation_changed',
+  );
+  assert.equal(gate.observations, 0);
+  assert.equal(gate.budget, 0);
+});
+
+test('a competing spender cannot extend refill admission beyond the original window', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-refill-contention-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  let now = 0,
+    checks = 0;
+  const gate = new AttentionFirewall('workspace', {
+    directory,
+    free: () => 1e9,
+    policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+    clock: () => now,
+    wait: async (ms) => {
+      now += ms;
+      gate.budget = 0;
+      gate.last = now;
+      checks++;
+    },
+  });
+  gate.budget = 0;
+  await assert.rejects(
+    gate.admitObservation('workspace_diff'),
+    (error) => error.details?.code === 'RESOURCE_BUSY',
+  );
+  assert.equal(now, 1750);
+  assert.equal(checks, 35);
+  assert.equal(gate.observations, 0);
+});

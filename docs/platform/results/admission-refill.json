@@ -1,0 +1,1865 @@
+{
+  "schema": 1,
+  "baseline": "473c8ac2e3b6df23bf2c408b5e3a1b320a1a47d8",
+  "at": "2026-12-19T22:33:31.971Z",
+  "node": "v24.18.0",
+  "candidateSourceSha256": "31983882f2c54d8e58ba4c49b7b6fc8947870ac1c0c902a0517f0dcb5887281f",
+  "repetitions": 5,
+  "trials": [
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 252.37970800000005,
+      "completed": [
+        252.235458
+      ],
+      "failures": [],
+      "controls": 31,
+      "maxControlGap": 24.450624999999945,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 258.43495800000005,
+      "completed": [
+        253.19758300000012,
+        253.24445800000012,
+        253.27870800000005,
+        258.40479200000004
+      ],
+      "failures": [],
+      "controls": 23,
+      "maxControlGap": 43.547874999999976,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 250.1355410000001,
+      "completed": [
+        250.10158300000012
+      ],
+      "failures": [],
+      "controls": 39,
+      "maxControlGap": 20.410250000000133,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 763.6135000000002,
+      "completed": [
+        258.6663330000001,
+        762.953667,
+        763.0719999999999,
+        763.2024170000002
+      ],
+      "failures": [],
+      "controls": 114,
+      "maxControlGap": 12.05033299999991,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 334.96037499999966,
+      "completed": [
+        334.80899999999974
+      ],
+      "failures": [],
+      "controls": 18,
+      "maxControlGap": 131.80883399999993,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 808.9228750000002,
+      "completed": [
+        806.6878750000001,
+        806.8384999999998,
+        808.7842089999999,
+        808.865792
+      ],
+      "failures": [],
+      "controls": 116,
+      "maxControlGap": 46.561041999999816,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 258.90083300000015,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 38,
+      "maxControlGap": 13.498540999999932,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 253.34704199999987,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 33,
+      "maxControlGap": 32.33233400000017,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 28.532459000000017,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 7.727082999999766,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 29.487625000000207,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 9.350792000000183,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 50.974333999999544,
+      "completed": [
+        50.948459000000184
+      ],
+      "failures": [],
+      "controls": 9,
+      "maxControlGap": 6.241875000000164,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 201.21333400000003,
+      "completed": [
+        58.883875000000444,
+        111.86287500000071,
+        152.17141700000047,
+        201.1939170000005
+      ],
+      "failures": [],
+      "controls": 26,
+      "maxControlGap": 27.26891599999999,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 170.0934589999997,
+      "completed": [
+        170.0492089999998
+      ],
+      "failures": [],
+      "controls": 20,
+      "maxControlGap": 15.334415999999692,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 668.7852499999999,
+      "completed": [
+        168.30674999999974,
+        336.9879579999997,
+        506.2530829999996,
+        668.7265829999997
+      ],
+      "failures": [],
+      "controls": 103,
+      "maxControlGap": 15.652458999999908,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 760.9760409999999,
+      "completed": [
+        760.8932909999994
+      ],
+      "failures": [],
+      "controls": 108,
+      "maxControlGap": 16.258458000000246,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 753.1717919999992,
+      "completed": [
+        752.302334,
+        752.5512919999992,
+        752.7967499999995,
+        753.0020839999997
+      ],
+      "failures": [],
+      "controls": 119,
+      "maxControlGap": 16.48108300000058,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 109.83020899999974,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 6,
+      "maxControlGap": 73.93233300000065,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 51.87787500000013,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 8,
+      "maxControlGap": 13.807541999999557,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 28.125041999999667,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 11.424584000000323,
+      "passed": true
+    },
+    {
+      "rep": 0,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 26.961167000000387,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 7.646333000000595,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 54.70366699999977,
+      "completed": [
+        54.668666999999914
+      ],
+      "failures": [],
+      "controls": 7,
+      "maxControlGap": 10.0165420000003,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 208.29954199999975,
+      "completed": [
+        50.711583000000246,
+        101.28883300000052,
+        151.74233300000014,
+        208.24670799999967
+      ],
+      "failures": [],
+      "controls": 31,
+      "maxControlGap": 9.291249999999309,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 168.33029199999964,
+      "completed": [
+        168.31375000000025
+      ],
+      "failures": [],
+      "controls": 24,
+      "maxControlGap": 27.9657500000003,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 676.594,
+      "completed": [
+        166.69604100000015,
+        334.2909159999999,
+        509.6510410000001,
+        676.5574580000002
+      ],
+      "failures": [],
+      "controls": 86,
+      "maxControlGap": 19.693707999999788,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 771.3849170000012,
+      "completed": [
+        770.9965000000011
+      ],
+      "failures": [],
+      "controls": 105,
+      "maxControlGap": 21.384125000000495,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 767.0758339999993,
+      "completed": [
+        752.9513339999994,
+        753.0584589999999,
+        766.8220000000001,
+        766.910249999999
+      ],
+      "failures": [],
+      "controls": 115,
+      "maxControlGap": 18.369125000001077,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 52.63375000000087,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 7,
+      "maxControlGap": 9.73108300000058,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 54.13966699999946,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 6,
+      "maxControlGap": 15.040999999999258,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 25.080541000001176,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 7.444541000000754,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 27.14470799999981,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 8.77325000000019,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 272.92125000000124,
+      "completed": [
+        272.88608399999976
+      ],
+      "failures": [],
+      "controls": 37,
+      "maxControlGap": 29.094167000001107,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 252.21879100000115,
+      "completed": [
+        251.04954100000032,
+        251.10929100000067,
+        252.13004100000035,
+        252.19675000000097
+      ],
+      "failures": [],
+      "controls": 31,
+      "maxControlGap": 16.386458999999377,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 250.71458300000086,
+      "completed": [
+        250.70341700000063
+      ],
+      "failures": [],
+      "controls": 33,
+      "maxControlGap": 18.40679199999977,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 752.8130000000001,
+      "completed": [
+        251.74212500000067,
+        752.62925,
+        752.68325,
+        752.7696250000008
+      ],
+      "failures": [],
+      "controls": 105,
+      "maxControlGap": 23.190333000000464,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 774.2924579999999,
+      "completed": [
+        774.1797499999993
+      ],
+      "failures": [],
+      "controls": 114,
+      "maxControlGap": 23.543832999999722,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 804.7212500000005,
+      "completed": [
+        310.39779199999975,
+        322.1551670000008,
+        333.8058340000007,
+        804.6393750000007
+      ],
+      "failures": [],
+      "controls": 91,
+      "maxControlGap": 65.96558299999924,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 252.14058300000033,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 40,
+      "maxControlGap": 15.170000000000073,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 253.33908299999894,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 25,
+      "maxControlGap": 68.1656669999993,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 26.721582999998645,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 5.631583000000319,
+      "passed": true
+    },
+    {
+      "rep": 1,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 25.004500000000917,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 7.068457999999737,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 250.87695800000074,
+      "completed": [
+        250.86270800000057
+      ],
+      "failures": [],
+      "controls": 34,
+      "maxControlGap": 36.213457999998354,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 281.55654200000026,
+      "completed": [
+        269.7084999999988,
+        280.61954200000037,
+        280.86774999999943,
+        281.53533400000015
+      ],
+      "failures": [],
+      "controls": 40,
+      "maxControlGap": 19.219582999998238,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 270.4073750000007,
+      "completed": [
+        270.386625000001
+      ],
+      "failures": [],
+      "controls": 34,
+      "maxControlGap": 30.15899999999965,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 765.9680829999998,
+      "completed": [
+        253.067583,
+        765.1358330000003,
+        765.8998749999992,
+        765.9448329999996
+      ],
+      "failures": [],
+      "controls": 103,
+      "maxControlGap": 55.926124999999956,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 756.3651669999999,
+      "completed": [
+        755.9187079999992
+      ],
+      "failures": [],
+      "controls": 115,
+      "maxControlGap": 14.420083000000886,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 908.2697910000006,
+      "completed": [
+        899.8511660000022,
+        899.9366250000003,
+        900.032250000002,
+        908.1891660000019
+      ],
+      "failures": [],
+      "controls": 116,
+      "maxControlGap": 21.639666999999463,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 257.3442499999983,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 36,
+      "maxControlGap": 28.598250000002736,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 287.55391699999745,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 28,
+      "maxControlGap": 68.91229200000089,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 26.271292000001267,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 9.348207999999431,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 25.001875000001746,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 2,
+      "maxControlGap": 17.04029100000116,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 51.26650000000154,
+      "completed": [
+        51.24212500000067
+      ],
+      "failures": [],
+      "controls": 6,
+      "maxControlGap": 12.575292000001355,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 200.56224999999904,
+      "completed": [
+        53.34149999999863,
+        103.16845900000044,
+        150.21087500000067,
+        200.51774999999907
+      ],
+      "failures": [],
+      "controls": 28,
+      "maxControlGap": 16.657541000000492,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 167.7076249999991,
+      "completed": [
+        167.6929999999993
+      ],
+      "failures": [],
+      "controls": 27,
+      "maxControlGap": 9.293334000001778,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 667.1706669999985,
+      "completed": [
+        170.66170799999963,
+        334.43125000000146,
+        502.00779200000034,
+        667.15625
+      ],
+      "failures": [],
+      "controls": 95,
+      "maxControlGap": 21.973541000003024,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 751.4672499999979,
+      "completed": [
+        751.4307499999995
+      ],
+      "failures": [],
+      "controls": 102,
+      "maxControlGap": 26.295207999999548,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 768.0772499999985,
+      "completed": [
+        767.7722919999978,
+        767.8663339999985,
+        767.9434169999986,
+        768.0189169999976
+      ],
+      "failures": [],
+      "controls": 110,
+      "maxControlGap": 22.692332999999053,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 52.55541699999958,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 6,
+      "maxControlGap": 11.5212500000016,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 51.26324999999997,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 6,
+      "maxControlGap": 11.37550000000192,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 26.618916999999783,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 5.890208000000712,
+      "passed": true
+    },
+    {
+      "rep": 2,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 28.232208999997965,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 9.523540999998659,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 51.461458999998285,
+      "completed": [
+        51.440958999999566
+      ],
+      "failures": [],
+      "controls": 7,
+      "maxControlGap": 10.274750000000495,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 201.02820900000006,
+      "completed": [
+        51.815999999998894,
+        102.04816700000083,
+        150.32679199999984,
+        201.00537500000064
+      ],
+      "failures": [],
+      "controls": 32,
+      "maxControlGap": 10.288292000001093,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 179.18033400000058,
+      "completed": [
+        179.1607499999991
+      ],
+      "failures": [],
+      "controls": 26,
+      "maxControlGap": 9.494916999999987,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 667.4548329999998,
+      "completed": [
+        168.3090830000001,
+        335.5178330000017,
+        504.67570799999885,
+        667.4259999999995
+      ],
+      "failures": [],
+      "controls": 94,
+      "maxControlGap": 46.52337500000067,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 752.2531670000026,
+      "completed": [
+        752.2126250000001
+      ],
+      "failures": [],
+      "controls": 122,
+      "maxControlGap": 11.878875000002154,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 759.4178329999995,
+      "completed": [
+        758.0022499999977,
+        758.5517499999987,
+        758.846125,
+        759.1165829999991
+      ],
+      "failures": [],
+      "controls": 117,
+      "maxControlGap": 21.824416999999812,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 192.17116600000008,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 5,
+      "maxControlGap": 168.87033299999894,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 66.53179200000159,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 7,
+      "maxControlGap": 8.599959000002855,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 27.62645899999916,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 11.848375000001397,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 27.086833000001207,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 6.3741250000020955,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 262.37729200000103,
+      "completed": [
+        262.2934170000008
+      ],
+      "failures": [],
+      "controls": 39,
+      "maxControlGap": 17.644374999999854,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 325.8322079999998,
+      "completed": [
+        75.25920799999949,
+        262.3597499999996,
+        303.14358300000094,
+        325.8115829999988
+      ],
+      "failures": [],
+      "controls": 39,
+      "maxControlGap": 75.27987500000017,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 252.57183299999815,
+      "completed": [
+        252.55274999999892
+      ],
+      "failures": [],
+      "controls": 39,
+      "maxControlGap": 12.868999999998778,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 752.6658749999988,
+      "completed": [
+        251.51533299999937,
+        752.471458,
+        752.5429159999985,
+        752.6494579999999
+      ],
+      "failures": [],
+      "controls": 109,
+      "maxControlGap": 22.17329200000313,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 759.9818749999977,
+      "completed": [
+        759.7756669999981
+      ],
+      "failures": [],
+      "controls": 105,
+      "maxControlGap": 25.28583400000207,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 754.9568749999999,
+      "completed": [
+        754.6861669999998,
+        754.7497919999987,
+        754.8180839999986,
+        754.9402090000003
+      ],
+      "failures": [],
+      "controls": 109,
+      "maxControlGap": 20.901166999999987,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 251.58666700000322,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 36,
+      "maxControlGap": 16.86237500000061,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 252.28149999999732,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 41,
+      "maxControlGap": 9.463958000000275,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 25.798666999999114,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 10.798707999998442,
+      "passed": true
+    },
+    {
+      "rep": 3,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 26.03862499999741,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 6.730415999998513,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 251.02508300000045,
+      "completed": [
+        251.00154199999815
+      ],
+      "failures": [],
+      "controls": 37,
+      "maxControlGap": 24.923374999998487,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 253.01170799999818,
+      "completed": [
+        252.78920799999833,
+        252.85120800000004,
+        252.89199999999983,
+        252.95658299999923
+      ],
+      "failures": [],
+      "controls": 33,
+      "maxControlGap": 20.791207999998733,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 250.8735830000005,
+      "completed": [
+        250.85250000000087
+      ],
+      "failures": [],
+      "controls": 36,
+      "maxControlGap": 13.059166999999434,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 765.4612500000003,
+      "completed": [
+        265.7169580000009,
+        765.3426250000011,
+        765.3943330000002,
+        765.4457079999993
+      ],
+      "failures": [],
+      "controls": 97,
+      "maxControlGap": 29.575541999998677,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 758.9076249999998,
+      "completed": [
+        758.8424579999992
+      ],
+      "failures": [],
+      "controls": 99,
+      "maxControlGap": 24.06095799999821,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 754.1679169999989,
+      "completed": [
+        752.8558339999981,
+        752.9103340000001,
+        752.9525839999988,
+        754.1560839999984
+      ],
+      "failures": [],
+      "controls": 113,
+      "maxControlGap": 21.99316700000054,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 256.8790420000005,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 26,
+      "maxControlGap": 73.0744999999988,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 279.3687910000008,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 35,
+      "maxControlGap": 26.228957999999693,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 25.351584000000003,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 5.817291999999725,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "baseline",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 26.280542000000423,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 6.858374999999796,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 1,
+      "elapsedMs": 53.16437500000029,
+      "completed": [
+        53.13824999999997
+      ],
+      "failures": [],
+      "controls": 7,
+      "maxControlGap": 12.49804199999926,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "rate40",
+      "callers": 4,
+      "elapsedMs": 200.73354100000142,
+      "completed": [
+        52.52145799999926,
+        101.22604099999808,
+        151.08254099999976,
+        200.72195799999827
+      ],
+      "failures": [],
+      "controls": 32,
+      "maxControlGap": 11.215374999999767,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 1,
+      "elapsedMs": 167.27520800000275,
+      "completed": [
+        167.25700000000143
+      ],
+      "failures": [],
+      "controls": 24,
+      "maxControlGap": 11.209874999996828,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "rate12",
+      "callers": 4,
+      "elapsedMs": 667.5744589999995,
+      "completed": [
+        166.78470899999957,
+        334.7400000000016,
+        502.2005420000023,
+        667.554709
+      ],
+      "failures": [],
+      "controls": 101,
+      "maxControlGap": 20.524083000000246,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 1,
+      "elapsedMs": 755.2919159999947,
+      "completed": [
+        755.273957999998
+      ],
+      "failures": [],
+      "controls": 109,
+      "maxControlGap": 23.05695900000137,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "memory300",
+      "callers": 4,
+      "elapsedMs": 755.6814999999988,
+      "completed": [
+        754.7742909999943,
+        755.5206249999974,
+        755.5947079999969,
+        755.6655829999945
+      ],
+      "failures": [],
+      "controls": 111,
+      "maxControlGap": 18.221125000003667,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 1,
+      "elapsedMs": 50.67595900000015,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 8,
+      "maxControlGap": 8.76024999999936,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "pause",
+      "callers": 4,
+      "elapsedMs": 51.98858299999847,
+      "completed": [],
+      "failures": [
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        },
+        {
+          "code": "OPERATION_CANCELLED",
+          "pauseReason": "generation_changed"
+        }
+      ],
+      "controls": 6,
+      "maxControlGap": 20.9965830000001,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 1,
+      "elapsedMs": 30.273332999997365,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 3,
+      "maxControlGap": 8.349207999999635,
+      "passed": true
+    },
+    {
+      "rep": 4,
+      "label": "candidate",
+      "scenario": "cancel",
+      "callers": 4,
+      "elapsedMs": 25.608749999999418,
+      "completed": [],
+      "failures": [
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        },
+        {
+          "code": "AbortError",
+          "pauseReason": null
+        }
+      ],
+      "controls": 4,
+      "maxControlGap": 5.75037500000326,
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Injected resource supply isolates pre-dispatch scheduling, not website or physical human responsiveness.",
+    "Shared host scheduling affects timer jitter. No control-latency improvement is claimed.",
+    "Historical class uses current unchanged imported dependencies; the admission loop is the compared mechanism."
+  ]
+}

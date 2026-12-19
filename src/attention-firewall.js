@@ -99,6 +99,7 @@ export class AttentionFirewall {
       free = availableMemory,
       policy = resourcePolicy,
       clock = () => performance.now(),
+      wait = delay,
     } = {},
   ) {
     if (!Object.hasOwn(policies, adapter)) throw Error('Unsupported adapter');
@@ -107,6 +108,7 @@ export class AttentionFirewall {
     this.marker = join(directory, pauseMarker);
     this.free = free;
     this.clock = clock;
+    this.wait = wait;
     this.policy = policy;
     this.budget = burst;
     this.last = clock();
@@ -201,16 +203,29 @@ export class AttentionFirewall {
       throw new CoordinationError('RESOURCE_BUSY', 'Resource admission capacity reached.');
     const generation = this.pauseGeneration();
     this.observations++;
+    const deadline = this.clock() + 1750;
+    let refusal;
     try {
       for (let attempt = 0; ; attempt++) {
         signal?.throwIfAborted();
+        if (refusal && this.clock() >= deadline) throw refusal;
         try {
           this.requireAdmissionFence(generation);
           this.require(operation);
           return generation;
         } catch (error) {
-          if (attempt >= 3 || error.details?.code !== 'RESOURCE_BUSY') throw error;
-          await delay(250 * 2 ** attempt, undefined, { signal });
+          const remaining = deadline - this.clock();
+          if (error.details?.code !== 'RESOURCE_BUSY' || remaining <= 0 || attempt >= 255)
+            throw error;
+          refusal = error;
+          // Only rate refusals carry a refill estimate. Memory pressure retains
+          // its bounded backoff. Every wake repeats the original policy/fence.
+          const refill = error.details?.resource?.retryAfterMs;
+          const waitMs =
+            Number.isFinite(refill) && refill > 0
+              ? Math.max(10, refill)
+              : 250 * 2 ** Math.min(attempt, 2);
+          await this.wait(Math.min(waitMs, remaining), undefined, { signal });
         }
       }
     } finally {
