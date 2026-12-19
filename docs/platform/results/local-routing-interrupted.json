@@ -1,0 +1,153 @@
+{
+  "recorded": "2026-12-19T23:51:47.473Z",
+  "hostedCalls": 0,
+  "realInference": true,
+  "context": 2048,
+  "concurrency": 1,
+  "trials": [
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "baseline",
+      "task": 0,
+      "expected": "Upcoming events",
+      "calls": 1,
+      "inputTokens": 155,
+      "outputTokens": 12,
+      "inferenceMs": 10529,
+      "correct": true,
+      "receipts": [
+        "Upcoming events"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "baseline",
+      "task": 1,
+      "expected": "View map",
+      "calls": 1,
+      "inputTokens": 153,
+      "outputTokens": 11,
+      "inferenceMs": 4571,
+      "correct": true,
+      "receipts": [
+        "View map"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "baseline",
+      "task": 2,
+      "expected": "Previous events",
+      "calls": 1,
+      "inputTokens": 152,
+      "outputTokens": 11,
+      "inferenceMs": 5141,
+      "correct": true,
+      "receipts": [
+        "Previous events"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "baseline",
+      "task": 3,
+      "expected": "More details",
+      "calls": 1,
+      "inputTokens": 153,
+      "outputTokens": 11,
+      "inferenceMs": 5183,
+      "correct": true,
+      "receipts": [
+        "More details"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "examples",
+      "task": 0,
+      "expected": "Upcoming events",
+      "calls": 1,
+      "inputTokens": 193,
+      "outputTokens": 12,
+      "inferenceMs": 9117,
+      "correct": true,
+      "receipts": [
+        "Upcoming events"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "examples",
+      "task": 1,
+      "expected": "View map",
+      "calls": 1,
+      "inputTokens": 191,
+      "outputTokens": 11,
+      "inferenceMs": 5574,
+      "correct": true,
+      "receipts": [
+        "View map"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "examples",
+      "task": 2,
+      "expected": "Previous events",
+      "calls": 1,
+      "inputTokens": 190,
+      "outputTokens": 11,
+      "inferenceMs": 6679,
+      "correct": true,
+      "receipts": [
+        "Previous events"
+      ]
+    },
+    {
+      "model": "qwen3:0.6b",
+      "strategy": "examples",
+      "task": 3,
+      "expected": "More details",
+      "calls": 1,
+      "inputTokens": 191,
+      "outputTokens": 11,
+      "inferenceMs": 4848,
+      "correct": true,
+      "receipts": [
+        "More details"
+      ]
+    },
+    {
+      "model": "smollm2:360m",
+      "strategy": "baseline",
+      "task": 0,
+      "expected": "Upcoming events",
+      "calls": 1,
+      "inputTokens": 155,
+      "outputTokens": 8,
+      "inferenceMs": 4034,
+      "correct": false,
+      "receipts": [
+        "Previous events"
+      ]
+    }
+  ],
+  "success": false,
+  "models": [
+    {
+      "name": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    },
+    {
+      "name": "smollm2:360m",
+      "digest": "297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "size": 725566512
+    }
+  ],
+  "runtime": "0.40.16",
+  "error": {
+    "name": "Error",
+    "message": "Verification required."
+  }
+}
