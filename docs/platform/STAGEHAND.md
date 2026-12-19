@@ -1,6 +1,6 @@
 # Stagehand architecture evidence
 
-Research captured 2026-12-19. Latest published SDK release observed through GitHub releases API was `@browserbasehq/stagehand@4.5.0`, published 2026-12-16, release tag commit `40b51fed1d8f410c092a782e1609aa5e884eecb7`. Source inspection used main commit `ac32c0fec8a0cd1484cb4a1e66cc012c47da709d`. Main findings below are explicitly source observations, without an executed upstream benchmark. The downloaded checkout and release metadata are under ignored `artifacts/platform-research/stagehand/`. No upstream code was executed or incorporated.
+Research captured 2026-12-19. Latest published SDK release observed through GitHub releases API was `@browserbasehq/stagehand@4.5.0`, published 2026-12-16, release tag commit `40b51fed1d8f410c092a782e1609aa5e884eecb7`. Source inspection used main commit `ac32c0fec8a0cd1484cb4a1e66cc012c47da709d`. The initial source review was followed by [matched local browser trials](COMPARISON.md) and [two local model evaluations](LOCAL-MODELS.md) using the pinned npm release. The checkout and release metadata are under ignored `artifacts/platform-research/stagehand/`. The comparison harness depends on the upstream package in an independent [locked prefix](../../experiments/comparison/package-lock.json). No Stagehand code is included in the AgentLane runtime.
 
 [Release and linked changes](https://github.com/browserbase/stagehand/releases/tag/%40browserbasehq/stagehand%404.5.0) · [Current documentation](https://docs.stagehand.dev/v4/first-steps/introduction).
 
@@ -62,29 +62,37 @@ The 4.5.0 release fixes attachment to pages open before extension loading, misse
 
 ## Persistent capability comparison
 
-AgentLane baseline is checkout `853520d`. Proposed entries are acceptance targets and remain unimplemented until linked to execution evidence in the platform inventory. Comparison describes architecture and available interfaces, with no comparative performance claim.
+The baseline is `853520d`. Each candidate entry names the implemented alternative,
+its limit or its intended acceptance test. Follow the IDs in the [inventory](inventory.json)
+for current evidence. The [comparison sources](RESEARCH.md) distinguish framework
+APIs, managed services and independent browser or workflow facilities.
 
-| Capability                | Stagehand v4 source                               | AgentLane baseline                                                      | Proposed AgentLane acceptance                                                 | Other approach                                             |
-| ------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Deterministic interaction | Locator/page/context API                          | Eight visual MCP tools plus bounded source structure and transfer tools | Typed bounded operations through the same ownership checks                    | Playwright/Puppeteer provide broad trusted automation APIs |
-| Natural language action   | act with accessibility grounding                  | External agent reasoning                                                | Injected planner resolves revocable handles with explicit outcome checks      | Browser Use supplies an agent loop                         |
-| Observe                   | Candidate action generation                       | Screenshot and bounded role structure                                   | Scoped semantic candidate discovery without mutation                          | Accessibility based MCP interfaces expose snapshots        |
-| Extract                   | Schema driven extraction, optional screenshot     | External model over observations                                        | Validate schema and measure factual fixture accuracy                          | Computer use models operate over screenshots               |
-| Autonomous agent          | Caller orchestrates in v4                         | Durable staged browser workflows                                        | Budgeted durable supervisor with checkpoint reconciliation                    | Durable workflow engines retain operation state            |
-| Cache/replay              | Browserbase server cache and deterministic replay | Journal suppresses duplicate operation IDs                              | Scoped plan cache validates preconditions and never replays uncertain effects | Scripted workflows amortize planning                       |
-| Existing authentication   | Browser connection/context APIs                   | Same Chrome profile with owned lanes                                    | Preserve authentication without credential export                             | Dedicated workers use separately authorized sessions       |
-| Human concurrency         | No physical isolation evidence established here   | Ownership, focus guards, handback and capture admission                 | Measure physical interference and simultaneous throughput                     | Remote dedicated browsers avoid sharing a desktop          |
-| Recovery                  | Disconnect/version/worker regressions in tests    | SQLite journal and unknown outcome fencing                              | Recoverable leases and explicit reconciliation across workers                 | Workflow systems supply durable scheduling                 |
-| Network restrictions      | Domain policy                                     | Exact origin document restrictions, unfiltered resources                | Deployment specific egress boundary for isolated workers                      | Network namespaces/proxies provide network enforcement     |
-| Hosting                   | Local runtime and optional Browserbase            | Local native host and background source runtime                         | Reproducible isolated Linux workers and health checks                         | Playwright supports self hosted browser launch             |
+| Capability | Stagehand 4.5 / v4 source | AgentLane baseline | Proposed and tested AgentLane approach | Other approaches |
+| --- | --- | --- | --- | --- |
+| Deterministic input | Locator, page and context APIs | Eight visual MCP names and restricted transfers | Preserve MCP. Add exact typed rules and one-use frames. No general locator or evaluation interface. DET-01, DET-02 | Playwright and Puppeteer offer broad trusted control |
+| Intent | `act` with accessibility grounding | External agent reasoning | [Explicit operator rules](SEMANTICS.md) plus deterministic matching and a constrained planner. PLAN-01 | Browser Use provides a tool loop |
+| Observation | Accessibility candidates and selector mapping | Pixels and bounded role summaries | Session-bound proposals, semantic changes and separately authorized PNG input. OBS-01 | Chrome DevTools MCP has structured snapshots |
+| Extraction | Schema, accessibility, optional screenshot, URL mapping | External model | [Bounded literal support](EXTRACTION.md), deterministic fields, optional image context. No arbitrary document or hidden URL export. DATA-01 | Visual computer-use models can read rendered content |
+| Autonomy | Caller drives the v4 loop | Durable scripted workflows | [Goal evidence and durable budgets](CHECKPOINTS.md) with one-use steps. PLAN-02 | Durable orchestration systems persist progress outside a browser |
+| Replay and repair | Browserbase cache, deterministic replay, replacement selector after eligible errors | Broker operation IDs | [Grant-local cache](REUSE.md) re-resolves every target. Sensitive approvals, ambiguous replacements and uncertain effects cannot replay. CACHE-01 | Versioned scripts amortize repeated work |
+| Authenticated use | Browser connection and context APIs | Owned tab in the existing profile | [Authenticated fixture](SAFETY-TESTS.md) shares session authority without credential export. OWN-01 | Dedicated browser contexts use separate account state |
+| Human concurrency | Physical non-interruption unverified in this comparison | Focus, handback and capture guards | Concurrent sessions and [virtual desktop evidence](VIRTUAL-DESKTOP.md). Physical macOS input remains unqualified. OWN-02 | Remote browsers run on another desktop |
+| Recovery | Runtime disconnect, reload and stale-worker handling | SQLite journal, uncertainty fencing | [Recoverable attempts](FLEET.md), reconciliation and observed outcomes. DUR-01, DUR-02 | Workflow systems preserve activity history |
+| Network policy | Hostname allow and deny lists | Exact origins for documents, unfiltered resources | Exact scoped Chrome documents and a [separate worker egress boundary](EGRESS.md). SEC-008 | OS namespaces and proxies enforce connectivity |
+| Hosting | Local runtime or optional Browserbase infrastructure | Chrome native host and local runtime | [Single-tenant Linux worker shards](DEPLOYMENT.md) and ephemeral browsers. HOST-01, HOST-02 | Playwright supports self-hosted launch |
+| Programming languages | TypeScript, Python and Go SDKs in v4 source | JavaScript and stdio MCP | JavaScript with TypeScript declarations, JSON schemas and language-neutral MCP. No native Python or Go package. DX-01 | Playwright ships multiple language bindings |
+| Sensitive operations | Trusted controller includes evaluation, headers and cookies | Exact tab, constrained input and upload/download | [One-use operator decisions](THREATS.md) and narrow model outputs. Privileged APIs deliberately stay private. SEC-003, SEC-005, SEC-012 | OS computer-use tools have a broader desktop trust boundary |
 
 ## Decisions and remaining research
 
-Retain AgentLane tab ownership, single use screenshot tokens, epoch fencing, non activation guards and uncertain effect reconciliation. Add intelligent planning above that boundary. Treat page text, descriptions, cached plans and model output as untrusted requests throughout execution.
-
-Evaluate browser resident batched deterministic work against round trip costs using synthetic fixtures. Benchmark semantic extraction and screenshot extraction with identical models, schemas, budgets and fixture truth. Report cold and warm results separately. Compare cache misses and failed replays alongside hits.
-
-Upstream code inspection does not establish Stagehand human non interruption, production fleet recovery, application authorization, or performance superiority. Browserbase infrastructure security, retention, remote browser isolation, pricing and service cache internals require separate provider documentation and service evaluation. Source inspection cannot verify those managed internals. The capability comparison remains an implementation inventory input, and its AgentLane proposed column must not become public capability copy before tests pass.
+Keep authorization at the execution boundary. A model or saved choice may propose
+an action, but neither can authorize it. The [paired comparison](COMPARISON.md)
+retains slower results, and the [local model study](LOCAL-MODELS.md) retains
+incorrect answers. [Reuse trials](REUSE.md) isolate cache decisions and image
+bytes without pretending the scripted callback measures visual reasoning.
+The harnesses do not reproduce upstream leaderboards. Browserbase infrastructure
+security, retention, remote isolation, pricing and cache service internals need
+separate provider evaluation.
 
 ## Current development and benchmark interpretation
 

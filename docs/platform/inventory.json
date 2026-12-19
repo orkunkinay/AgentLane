@@ -95,14 +95,16 @@
       "status": "partial",
       "tests": [
         "experiments/human-friction.mjs",
-        "experiments/attention-latency.mjs"
+        "experiments/attention-latency.mjs",
+        "experiments/virtual-display.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
         "docs/platform/results/shared.json",
-        "docs/platform/results/responsiveness.json"
+        "docs/platform/results/responsiveness.json",
+        "docs/platform/results/virtual-desktop.json"
       ],
-      "limitations": "Host load was high. Physical mouse, clipboard, keyboard, foreground app and Spaces need controlled user participation."
+      "limitations": "Sandboxed Linux virtual desktop measurements cover synthetic keyboard, pointer, clipboard, focus and tab activity. Physical macOS controls and Spaces require controlled human participation."
     },
     {
       "id": "SCH-01",
@@ -119,11 +121,13 @@
         "test/resource-telemetry.test.js",
         "test/capture-memory.test.js",
         "test/attention-firewall.test.js",
-        "experiments/telemetry-latency.mjs"
+        "experiments/telemetry-latency.mjs",
+        "experiments/admission-refill.mjs"
       ],
       "benchmarks": [
         "docs/platform/ADMISSION.md",
-        "docs/platform/results/responsiveness.json"
+        "docs/platform/results/responsiveness.json",
+        "docs/platform/results/admission-refill.json"
       ],
       "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
@@ -171,7 +175,7 @@
         "docs/platform/results/baseline.json",
         "docs/platform/results/shared.json"
       ],
-      "limitations": "Candidate navigation and packaged browser regression checks pending. Native menus and closed shadow roots have explicit limits."
+      "limitations": "Source MCP, navigation, setup and picker fixtures passed. Packaged regression pending. Closed shadow roots, native controls and arbitrary sites remain limited."
     },
     {
       "id": "DET-02",
@@ -208,17 +212,21 @@
       "dependencies": [
         "DET-02"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/platform-host.test.js",
         "test/platform-session.test.js",
-        "test/models.test.js"
+        "test/models.test.js",
+        "experiments/platform-safety.mjs",
+        "experiments/reuse.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/capture-methods.json",
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/results/reuse.json"
       ],
-      "limitations": "Delta transfer and hybrid representation need dedicated byte and accuracy measurements. Authorized pixels may contain secrets."
+      "limitations": "Authorized pixels may contain sensitive material. Delta size measures SDK transport. A scripted hybrid test does not establish a visual accuracy advantage."
     },
     {
       "id": "PLAN-01",
@@ -256,15 +264,18 @@
         "PLAN-01",
         "DUR-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/platform-checkpoints.test.js",
-        "test/platform-session.test.js"
+        "test/platform-session.test.js",
+        "experiments/platform-safety.mjs",
+        "docs/platform/CHECKPOINTS.md"
       ],
       "benchmarks": [
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/platform-safety.json"
       ],
-      "limitations": "Process and fake backend tests pass. End-to-end objective resume and browser verification still pending."
+      "limitations": "One rule ID per objective. Recovery needs the same policy, fresh browser authority and application evidence. Unknown effects cannot auto-resume."
     },
     {
       "id": "DATA-01",
@@ -300,14 +311,16 @@
       "dependencies": [
         "PLAN-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "test/platform-session.test.js"
+        "test/platform-session.test.js",
+        "experiments/reuse.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/paired-fast.json"
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/reuse.json"
       ],
-      "limitations": "Grant-local choice caching only. Verify measured warm reuse across repeated browser layouts and eviction after failure."
+      "limitations": "Session-local deterministic resolution only. No private cross-session navigation memory. Every effect requires fresh evidence."
     },
     {
       "id": "MODEL-01",
@@ -383,17 +396,21 @@
         "DET-02",
         "SEC-008"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/egress.test.js",
         "test/isolated.test.js",
-        "experiments/isolated.mjs"
+        "experiments/isolated.mjs",
+        "deploy/worker/https-smoke.mjs",
+        "deploy/worker/network-smoke.mjs",
+        "experiments/fleet-soak.mjs"
       ],
       "benchmarks": [
         "docs/platform/ISOLATED.md",
-        "docs/platform/DEPLOYMENT.md"
+        "docs/platform/DEPLOYMENT.md",
+        "docs/platform/results/fleet-soak.json"
       ],
-      "limitations": "Private network denial and sandboxed collection measured. Positive public HTTPS via deployed egress remains unverified."
+      "limitations": "Private HTTPS, one controlled proxy and Linux arm64 exercised. Public DNS, arbitrary environments and adversarial co-tenants unqualified."
     },
     {
       "id": "HOST-02",
@@ -410,12 +427,16 @@
       "tests": [
         "deploy/worker/Dockerfile",
         "scripts/fleet.mjs",
-        "examples/public-collection.json"
+        "examples/public-collection.json",
+        "deploy/worker/https-smoke.mjs",
+        "deploy/worker/network-smoke.mjs",
+        "experiments/fleet-soak.mjs"
       ],
       "benchmarks": [
-        "docs/platform/DEPLOYMENT.md"
+        "docs/platform/DEPLOYMENT.md",
+        "docs/platform/results/fleet-soak.json"
       ],
-      "limitations": "Linux arm64 container measured. One tenant per trusted OS/network boundary. Multi-host scaling uses independent shards."
+      "limitations": "One tenant per trusted OS and network boundary. Linux arm64 container verified, scaling uses independent queue shards. Sustained service test pending."
     },
     {
       "id": "DX-01",
@@ -451,13 +472,19 @@
       "tests": [
         "test/platform-session.test.js",
         "test/fleet.test.js",
-        "test/models.test.js"
+        "test/models.test.js",
+        "experiments/platform-safety.mjs",
+        "experiments/reuse.mjs",
+        "experiments/fleet-soak.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/results/reuse.json",
+        "docs/platform/results/fleet-soak.json"
       ],
-      "limitations": "Events are local and require an operator sink. CPU and browser memory figures require separate measurement."
+      "limitations": "Local callbacks and operator CLI cover aggregate usage and status. Fleet memory and CPU samples are external synthetic process measurements. Ongoing dashboards and provider billing require trusted downstream sinks."
     },
     {
       "id": "BENCH-01",
@@ -499,14 +526,24 @@
       "tests": [
         "experiments/shared-platform.mjs",
         "experiments/attention-latency.mjs",
-        "experiments/fleet.mjs"
+        "experiments/fleet.mjs",
+        "experiments/platform-safety.mjs",
+        "experiments/reuse.mjs",
+        "experiments/fleet-soak.mjs",
+        "experiments/virtual-display.mjs",
+        "experiments/admission-refill.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
-        "docs/platform/FLEET.md"
+        "docs/platform/FLEET.md",
+        "docs/platform/results/virtual-desktop.json",
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/results/fleet-soak.json",
+        "docs/platform/results/reuse.json",
+        "docs/platform/results/admission-refill.json"
       ],
-      "limitations": "Virtual desktop, explicit negative suite, longitudinal and cache measurements still pending."
+      "limitations": "Virtual human input, explicit refusal tests, 34 browser jobs and cost accounting executed. Physical macOS qualification and sustained service endurance remain open."
     },
     {
       "id": "DOC-01",
@@ -584,10 +621,13 @@
       "tests": [
         "test/platform-grants.test.js",
         "test/platform-checkpoints.test.js",
-        "experiments/scoped-chrome.mjs"
+        "experiments/scoped-chrome.mjs",
+        "test/browser-safety.test.js",
+        "experiments/platform-safety.mjs"
       ],
       "benchmarks": [
-        "docs/platform/SEMANTICS.md"
+        "docs/platform/SEMANTICS.md",
+        "docs/platform/results/platform-safety.json"
       ],
       "limitations": "An effect already entering Chrome cannot be recalled."
     },
@@ -620,15 +660,17 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/platform-session.test.js",
-        "test/platform-host.test.js"
+        "test/platform-host.test.js",
+        "experiments/platform-safety.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/platform-safety.json"
       ],
-      "limitations": "An untrusted page cannot expand grants. Real injection fixture with forbidden receiver still pending."
+      "limitations": "Visible hostile content did not authorize an undeclared destination or model parameters. Site behavior and user-authorized transfers remain within the operator trust boundary."
     },
     {
       "id": "SEC-005",
@@ -659,16 +701,20 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "experiments/semantic-document.mjs",
         "test/platform-host.test.js",
-        "test/models.test.js"
+        "test/models.test.js",
+        "experiments/platform-safety.mjs",
+        "test/browser-safety.test.js"
       ],
       "benchmarks": [
-        "docs/platform/results/shared.json"
+        "docs/platform/results/shared.json",
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/results/reuse.json"
       ],
-      "limitations": "Explicit pixel and label access can include sensitive data. No general redaction guarantee."
+      "limitations": "Explicit access to visible text and pixels can include secrets. There is no general redaction guarantee or control over a recipient after disclosure."
     },
     {
       "id": "SEC-007",
@@ -679,14 +725,16 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
-        "test/platform-session.test.js"
+        "test/platform-session.test.js",
+        "experiments/reuse.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/paired-fast.json"
+        "docs/platform/results/paired-fast.json",
+        "docs/platform/results/reuse.json"
       ],
-      "limitations": "No persistent raw plans. Additional cache invalidation and repeated workflow tests pending."
+      "limitations": "Only session-local decisions can be reused. No cross-session cache. Application effects still require independent verification."
     },
     {
       "id": "SEC-008",
@@ -700,12 +748,14 @@
       "status": "partial",
       "tests": [
         "test/egress.test.js",
-        "experiments/isolated.mjs"
+        "experiments/isolated.mjs",
+        "deploy/worker/https-smoke.mjs",
+        "deploy/worker/network-smoke.mjs"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md"
       ],
-      "limitations": "Private Docker network denial tested. Public HTTPS, host gateway and external DNS containment remain open."
+      "limitations": "Namespace-only positive HTTPS and private network denials passed. Host gateway, external DNS and hostile-tenant coverage remain limited. Require a dedicated egress firewall."
     },
     {
       "id": "SEC-009",
@@ -720,10 +770,14 @@
       "tests": [
         "test/platform-checkpoints.test.js",
         "test/fleet-worker.test.js",
-        "test/execution-queue.test.js"
+        "test/execution-queue.test.js",
+        "experiments/fleet-soak.mjs",
+        "experiments/platform-safety.mjs"
       ],
       "benchmarks": [
-        "docs/platform/FLEET.md"
+        "docs/platform/FLEET.md",
+        "docs/platform/results/fleet-soak.json",
+        "docs/platform/results/platform-safety.json"
       ],
       "limitations": "Unknown effects require operator evidence."
     },
@@ -741,11 +795,13 @@
         "test/attention-firewall.test.js",
         "test/capture-memory.test.js",
         "test/fleet.test.js",
-        "test/platform-session.test.js"
+        "test/platform-session.test.js",
+        "experiments/admission-refill.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
-        "docs/platform/results/responsiveness.json"
+        "docs/platform/results/responsiveness.json",
+        "docs/platform/results/admission-refill.json"
       ],
       "limitations": "Resource sampling is advisory. OS pressure can cause abstention and longer delays."
     },
@@ -802,10 +858,12 @@
       "tests": [
         "test/platform-checkpoints.test.js",
         "test/platform-host.test.js",
-        "test/fleet-worker.test.js"
+        "test/fleet-worker.test.js",
+        "experiments/platform-safety.mjs"
       ],
       "benchmarks": [
-        "docs/platform/OPERATIONS.md"
+        "docs/platform/OPERATIONS.md",
+        "docs/platform/results/platform-safety.json"
       ],
       "limitations": "Logical disposal cannot promise physical erasure on copied media or upstream providers."
     },

@@ -99,3 +99,36 @@ sandboxed worker queue. Eight personal MCP names are preserved. Read
   deployment review, docs, refreshed assets, packaged checks and an independent
   review of all acceptance rows. No task used private accounts or installed a
   personal profile, native registration, skill or browser extension.
+
+## Integration checkpoint · 19 December 2026, 22:47 UTC
+
+The most recent integrated Node run passed 349 tests, with no skips or failures
+on Darwin arm64 using the local native helpers. Earlier runs remain relevant.
+An AppKit render timed out under load. A later run refused an editor operation
+while its pressure sample was cold. The next integrated attempt passed those
+cases but hit a 100 ms child lease and a transient macOS process-group visibility
+error. See changes `a6d9b99`, `dcdc0ac` and `1c5adc7`. The current tests
+bound concurrency to four files and preserve actual process death and effect
+assertions.
+
+* Protocol v2, `27c7229`, binds scoped Chrome authority to exact documents,
+  including same-document changes. The [authenticated fixture](SAFETY-TESTS.md)
+  verified one draft and one approved submission with no duplicate or forbidden
+  effect. An allowed navigation that reached its first endpoint and was denied
+  at the redirect remains uncertain. No retry was performed.
+* `ff28d2c` adds exact one-use proposals. `d462451` preserves acknowledged
+  receipts and pending verification. `92d4799` persists objective budgets
+  and exact inference reservations. All 29 focused session and checkpoint
+  cases passed, including a killed model caller.
+* See [admission measurements](ADMISSION-REFILL.md), [cache decisions](REUSE.md),
+  [virtual desktop trials](VIRTUAL-DESKTOP.md), [the 34-job worker trial](FLEET-SOAK.md)
+  and [sandboxed HTTPS](DEPLOYMENT.md). These are separate measurement boundaries.
+* The first integrated Chrome pass at `b104f1e` covered setup and bridge
+  recovery, picker behavior, 30 renderer rounds, iframe and history recapture,
+  document-policy denials and interrupted effects. Continue through lifecycle,
+  reliability, the platform suite and an extracted build. The local transient
+  report is under `artifacts/platform/browser-v2-checks/`.
+* Finish the SDK guide, operating examples, compatibility and enforcement review,
+  sustained worker trial, local static-site validation and packaged gates.
+  Review unresolved inventory rows with a fresh independent reviewer. Do not
+  change installed state, upload a package or treat this checkout as published.
