@@ -35,6 +35,19 @@ async function until(fn) {
   }
   throw Error('Managed fixture timed out.');
 }
+function untilStopped(backend, job) {
+  return until(() => {
+    try {
+      const value = backend.inspect(job);
+      return !value.alive && value;
+    } catch (error) {
+      // A Darwin process-group visibility probe can briefly fail during teardown.
+      // As in superviseManaged, retain the claim until we can verify termination.
+      if (error.code !== 'EPERM') throw error;
+      return false;
+    }
+  });
+}
 test('batch submission is atomic, deduplicated, supports more than 512 rows and paginates', (t) => {
   const { queue } = fixture(t);
   const rows = Array.from({ length: 600 }, () => ({ id: randomUUID(), script: 'fixture' }));
@@ -196,10 +209,7 @@ test(
     );
     await until(() => readReceipt(join(queue.directory, task.run), 'dispatch'));
     backend = await managedBackend(queue, config);
-    const status = await until(() => {
-      const value = backend.inspect(task);
-      return !value.alive && value;
-    });
+    const status = await untilStopped(backend, task);
     assert.equal(status.state, 'completed');
     assert.equal(status.result.verified, true);
     queue.finish(task, status.result, status.state);
@@ -212,16 +222,7 @@ test(
     backend.forget(unstarted);
     const uncertain = queue.claim([]);
     backend.launch(uncertain, run("process.kill(process.ppid,'SIGKILL')"));
-    const resolution = await until(() => {
-      try {
-        const value = backend.inspect(uncertain);
-        return !value.alive && value;
-      } catch (error) {
-        // Darwin can briefly refuse a visibility probe during orphan teardown.
-        if (error.code !== 'EPERM') throw error;
-        return false;
-      }
-    });
+    const resolution = await untilStopped(backend, uncertain);
     assert.equal(resolution.state, 'outcome_unknown');
     queue.finish(uncertain, resolution.result, resolution.state);
     backend.forget(uncertain);
@@ -262,15 +263,7 @@ test(
       }
     });
     queue.control(id, 'cancel');
-    const status = await until(() => {
-      try {
-        const value = backend.inspect({ ...job, state: 'cancelling' });
-        return !value.alive && value;
-      } catch (error) {
-        if (error.code !== 'EPERM') throw error;
-        return false;
-      }
-    });
+    const status = await untilStopped(backend, { ...job, state: 'cancelling' });
     assert.equal(status.state, 'outcome_unknown');
     queue.finish(job, status.result, status.state);
     backend.forget(job);
