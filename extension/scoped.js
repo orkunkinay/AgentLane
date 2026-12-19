@@ -22,11 +22,27 @@ const methods = new Set([
   'semanticAction',
 ]);
 
+export function checkDocument(scope, url) {
+  if (!scope?.urls?.includes(url)) fail();
+  const current = new URL(url);
+  if (
+    current.origin !== scope.origin ||
+    !['http:', 'https:'].includes(current.protocol) ||
+    current.username ||
+    current.password ||
+    current.href !== url
+  )
+    fail();
+}
+
 export function checkScope(scope, owner, op, args, consent) {
   if (!scope && !owner?.scope && !op.startsWith('semantic')) return;
   if (op === 'close') return;
   if (
     !scope ||
+    !Array.isArray(scope.urls) ||
+    !scope.urls.length ||
+    scope.urls.length > 32 ||
     !consent ||
     !methods.has(op) ||
     !Number.isSafeInteger(scope.expiresAt) ||
@@ -36,7 +52,7 @@ export function checkScope(scope, owner, op, args, consent) {
     (!owner && !['open', 'status'].includes(op))
   )
     fail();
-  if (['open', 'navigate'].includes(op) && new URL(args.url).origin !== scope.origin) fail();
+  if (['open', 'navigate'].includes(op)) checkDocument(scope, args.url);
   if (op === 'screenshot' && Object.keys(args).length) fail();
 }
 export function revision(owner) {
@@ -123,6 +139,8 @@ export function decideReview(owner, id, decision) {
 
 export async function readSemantic(lane, owner, request, navigationRevision) {
   const { frameTree } = await lane.command(owner, 'Page.getFrameTree', {}, navigationRevision);
+  const url = frameTree.frame.url + (frameTree.frame.urlFragment || '');
+  checkDocument(owner.scope, url);
   const { executionContextId } = await lane.command(
     owner,
     'Page.createIsolatedWorld',
@@ -139,7 +157,7 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
       executionContextId,
       returnByValue: true,
       functionDeclaration: semanticDocument.toString(),
-      arguments: [{ value: { ...request, origin: owner.scope.origin } }],
+      arguments: [{ value: { ...request, origin: owner.scope.origin, url } }],
     },
     navigationRevision,
   );

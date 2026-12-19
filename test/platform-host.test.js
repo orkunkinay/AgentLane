@@ -61,7 +61,7 @@ test(
       version: 2,
       collaboration: 1,
       captureFence: 1,
-      scopedBrowser: 1,
+      scopedBrowser: 2,
       environmentId,
     });
     assert.equal((await next()).event, 'disclosureAccepted');
@@ -104,6 +104,17 @@ test(
     assert.notEqual(open.session, 'foreign');
     assert.equal(open.scope.pixels, false);
     assert.equal(open.scope.origin, origin);
+    assert.deepEqual(open.scope.urls, [url]);
+    const confirm = async (request, session) => {
+      send({ event: 'scopeCheck', id: request.id, scopeId: request.scope.id, session });
+      const response = await next();
+      assert.equal(response.event, 'scopeDecision');
+      assert.equal(response.id, request.id);
+      return response.allowed;
+    };
+    assert.equal(await confirm(open, 'foreign'), false);
+    assert.equal(await confirm(open, open.session), true);
+    assert.equal(await confirm(open, open.session), false);
     send({ id: open.id, result: { id: randomUUID(), opened: true } });
     assert((await opening).result.opened);
     const shot = owner('screenshot', {});

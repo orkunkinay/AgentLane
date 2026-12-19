@@ -1,7 +1,12 @@
 // Runs as packaged code in an isolated world. Requests contain data only.
 export function semanticDocument(request) {
   const denied = request?.mode === 'read' ? null : { performed: false };
-  if (!request || request.origin !== location.origin) return denied;
+  if (
+    !request ||
+    request.origin !== location.origin ||
+    (request.url !== undefined && request.url !== location.href)
+  )
+    return denied;
   const key = '__agentlaneSemanticReferences';
   if (!Object.hasOwn(globalThis, key))
     Object.defineProperty(globalThis, key, { value: new WeakMap() });

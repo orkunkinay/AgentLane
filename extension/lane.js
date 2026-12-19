@@ -1,6 +1,7 @@
 import { CoordinationError, describeFailure, interventionReasons } from './errors.js';
 import {
   checkScope,
+  checkDocument,
   revision as scopedRevision,
   imageDigest,
   readSemantic,
@@ -313,6 +314,7 @@ export class Lane {
     }
     if ((frameReady || (s.reconciled && settled)) && s.control !== 'HUMAN_CONTROL')
       this.assertDocumentSettled(tab);
+    if (frameReady && s.scope) checkDocument(s.scope, tab.url);
     if (s.detached && !allowDetached) {
       if (s.detachReason !== 'target_closed')
         throw Error(
@@ -488,7 +490,12 @@ export class Lane {
     const generation = s.generation;
     const owner = this.assertOwner(s);
     const operation = owner.operation;
-    if (owner.scope && method === 'Runtime.callFunctionOn' && operation?.op === 'semanticAction') {
+    if (
+      owner.scope &&
+      ((method === 'Runtime.callFunctionOn' && operation?.op === 'semanticAction') ||
+        method === 'Page.navigate')
+    ) {
+      if (method === 'Page.navigate') checkDocument(owner.scope, params.url);
       if (!operation.active || !(await this.confirmScope?.(owner, operation)))
         throw new CoordinationError(
           'GRANT_REVOKED',
@@ -498,7 +505,7 @@ export class Lane {
       if (
         !operation.active ||
         operation !== owner.operation ||
-        owner.navigationRevision !== expectedRevision
+        (expectedRevision !== undefined && owner.navigationRevision !== expectedRevision)
       )
         throw new CoordinationError(
           'OBSERVATION_REQUIRED',
@@ -526,14 +533,7 @@ export class Lane {
         );
     }
     if (owner.scope && ['Page.captureScreenshot', 'Runtime.callFunctionOn'].includes(method)) {
-      const current = new URL(tab.url);
-      if (
-        current.origin !== owner.scope.origin ||
-        !['http:', 'https:'].includes(current.protocol) ||
-        current.username ||
-        current.password
-      )
-        throw new CoordinationError('CAPABILITY_DENIED', 'The scoped document changed origin.');
+      checkDocument(owner.scope, tab.url);
       if (operation?.active && operation.actionDeadline && Date.now() >= operation.actionDeadline)
         throw new CoordinationError('APPROVAL_REQUIRED', 'Action review expired before dispatch.');
     }
@@ -1168,7 +1168,7 @@ export class Lane {
       this.sessions.set(session, s);
       try {
         this.assertOwner(s);
-        await this.safety.installRules(tab.id, scope?.origin);
+        await this.safety.installRules(tab.id, scope?.origin, scope?.urls);
         await this.api.debugger.attach({ tabId: tab.id }, '1.3');
         await this.prepareTarget(s);
         await this.tabEdit(
@@ -1178,7 +1178,8 @@ export class Lane {
           s,
         );
         await this.checkpoint();
-        await this.navigateDocument(s, url);
+        const result = await this.navigateDocument(s, url);
+        if (scope) this.assertNavigationResult(s, result);
         if (staged) {
           s.controlEpoch++;
           s.control = 'HUMAN_CONTROL';

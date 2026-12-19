@@ -17,4 +17,28 @@ SDK access is a separate opt-in inside Browser settings. A private one-use ticke
 
 `node experiments/scoped-chrome.mjs` exercises the real native host, extension and scripted operator in a disposable profile. It verifies one fixture receipt, denial, stale popup decisions, replacement of an identical node, takeover, handback, pixel suppression and revocation while waiting on the compositor. The broker confirms a grant again before the extension's final ownership and dispatch checks. A revocation after that point cannot recall input already entering Chrome. Reconcile interrupted actions before continuing. Arbitrary page event handlers and authenticated server effects remain outside the browser grant's guarantees.
 
-A defensive follow-up excludes transparent and offscreen descendant text and offscreen native labels. Input roles cannot override credential autocomplete exclusions. Control references also bind autocomplete, read-only/disabled/checked state and select option labels, values and enabled states, so an invisible option-value change requires a fresh observation. The isolated-world fixture now passes 35 assertions, including these cases. Text traversal is capped at 512 text nodes per candidate. Application event handlers can still change behavior independently of these properties.
+A defensive follow-up excludes transparent and offscreen descendant text and offscreen native labels. Input roles cannot override credential autocomplete exclusions. Control references also bind autocomplete, read-only/disabled/checked state and select option labels, values and enabled states, so an invisible option-value change requires a fresh observation. The isolated-world fixture passed 35 assertions in this cohort. Text traversal is capped at 512 text nodes per candidate. Application event handlers can still change behavior independently of these properties.
+
+
+## Document and resource boundaries
+
+Scoped browser protocol version 2 requires the matching source extension,
+native host and SDK. Direct browser grants name the exact documents, including
+paths and query strings. Session rules block other main and child document
+requests on the owned tab. Fetch interception also validates document URLs.
+Network comparisons omit fragments. The current tab URL and isolated-world
+location must match the full URL, including any fragment, for semantic work.
+The screenshot fence also checks the tab URL before capture and after settling.
+An unsupported rule prevents startup. A same-document URL change can still
+change what the site displays, so an unexpected location suspends agent reads
+and input. This restriction applies to scoped SDK ownership. Legacy personal
+MCP uses its configured origin mode. Neither path filters ordinary subresources
+or establishes a data loss prevention boundary.
+
+The current isolated-world fixture passes 44 assertions. A shared traversal
+budget of 32,768 work units bounds nested text, label and option scans in
+addition to the 4,096-element cap. Oversized material is omitted or reported
+as truncated. Mutations require a complete uniqueness check. Selects have a
+256-option limit and native form getters prevent named controls from changing
+how the form action is read. Browser style computation and layout can still
+take time outside the JavaScript traversal budget.

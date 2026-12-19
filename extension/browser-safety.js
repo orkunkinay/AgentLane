@@ -27,6 +27,9 @@ export function approvedDocument(url, mode, origins) {
     return false;
   }
 }
+// Fragments never travel in the HTTP request. The final document check in
+// the isolated world also binds the fragment before a read or action.
+const networkUrl = (url) => url.split('#', 1)[0];
 export class BrowserSafety {
   constructor(lane) {
     this.lane = lane;
@@ -37,13 +40,13 @@ export class BrowserSafety {
     this.rulesTail = next.catch(() => {});
     return next;
   }
-  installRules(tabId, origin) {
-    return this.rules(() => this.install(tabId, origin));
+  installRules(tabId, origin, urls) {
+    return this.rules(() => this.install(tabId, origin, urls));
   }
   removeRules(tabId) {
     return this.rules(() => this.remove(tabId));
   }
-  async install(tabId, origin) {
+  async install(tabId, origin, urls) {
     const mode = origin ? 'selected' : this.lane.mode,
       origins = origin ? [origin] : this.lane.origins;
     const api = this.lane.api.declarativeNetRequest;
@@ -55,15 +58,23 @@ export class BrowserSafety {
     if (allowed.length > 1500)
       throw Error('Starting website policy is too large for browser enforcement');
     const condition = { tabIds: [tabId], resourceTypes: ['main_frame', 'sub_frame'] };
+    // Never fall back to an origin rule if the browser refuses an exact
+    // expression. The installation failure retires the still-empty tab.
+    const allow = urls
+      ? [...new Set(urls.map(networkUrl))].map((url) => ({
+          regexFilter: '^' + escape(url) + '$',
+          isUrlFilterCaseSensitive: true,
+        }))
+      : [{ regexFilter: allowed }];
     await api.updateSessionRules({
       addRules: [
         { id: id++, priority: 1, action: { type: 'block' }, condition },
-        {
+        ...allow.map((filter) => ({
           id: id++,
           priority: 2,
           action: { type: 'allow' },
-          condition: { ...condition, regexFilter: allowed },
-        },
+          condition: { ...condition, ...filter },
+        })),
         {
           id: id++,
           priority: 3,
@@ -173,7 +184,10 @@ export class BrowserSafety {
         };
         if (p.resourceType && p.resourceType !== 'Document') {
           await send('Fetch.continueRequest', { requestId: p.requestId });
-        } else if (!approvedDocument(p.request.url, mode, origins)) {
+        } else if (
+          !approvedDocument(p.request.url, mode, origins) ||
+          (s.scope && !s.scope.urls?.some((href) => networkUrl(href) === networkUrl(p.request.url)))
+        ) {
           await fail('NAVIGATION_BLOCKED_BY_POLICY');
         } else if (p.responseStatusCode !== undefined) {
           const headers = p.responseHeaders || [];

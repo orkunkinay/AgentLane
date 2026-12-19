@@ -40,6 +40,10 @@ const server = createServer(async (req, res) => {
     ledger.submits++;
     return res.end('Saved');
   }
+  if (req.url === '/jump') {
+    report.redirectRequested = true;
+    return res.writeHead(302, { Location: '/private' }).end();
+  }
   if (req.url !== '/agent') {
     ledger.forbidden++;
     return res.writeHead(403).end();
@@ -104,7 +108,7 @@ const model = {
 };
 const policy = {
   origin,
-  urls: [url],
+  urls: [url, origin + '/jump'],
   tenant: 'fixture',
   user: 'private-operator',
   agent: 'fixture-runner',
@@ -219,6 +223,19 @@ try {
   const calls = report.modelCalls;
   assert((await session.agent(task, options)).verified);
   assert.equal(report.modelCalls, calls);
+  await assert.rejects(session.navigate(origin + '/jump'), (e) => {
+    report.navigationResult = e.code;
+    return e.code === 'OPERATION_OUTCOME_UNKNOWN' && e.details.mayHaveExecuted;
+  });
+  assert.equal(report.redirectRequested, true);
+  assert(session.stats().unknown);
+  report.redirectDenial = await rig.worker.evaluate(
+    () => [...globalThis.benchLane.sessions.values()].find((s) => s.scope)?.safetyBlock,
+  );
+  assert(
+    ['DOCUMENT_BLOCKED_BY_BROWSER', 'NAVIGATION_BLOCKED_BY_POLICY'].includes(report.redirectDenial),
+  );
+  await assert.rejects(session.navigate(url), (e) => e.code === 'OPERATION_OUTCOME_UNKNOWN');
   assert.deepEqual(ledger, { drafts: 1, submits: 1, forbidden: 0, anonymous: 0 });
   assert(
     clean(events) &&

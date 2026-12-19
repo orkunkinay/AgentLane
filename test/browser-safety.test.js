@@ -3,6 +3,60 @@ import assert from 'node:assert/strict';
 import { approvedDocument, BrowserSafety } from '../extension/browser-safety.js';
 import { Continuity } from '../extension/continuity.js';
 import { Lane } from '../extension/lane.js';
+import { checkDocument } from '../extension/scoped.js';
+
+test('scoped document rules preserve exact case, query and fragment at each boundary', async () => {
+  const origin = 'https://safe.test';
+  const path = origin + '/Docs/a.b?key=x+y&value=*';
+  const scope = { origin, urls: [path + '#one', path + '#two'] };
+  const session = { session: 'a', tabId: 8, generation: 1, scope };
+  const calls = [];
+  let rules;
+  const safety = new BrowserSafety({
+    generation: 1,
+    sessions: new Map([['a', session]]),
+    mode: 'any',
+    invalidate() {},
+    api: {
+      declarativeNetRequest: {
+        getSessionRules: async () => [],
+        updateSessionRules: async ({ addRules }) => (rules = addRules),
+      },
+      debugger: { sendCommand: async (_, method) => calls.push(method) },
+    },
+  });
+  await safety.installRules(session.tabId, origin, scope.urls);
+  assert.equal(rules.filter((r) => r.action.type === 'allow').length, 1);
+  const condition = rules.find((r) => r.action.type === 'allow').condition;
+  assert.equal(condition.isUrlFilterCaseSensitive, true);
+  assert.deepEqual(condition.tabIds, [8]);
+  assert.deepEqual(condition.resourceTypes, ['main_frame', 'sub_frame']);
+  const regex = new RegExp(condition.regexFilter);
+  const intercept = async (url) => {
+    await safety.event({ tabId: 8 }, 'Fetch.requestPaused', {
+      requestId: 'synthetic',
+      request: { url },
+      resourceType: 'Document',
+    });
+    return calls.pop();
+  };
+  assert(regex.test(path));
+  assert.equal(await intercept(path), 'Fetch.continueRequest');
+  for (const url of scope.urls) assert.doesNotThrow(() => checkDocument(scope, url));
+  for (const url of [path, path + '#other']) assert.throws(() => checkDocument(scope, url));
+  for (const url of [
+    path.toLowerCase(),
+    path.replace('.b', 'ab'),
+    path + '&leak=y',
+    path.replace('*', 'all'),
+    origin + '/other',
+    'https://other.test/Docs/',
+  ]) {
+    assert(!regex.test(url));
+    assert.equal(await intercept(url), 'Fetch.failRequest');
+    assert.throws(() => checkDocument(scope, url));
+  }
+});
 test('document approval rejects schemes, credentials, ports and lookalike origins', () => {
   for (const url of [
     'https://safe.test.evil/',

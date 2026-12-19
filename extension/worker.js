@@ -215,7 +215,7 @@ function connect() {
             companionAdoptFence: 1,
             readOnlyObservation: 1,
             captureFence: 1,
-            scopedBrowser: 1,
+            scopedBrowser: 2,
           });
         } catch (error) {
           fail(error.message);
@@ -256,6 +256,7 @@ function connect() {
       }
       if (m.op === 'open' || m.op === 'adopt') opening.add(m.session);
       try {
+        const priorReview = lane.sessions.get(m.session)?.review?.id;
         const result = await lane.run(m);
         if (m.op === 'semanticReview') {
           const owner = lane.sessions.get(m.session);
@@ -275,7 +276,11 @@ function connect() {
           result,
           ...(recoveryWitnessAbsent ? { recoveryWitnessAbsent: true } : {}),
         });
-        if (!['status', 'semantic'].includes(m.op)) notifySetup();
+        if (
+          !['status', 'semantic'].includes(m.op) ||
+          (priorReview && lane.sessions.get(m.session)?.review?.id !== priorReview)
+        )
+          notifySetup();
       } catch (e) {
         try {
           connection.postMessage({ id: m.id, error: e.message, details: describeFailure(e) });

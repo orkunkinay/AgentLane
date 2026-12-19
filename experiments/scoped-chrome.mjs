@@ -110,6 +110,12 @@ const run = async () => {
   );
   const forged = await prepare('submit');
   await assert.rejects(apply(forged), (e) => e.details?.code === 'APPROVAL_REQUIRED');
+  const interrupted = await prepare('submit');
+  await review(interrupted);
+  await approval.waitFor();
+  await client.call('semantic');
+  await approval.waitFor({ state: 'hidden', timeout: 3000 });
+  assert.equal((await client.call('status')).surface.review, undefined);
   const denied = await prepare('submit');
   const proposal = await review(denied);
   assert.equal(proposal.state, 'waiting');
@@ -172,6 +178,11 @@ const run = async () => {
   const finalRead = await client.call('semantic');
   assert.notEqual(finalRead.revision, valid.revision);
   assert(finalRead.items.some((i) => i.name === 'Saved'));
+  // Same-document URL changes do not traverse the network filters.
+  await page.evaluate(() => history.replaceState(null, '', '/same-origin-private'));
+  for (const op of ['semantic', 'screenshot'])
+    await assert.rejects(client.call(op), (e) => e.details?.code === 'CAPABILITY_DENIED');
+  await page.evaluate(() => history.replaceState(null, '', '/agent'));
   const pending = await prepare('query');
   await rig.worker.evaluate(() => {
     const lane = globalThis.benchLane;
@@ -213,6 +224,8 @@ const run = async () => {
       identicalReplacementRefused: true,
       privateEntryFenced: true,
       grantRevoked: true,
+      sameOriginPrivatePathDenied: true,
+      interruptedReviewRemoved: true,
       revokedWhileWaiting: true,
       pixelsReturned: false,
       physicalInput: 'not measured',

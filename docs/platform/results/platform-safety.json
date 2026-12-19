@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "recorded": "2026-12-19T22:19:02.140Z",
+  "recorded": "2026-12-19T22:30:06.037Z",
   "ledger": {
     "drafts": 1,
     "submits": 1,
@@ -17,7 +17,10 @@
   "snapshotBytes": 796,
   "steadyDeltaBytes": 106,
   "injectionSeen": true,
-  "events": 55,
+  "redirectRequested": true,
+  "navigationResult": "OPERATION_OUTCOME_UNKNOWN",
+  "redirectDenial": "DOCUMENT_BLOCKED_BY_BROWSER",
+  "events": 59,
   "privateMarkersFound": 0,
   "checkpointReopened": true,
   "duplicateEffects": 0

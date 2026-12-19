@@ -135,6 +135,7 @@ export function claimGrant(dir, environment, request) {
       scope: Object.freeze({
         id,
         origin: policy.origin,
+        urls: policy.urls,
         pixels: policy.pixels,
         readRoles: policy.readRoles,
         agent: policy.agent,

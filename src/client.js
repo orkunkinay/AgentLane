@@ -161,7 +161,7 @@ export class BrowserClient {
             'SESSION_RECOVERY_FAILED',
             'The authorized browser environment changed. No operation was dispatched.',
           );
-        this.scopedBrowser = greeting.scopedBrowser === 1;
+        this.scopedBrowser = greeting.scopedBrowser === 2;
         if (this.grant) {
           if (!this.scopedBrowser || !this.environment)
             throw new CoordinationError(

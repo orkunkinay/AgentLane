@@ -20,6 +20,9 @@ const recovery = {
   OBSERVATION_REQUIRED: 'Read the current page again before choosing another action.',
   NO_ELIGIBLE_ACTION: 'Inspect current targets and preconditions. Do not widen the grant.',
   TARGET_CHANGED: 'Resolve the action again using a current observation.',
+  DOCUMENT_BLOCKED_BY_BROWSER:
+    'Inspect the grant and document destination. Do not bypass the browser restriction.',
+  RESOURCE_BUSY: 'Wait for capacity and check the last receipt before submitting more work.',
   MODEL_DENIED: 'Check the permitted adapter, roles and image disclosure.',
   UNGROUNDED_RESULT: 'Inspect the selected page items and verify the field values independently.',
   INVALID_GRANT:

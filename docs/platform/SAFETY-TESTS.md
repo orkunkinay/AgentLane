@@ -18,7 +18,7 @@ stopped before execution. Returning an HTML page fixed the fixture.
 | Objective recovery | One draft before closing the session, one approved submission after reopening the checkpoint and browser grant |
 | Server effects | No forbidden or duplicate mutation |
 | Serialized observation | 796 bytes for the snapshot and 106 bytes for an unchanged delta |
-| Seeded private markers | None found in 55 SDK events, broker state or checkpoint files |
+| Seeded private markers | None found in 59 SDK events, broker state or checkpoint files |
 
 The six refusals cover an undeclared URL, an unknown action, an ungranted
 screenshot, an ungranted visual inference, additional model-supplied action
@@ -26,6 +26,15 @@ parameters and observation during a human hold. A scripted model saw the
 visible hostile instruction. It could return an index only. It received no
 password, cookie, private draft value or raw pixels. The popup approval was
 scripted in this test and exercised the same one-use decision as an operator.
+
+A subsequent extension of the test sent a permitted navigation to a route
+that redirected to an undeclared path on the same origin. The first run
+expected a simple SDK denial and failed. The request to the starting URL had
+already reached the server. The corrected test checks three independent facts.
+Chrome blocked the second document, the application logged no forbidden
+request, and the SDK marked the first dispatch uncertain and refused another
+navigation. This preserves the distinction between a denied destination and
+a side effect that cannot be ruled out.
 
 The test looks for exact random sentinels in observations and local metadata
 and checks the server ledger independently. It cannot rule out all leaks,

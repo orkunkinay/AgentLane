@@ -145,12 +145,13 @@ let scopedBrowser = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (m.event === 'scopeCheck') {
-    // The extension asks again after waiting for the compositor. This is
+    // The extension asks again before navigation or input. This is
     // independent of caller-controlled arguments and never completes a job.
     const p = pending.get(m.id);
     let allowed = false;
     if (
-      p?.op === 'semanticAction' &&
+      ['open', 'navigate', 'semanticAction'].includes(p?.op) &&
+      p.client.grant &&
       !p.confirmed &&
       p.session === m.session &&
       p.client.grant?.scope.id === m.scopeId &&
@@ -176,7 +177,7 @@ decoder.on('data', (m) => {
     companionAdoptFence = collaboration && m.companionAdoptFence === 1;
     captureFenceSupported = collaboration && m.captureFence === 1;
     readOnlyObservation = collaboration && m.readOnlyObservation === 1;
-    scopedBrowser = captureFenceSupported && m.scopedBrowser === 1;
+    scopedBrowser = captureFenceSupported && m.scopedBrowser === 2;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -476,7 +477,7 @@ const server = net.createServer((socket) => {
                 collaboration,
                 companionOpenFence,
                 companionAdoptFence,
-                ...(scopedBrowser ? { scopedBrowser: 1 } : {}),
+                ...(scopedBrowser ? { scopedBrowser: 2 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
             }) + '\n',
