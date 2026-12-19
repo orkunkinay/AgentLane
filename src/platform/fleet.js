@@ -1,0 +1,375 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+
+export class FleetError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+const fail = (code) => {
+  throw new FleetError(code);
+};
+const identifier = (s) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
+function json(value) {
+  let encoded;
+  try {
+    encoded = JSON.stringify(value);
+  } catch {
+    fail('INVALID_JSON');
+  }
+  if (!encoded || Buffer.byteLength(encoded) > 65536) fail('PAYLOAD_LIMIT');
+  return encoded;
+}
+function privatePath(path, directory = false) {
+  const s = lstatSync(path);
+  if (
+    (directory ? !s.isDirectory() : !s.isFile() || s.nlink !== 1) ||
+    s.uid !== process.getuid() ||
+    s.mode & 0o077
+  )
+    fail('PRIVATE_PATH_REQUIRED');
+}
+export class Fleet {
+  static init(dir, tenant, configHash, { maxJobs = 4096, leaseMs = 30000 } = {}) {
+    if (
+      !identifier(tenant) ||
+      typeof configHash !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(configHash) ||
+      !Number.isInteger(maxJobs) ||
+      maxJobs < 1 ||
+      maxJobs > 10000 ||
+      !Number.isInteger(leaseMs) ||
+      leaseMs < 100 ||
+      leaseMs > 300000
+    )
+      fail('INVALID_CONFIG');
+    mkdirSync(dir, { mode: 0o700 });
+    const path = join(dir, 'fleet.sqlite');
+    closeSync(openSync(path, 'wx', 0o600));
+    const db = new DatabaseSync(path);
+    try {
+      db.exec(`PRAGMA synchronous=FULL; BEGIN IMMEDIATE;
+        CREATE TABLE grant_record(tenant TEXT,hash TEXT,max_jobs INTEGER,lease_ms INTEGER,epoch INTEGER,paused INTEGER,revoked INTEGER);
+        CREATE TABLE jobs(id TEXT PRIMARY KEY,digest TEXT,payload TEXT,dependencies TEXT,resources TEXT,priority INTEGER,cost INTEGER,timeout INTEGER,created INTEGER,state TEXT,token TEXT,worker TEXT,epoch INTEGER,expires INTEGER,deadline INTEGER,dispatched INTEGER,result TEXT);
+        CREATE TABLE events(seq INTEGER PRIMARY KEY,id TEXT,state TEXT,time INTEGER);
+        CREATE INDEX jobs_state ON jobs(state);`);
+      db.prepare('INSERT INTO grant_record VALUES(?,?,?,?,0,0,0)').run(
+        tenant,
+        configHash,
+        maxJobs,
+        leaseMs,
+      );
+      db.exec('COMMIT');
+    } finally {
+      db.close();
+    }
+    return new Fleet(dir, tenant, configHash);
+  }
+  constructor(dir, tenant, configHash) {
+    privatePath(dir, true);
+    privatePath(join(dir, 'fleet.sqlite'));
+    this.db = new DatabaseSync(join(dir, 'fleet.sqlite'));
+    try {
+      this.db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA secure_delete=ON');
+      const grant = this.grant();
+      if (grant.tenant !== tenant || grant.hash !== configHash) fail('GRANT_MISMATCH');
+    } catch (e) {
+      this.db.close();
+      throw e;
+    }
+  }
+  grant() {
+    return this.db.prepare('SELECT * FROM grant_record').get();
+  }
+  tx(fn) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const value = fn();
+      this.db.exec('COMMIT');
+      return value;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+  event(id, state) {
+    this.db.prepare('INSERT INTO events(id,state,time) VALUES(?,?,?)').run(id, state, Date.now());
+    this.db.exec('DELETE FROM events WHERE seq <= (SELECT coalesce(max(seq),0)-32768 FROM events)');
+  }
+  transition(id, state) {
+    this.db.prepare('UPDATE jobs SET state=?,token=NULL,expires=NULL WHERE id=?').run(state, id);
+    this.event(id, state);
+  }
+  recover(now = Date.now()) {
+    for (const row of this.db
+      .prepare("SELECT * FROM jobs WHERE state='running' AND (expires<=? OR deadline<=?)")
+      .all(now, now)) {
+      this.transition(
+        row.id,
+        row.dispatched ? 'unknown' : row.deadline <= now ? 'failed' : 'queued',
+      );
+    }
+    for (const row of this.db
+      .prepare("SELECT id,dependencies FROM jobs WHERE state='queued'")
+      .all()) {
+      if (
+        JSON.parse(row.dependencies).some((id) =>
+          ['failed', 'cancelled', 'unknown'].includes(
+            this.db.prepare('SELECT state FROM jobs WHERE id=?').get(id)?.state,
+          ),
+        )
+      )
+        this.transition(row.id, 'blocked');
+    }
+  }
+  submit({
+    id,
+    payload,
+    dependencies = [],
+    resources = [],
+    priority = 0,
+    timeoutMs = 60000,
+    cost = 1,
+  }) {
+    if (
+      !identifier(id) ||
+      !Array.isArray(dependencies) ||
+      dependencies.length > 32 ||
+      !Array.isArray(resources) ||
+      resources.length > 16 ||
+      [...dependencies, ...resources].some((v) => !identifier(v)) ||
+      new Set(dependencies).size !== dependencies.length ||
+      new Set(resources).size !== resources.length ||
+      dependencies.includes(id) ||
+      !Number.isInteger(priority) ||
+      Math.abs(priority) > 5 ||
+      !Number.isInteger(timeoutMs) ||
+      timeoutMs < 100 ||
+      timeoutMs > 86400000 ||
+      !Number.isInteger(cost) ||
+      cost < 1 ||
+      cost > 1024
+    )
+      fail('INVALID_JOB');
+    const encoded = json(payload);
+    const digest = createHash('sha256')
+      .update(json([encoded, dependencies, resources, priority, timeoutMs, cost]))
+      .digest('hex');
+    return this.tx(() => {
+      const grant = this.grant();
+      if (grant.revoked) fail('REVOKED');
+      const prior = this.db.prepare('SELECT digest FROM jobs WHERE id=?').get(id);
+      if (prior) {
+        if (prior.digest !== digest) fail('ID_CONFLICT');
+        return this.status(id);
+      }
+      if (this.db.prepare('SELECT count(*) AS n FROM jobs').get().n >= grant.max_jobs)
+        fail('QUEUE_FULL');
+      if (dependencies.some((dep) => !this.db.prepare('SELECT id FROM jobs WHERE id=?').get(dep)))
+        fail('DEPENDENCY_MISSING');
+      this.db
+        .prepare(
+          "INSERT INTO jobs(id,digest,payload,dependencies,resources,priority,cost,timeout,created,state,dispatched) VALUES(?,?,?,?,?,?,?,?,?,'queued',0)",
+        )
+        .run(
+          id,
+          digest,
+          encoded,
+          JSON.stringify(dependencies),
+          JSON.stringify(resources),
+          priority,
+          cost,
+          timeoutMs,
+          Date.now(),
+        );
+      this.event(id, 'queued');
+      return this.status(id);
+    });
+  }
+  claim({ capacity = 1, workerId } = {}) {
+    if (!identifier(workerId) || !Number.isInteger(capacity) || capacity < 1 || capacity > 1024)
+      fail('INVALID_CLAIM');
+    return this.tx(() => {
+      this.recover();
+      const grant = this.grant();
+      if (grant.paused || grant.revoked) return null;
+      const active = this.db
+        .prepare("SELECT cost,resources FROM jobs WHERE state IN ('running','unknown')")
+        .all();
+      const available = capacity - active.reduce((n, r) => n + r.cost, 0);
+      const held = new Set(active.flatMap((r) => JSON.parse(r.resources)));
+      // Waiting time eventually dominates the bounded priority offset.
+      const rows = this.db
+        .prepare("SELECT * FROM jobs WHERE state='queued' ORDER BY created-priority*30000, rowid")
+        .all();
+      const row = rows.find(
+        (r) =>
+          r.cost <= available &&
+          JSON.parse(r.resources).every((v) => !held.has(v)) &&
+          JSON.parse(r.dependencies).every(
+            (id) =>
+              this.db.prepare('SELECT state FROM jobs WHERE id=?').get(id)?.state === 'succeeded',
+          ),
+      );
+      if (!row) return null;
+      const token = randomUUID(),
+        now = Date.now(),
+        deadline = now + row.timeout;
+      this.db
+        .prepare(
+          "UPDATE jobs SET state='running',token=?,worker=?,epoch=?,expires=?,deadline=?,dispatched=0 WHERE id=?",
+        )
+        .run(
+          token,
+          workerId,
+          grant.epoch,
+          Math.min(now + grant.lease_ms, deadline),
+          deadline,
+          row.id,
+        );
+      this.event(row.id, 'running');
+      return { id: row.id, token, epoch: grant.epoch, payload: JSON.parse(row.payload), deadline };
+    });
+  }
+  checked(lease) {
+    if (!lease || !identifier(lease.id) || typeof lease.token !== 'string') fail('STALE_LEASE');
+    const row = this.db.prepare('SELECT * FROM jobs WHERE id=?').get(lease.id),
+      g = this.grant();
+    if (
+      !row ||
+      row.state !== 'running' ||
+      row.token !== lease.token ||
+      row.epoch !== lease.epoch ||
+      g.epoch !== lease.epoch ||
+      g.paused ||
+      g.revoked ||
+      row.expires <= Date.now() ||
+      row.deadline <= Date.now()
+    )
+      fail('STALE_LEASE');
+    return row;
+  }
+  heartbeat(lease) {
+    return this.tx(() => {
+      const r = this.checked(lease);
+      this.db
+        .prepare('UPDATE jobs SET expires=? WHERE id=?')
+        .run(Math.min(Date.now() + this.grant().lease_ms, r.deadline), r.id);
+      return this.status(r.id);
+    });
+  }
+  dispatched(lease) {
+    return this.tx(() => {
+      this.checked(lease);
+      this.db.prepare('UPDATE jobs SET dispatched=1 WHERE id=?').run(lease.id);
+      this.event(lease.id, 'dispatched');
+      return this.status(lease.id);
+    });
+  }
+  finish(lease, outcome, result = null) {
+    if (!['succeeded', 'failed', 'unknown'].includes(outcome)) fail('INVALID_OUTCOME');
+    const encoded = json(result);
+    return this.tx(() => {
+      this.checked(lease);
+      this.db.prepare('UPDATE jobs SET result=? WHERE id=?').run(encoded, lease.id);
+      this.transition(lease.id, outcome);
+      return this.status(lease.id);
+    });
+  }
+  control(action, { id, outcome } = {}) {
+    return this.tx(() => {
+      this.recover();
+      const g = this.grant();
+      if (action === 'resume') {
+        if (g.revoked) fail('REVOKED');
+        this.db.exec('UPDATE grant_record SET paused=0');
+      } else if (action === 'pause' || action === 'revoke') {
+        this.db
+          .prepare('UPDATE grant_record SET paused=1,epoch=epoch+1,revoked=?')
+          .run(action === 'revoke' ? 1 : g.revoked);
+        for (const r of this.db
+          .prepare("SELECT id,dispatched FROM jobs WHERE state='running'")
+          .all())
+          this.transition(r.id, r.dispatched ? 'unknown' : 'queued');
+        if (action === 'revoke')
+          for (const r of this.db.prepare("SELECT id FROM jobs WHERE state='queued'").all())
+            this.transition(r.id, 'cancelled');
+      } else if (action === 'cancel') {
+        const r = this.db.prepare('SELECT * FROM jobs WHERE id=?').get(id);
+        if (!r) fail('JOB_MISSING');
+        if (['queued', 'running', 'blocked'].includes(r.state))
+          this.transition(id, r.dispatched ? 'unknown' : 'cancelled');
+      } else if (action === 'reconcile') {
+        if (!['succeeded', 'failed'].includes(outcome) || this.status(id)?.state !== 'unknown')
+          fail('INVALID_RECONCILIATION');
+        this.transition(id, outcome);
+      } else fail('INVALID_CONTROL');
+      return this.stats();
+    });
+  }
+  status(id, { includePrivate = false } = {}) {
+    const row = this.db
+      .prepare(
+        'SELECT id,state,created,priority,cost,deadline,dispatched,result,payload FROM jobs WHERE id=?',
+      )
+      .get(id);
+    if (!row) return null;
+    const { payload, result, ...publicRow } = row;
+    return includePrivate
+      ? {
+          ...publicRow,
+          payload: JSON.parse(payload),
+          result: result === null ? null : JSON.parse(result),
+        }
+      : publicRow;
+  }
+  stats() {
+    const g = this.grant();
+    return {
+      paused: !!g.paused,
+      revoked: !!g.revoked,
+      epoch: g.epoch,
+      states: Object.fromEntries(
+        this.db
+          .prepare('SELECT state,count(*) AS n FROM jobs GROUP BY state')
+          .all()
+          .map((r) => [r.state, r.n]),
+      ),
+    };
+  }
+  timeline(id) {
+    return this.db
+      .prepare('SELECT state,time FROM events WHERE id=? ORDER BY seq LIMIT 256')
+      .all(id);
+  }
+  cleanup({ before = Date.now() - 86400000 } = {}) {
+    if (!Number.isSafeInteger(before) || before > Date.now()) fail('INVALID_RETENTION');
+    return this.tx(() => {
+      // Preserve deduplication and dependency semantics until explicit retention expiry.
+      const rows = this.db
+        .prepare(
+          "SELECT id FROM jobs WHERE created<? AND state IN ('succeeded','failed','cancelled','blocked')",
+        )
+        .all(before);
+      let removed = 0;
+      for (const r of rows) {
+        if (
+          this.db
+            .prepare('SELECT 1 FROM jobs j,json_each(j.dependencies) d WHERE d.value=?')
+            .get(r.id)
+        )
+          continue;
+        this.db.prepare('DELETE FROM events WHERE id=?').run(r.id);
+        this.db.prepare('DELETE FROM jobs WHERE id=?').run(r.id);
+        removed++;
+      }
+      return { removed };
+    });
+  }
+  close() {
+    this.db.close();
+  }
+}
