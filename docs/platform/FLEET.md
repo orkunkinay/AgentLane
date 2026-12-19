@@ -111,3 +111,28 @@ filesystem access. Synthetic tests scan the main database and WAL after successf
 purge, verify retained snapshots block physical cleanup, preserve unknown/active
 jobs, verify duplicate suppression, and demonstrate that a preexisting backup
 still contains its original private sentinel.
+
+Trusted local operators can import the typed queue through `agentlane/fleet`.
+Its declarations cover job submission, bounded claims, lease lifecycle, exact
+reconciliation, metadata inspection and retention. They expose no raw database,
+SQL transaction or internal state-transition methods. Runtime validation remains
+the enforcement boundary. TypeScript declarations do not isolate same-UID code.
+Keep this entrypoint in operator/worker processes and protect its configuration
+fingerprint. It does not add a remote API or broaden browser-agent permissions.
+
+```ts
+import { Fleet } from 'agentlane/fleet';
+
+const fleet = new Fleet(privateDirectory, tenant, configFingerprint);
+const state = fleet.stats();
+const retention = fleet.retentionStatus();
+// Explicitly authorized private results require opt-in.
+const result = fleet.status(jobId, { includePrivate: true });
+fleet.close();
+```
+
+`test/types/fleet.ts` checks typed positive examples and expected compile errors
+for incomplete reconciliation, executable payloads, hidden database access and
+unbounded purge calls. Runtime tests separately establish behavior and permission
+checks. Payload and result values are bounded JSON, with nullable private values
+after disposal and nullable attempt fields before the first claim.
