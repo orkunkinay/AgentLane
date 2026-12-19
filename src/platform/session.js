@@ -63,6 +63,7 @@ export function executionSession({
   const totals = {
     reads: 0,
     captures: 0,
+    scrollAttempts: 0,
     cacheHits: 0,
     verified: 0,
     refusals: 0,
@@ -275,6 +276,47 @@ export function executionSession({
     emit(accepted === true ? 'approval.granted' : 'approval.denied');
     if (accepted !== true) throw denied('APPROVAL_DENIED');
   }
+  async function sendInput(request, checkpoint) {
+    // Charge before dispatch. Unknown input can never be retried automatically.
+    steps++;
+    let reply;
+    try {
+      reply = await backend.perform(request, ctx);
+      if (
+        typeof reply?.performed !== 'boolean' ||
+        (request.mode === 'scroll' && reply.performed && typeof reply.moved !== 'boolean')
+      )
+        throw Error('Missing input receipt');
+    } catch (error) {
+      if (error?.details?.mayHaveExecuted === false) {
+        checkpoint?.refused();
+        throw error;
+      }
+      uncertain = true;
+      throw safeError(error, { unknown: true });
+    }
+    if (reply.performed) acknowledgements++;
+    else {
+      checkpoint?.refused();
+      totals.refusals++;
+      emit('action.refused');
+    }
+    return reply;
+  }
+  async function scroll(direction) {
+    proposals.clear();
+    allowMutation();
+    if (!['up', 'down'].includes(direction) || totals.scrollAttempts >= (policy.maxScrolls ?? 0))
+      throw denied();
+    if (steps >= policy.budgets.steps) throw denied('BUDGET_EXHAUSTED');
+    const { frame, revision } = await capture(true);
+    charge();
+    totals.scrollAttempts++;
+    const reply = await sendInput(Object.freeze({ mode: 'scroll', direction, frame, revision }));
+    if (!reply.performed) return { status: 'refused', performed: false };
+    emit('action.dispatched');
+    return { status: reply.moved ? 'moved' : 'unchanged', performed: true };
+  }
   async function dispatch(choice, options = {}, checkpoint, current) {
     allowMutation();
     const { rule } = choice;
@@ -317,26 +359,8 @@ export function executionSession({
     charge();
     checkpoint?.before(rule.id);
     counts.set(rule.id, (counts.get(rule.id) ?? 0) + 1);
-    steps++;
-    let reply;
-    try {
-      reply = await backend.perform(request, ctx);
-      if (typeof reply?.performed !== 'boolean') throw Error('No execution receipt');
-    } catch (error) {
-      if (error?.details?.mayHaveExecuted === false) {
-        checkpoint?.refused();
-        throw error;
-      }
-      uncertain = true;
-      throw safeError(error, { unknown: true });
-    }
-    if (!reply.performed) {
-      checkpoint?.refused();
-      totals.refusals++;
-      emit('action.refused');
-      return outcome(rule, 'refused');
-    }
-    acknowledgements++;
+    const reply = await sendInput(request, checkpoint);
+    if (!reply.performed) return outcome(rule, 'refused');
     pendingVerification = expected;
     try {
       checkpoint?.committed();
@@ -532,6 +556,7 @@ export function executionSession({
   const methods = {
     open: (url = policy.urls[0]) => visit(url, true),
     navigate: (url) => visit(url, false),
+    scroll,
     inspect: async (options) => history.inspect(await read(), options),
     screenshot: async () => {
       if (!policy.pixels) throw denied();

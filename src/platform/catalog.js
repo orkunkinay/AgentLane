@@ -29,6 +29,11 @@ const methods = [
   ['open', 'Open the first or specified exact URL in a new owned tab.', { url: url.optional() }],
   ['navigate', 'Visit an explicit grant URL in the same owned tab.', { url }],
   [
+    'scroll',
+    'Scroll the top-level document once within an explicit maxScrolls grant.',
+    { direction: z.enum(['up', 'down']) },
+  ],
+  [
     'inspect',
     'Read a bounded snapshot or session-local changes.',
     {

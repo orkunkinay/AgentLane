@@ -193,6 +193,11 @@
       "default": false,
       "type": "boolean"
     },
+    "maxScrolls": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
     "models": {
       "default": [],
       "maxItems": 4,

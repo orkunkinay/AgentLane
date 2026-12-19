@@ -73,7 +73,14 @@ export async function chromeBackend({ policy, environment, signal }) {
     capture: (ctx) => call('screenshot', {}, ctx),
     read: (ctx) => call('semantic', {}, ctx),
     review,
-    perform: (action, ctx) => call('semanticAction', params(action), ctx),
+    perform: (action, ctx) =>
+      call(
+        'semanticAction',
+        action.mode === 'scroll'
+          ? { direction: action.direction, frame: action.frame, revision: action.revision }
+          : params(action),
+        ctx,
+      ),
     async handoff(ctx) {
       const result = await call('handoff', { reason: 'manual_review' }, ctx);
       if (!result.handoffRequested) throw denied('HANDOFF_FAILED');

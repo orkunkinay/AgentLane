@@ -187,6 +187,43 @@ test('read-scoped model may select an action but receives no refs, typed values,
   );
   assert.equal(session.stats().inference.calls, 2);
 });
+test('scroll needs a dedicated grant, consumes steps and leaves uncertain outcomes fenced', async (t) => {
+  const ordinary = harness(t);
+  await ordinary.session.open();
+  await assert.rejects(ordinary.session.scroll('down'), cause('CAPABILITY_DENIED'));
+  assert.equal(ordinary.captures(), 0);
+  const { session, backend, captures } = harness(t, {
+    policy: { maxScrolls: 3, budgets: { steps: 2 } },
+  });
+  await session.open();
+  const frames = new Set();
+  backend.perform = async (req) => {
+    assert.equal(req.mode, 'scroll');
+    assert.equal(req.direction, 'up');
+    frames.add(req.frame);
+    return { performed: false };
+  };
+  assert.deepEqual(await session.scroll('up'), { status: 'refused', performed: false });
+  await session.scroll('up');
+  await assert.rejects(session.scroll('down'), cause('BUDGET_EXHAUSTED'));
+  assert.equal(frames.size, 2);
+  assert.equal(captures(), 2);
+  assert.equal(session.stats().refusals, 2);
+  for (const perform of [
+    async () => ({ performed: true }),
+    async () => {
+      throw Error('lost receipt');
+    },
+  ]) {
+    const h = harness(t, { policy: { maxScrolls: 3 } });
+    await h.session.open();
+    h.backend.perform = perform;
+    await assert.rejects(h.session.scroll('down'), cause('OPERATION_OUTCOME_UNKNOWN'));
+    await assert.rejects(h.session.scroll('up'), cause('OPERATION_OUTCOME_UNKNOWN'));
+    await assert.rejects(h.session.execute('show'), cause('OPERATION_OUTCOME_UNKNOWN'));
+    assert.equal(h.captures(), 1);
+  }
+});
 test('decision reuse never crosses routing, truncated context or multi-document revisions', async (t) => {
   const { session, state, calls } = harness(t, {
     policy: { urls: [url, origin + '/other'], actions: [{ ...button, limit: 8 }] },

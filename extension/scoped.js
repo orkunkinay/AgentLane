@@ -71,8 +71,11 @@ function exactFrame(owner, args) {
     shot.frame !== args.frame ||
     shot.revision !== args.revision ||
     args.revision !== revision(owner) ||
-    !args.target?.enabled ||
-    !['click', 'fill', 'select'].includes(args.mode) ||
+    (args.mode === 'scroll'
+      ? owner.scope?.scroll !== true ||
+        args.review !== false ||
+        !['up', 'down'].includes(args.direction)
+      : !args.target?.enabled || !['click', 'fill', 'select'].includes(args.mode)) ||
     typeof args.review !== 'boolean'
   )
     fail('OBSERVATION_REQUIRED');
@@ -173,6 +176,10 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
     };
   }
   if (typeof result.performed !== 'boolean') fail('OPERATION_OUTCOME_UNKNOWN');
+  if (request.mode === 'scroll' && result.performed) {
+    if (typeof result.moved !== 'boolean') fail('OPERATION_OUTCOME_UNKNOWN');
+    return { performed: true, moved: result.moved };
+  }
   return { performed: result.performed };
 }
 export async function performSemantic(lane, owner, args, navigationRevision) {
@@ -207,14 +214,17 @@ export async function performSemantic(lane, owner, args, navigationRevision) {
   if (shot.digest !== (await imageDigest(data))) return { performed: false };
   lane.assertOwner(owner);
   if (args.review && pending.expiresAt <= Date.now()) fail('APPROVAL_REQUIRED');
+  const remaining = 5000 - (performance.now() - shot.at);
+  if (!args.review && remaining <= 0) fail('OBSERVATION_REQUIRED');
   owner.operation.actionDeadline = args.review
     ? pending.expiresAt
-    : Math.min(Date.now() + 5000, owner.scope.expiresAt);
+    : Math.min(Date.now() + remaining, owner.scope.expiresAt);
   return readSemantic(
     lane,
     owner,
     {
       mode: args.mode,
+      direction: args.direction,
       target: args.target,
       value: args.value,
       destination: args.destination,

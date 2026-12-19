@@ -84,6 +84,8 @@ export const policySchema = z.strictObject({
   actions: z.array(rule).max(32).default([]),
   readRoles: roleList.default([...roles]),
   pixels: z.boolean().default(false),
+  // Omission keeps the original deny-by-default policy and checkpoint digest.
+  maxScrolls: z.number().int().min(1).max(100).optional(),
   models: z
     .array(
       z.strictObject({

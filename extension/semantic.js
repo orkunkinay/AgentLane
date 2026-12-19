@@ -7,6 +7,16 @@ export function semanticDocument(request) {
     (request.url !== undefined && request.url !== location.href)
   )
     return denied;
+  if (request.mode === 'scroll') {
+    if (!['up', 'down'].includes(request.direction)) return denied;
+    // Only the main document in the owned tab. A scroll event may run page
+    // code, so one dispatch always consumes the frame and one action attempt.
+    const distance = Math.floor(Math.min(760, innerHeight) * 0.8);
+    if (!Number.isSafeInteger(distance) || distance <= 0) return denied;
+    const before = scrollY;
+    scrollBy({ top: request.direction === 'down' ? distance : -distance, behavior: 'instant' });
+    return { performed: true, moved: scrollY !== before };
+  }
   const key = '__agentlaneSemanticReferences';
   if (!Object.hasOwn(globalThis, key))
     Object.defineProperty(globalThis, key, { value: new WeakMap() });

@@ -53,10 +53,14 @@ export interface Policy {
   readonly actions?: readonly ActionRule[];
   readonly readRoles?: readonly Role[];
   readonly pixels?: boolean;
+  readonly maxScrolls?: number;
   readonly models?: readonly ModelGrant[];
   readonly budgets?: Partial<Budgets>;
 }
-export type NormalizedPolicy = Required<Policy> & { readonly budgets: Readonly<Budgets> };
+export type NormalizedPolicy = Required<Omit<Policy, 'maxScrolls'>> & {
+  readonly maxScrolls?: number;
+  readonly budgets: Readonly<Budgets>;
+};
 export function policyFor(input: Policy): NormalizedPolicy;
 export function needsReview(action: ActionRule): boolean;
 
@@ -212,6 +216,7 @@ export interface SessionStats {
   pendingVerification: boolean;
   reads: number;
   captures: number;
+  scrollAttempts: number;
   cacheHits: number;
   verified: number;
   refusals: number;
@@ -237,6 +242,11 @@ export interface ExecutionEvent {
 export interface BrowserSession extends AsyncDisposable {
   open(url?: string): Promise<{ status: 'navigated' }>;
   navigate(url: string): Promise<{ status: 'navigated' }>;
+  scroll(
+    direction: 'up' | 'down',
+  ): Promise<
+    { status: 'moved' | 'unchanged'; performed: true } | { status: 'refused'; performed: false }
+  >;
   inspect(options?: { since?: string; roles?: readonly Role[] }): Promise<Observation>;
   screenshot(): Promise<{ mimeType: 'image/png'; data: string }>;
   waitFor(expected: Marker, timeoutMs?: number): Promise<boolean>;

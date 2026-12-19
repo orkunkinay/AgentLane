@@ -71,6 +71,31 @@
       }
     },
     {
+      "name": "scroll",
+      "summary": "Scroll the top-level document once within an explicit maxScrolls grant.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          }
+        },
+        "required": [
+          "direction"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "inspect",
       "summary": "Read a bounded snapshot or session-local changes.",
       "modes": [

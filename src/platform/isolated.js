@@ -209,6 +209,8 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
       });
       fence(ctx);
       if (before !== revision || !allowed(page.url())) throw Error('Observation stale');
+      if (request.mode !== 'read' && performance.now() - frameAt > 5000)
+        return { performed: false };
       const result = await cdp.send('Runtime.callFunctionOn', {
         executionContextId,
         functionDeclaration: semanticDocument.toString(),
@@ -219,6 +221,11 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
       if (request.mode !== 'read') {
         if (typeof result.result?.value?.performed !== 'boolean')
           throw Error('Browser operation outcome unknown');
+        if (request.mode === 'scroll' && result.result.value.performed) {
+          if (typeof result.result.value.moved !== 'boolean')
+            throw Error('Browser operation outcome unknown');
+          return { performed: true, moved: result.result.value.moved };
+        }
         return { performed: result.result.value.performed };
       }
       fence(ctx);
@@ -282,7 +289,8 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
             )
               return { performed: false };
             frame = undefined;
-            if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
+            if (!['click', 'fill', 'select', 'scroll'].includes(request.mode))
+              return { performed: false };
             const expectedRevision = revision;
             const comparison = await pixels(internalFrame);
             fence(ctx);
@@ -301,6 +309,7 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
               {
                 origin,
                 mode: request.mode,
+                direction: request.direction,
                 target: request.target,
                 value: request.value,
                 destination: request.destination,

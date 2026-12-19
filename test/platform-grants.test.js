@@ -50,6 +50,41 @@ function fixture(t) {
   };
 }
 const denied = (e) => e.details?.code === 'CAPABILITY_DENIED';
+test('scroll authority is separate, parameter bounded and reserved before dispatch', (t) => {
+  const f = fixture(t);
+  const input = { frame: randomUUID(), revision: '1', direction: 'down' };
+  const normal = f.claim();
+  normal.allow('open', { url: f.url });
+  assert.throws(() => normal.allow('semanticAction', input), denied);
+  for (const maxScrolls of [0, -1, 1.5, true, 101])
+    assert.throws(() => issueGrant(f.dir, f.environment, { ...f.policy, maxScrolls }));
+  const ticket = issueGrant(f.dir, f.environment, { ...f.policy, actions: [], maxScrolls: 1 });
+  const grant = claimGrant(f.dir, f.environment, ticket);
+  assert.equal(grant.scope.scroll, true);
+  assert.equal(grant.scope.pixels, false);
+  grant.allow('open', { url: f.url });
+  grant.allow('screenshot', {});
+  assert.throws(() => grant.allow('scroll', input), denied);
+  assert.throws(() => grant.allow('semanticAction', f.action), denied);
+  for (const extra of [
+    { delta: 100 },
+    { target: f.action.target },
+    { direction: 'left' },
+    { frame: 'x' },
+    { tabId: 1 },
+    { review: false },
+    { mode: 'click' },
+  ])
+    assert.throws(() => grant.allow('semanticAction', { ...input, ...extra }), denied);
+  assert.throws(() => grant.allow('semanticReview', input), denied);
+  assert.deepEqual(grant.allow('semanticAction', input), {
+    ...input,
+    mode: 'scroll',
+    review: false,
+  });
+  assert.throws(() => grant.allow('semanticAction', { ...input, frame: randomUUID() }), denied);
+  assert.throws(() => grant.allow('screenshot', {}), denied);
+});
 test('exact environment and immutable policy bind a ticket once across owners', (t) => {
   const { ticket, policy, dir, environment, claim } = fixture(t);
   assert.throws(() => claimGrant(dir, randomUUID(), ticket), denied);

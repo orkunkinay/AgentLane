@@ -66,6 +66,10 @@ async function approved(environment: string) {
   return session.execute('inspect', { expect: { role: 'heading', name: 'Catalog' } });
 }
 async function typed(session: BrowserSession) {
+  const moved = await session.scroll('down');
+  if (moved.performed) moved.status satisfies 'moved' | 'unchanged';
+  // @ts-expect-error A document step has no arbitrary distance or OS coordinates.
+  await session.scroll({ x: 10, y: 50 });
   const [proposal] = await session.observe('Show details');
   if (proposal) {
     await session.execute(proposal);

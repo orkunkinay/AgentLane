@@ -104,6 +104,11 @@ const input = z.strictObject({
   revision: z.string().max(160),
   expect: conditionSchema.optional(),
 });
+const scroll = z.strictObject({
+  direction: z.enum(['up', 'down']),
+  frame: z.string().uuid(),
+  revision: z.string().min(1).max(160),
+});
 const schema = new Map([
   ['open', url],
   ['navigate', url],
@@ -112,7 +117,7 @@ const schema = new Map([
   ['close', none],
   ['status', none],
   ['semanticReview', input],
-  ['semanticAction', input],
+  ['semanticAction', z.union([input, scroll])],
   ['handoff', z.strictObject({ reason: z.literal('manual_review') })],
 ]);
 export const scopedOperations = new Set(['semantic', 'semanticReview', 'semanticAction']);
@@ -130,6 +135,7 @@ export function claimGrant(dir, environment, request) {
     const expiresAt = Math.min(policy.expiresAt, Date.now() + policy.budgets.ms);
     let remaining = policy.budgets.operations,
       steps = policy.budgets.steps,
+      scrolls = policy.maxScrolls ?? 0,
       opened = false;
     const counts = new Map();
     function check() {
@@ -145,6 +151,7 @@ export function claimGrant(dir, environment, request) {
         origin: policy.origin,
         urls: policy.urls,
         pixels: policy.pixels,
+        scroll: Boolean(policy.maxScrolls),
         readRoles: policy.readRoles,
         agent: policy.agent,
         objective: policy.objective,
@@ -169,7 +176,15 @@ export function claimGrant(dir, environment, request) {
           if (!policy.urls.includes(args.url)) throw denied();
           opened = true;
         }
-        if (op === 'screenshot' && !policy.pixels && !policy.actions.length) throw denied();
+        if (op === 'screenshot' && !policy.pixels && !policy.actions.length && !scrolls)
+          throw denied();
+        if (op === 'semanticAction' && args.direction) {
+          if (scrolls < 1) throw denied();
+          if (steps < 1) throw denied('BUDGET_EXHAUSTED');
+          scrolls--;
+          steps--;
+          return { ...args, mode: 'scroll', review: false };
+        }
         if (op === 'semanticReview' || op === 'semanticAction') {
           const rule = ruleFor(policy, args.id, args.target);
           if (
