@@ -72,7 +72,8 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
   }
   let context, page, cdp;
   let frameAt = 0,
-    frameDigest;
+    frameDigest,
+    internalFrame;
   const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
   let unsafeSurface = false;
   let closed = false,
@@ -179,6 +180,37 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
       worldName: 'agentlane-semantics',
     });
     context.setDefaultTimeout(10000);
+    // Action-only frames never leave the trusted backend. Use the same
+    // lossless encoding on both sides of a single-use digest comparison.
+    async function pixels(internal) {
+      if (!internal) return page.screenshot({ type: 'png', timeout: 10000 });
+      let timer;
+      try {
+        const { data } = await Promise.race([
+          cdp.send('Page.captureScreenshot', {
+            format: 'png',
+            fromSurface: true,
+            captureBeyondViewport: false,
+            optimizeForSpeed: true,
+          }),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(Error('Capture timeout')), 10000);
+          }),
+        ]);
+        if (
+          typeof data !== 'string' ||
+          !data.startsWith('iVBORw0KGgo') ||
+          data.length > 8 * 1024 * 1024
+        )
+          throw Error('Invalid browser frame');
+        return data;
+      } catch (error) {
+        await close();
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     async function run(ctx, fn) {
       fence(ctx);
       if (busy) throw Error('Worker busy');
@@ -239,14 +271,19 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
           if (!allowed(page.url())) throw Error('Origin denied');
           const before = revision;
           fence(ctx);
-          const bytes = await page.screenshot({ type: 'png', timeout: 10000 });
-          if (before !== revision || bytes.length > 6 * 1024 * 1024 || !allowed(page.url()))
+          internalFrame = ctx.frameOnly === true;
+          const bytes = await pixels(internalFrame);
+          if (
+            before !== revision ||
+            (!internalFrame && bytes.length > 6 * 1024 * 1024) ||
+            !allowed(page.url())
+          )
             throw Error('Observation stale');
           frameDigest = digest(bytes);
           frame = randomUUID();
           frameAt = performance.now();
           counts.captures++;
-          return { frame, revision, data: bytes.toString('base64') };
+          return { frame, revision, ...(internalFrame ? {} : { data: bytes.toString('base64') }) };
         }),
       perform: (request, ctx) =>
         run(ctx, async () => {
@@ -260,12 +297,12 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
           frame = undefined;
           if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
           const expectedRevision = revision;
-          const pixels = await page.screenshot({ type: 'png', timeout: 10000 });
+          const comparison = await pixels(internalFrame);
           fence(ctx);
           if (
             expectedRevision !== revision ||
             performance.now() - frameAt > 5000 ||
-            digest(pixels) !== frameDigest
+            digest(comparison) !== frameDigest
           )
             return { performed: false };
           if (

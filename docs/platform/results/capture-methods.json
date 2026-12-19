@@ -1,0 +1,548 @@
+{
+  "browser": "159.0.8154.6",
+  "rounds": 15,
+  "metrics": [
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 123.02216600000065,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 43.56095800000003,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 39.4096669999999,
+      "bytes": 25450
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 38.832374999999956,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 95.93779199999881,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 99.33404199999859,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 41.09804199999962,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 139.6842919999999,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 46.987999999999374,
+      "bytes": 12639
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 65.76024999999936,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 159.49024999999892,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 71.06612499999937,
+      "bytes": 25450
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 77.40416699999878,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 93.77237499999865,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 110.58358300000145,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 239.7677500000009,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 73.04183299999931,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 172.83108400000128,
+      "bytes": 12639
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 75.99045800000022,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 117.781167000001,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 120.33337500000016,
+      "bytes": 25450
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 71.40883300000132,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 132.55433399999856,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 49.43825000000106,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 35.772915999999896,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 107.58116700000028,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 106.85283400000117,
+      "bytes": 12639
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 73.99112499999865,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 80.62337499999921,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 63.90662500000144,
+      "bytes": 25450
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 24.460915999999997,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 17.687667000000147,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 120.4333749999987,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 75.58799999999974,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 88.55987500000083,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 136.62775000000147,
+      "bytes": 12639
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 39.49129199999879,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 18.873499999999694,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 27.114166999999725,
+      "bytes": 25450
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 114.34391700000015,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 84.51020900000003,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 138.26216700000077,
+      "bytes": 12639
+    },
+    {
+      "name": "fast",
+      "layout": "form",
+      "ms": 91.03800000000047,
+      "bytes": 25450
+    },
+    {
+      "name": "playwright",
+      "layout": "form",
+      "ms": 95.34170799999993,
+      "bytes": 12639
+    },
+    {
+      "name": "direct",
+      "layout": "form",
+      "ms": 241.6174170000013,
+      "bytes": 12639
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 276.7616249999992,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 378.0179160000007,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 73.85062499999913,
+      "bytes": 1355165
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 393.509,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 177.15349999999853,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 359.7084999999988,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 151.0317500000001,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 468.9435000000012,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 334.3584579999988,
+      "bytes": 1346423
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 325.2590420000015,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 543.031500000001,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 256.27866599999834,
+      "bytes": 1355165
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 420.359292000001,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 108.55195800000001,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 390.94966699999713,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 247.02595799999835,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 314.4886669999978,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 441.8063340000008,
+      "bytes": 1346423
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 361.89987499999916,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 195.36620799999946,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 132.39437499999985,
+      "bytes": 1355165
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 277.51495799999975,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 283.01641599999857,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 411.4579589999994,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 204.69954199999847,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 336.5652919999993,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 301.04741699999795,
+      "bytes": 1346423
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 211.18995899999936,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 235.38824999999997,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 121.74674999999843,
+      "bytes": 1355165
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 170.09658300000228,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 89.69504199999938,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 278.26429199999984,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 281.58266699999876,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 291.62666700000045,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 267.50666700000147,
+      "bytes": 1346423
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 256.1324999999997,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 231.62395800000013,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 214.07550000000265,
+      "bytes": 1355165
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 396.38395899999887,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 99.46362500000032,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 297.90641700000197,
+      "bytes": 1346423
+    },
+    {
+      "name": "fast",
+      "layout": "busy",
+      "ms": 170.09400000000096,
+      "bytes": 1355165
+    },
+    {
+      "name": "playwright",
+      "layout": "busy",
+      "ms": 433.92616700000144,
+      "bytes": 1346423
+    },
+    {
+      "name": "direct",
+      "layout": "busy",
+      "ms": 440.9484169999996,
+      "bytes": 1346423
+    }
+  ],
+  "identicalPixels": true,
+  "changeDetected": true
+}

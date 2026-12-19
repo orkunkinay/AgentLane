@@ -106,10 +106,10 @@ export function executionSession({
     totals.reads++;
     return validateObservation(raw, policy);
   }
-  async function capture() {
+  async function capture(frameOnly = false) {
     requireOpen();
     charge();
-    const shot = await backend.capture(ctx);
+    const shot = await backend.capture(frameOnly ? { ...ctx, frameOnly: true } : ctx);
     check();
     if (
       !shot ||
@@ -154,12 +154,13 @@ export function executionSession({
     // distinguished by guessing an input. Require an explicit action ID.
     return choices.filter((c) => choices.filter((x) => x.target.ref === c.target.ref).length === 1);
   }
-  function cacheKey(instruction, choices, options) {
+  function cacheKey(instruction, choices, options, state) {
     return fingerprint([
       instruction,
       options.model,
       options.visual,
       options.expect,
+      state.items.map(({ role, name, enabled }) => [role, name, enabled]),
       choices.map((c) => [c.rule.id, c.target.name, c.target.role]),
     ]);
   }
@@ -208,7 +209,7 @@ export function executionSession({
     emit(accepted === true ? 'approval.granted' : 'approval.denied');
     if (accepted !== true) throw denied('APPROVAL_DENIED');
   }
-  async function dispatch(choice, options = {}, checkpoint) {
+  async function dispatch(choice, options = {}, checkpoint, current) {
     allowMutation();
     const { rule } = choice;
     const expected =
@@ -222,7 +223,7 @@ export function executionSession({
     duration(options.timeoutMs);
     if ((counts.get(rule.id) ?? 0) >= rule.limit) throw denied();
     if (steps >= policy.budgets.steps) throw denied('BUDGET_EXHAUSTED');
-    const state = await read();
+    const state = current ?? (await read());
     if (observed(state, expected)) return outcome(rule, 'already_satisfied');
     const target = resolve(state, rule);
     if (!target || choice.revision !== state.revision || target.ref !== choice.target.ref)
@@ -232,7 +233,7 @@ export function executionSession({
       totals.regrounded++;
       emit('target.moved');
     }
-    const { revision, frame } = await capture();
+    const { revision, frame } = await capture(true);
     if (revision !== state.revision) throw denied('TARGET_CHANGED');
     const request = Object.freeze({
       id: rule.id,
@@ -290,14 +291,14 @@ export function executionSession({
     if (observed(state, expected)) return outcome(rule, 'already_satisfied');
     const target = resolve(state, rule);
     if (!target) throw denied('NO_ELIGIBLE_ACTION');
-    return dispatch({ rule, target, revision: state.revision }, options);
+    return dispatch({ rule, target, revision: state.revision }, options, undefined, state);
   }
   async function act(instruction, options = {}) {
     instructionText(instruction);
     allowMutation();
     const state = await read();
     const choices = candidates(state);
-    const key = cacheKey(instruction, choices, options);
+    const key = cacheKey(instruction, choices, options, state);
     const cached =
       options.reuse === false ? undefined : choices.find((c) => c.rule.id === cache.get(key));
     if (cached) {
@@ -306,7 +307,7 @@ export function executionSession({
     }
     const choice = cached ?? (await plan('act', instruction, state, choices, options));
     if (!choice) throw denied('NO_ELIGIBLE_ACTION');
-    const receipt = await dispatch(choice, options);
+    const receipt = await dispatch(choice, options, undefined, cached ? state : undefined);
     if (receipt.status === 'verified' && !needsReview(choice.rule) && options.reuse !== false) {
       if (cache.size >= 64) cache.delete(cache.keys().next().value);
       cache.set(key, choice.rule.id);

@@ -181,6 +181,7 @@ export async function performSemantic(lane, owner, args, navigationRevision) {
         format: 'png',
         fromSurface: true,
         captureBeyondViewport: false,
+        ...(!owner.scope.pixels ? { optimizeForSpeed: true } : {}),
       },
       navigationRevision,
     ),

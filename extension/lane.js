@@ -1355,6 +1355,7 @@ export class Lane {
             this.command(s, 'Page.captureScreenshot', {
               format: 'png',
               fromSurface: true,
+              ...(scope && !scope.pixels ? { optimizeForSpeed: true } : {}),
               captureBeyondViewport: false,
             });
           result = args.allowLaneSelection === true ? await capture() : await this.stage(capture);

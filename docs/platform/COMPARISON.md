@@ -48,3 +48,16 @@ The paired runner checks the prefix lock and Stagehand version, passes a disposa
 ## Dependency audit
 
 `npm audit --prefix experiments/comparison --json` completed 2026-12-19 against the pinned isolated fixture dependency lock and reported zero vulnerabilities across all severities. The result is preserved in ignored `artifacts/platform-research/stagehand/dependency-audit.json`. No overrides or package changes were needed. This advisory database result does not prove absence of vulnerabilities, and does not replace code review or runtime containment. Installation lifecycle scripts remain disabled. Dependencies belong exclusively to the comparison fixture.
+
+## Reducing capture overhead
+
+The [capture experiment](results/capture-methods.json) alternated three methods across 15 rounds each on a form and a high-entropy canvas. Each method produced the same decoded RGBA pixels at 1100×760, consistent digests on unchanged content and a different digest after adding a 3×3 marker. Run `node experiments/comparison/capture.mjs` with the disposable test browser installed. [Chrome's protocol](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Page.pdl) marks the speed option experimental.
+
+| Page | Playwright PNG median | Standard CDP PNG median | Fast CDP PNG median | Standard / fast bytes |
+| --- | ---: | ---: | ---: | ---: |
+| Form | 95.3 ms | 80.6 ms | 75.6 ms | 12,639 / 25,450 |
+| Canvas | 325.3 ms | 334.4 ms | 170.1 ms | 1,346,423 / 1,355,165 |
+
+Only internal action checks use the faster encoding. Pixel responses preserve their existing format. Both checks for one input use identical encoding. A synchronous deterministic resolution can also use its current observation until the fresh frame capture. A model call still requires a second semantic read. Scoped grants continue to require a fresh single-use frame and full-frame digest comparison.
+
+The [four repeated pairs after this change](results/paired-fast.json) completed 24/24 for each framework, with 24 correct extractions and 24 exact receipts each. AgentLane median was 607.8 ms and p95 1,061.7 ms. Stagehand median was 423.6 ms and p95 1,030.3 ms. AgentLane remained slower. The before and after runs share a machine with other workloads and combine two changes. They cannot assign the full difference to either change or establish a universal speedup. Both sets include every timed trial.
