@@ -27,3 +27,7 @@ STAGEHAND_PREFIX=experiments/comparison AGENTLANE_TEST_CHROME=/absolute/path/to/
 Alternatively install the checked package and lock into an ignored prefix. The harness defaults to `artifacts/platform-research/stagehand/installed`. Unset `CI` because Stagehand's launcher otherwise disables the browser sandbox. The harness rejects `CI` and requests `chromiumSandbox: true`. No sandbox disabling flags are added. The runtime output is written to ignored `artifacts/platform-research/stagehand/comparison.json`, and contains fixture only results.
 
 A matched AgentLane trial remains to be added by the platform implementation stream using the same fixture, sequence and receipt acceptance. Claims of superiority remain unsupported until comparable repeated runs exist. The dependency lock pins published package integrity separately from the source research pins in [Stagehand research](STAGEHAND.md).
+
+## Dependency audit
+
+`npm audit --prefix experiments/comparison --json` completed 2026-12-19 against the pinned isolated fixture dependency lock and reported zero vulnerabilities across all severities. The result is preserved in ignored `artifacts/platform-research/stagehand/dependency-audit.json`. No overrides or package changes were needed. This advisory database result does not prove absence of vulnerabilities, and does not replace code review or runtime containment. Installation lifecycle scripts remain disabled. Dependencies belong exclusively to the comparison fixture.

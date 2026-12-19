@@ -1,8 +1,8 @@
 # Browser execution research
 
 Evidence snapshot collected 2026-12-19. This is an architectural comparison, with
-proposed experiments explicitly separated from measured AgentLane results. No
-third-party runtime was executed and no source was incorporated. Existing local
+proposed experiments explicitly separated from measured AgentLane results. The research source inspections incorporated no third-party code. A separate
+controlled Stagehand runtime baseline is recorded in [COMPARISON](COMPARISON.md). Existing local
 measurements remain in [EVIDENCE](../EVIDENCE.md) and [benchmark results](../BENCHMARK-RESULTS.md).
 
 ## Source inventory
@@ -14,15 +14,15 @@ module returned 404 at this revision, an additional reason to avoid assuming its
 older architecture still applies. Downloaded evidence is ignored under
 `artifacts/platform-research/` and is reproducible from the links below.
 
-| System | Pinned revision and primary source | Relevant distinction |
-| --- | --- | --- |
-| Browser Use | [68dd14f](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/README.md) | Current README describes 1.0 with a persistent Python REPL, browser-harness and raw CDP. Older watchdog architecture descriptions describe a different generation. |
-| Playwright | [e9e9edc](https://github.com/microsoft/playwright/blob/e9e9edc4517c0c26113861c59b1a0708f7998671/README.md) | Deterministic automation, test runner and traces provide useful reference behavior. |
-| Puppeteer | [8b83d9f](https://github.com/puppeteer/puppeteer/blob/8b83d9f841d21cbc4ac8ade56b6d83022d63b650/README.md) | Browser automation library, distinct from an autonomous harness. |
-| Chrome DevTools MCP | [a14ac44](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/a14ac44b81cbfbdd98be13913bcfa86859a15a2c/README.md) | Debugging-oriented agent tool surface, with a broader trust boundary than an owned-tab protocol. |
-| BrowserGym | [2706238](https://github.com/ServiceNow/BrowserGym/blob/2706238abbbb9793cd55193b3417aae207979128/README.md) | Common evaluation environments and benchmark integrations. |
-| WebArena | [dce0468](https://github.com/web-arena-x/webarena/blob/dce04686a56253aefba7b18a4fa0937cf1dc987b/README.md) | Controlled realistic applications and objective evaluation. |
-| WebVoyager | [5a78967](https://github.com/MinorJerry/WebVoyager/blob/5a7896738c10bfb8b9edccce6bb0e0411f8ae569/README.md) | Visual web-agent evaluation reference. |
+| System              | Pinned revision and primary source                                                                                       | Relevant distinction                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Browser Use         | [68dd14f](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/README.md)            | Current README describes 1.0 with a persistent Python REPL, browser-harness and raw CDP. Older watchdog architecture descriptions describe a different generation. |
+| Playwright          | [e9e9edc](https://github.com/microsoft/playwright/blob/e9e9edc4517c0c26113861c59b1a0708f7998671/README.md)               | Deterministic automation, test runner and traces provide useful reference behavior.                                                                                |
+| Puppeteer           | [8b83d9f](https://github.com/puppeteer/puppeteer/blob/8b83d9f841d21cbc4ac8ade56b6d83022d63b650/README.md)                | Browser automation library, distinct from an autonomous harness.                                                                                                   |
+| Chrome DevTools MCP | [a14ac44](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/a14ac44b81cbfbdd98be13913bcfa86859a15a2c/README.md) | Debugging-oriented agent tool surface, with a broader trust boundary than an owned-tab protocol.                                                                   |
+| BrowserGym          | [2706238](https://github.com/ServiceNow/BrowserGym/blob/2706238abbbb9793cd55193b3417aae207979128/README.md)              | Common evaluation environments and benchmark integrations.                                                                                                         |
+| WebArena            | [dce0468](https://github.com/web-arena-x/webarena/blob/dce04686a56253aefba7b18a4fa0937cf1dc987b/README.md)               | Controlled realistic applications and objective evaluation.                                                                                                        |
+| WebVoyager          | [5a78967](https://github.com/MinorJerry/WebVoyager/blob/5a7896738c10bfb8b9edccce6bb0e0411f8ae569/README.md)              | Visual web-agent evaluation reference.                                                                                                                             |
 
 Browser Use's inspected README explicitly documents that arbitrary model-written
 Python can access secrets and networking beyond its helpers. Its domain policy is
@@ -116,15 +116,15 @@ imply atomic rollback of a submitted form or remote message.
 
 ## Experiments required before adopting hypotheses
 
-| ID | Hypothesis and controlled test | Acceptance evidence |
-| --- | --- | --- |
-| R-01 | Narrow semantic actions reduce model work. Compare fixed fixtures with visual, semantic and hybrid grounding under identical models and budgets. | Correct target and verified outcome rate, model calls, latency and all failures. |
-| R-02 | Incremental observations improve cost. Mutate dynamic fixture subtrees and compare full versus bounded change representations. | Extraction accuracy and recovery from missed/reordered changes, bytes/tokens, privacy exclusions. |
-| R-03 | Validated plan reuse reduces recurring-task expense. Change labels, layout, origin and authorization independently. | Warm/cold latency, rejection of stale plans, zero unauthorized mutations. |
-| R-04 | Resource-aware scheduling improves throughput. Sweep concurrency with mixed screenshots, structure reads and downloads. | Completion latency distribution, queue age, service fairness, process RSS/CPU and failure count. |
-| R-05 | Separate control and execution improve durability. Terminate clients, workers and browser processes at each dispatch boundary. | No automatic replay of unknown mutations, successful reconciliation and lease fencing. |
-| R-06 | Owned targets preserve human work. Run the existing headed observer with a synthetic human workload and actual-human acceptance separately. | Focus, pointer, keyboard and clipboard interference counts per completed task, contaminated runs retained. |
-| R-07 | Isolated workers support production collection. Run disposable local applications with a restrictive outbound network policy and bounded worker lifecycle. | Sustained objectives, restart/recycling success, blocked internal destinations and no profile sharing. |
+| ID   | Hypothesis and controlled test                                                                                                                             | Acceptance evidence                                                                                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| R-01 | Narrow semantic actions reduce model work. Compare fixed fixtures with visual, semantic and hybrid grounding under identical models and budgets.           | Correct target and verified outcome rate, model calls, latency and all failures.                           |
+| R-02 | Incremental observations improve cost. Mutate dynamic fixture subtrees and compare full versus bounded change representations.                             | Extraction accuracy and recovery from missed/reordered changes, bytes/tokens, privacy exclusions.          |
+| R-03 | Validated plan reuse reduces recurring-task expense. Change labels, layout, origin and authorization independently.                                        | Warm/cold latency, rejection of stale plans, zero unauthorized mutations.                                  |
+| R-04 | Resource-aware scheduling improves throughput. Sweep concurrency with mixed screenshots, structure reads and downloads.                                    | Completion latency distribution, queue age, service fairness, process RSS/CPU and failure count.           |
+| R-05 | Separate control and execution improve durability. Terminate clients, workers and browser processes at each dispatch boundary.                             | No automatic replay of unknown mutations, successful reconciliation and lease fencing.                     |
+| R-06 | Owned targets preserve human work. Run the existing headed observer with a synthetic human workload and actual-human acceptance separately.                | Focus, pointer, keyboard and clipboard interference counts per completed task, contaminated runs retained. |
+| R-07 | Isolated workers support production collection. Run disposable local applications with a restrictive outbound network policy and bounded worker lifecycle. | Sustained objectives, restart/recycling success, blocked internal destinations and no profile sharing.     |
 
 Use BrowserGym to standardize adapters and WebArena-style server state as an
 objective oracle. Use WebVoyager-style visual tasks to expose grounding weaknesses.
@@ -133,3 +133,20 @@ acceptance and shared-account conflict fixtures as additional dimensions. Publis
 complete trial manifests with model/version, browser/version, source pins, task
 seed, budgets, policy, success oracle and every failed trial. No comparative
 performance result has been established by this research document.
+
+## Implementation evidence beyond README files
+
+The following files were retrieved at the pinned revisions above and inspected as source, without executing these projects. Their behavior supplies concrete regression ideas. None establishes comparative task success or security certification.
+
+| Implementation                                                                                                                                                                 | Specific mechanism                                                                                                                                                   | AgentLane implication                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Playwright pointer execution](https://github.com/microsoft/playwright/blob/e9e9edc4517c0c26113861c59b1a0708f7998671/packages/playwright-core/src/server/dom.ts#L425)          | Pointer action checks visible, enabled, stable and non-inert states, with retry and timeout machinery.                                                               | Add covered/disabled/moving target fixtures. Avoid equating a visible rectangle with safe actionability.                                                   |
+| [Puppeteer locator conditions](https://github.com/puppeteer/puppeteer/blob/8b83d9f841d21cbc4ac8ade56b6d83022d63b650/packages/puppeteer-core/src/api/locators/locators.ts#L345) | Stable bounding box sampling explicitly avoids waitForFunction because that relies on animation frames. Locator action conditions compose enabled and stable checks. | Test inactive and background rendering behavior directly. Readiness should not depend solely on throttled animation callbacks.                             |
+| [Browser Use loop](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/agent/loop.py#L1312)                                   | Removes older screenshots from retained conversation. Python tool calls execute sequentially, and tool retry budgets are bounded.                                    | Measure screenshot history policy per model. Serialize a target's mutations while allowing independent targets to proceed.                                 |
+| [Browser Use REPL worker](https://github.com/browser-use/browser-use/blob/68dd14f0b5203a086dac0f50acee6b3322e4bd7f/browser_use/repl/worker.py#L1214)                           | Compiled model code executes in a persistent Python namespace. The worker installs browser helpers and integrates screenshot delivery.                               | A persistent code harness can amortize reasoning but requires a different process/filesystem/network trust boundary from personal Chrome capability tools. |
+| [BrowserGym environment](https://github.com/ServiceNow/BrowserGym/blob/2706238abbbb9793cd55193b3417aae207979128/browsergym/core/src/browsergym/core/env.py)                    | Gym style reset/step lifecycle combines browser observations, actions and task validation.                                                                           | Implement adapters against a common lifecycle and preserve task validation independently of browser acknowledgements.                                      |
+| [WebArena evaluators](https://github.com/web-arena-x/webarena/blob/dce04686a56253aefba7b18a4fa0937cf1dc987b/evaluation_harness/evaluators.py#L71)                              | Separate string, URL and HTML evaluators. String evaluation can include an LLM fuzzy judge.                                                                          | Label success oracles by type. Deterministic receipt verification and model judged similarity have different failure modes and costs.                      |
+| [WebVoyager execution](https://github.com/MinorJerry/WebVoyager/blob/5a7896738c10bfb8b9edccce6bb0e0411f8ae569/run.py#L237)                                                     | Bounded iteration loop, screenshot/text observations, and observation history clipping.                                                                              | Report iteration budget and retained images with every visual benchmark. Never transfer upstream headline scores to a different harness.                   |
+| [WebVoyager evaluation](https://github.com/MinorJerry/WebVoyager/blob/5a7896738c10bfb8b9edccce6bb0e0411f8ae569/evaluation/auto_eval.py)                                        | Separate automated evaluation script consumes run artifacts.                                                                                                         | Preserve evaluator inputs and failures, while using synthetic data and retention limits for AgentLane artifacts.                                           |
+
+The downloaded source evidence resides under ignored `artifacts/platform-research/implementations`. These benchmark implementations were inspected, without executing their full task suites. WebArena and BrowserGym bring setup, application and model requirements beyond the six controlled Stagehand workflows. Full matched evaluations remain an open inventory item.
