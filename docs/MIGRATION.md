@@ -1,9 +1,8 @@
 # Installation migrations
 
-## Current path: an unpacked extension to the store extension
+## Switching between installation routes
 
-AgentLane is available as an existing Chrome Web Store extension. For a current
-installation or a switch from an unpacked copy, use the
+For the recorded Chrome Web Store installation route or a switch from an unpacked copy, use the
 [store setup and bridge-ID migration guide](STORE-SETUP.md#switching-from-an-unpacked-extension).
 The store ID is `mpiigaljakpfmmihkahppdaaccmpgmmk`. Removing an unpacked extension
 does not update the native-host registration. Developer mode is not required for
@@ -13,6 +12,34 @@ to the store ID.
 For a switch from the store version to a manual copy, follow the
 [manual switching guide](MANUAL-SETUP.md#switching-between-store-and-manual-installs).
 Both directions require the exact destination extension ID and finished sessions.
+
+## Source upgrade and rollback
+
+The repository contains version 0.2.0 source. The recorded store submission is
+version 0.1.1 in [submission-status.json](store/submission-status.json), dated
+2026-11-17. That record and the later installation captures are historical evidence.
+Check the actual installed extension version in `chrome://extensions`. Neither the
+record nor a newly built ZIP establishes current store review or publication status.
+
+Keep a known working source revision and its matching dependency lockfile before an
+upgrade. Finish active sessions, preserve local changes and record which extension
+ID, native launcher and MCP configuration belong to that installation. Update the
+extension, bridge and client together using [manual setup](MANUAL-SETUP.md).
+Node.js 22.13.0 or newer is required. The eight legacy `lane_*` tools remain available.
+Scoped protocol v2 and the [optional SDK](platform/SDK.md) require matching source
+components and separate consent in **Browser settings → Optional SDK access**.
+An older extension cannot provide those SDK operations.
+
+To roll back, finish sessions and retain all private state for review. Restore the
+known working source and lockfile in the original installation path, run `npm ci`
+and its tests, reload the matching unpacked extension, then restart its bridge and
+MCP clients. Use a fresh lane. Do not reset a dirty checkout or delete journals to
+make an older version start. Unsupported journal versions fail closed. Select a
+new private state directory for an incompatible older bridge, configured consistently
+in its launcher and client, while preserving the previous directory and its receipts.
+Do not replay an interrupted operation. Reconcile its effect in the application first.
+Switching extension IDs also requires reviewing the exact native-host registration.
+No Chrome profile, authentication database or unrelated tab belongs in rollback.
 
 ## Historical path: the former Still installation to AgentLane
 
@@ -54,7 +81,7 @@ node scripts/migrate-installation.mjs
 node scripts/migrate-installation.mjs --apply
 ```
 
-The first command is read-only. The second was authorized and run for this workspace.
+The first command is read-only. The second was authorized and run during the historical migration described below. It changes the local installation.
 The tool is safe to rerun when its files still match; it refuses to overwrite a
 conflicting AgentLane skill, launcher, host allowlist or custom MCP policy.
 

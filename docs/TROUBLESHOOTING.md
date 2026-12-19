@@ -8,11 +8,12 @@ permissions and the socket, and prints a fix for each failure.
 nvm/asdf shims are not on its PATH. The installer records the exact Node that ran it;
 the launcher falls back to Homebrew locations and then PATH if that file is gone, and
 otherwise exits with a one-line message. Re-run `scripts/install-host.mjs` after
-changing Node versions. Node.js 22.13 or newer is required.
+changing Node versions. Node.js 22.13.0 or newer is required.
 
 **Other Chromium browsers:** `--browser=chrome-beta|chrome-canary|chromium|brave|edge`
-selects the manifest directory; any other directory can be passed explicitly. Only
-Google Chrome has been tested.
+selects the manifest directory; any other directory can be passed explicitly. The supported personal-browser route uses Google Chrome on macOS. Other
+browsers require their own qualification. Linux isolated workers have a separate
+deployment and test record.
 
 **Stale socket after a crash:** the host now reclaims a socket that nothing answers on
 and refuses to start, with an explanation, when a live host owns it.
@@ -30,7 +31,7 @@ re-registering the manifest after reviewing/removing the old one.
 Chrome window and the extension/native/MCP connection are separate. With 0.2.0
 source, the extension retries a dropped bridge while the prepared window stays open.
 Call `lane_open` in the same conversation to wait briefly and recover ownership. If
-that fails or you use store 0.1.1, open AgentLane and click **Connect browser** or
+that fails or you use an older 0.1.1 extension, open AgentLane and click **Connect browser** or
 **Create agent window**, leave the lane unfocused, then call `lane_open` again.
 Take a fresh screenshot. The updated interactive MCP adapter can recover a surviving tab after a host restart.
 A new MCP process needs its opt-in session file or explicit human reassignment. See
@@ -100,8 +101,9 @@ pass its native-host manifest directory as the second argument. No wildcard orig
 
 **EADDRINUSE:** another profile/host may own the socket. Do not delete a live socket.
 Check local host processes first (`ps -axo pid,command` and search for `native-host.js`).
-If Chrome/host crashed and none owns it, remove only `~/.agentlane/browser.sock`, reload
-the extension and prepare a fresh lane. A different short `AGENTLANE_STATE_DIR` must be
+Let the host perform its guarded stale-socket recovery. A process listing alone
+does not establish that a socket is unowned. Preserve a socket while ownership is
+uncertain and inspect the diagnostic before retrying. A different short `AGENTLANE_STATE_DIR` must be
 set consistently in both native launcher and MCP server for a second profile.
 
 **Lane focused/minimized:** manually switch back to your work window or restore the
@@ -128,8 +130,9 @@ A target_closed event can reattach only to the same validated owned tab. Other
 detach reasons require closing the session and creating a fresh one. Do not attach to a human tab or bypass Chrome’s restriction on another extension URL.
 
 **Starting websites:** **Selected websites** restricts direct opening and navigation
-by protocol, hostname and port. Store 0.1.1 links and redirects can lead elsewhere; page requests
-are not filtered. **Any website** explicitly permits any HTTP(S) address without
+by protocol, hostname and port. The historical 0.1.1 build restricts direct tool navigation only. Source 0.2.0
+also restricts owned-tab document origins through browser rules. Subresources
+remain outside that document policy, so it is not a network or data-loss boundary. **Any website** explicitly permits any HTTP(S) address without
 embedded credentials. To change either mode or list, finish agent sessions and click
 **Save starting websites**. No reload is needed. Settings persist across restarts;
 older empty/invalid lists stay selected and require at least one valid website.
@@ -205,3 +208,30 @@ closed shadow-root pickers still need separate validation.
 common browser UI and denies listed device/credential ceremonies. Review the
 [browser support matrix](BROWSER-BOUNDARIES.md). Use explicit takeover/release;
 handback does not relax CSP. A human reload after release may be required.
+
+## Optional SDK diagnostics
+
+`BROWSER_BRIDGE_UPGRADE_REQUIRED` means the SDK needs matching scoped protocol v2
+components. Check extension and source versions, finish old sessions, reload the
+source extension and restart the bridge. Open a new SDK session after accepting
+**Browser settings → Optional SDK access**. The historical 0.1.1 archive supports
+the visual MCP route, without this SDK capability. See [SDK setup](platform/SDK.md).
+
+`CAPABILITY_DENIED` requires checking the operator policy, exact destination,
+operation and current tab ownership. `APPROVAL_REQUIRED` requires the trusted
+extension review or the isolated worker's operator callback. Page text cannot
+authorize an action. `HUMAN_CONTROL` requires explicit handback before observation
+or input. `GRANT_REVOKED` requires a new operator grant. Do not broaden permission
+or switch to desktop control to work around these refusals.
+
+`OPERATION_OUTCOME_UNKNOWN` requires checking the application's receipt before
+considering another mutation. Objective checkpoints preserve action history and
+block uncertain replay. Their metadata does not restore a lost browser target.
+Keep checkpoint keys and private state directories available for reconciliation.
+See [checkpoint recovery](platform/CHECKPOINTS.md) and
+[upgrade rollback](MIGRATION.md#source-upgrade-and-rollback).
+
+Linux isolated workers require their documented container, sandbox and network
+boundary. A successful macOS Chrome test does not qualify a Linux server or a
+shared personal profile. Use the [compatibility record](COMPATIBILITY.md) and the
+SDK deployment guidance for the tested configuration and remaining limits.

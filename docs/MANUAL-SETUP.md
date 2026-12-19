@@ -5,7 +5,7 @@ A manual unpacked installation lets you try repository changes before a store
 release. Those changes may not have completed Chrome Web Store review and can be
 less stable. Manual installs do not update automatically.
 
-Both options require macOS, Chrome 134+, Node.js 22.13+, the local native bridge and
+Both options require macOS, Chrome 134+, Node.js 22.13.0 or newer, the local native bridge and
 an MCP client. Installing the extension alone is not enough.
 
 ## Download and load
@@ -87,3 +87,20 @@ Use a fresh `lane_open`; interrupted actions must not be replayed.
 The store copy continues to update through Chrome and does not read extension code
 from this checkout. A manual installation receives changes only when you update its
 files and reload it.
+
+## Optional source SDK
+
+The [SDK guide](platform/SDK.md) describes deterministic semantic operations,
+model adapters and objective execution. This is optional alongside the eight visual
+MCP tools. Use matching 0.2.0 extension, bridge and SDK source with scoped protocol
+v2. In **Browser settings → Optional SDK access**, read and accept the separate
+page text, control label, screenshot and input disclosure. Keep this disabled when
+only visual MCP access is needed. SDK permission is separate from the original
+screenshot/input acceptance and does not authorize reading unrelated tabs.
+
+Existing source processes keep their loaded code until restarted. An SDK bridge
+upgrade error requires matching components and a new scoped session, rather than
+reusing an older connection. [Migration and rollback](MIGRATION.md#source-upgrade-and-rollback)
+explains preservation of state and uncertain effects. Isolated Linux worker setup
+is covered separately in the SDK and deployment guides. It does not attach to the
+human's authenticated Chrome profile.

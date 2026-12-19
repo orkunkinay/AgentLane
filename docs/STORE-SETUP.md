@@ -1,6 +1,6 @@
 # Set up AgentLane from the Chrome Web Store
 
-Use macOS, Google Chrome 134+ and Node.js 22.13+. The store download installs the
+Use macOS, Google Chrome 134+ and Node.js 22.13.0 or newer. The store download installs the
 **extension only**. You also need the source checkout, local native bridge and an
 MCP client on the same Mac. Keep the checkout at its installed path.
 
@@ -62,14 +62,14 @@ Open AgentLane using its toolbar icon or Chrome's extensions menu.
 <img src="images/lane-setup.png" width="384" alt="Setup panel with Selected websites, example starting websites, disclosure and Create agent window." />
 
 *Setup UI captured in a disposable Chrome for Testing profile with example websites.
-The same setup controls are used by the store extension.*
+Controls shown here describe the historical captured version. Check your installed version before following version-specific instructions.*
 
 ![Empty AgentLane workspace explaining that it must stay open and unminimized.](images/agent-window.png)
 
 *Disposable-profile UI capture. A workspace window alone does not prove the local
 bridge is connected; check the popup and `npm run doctor`.*
 
-Store 0.1.1 Selected websites checks the exact protocol, host and port for direct opening and
+The historical 0.1.1 build’s Selected websites setting checks the exact protocol, host and port for direct opening and
 navigation. Links and redirects can lead elsewhere. `localhost` and `127.0.0.1`
 are different origins.
 
@@ -170,3 +170,14 @@ conflicts and connection recovery.
 Source 0.2.0 screenshots may show the updated guard wording. Its new permissions and
 document/modal restrictions are described in [browser boundaries](BROWSER-BOUNDARIES.md);
 they are not part of the historical 0.1.1 store package.
+
+## Version-specific SDK setup
+
+The submission record describes the 0.1.1 archive and its original hash. It does
+not establish today's store version or dashboard state. Source 0.2.0 adds scoped
+protocol v2 and separate **Optional SDK access** consent. A 0.1.1 installation
+cannot provide those SDK operations. Use [manual setup](MANUAL-SETUP.md#optional-source-sdk)
+with matching source components when testing the [SDK](platform/SDK.md), and keep
+the store and unpacked extension IDs distinct. Building a source ZIP does not
+update the store installation. Follow [migration and rollback](MIGRATION.md#source-upgrade-and-rollback)
+before changing an existing installation.
