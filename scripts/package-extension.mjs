@@ -49,6 +49,28 @@ const files = [
   'icons/icon-128.png',
   'icons/logo.png',
 ].sort();
+let sourceCommit;
+try {
+  sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim();
+} catch {
+  const provenance = JSON.parse(await readFile('source-provenance.json', 'utf8'));
+  if (!/^[a-f0-9]{40}$/.test(provenance.sourceCommit)) throw Error('Invalid source provenance');
+  for (const path of [
+    'package.json',
+    'package-lock.json',
+    ...files.map((file) => 'extension/' + file),
+  ]) {
+    const expected = provenance.files?.find((item) => item.path === path)?.sha256;
+    const actual = createHash('sha256')
+      .update(await readFile(path))
+      .digest('hex');
+    if (actual !== expected) throw Error('Extracted source differs from release provenance');
+  }
+  sourceCommit = provenance.sourceCommit;
+}
 const output = resolve(process.env.AGENTLANE_PACKAGE_OUTPUT || 'artifacts/chrome-store');
 await mkdir(output, { recursive: true });
 const archive = join(output, `agentlane-${manifest.version}.zip`);
@@ -89,7 +111,7 @@ try {
         version: manifest.version,
         sha256,
         bytes: bytes.length,
-        sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+        sourceCommit,
         files,
       },
       null,

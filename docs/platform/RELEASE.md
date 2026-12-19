@@ -41,3 +41,22 @@ Review the generated manifest and dirty flag before approving a release. Files
 remain the current working tree's bytes so a dirty build is identified explicitly.
 ZIP timestamps and permissions are fixed. Chromium binaries are separate runtime
 prerequisites and are not redistributed by this source artifact.
+
+The source archive includes tracked tests, type fixtures, experiments, static pages,
+assets, project documentation and formatting configuration so that the documented
+checks can run after extraction. Selection still excludes ignored files and private
+roots. `source-provenance.json` carries per-file digests and the source commit.
+Extension packaging outside Git verifies its package metadata and every extension
+member against that provenance before recording the original source commit. These
+digests detect accidental changes and do not authenticate the publisher.
+
+Optional dependencies unavailable for the build operating system or CPU remain in
+the SBOM. Their notices record that their binaries and code were not redistributed.
+Required or compatible installed packages must still supply license notices.
+
+After extraction, run `npm ci --ignore-scripts`, `npm run typecheck`, `npm run check`,
+`npm run check:platform`, `npm run check:site` and `npm run package:extension`.
+`npm test` runs the included fixtures and needs the dependencies and operating system
+features described in the validation guide. Browser checks additionally need the
+Playwright Chromium download. Packaging does not install anything into personal
+Chrome or native messaging settings.

@@ -15,6 +15,16 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { releaseCheck, scanSecret } from './release-check.mjs';
+export function releasePath(path) {
+  return (
+    /^(?:src|extension|scripts|native|integrations|skills|docs|deploy|examples|test|experiments|assets|privacy|\.github)\//.test(
+      path,
+    ) ||
+    /^(?:package(?:-lock)?\.json|LICENSE|README\.md|SECURITY\.md|CONTRIBUTING\.md|CHANGELOG\.md|AGENTS\.md|index\.html|llms\.txt|tsconfig[^/]*\.json|\.prettierrc\.json|\.prettierignore|\.gitignore|\.nojekyll)$/.test(
+      path,
+    )
+  );
+}
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export function cycloneDx(lock) {
   const entries = Object.entries(lock.packages).filter(([path]) => path);
@@ -56,11 +66,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     .toString()
     .split('\0')
     .filter(Boolean)
-    .filter((p) =>
-      /^(?:src\/|extension\/|scripts\/|native\/|integrations\/|skills\/|docs\/platform\/|deploy\/|examples\/)|^(?:package(?:-lock)?\.json|LICENSE|README\.md|SECURITY\.md|CONTRIBUTING\.md|CHANGELOG\.md|AGENTS\.md|tsconfig[^/]*\.json)$/.test(
-        p,
-      ),
-    )
+    .filter(releasePath)
     .sort();
   if (!paths.includes('extension/scoped.js'))
     throw Error('Commit reviewed scoped extension before release');
@@ -86,7 +92,27 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     const notices = [];
     for (const [path, item] of Object.entries(lock.packages)) {
       if (!path) continue;
-      const installed = JSON.parse(await readFile(join(root, path, 'package.json')));
+      let installed;
+      try {
+        installed = JSON.parse(await readFile(join(root, path, 'package.json')));
+      } catch (error) {
+        const compatible = (values, actual) =>
+          !values ||
+          (values.every((v) => v.startsWith('!'))
+            ? !values.includes('!' + actual)
+            : values.includes(actual));
+        if (
+          error.code === 'ENOENT' &&
+          item.optional &&
+          (!compatible(item.os, process.platform) || !compatible(item.cpu, process.arch))
+        ) {
+          notices.push(
+            `Optional dependency ${path} ${item.version} is not installed on ${process.platform}/${process.arch}. It is not redistributed. Lockfile declares license ${item.license || 'unknown'}.`,
+          );
+          continue;
+        }
+        throw error;
+      }
       if (installed.version !== item.version) throw Error('Installed dependency differs from lock');
       const { readdir } = await import('node:fs/promises');
       const names = (await readdir(join(root, path)))
@@ -100,6 +126,22 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
         );
       }
     }
+    const provenance = {
+      files: inventory,
+      sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: root,
+        encoding: 'utf8',
+      }).trim(),
+      sourceDirty: !!execFileSync('git', ['status', '--porcelain'], {
+        cwd: root,
+        encoding: 'utf8',
+      }).trim(),
+      lockSha256: checked.lockSha256,
+    };
+    await writeFile(
+      join(output, 'source-provenance.json'),
+      JSON.stringify(provenance, null, 2) + '\n',
+    );
     const sbom = JSON.stringify(cycloneDx(lock), null, 2) + '\n';
     await writeFile(join(output, 'sbom.cdx.json'), sbom);
     await writeFile(
@@ -107,7 +149,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
       notices.join('\n\n--------------------\n\n') + '\n',
     );
     // Include the actual notices and SBOM beside the source inside the archive.
-    for (const name of ['sbom.cdx.json', 'THIRD-PARTY-NOTICES.txt']) {
+    for (const name of ['sbom.cdx.json', 'THIRD-PARTY-NOTICES.txt', 'source-provenance.json']) {
       const bytes = await readFile(join(output, name));
       await copyFile(join(output, name), join(staging, name));
       await chmod(join(staging, name), 0o644);

@@ -24,3 +24,28 @@ test('CycloneDX includes every locked dependency with package identity and SHA51
     ),
   );
 });
+
+test('source distribution includes validation, site and type fixtures without ignored private roots', async () => {
+  const { releasePath } = await import('../scripts/release-artifacts.mjs');
+  for (const path of [
+    'test/types/sdk.ts',
+    '.github/workflows/test.yml',
+    'experiments/benchmark/rig.mjs',
+    'docs/EVIDENCE.md',
+    'assets/style.css',
+    'privacy/index.html',
+    'index.html',
+    '.prettierrc.json',
+    'tsconfig.sdk.json',
+    'examples/collect.mjs',
+  ])
+    assert(releasePath(path), path);
+  for (const path of [
+    '.env',
+    'artifacts/private.png',
+    'node_modules/key',
+    'profile/Cookies',
+    '.git/config',
+  ])
+    assert(!releasePath(path), path);
+});
