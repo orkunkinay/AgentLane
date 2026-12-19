@@ -36,7 +36,12 @@ async function launch(origin, proxy, signal) {
     args: ['--disable-quic'],
     timeout: 15000,
   });
+  if (signal?.aborted) {
+    await browser.close();
+    signal.throwIfAborted();
+  }
   let context, page, cdp;
+  let frameAt = 0;
   let closed = false,
     busy = false,
     revision = randomUUID(),
@@ -45,13 +50,19 @@ async function launch(origin, proxy, signal) {
   const fence = (ctx) => {
     signal?.throwIfAborted();
     ctx?.signal?.throwIfAborted();
-    ctx?.check?.();
+    if (typeof ctx?.check !== 'function') throw Error('Execution fence required');
+    ctx.check();
     if (closed) throw Error('Worker closed');
   };
   const allowed = (value) => {
     try {
       const u = new URL(value);
-      return u.origin === origin && !u.username && !u.password;
+      return (
+        ['http:', 'https:'].includes(u.protocol) &&
+        u.origin === origin &&
+        !u.username &&
+        !u.password
+      );
     } catch {
       return false;
     }
@@ -67,7 +78,7 @@ async function launch(origin, proxy, signal) {
     await browser.close();
   };
   const abort = () => {
-    void close();
+    void close().catch(() => {});
   };
   signal?.addEventListener('abort', abort, { once: true });
   try {
@@ -77,11 +88,15 @@ async function launch(origin, proxy, signal) {
       acceptDownloads: false,
     });
     await context.route('**/*', (route) => {
-      if (!allowed(route.request().url())) {
+      if (
+        !allowed(route.request().url()) ||
+        (proxy && !['GET', 'HEAD'].includes(route.request().method())) ||
+        (page && route.request().isNavigationRequest() && route.request().frame().page() !== page)
+      ) {
         counts.deniedRequests++;
-        return route.abort('blockedbyclient');
+        return route.abort('blockedbyclient').catch(() => {});
       }
-      return route.continue();
+      return route.continue().catch(() => {});
     });
     await context.routeWebSocket('**/*', (route) => {
       counts.deniedRequests++;
@@ -89,17 +104,34 @@ async function launch(origin, proxy, signal) {
     });
     page = await context.newPage();
     context.on('page', (popup) => {
-      if (popup !== page) void popup.close();
+      if (popup !== page) void popup.close().catch(() => {});
     });
     page.on('dialog', (dialog) => {
-      void dialog.dismiss();
+      void dialog.dismiss().catch(() => {});
     });
     page.on('download', (download) => {
-      void download.cancel();
+      void download.cancel().catch(() => {});
     });
     page.on('framenavigated', invalidate);
     cdp = await context.newCDPSession(page);
     await cdp.send('Page.enable');
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] });
+    cdp.on('Fetch.requestPaused', (event) => {
+      const permitted =
+        allowed(event.request.url) && (!proxy || ['GET', 'HEAD'].includes(event.request.method));
+      if (!permitted) counts.deniedRequests++;
+      void cdp
+        .send(permitted ? 'Fetch.continueRequest' : 'Fetch.failRequest', {
+          requestId: event.requestId,
+          ...(!permitted ? { errorReason: 'BlockedByClient' } : {}),
+        })
+        .catch(() => {});
+    });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: 'void 0',
+      worldName: 'agentlane-semantics',
+    });
+    context.setDefaultTimeout(10000);
     async function run(ctx, fn) {
       fence(ctx);
       if (busy) throw Error('Worker busy');
@@ -113,6 +145,7 @@ async function launch(origin, proxy, signal) {
       }
     }
     async function semantic(request, ctx) {
+      const before = revision;
       fence(ctx);
       const { frameTree } = await cdp.send('Page.getFrameTree');
       fence(ctx);
@@ -121,6 +154,7 @@ async function launch(origin, proxy, signal) {
         worldName: 'agentlane-semantics',
       });
       fence(ctx);
+      if (before !== revision || !allowed(page.url())) throw Error('Observation stale');
       const result = await cdp.send('Runtime.callFunctionOn', {
         executionContextId,
         functionDeclaration: semanticDocument.toString(),
@@ -155,18 +189,25 @@ async function launch(origin, proxy, signal) {
       capture: (ctx) =>
         run(ctx, async () => {
           frame = undefined;
+          if (!allowed(page.url())) throw Error('Origin denied');
           const before = revision;
           fence(ctx);
           const bytes = await page.screenshot({ type: 'png', timeout: 10000 });
           if (before !== revision || bytes.length > 6 * 1024 * 1024 || !allowed(page.url()))
             throw Error('Observation stale');
           frame = randomUUID();
+          frameAt = performance.now();
           counts.captures++;
           return { frame, revision, data: bytes.toString('base64') };
         }),
       perform: (request, ctx) =>
         run(ctx, async () => {
-          if (!frame || request.frame !== frame || request.revision !== revision)
+          if (
+            !frame ||
+            performance.now() - frameAt > 5000 ||
+            request.frame !== frame ||
+            request.revision !== revision
+          )
             return { performed: false };
           frame = undefined;
           if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
@@ -174,6 +215,7 @@ async function launch(origin, proxy, signal) {
             { origin, mode: request.mode, target: request.target, value: request.value },
             ctx,
           );
+          if (!allowed(page.url())) throw Error('Browser operation outcome unknown');
           if (result?.performed) counts.actions++;
           return result || { performed: false };
         }),
