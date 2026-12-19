@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
 import { ReplyLineDecoder } from './framing.js';
-import { captureWaitMs } from './capture-queue.js';
+import { captureCost, captureWaitMs } from './capture-queue.js';
 import { AttentionFirewall, browserPauseRequired } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
 
@@ -268,7 +268,7 @@ export class BrowserClient {
         const result = await new Promise((resolve, reject) => {
           const timer = setTimeout(
             () => socket.destroy(),
-            35000 + (op === 'screenshot' ? captureWaitMs : 0),
+            35000 + (captureCost(op) ? captureWaitMs : 0),
           );
           const id = randomUUID();
           this.pending = {

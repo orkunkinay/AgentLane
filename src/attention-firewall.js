@@ -1,4 +1,5 @@
 import { CoordinationError } from '../extension/errors.js';
+import { captureCost } from './capture-queue.js';
 import { availableMemory, minimumAvailable } from './memory-budget.js';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -154,11 +155,7 @@ export class AttentionFirewall {
     if ((cost >= 2 || operation === 'job_step') && !policy.allowExpensive)
       return { decision: policy.mode === 'thermal limit' ? 'thermal limit' : 'battery reserve' };
     const resource = { mode: policy.mode, scope: 'shared' };
-    if (
-      cost >= 2 &&
-      !(operation === 'screenshot' && captureReserved) &&
-      this.free() < minimumAvailable
-    )
+    if (cost >= 2 && !(captureReserved && captureCost(operation)) && this.free() < minimumAvailable)
       return { decision: 'memory pressure', resource };
     const now = this.clock();
     // Keep the aggregate bucket unchanged. Charge live browser owners even when they are alone

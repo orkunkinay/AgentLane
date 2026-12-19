@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { CaptureQueue } from './capture-queue.js';
+import { CaptureQueue, captureCost } from './capture-queue.js';
 import net from 'node:net';
 import { mkdir, lstat, chmod, unlink } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
@@ -33,7 +33,7 @@ const store = await openBrokerStore(stateDir).catch(async (error) => {
 const pending = new Map();
 const captures = new CaptureQueue(() => {
   let count = 0;
-  for (const request of pending.values()) if (request.op === 'screenshot') count++;
+  for (const request of pending.values()) count += captureCost(request.op);
   return count;
 });
 const recoveryStatuses = new Set();
@@ -99,7 +99,7 @@ function takePending(id) {
   const request = pending.get(id);
   if (!request) return;
   pending.delete(id);
-  if (request.op === 'screenshot') captures.wake();
+  if (captureCost(request.op)) captures.wake();
   recoveryStatuses.delete(id);
   clearTimeout(request.timer);
   return request;
@@ -518,11 +518,11 @@ const server = net.createServer((socket) => {
           : undefined;
         const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
-        const captureFence =
-          m.op === 'screenshot' && captureFenceSupported ? randomUUID() : undefined;
+        const cost = captureCost(m.op);
+        const captureFence = cost && captureFenceSupported ? randomUUID() : undefined;
         const dispatch = () => {
           if (socket.destroyed || stopping) return;
-          if (m.op === 'screenshot') {
+          if (cost) {
             fence();
             if (pending.size - recoveryStatuses.size >= clientLimit)
               throw new CoordinationError(
@@ -532,7 +532,7 @@ const server = net.createServer((socket) => {
               );
           }
           firewall.require(m.op, {
-            captureReserved: m.op === 'screenshot',
+            captureReserved: Boolean(cost),
             owner: client.commandOwner ?? client,
             competing: establishedClients > Number(!provisional),
           });
@@ -600,17 +600,22 @@ const server = net.createServer((socket) => {
             recover: client.recover,
           });
         };
-        if (m.op === 'screenshot') {
+        if (cost) {
           // Record ownership in the worker before waiting for memory. This message
           // cannot capture a frame, select a tab or issue an input token.
           if (captureFence) send({ event: 'captureFence', session, captureFence });
           client.busy = true;
           client.requestId = m.id;
-          captures.enqueue(socket, dispatch, (error) => {
-            client.busy = false;
-            client.requestId = null;
-            if (!socket.destroyed) reportError(error, requestId);
-          });
+          captures.enqueue(
+            socket,
+            dispatch,
+            (error) => {
+              client.busy = false;
+              client.requestId = null;
+              if (!socket.destroyed) reportError(error, requestId);
+            },
+            cost,
+          );
         } else dispatch();
       } catch (e) {
         reportError(e, requestId);

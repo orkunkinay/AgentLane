@@ -21,7 +21,7 @@ Pages purgeable: 4.`;
   assert.equal(captureCapacity(10 * free, NaN, report), 0);
 });
 
-import { CaptureQueue } from '../src/capture-queue.js';
+import { CaptureQueue, captureCost } from '../src/capture-queue.js';
 import { setImmediate as tick } from 'node:timers/promises';
 
 test('five consecutive pressure refusals resume automatically on the sixth sample', async () => {
@@ -94,4 +94,46 @@ test('critical pressure expires before dispatch and does not strand future work'
   pressure = 1;
   await new Promise((resolve, reject) => queue.enqueue({}, resolve, reject));
   assert.equal(queue.waiting.size, 0);
+});
+
+test('two structure reads share one slot without bypassing an older pixel request', async () => {
+  let active = 0;
+  const queue = new CaptureQueue(
+    () => active,
+    async () => 1,
+  );
+  const order = [];
+  for (const op of ['structure', 'structure', 'screenshot', 'structure']) {
+    const cost = captureCost(op);
+    queue.enqueue(
+      {},
+      () => {
+        active += cost;
+        order.push(op);
+      },
+      assert.fail,
+      cost,
+    );
+  }
+  await tick();
+  assert.deepEqual(order, ['structure', 'structure']);
+  active -= 0.5;
+  queue.wake();
+  await tick();
+  assert.equal(order.length, 2);
+  active = 0;
+  queue.wake();
+  await tick();
+  assert.equal(order[2], 'screenshot');
+  active = 0;
+  queue.wake();
+  await tick();
+  assert.equal(order[3], 'structure');
+});
+
+test('bounded downloads share observation capacity while ordinary input is never queued for memory', () => {
+  assert.equal(captureCost('downloadText'), 0.5);
+  assert.equal(captureCost('downloadBytes'), 0.5);
+  for (const op of ['open', 'close', 'status', 'click', 'navigate', 'type', 'handoff'])
+    assert.equal(captureCost(op), 0);
 });

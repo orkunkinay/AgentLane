@@ -93,7 +93,7 @@ export class Lane {
         new CoordinationError('TARGET_OWNERSHIP_CONFLICT', 'The confirmed browser tab changed.'),
       );
     const epoch = owner?.controlEpoch;
-    if (message.op === 'screenshot' && message.captureFence && owner) {
+    if (message.captureFence && owner) {
       const marker = this.captureFences.get(owner);
       if (
         marker?.id !== message.captureFence ||
@@ -103,7 +103,7 @@ export class Lane {
         return Promise.reject(
           new CoordinationError(
             'OPERATION_CANCELLED',
-            'Ownership changed during screenshot admission. Nothing was dispatched.',
+            'Ownership changed during browser memory admission. Nothing was dispatched.',
           ),
         );
       this.captureFences.delete(owner);

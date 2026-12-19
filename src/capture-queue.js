@@ -3,6 +3,13 @@ import { sampleCaptureCapacity } from './memory-budget.js';
 
 export const captureWaitMs = 12000;
 
+// Bounded structure and document reads avoid compositor and PNG copies.
+export function captureCost(operation) {
+  if (operation === 'screenshot') return 1;
+  if (['structure', 'downloadText', 'downloadBytes'].includes(operation)) return 0.5;
+  return 0;
+}
+
 // One waiter per connected client. The broker's pending map is the only
 // reservation ledger, so replies, disconnects and timeouts all release slots.
 export class CaptureQueue {
@@ -16,8 +23,8 @@ export class CaptureQueue {
     this.waitMs = waitMs;
   }
 
-  enqueue(socket, dispatch, fail) {
-    this.waiting.set(socket, { dispatch, fail, deadline: performance.now() + this.waitMs });
+  enqueue(socket, dispatch, fail, cost = 1) {
+    this.waiting.set(socket, { dispatch, fail, cost, deadline: performance.now() + this.waitMs });
     this.wake();
   }
 
@@ -45,14 +52,14 @@ export class CaptureQueue {
           this.waiting.delete(socket);
           const error = new CoordinationError(
             'RESOURCE_BUSY',
-            'Screenshot capacity unavailable before deadline. Nothing was dispatched.',
+            'Browser memory capacity unavailable before deadline. Nothing was dispatched.',
             { retrySafe: true },
           );
           error.details.resource = { scope: 'shared', waitExpired: true };
           entry.fail(error);
           continue;
         }
-        if (this.active() >= capacity) break;
+        if (this.active() + entry.cost > capacity) break;
         this.waiting.delete(socket);
         try {
           entry.dispatch();
