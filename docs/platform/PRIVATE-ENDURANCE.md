@@ -44,8 +44,8 @@ recovery review. Never repeat an uncertain operation or remove unrelated resourc
 On ordinary completion the fixture removes its own TLS helper, Compose containers
 and named state/gateway volumes. Those volumes contain synthetic fixture jobs only.
 
-Two short pilots passed actual kill/restart, unknown preservation, exact evidence
-reconciliation, two later verified objectives and duplicate prevention. The second
+Three short pilots passed actual kill/restart, unknown preservation, exact evidence
+reconciliation, two later verified objectives and duplicate prevention. The final
 pilot report is retained in `results/private-endurance-short.json`. No application
 side effect was replayed. The long run remains pending until its completed report
 and cleanup receipts exist. This qualification does not establish hostile-tenant

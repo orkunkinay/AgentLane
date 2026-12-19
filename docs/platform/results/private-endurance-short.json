@@ -1,17 +1,28 @@
 {
   "schema": 1,
-  "started": "2026-12-19T23:39:24.960Z",
+  "status": "passed",
+  "started": "2026-12-19T23:40:38.672Z",
   "cycles": 2,
   "intervalMs": 100,
-  "project": "al-private-8e966591-8a04-4121-b718-776a723b9a2b",
-  "revision": "6290459890d2344796202cd645efde57eb54cf4b",
+  "project": "al-private-1e74923b-4e31-48b0-aaed-081b1080e85b",
+  "revision": "238287a03c33b5f3698eb5df792052a98712d091",
   "samples": [
     {
       "id": "private-cycle-0",
       "observedJobRows": 2,
+      "orchestratorRss": 46710784,
+      "cgroup": {
+        "memory.current": "250671104",
+        "memory.peak": "303685632",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "cpu.stat": "usage_usec 3380564\nuser_usec 1968429\nsystem_usec 1412134\nnice_usec 0\nnr_periods 53\nnr_throttled 3\nthrottled_usec 2246353\nnr_bursts 0\nburst_usec 0",
+        "cpu.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=135246\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=104614",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=13\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13",
+        "pids.current": "19"
+      },
       "cycle": 0,
-      "at": "2026-12-19T23:39:48.322Z",
-      "elapsedMs": 4097,
+      "at": "2026-12-19T23:40:56.543Z",
+      "elapsedMs": 2941,
       "ledgerEntries": 2,
       "monitor": {
         "paused": false,
@@ -24,7 +35,7 @@
           "succeeded": 1
         },
         "resources": {
-          "free": 1403633664,
+          "free": 1298591744,
           "total": 2147483648,
           "cpus": 2,
           "load": 0,
@@ -45,9 +56,19 @@
     {
       "id": "private-cycle-1",
       "observedJobRows": 3,
+      "orchestratorRss": 46923776,
+      "cgroup": {
+        "memory.current": "252084224",
+        "memory.peak": "308015104",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "cpu.stat": "usage_usec 4445821\nuser_usec 2726365\nsystem_usec 1719455\nnice_usec 0\nnr_periods 74\nnr_throttled 4\nthrottled_usec 2298017\nnr_bursts 0\nburst_usec 0",
+        "cpu.pressure": "some avg10=1.08 avg60=0.19 avg300=0.04 total=145611\nfull avg10=0.90 avg60=0.16 avg300=0.03 total=114613",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=33\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=33",
+        "pids.current": "19"
+      },
       "cycle": 1,
-      "at": "2026-12-19T23:39:52.444Z",
-      "elapsedMs": 2349,
+      "at": "2026-12-19T23:40:59.486Z",
+      "elapsedMs": 2218,
       "ledgerEntries": 3,
       "monitor": {
         "paused": false,
@@ -60,12 +81,12 @@
           "succeeded": 2
         },
         "resources": {
-          "free": 1401929728,
+          "free": 1281740800,
           "total": 2147483648,
           "cpus": 2,
           "load": 0,
           "memoryPressure": 0,
-          "cpuPressure": 0,
+          "cpuPressure": 0.9,
           "admittedSlots": 1,
           "configuredSlots": 1
         },
@@ -162,9 +183,9 @@
     "resolution": {
       "id": "interrupted-read",
       "outcome": "failed",
-      "attempt": "91cd4620-fc02-4999-ab5f-cbc07735be02",
+      "attempt": "31142640-1a22-43fb-bf97-fcc21072ab4b",
       "epoch": 0,
-      "evidenceDigest": "cca01163e176950844e38d20fabcc2cb1f7e195bc865541434a10761e4f587ea"
+      "evidenceDigest": "de87410639d983369eb04f23ea08d69c0e6ce20e0dbcb056083de693d337a3d4"
     }
   },
   "ledger": [
@@ -172,23 +193,22 @@
       "sequence": 1,
       "path": "/delayed",
       "method": "GET",
-      "at": "2026-12-19T23:39:40.831Z"
+      "at": "2026-12-19T23:40:50.174Z"
     },
     {
       "sequence": 2,
       "path": "/",
       "method": "GET",
-      "at": "2026-12-19T23:39:51.122Z"
+      "at": "2026-12-19T23:40:58.254Z"
     },
     {
       "sequence": 3,
       "path": "/",
       "method": "GET",
-      "at": "2026-12-19T23:39:53.680Z"
+      "at": "2026-12-19T23:41:00.702Z"
     }
   ],
-  "finished": "2026-12-19T23:39:55.025Z",
-  "elapsedMs": 6704,
-  "status": "passed",
+  "finished": "2026-12-19T23:41:01.897Z",
+  "elapsedMs": 5359,
   "cleanup": true
 }
