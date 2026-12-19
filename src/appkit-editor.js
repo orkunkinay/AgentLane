@@ -12,27 +12,89 @@ function expiredRevision() {
     'Editor frame expired after an ownership or version change. Capture a fresh editor frame.',
   );
 }
+const helperFailures = Object.freeze({
+  timeout: ['EDITOR_RENDER_TIMEOUT', 'Native editor rendering exceeded its bounded time limit.'],
+  unavailable: ['EDITOR_RENDER_UNAVAILABLE', 'The native editor helper is unavailable.'],
+  output_limit: ['EDITOR_OUTPUT_LIMIT', 'Native editor output exceeded its bounded size.'],
+  rejected: ['EDITOR_RENDER_REJECTED', 'The native editor rejected the staged render request.'],
+  transport: ['EDITOR_RENDER_FAILED', 'The native editor helper did not complete.'],
+  protocol: ['EDITOR_PROTOCOL_INVALID', 'The native editor returned an invalid result.'],
+});
+function renderFailure(kind) {
+  const [code, message] = helperFailures[kind] ?? helperFailures.transport;
+  return new CoordinationError(code, message, {
+    recovery:
+      'No staged edit was committed. Capture a fresh editor frame before another operation.',
+  });
+}
+function validateRender(value, request) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw renderFailure('protocol');
+  const integer = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+  const shape = (keys) => Object.keys(value).sort().join(',') === keys.sort().join(',');
+  if (request.action === 'observe') {
+    if (
+      !shape(['data', 'top', 'height']) ||
+      typeof value.data !== 'string' ||
+      value.data.length > 2796204 ||
+      !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(value.data) ||
+      !integer(value.top, 1000000) ||
+      !integer(value.height, 10000000) ||
+      value.height < 760 ||
+      value.top > value.height - 760
+    )
+      throw renderFailure('protocol');
+  } else if (request.action === 'hit') {
+    if (
+      !shape(['offset', 'top']) ||
+      !integer(value.offset, request.body.length) ||
+      !integer(value.top, 1000000)
+    )
+      throw renderFailure('protocol');
+  } else if (request.action === 'insert') {
+    if (
+      !shape(['body', 'offset']) ||
+      typeof value.body !== 'string' ||
+      Buffer.byteLength(value.body) > 65536 ||
+      !integer(value.offset, value.body.length)
+    )
+      throw renderFailure('protocol');
+  } else throw renderFailure('protocol');
+  return value;
+}
 export class AppKitEditor {
   constructor(
     workspace,
     edit = (name, version, body, epoch) => workspace.edit(name, version, body, false, epoch),
     attention = new AttentionFirewall('workspace'),
+    helper = runWorkspaceHelper,
   ) {
     this.workspace = workspace;
     this.edit = edit;
     this.attention = attention;
+    this.helper = helper;
   }
   async render(request, signal) {
-    const result = await runWorkspaceHelper(editorBinary, [], {
+    const result = await this.helper(editorBinary, [], {
       input: JSON.stringify(request),
       signal,
       timeout: 3000,
+      diagnostic: true,
       env: {},
       encoding: 'utf8',
       maxBuffer: 4 * 1024 * 1024,
+    }).catch((error) => {
+      if (error instanceof CoordinationError && error.details.code === 'OPERATION_CANCELLED')
+        throw error;
+      throw renderFailure('transport');
     });
-    if (result.status !== 0) throw Error('The native editor failed to render staged text.');
-    return JSON.parse(result.stdout);
+    if (result.status !== 0) throw renderFailure(result.failure);
+    let value;
+    try {
+      value = JSON.parse(result.stdout);
+    } catch {
+      throw renderFailure('protocol');
+    }
+    return validateRender(value, request);
   }
   async observe(name, top, generation = this.attention.pauseGeneration(), signal) {
     this.frame = null;

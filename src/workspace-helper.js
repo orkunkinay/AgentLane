@@ -9,7 +9,11 @@ function requireActive(signal) {
     throw new CoordinationError('OPERATION_CANCELLED', 'The workspace helper was cancelled.');
 }
 
-export async function runWorkspaceHelper(file, args, { input, signal, ...options }) {
+export async function runWorkspaceHelper(
+  file,
+  args,
+  { input, signal, diagnostic = false, ...options },
+) {
   requireActive(signal);
   const command = exec(file, args, { ...options, signal, killSignal: 'SIGKILL' });
   // Cancellation can reject the result before the process and its pipes close.
@@ -20,5 +24,16 @@ export async function runWorkspaceHelper(file, args, { input, signal, ...options
   requireActive(signal);
   if (result.status === 'fulfilled') return { status: 0, stdout: result.value.stdout };
   const { code, killed, stdout } = result.reason;
-  return { status: !killed && Number.isInteger(code) ? code : null, stdout };
+  const status = !killed && Number.isInteger(code) ? code : null;
+  const failure =
+    code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
+      ? 'output_limit'
+      : killed
+        ? 'timeout'
+        : ['ENOENT', 'EACCES', 'ENOEXEC'].includes(code)
+          ? 'unavailable'
+          : Number.isInteger(code)
+            ? 'rejected'
+            : 'transport';
+  return { status, stdout, ...(diagnostic ? { failure } : {}) };
 }

@@ -198,10 +198,17 @@ async function assertBlockedEdit(t, editor, applyControl) {
         name: 'workspace_edit',
         arguments: { name: 'note', version: 1, body: 'after' },
       });
+    const renderStarted = performance.now();
     const observed = await client.callTool({
       name: 'workspace_editor_observe',
       arguments: { name: 'note' },
     });
+    t.diagnostic(
+      JSON.stringify({
+        editorObservationMs: Math.round(performance.now() - renderStarted),
+        code: observed.structuredContent?.code ?? (observed.isError ? 'UNCLASSIFIED' : 'COMPLETED'),
+      }),
+    );
     assert.ok(!observed.isError, observed.content[0].text);
     const { frame } = JSON.parse(observed.content[1].text);
     return client.callTool({
@@ -209,10 +216,24 @@ async function assertBlockedEdit(t, editor, applyControl) {
       arguments: { frame, action: 'insert', text: 'after' },
     });
   }
-  const pending = edit();
+  let early;
+  const pending = edit().then(
+    (reply) => {
+      early = { reply };
+      return reply;
+    },
+    (error) => {
+      early = { error };
+      throw error;
+    },
+  );
+  // Observe an early renderer failure while coordinating writer admission.
+  // Keep the original error and never replay the edit to reach the witness.
+  pending.catch(() => {});
   const deadline = performance.now() + 5000;
-  while (!existsSync(admitted) && performance.now() < deadline) await delay(10);
-  assert.ok(existsSync(admitted));
+  while (!existsSync(admitted) && !early && performance.now() < deadline) await delay(10);
+  if (early?.error) throw early.error;
+  assert.ok(existsSync(admitted), early?.reply?.content[0]?.text ?? 'Expected writer admission');
   let control;
   workspace.db.exec('BEGIN IMMEDIATE');
   try {
