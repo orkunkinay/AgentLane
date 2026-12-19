@@ -71,6 +71,13 @@ export class Lane {
       throw Error('Direct navigation URL is not approved in extension setup');
     return u.href;
   }
+  // One marker per live owner, including when a broker waiter disconnects.
+  captureFences = new WeakMap();
+  markCapture(session, id) {
+    const owner = this.sessions.get(session);
+    if (owner)
+      this.captureFences.set(owner, { id, epoch: owner.controlEpoch, generation: this.generation });
+  }
   run(message) {
     if (this.queued >= this.maxQueued)
       return Promise.reject(
@@ -86,6 +93,21 @@ export class Lane {
         new CoordinationError('TARGET_OWNERSHIP_CONFLICT', 'The confirmed browser tab changed.'),
       );
     const epoch = owner?.controlEpoch;
+    if (message.op === 'screenshot' && message.captureFence && owner) {
+      const marker = this.captureFences.get(owner);
+      if (
+        marker?.id !== message.captureFence ||
+        marker.epoch !== epoch ||
+        marker.generation !== generation
+      )
+        return Promise.reject(
+          new CoordinationError(
+            'OPERATION_CANCELLED',
+            'Ownership changed during screenshot admission. Nothing was dispatched.',
+          ),
+        );
+      this.captureFences.delete(owner);
+    }
     const context = {
       id: message.id || crypto.randomUUID(),
       op: message.op,

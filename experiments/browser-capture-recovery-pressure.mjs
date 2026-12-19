@@ -247,13 +247,15 @@ try {
     try {
       await gate.wait();
       queued = target.call('screenshot');
-      await rig.worker.evaluate(async () => {
+      await rig.worker.evaluate(async (surfaceId) => {
+        const lane = globalThis.benchLane;
+        const owner = [...lane.sessions.values()].find((s) => s.surfaceId === surfaceId);
         const deadline = performance.now() + 2000;
-        while (globalThis.benchLane.captureQueue.length < 1) {
+        while (!lane.captureFences?.has(owner) && lane.captureQueue.length < 1) {
           if (performance.now() > deadline) throw Error('The third capture did not queue.');
           await new Promise((resolve) => setTimeout(resolve, 10));
         }
-      });
+      }, target.surfaceId);
       const started = performance.now();
       await take.click();
       const handBack = row.getByRole('button', { name: 'Hand back to agent', exact: true });

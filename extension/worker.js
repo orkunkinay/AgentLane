@@ -181,6 +181,7 @@ function connect() {
             companionOpenFence: 1,
             companionAdoptFence: 1,
             readOnlyObservation: 1,
+            captureFence: 1,
           });
         } catch (error) {
           fail(error.message);
@@ -201,6 +202,10 @@ function connect() {
           return;
         }
         if (port !== connection || bridge !== 'connected') return;
+      }
+      if (m.event === 'captureFence') {
+        lane.markCapture(m.session, m.captureFence);
+        return;
       }
       if (m.op === 'suspend') {
         lane.suspend(m.session);

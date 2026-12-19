@@ -1502,3 +1502,19 @@ test('queued captures do not delay takeover and are refused after handback', asy
   }
   assert(!f.calls.some(([method, tab]) => method === 'Page.captureScreenshot' && tab === 3));
 });
+
+test('broker memory waits cannot outlive a takeover or a newer capture', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const shot = (captureFence) =>
+    f.lane.run({ op: 'screenshot', session: 'a', args: {}, captureFence });
+  f.lane.markCapture('a', 'old');
+  await f.lane.pause('a');
+  await f.lane.resume('a');
+  await assert.rejects(shot('old'), /Ownership changed/);
+  f.lane.markCapture('a', 'abandoned');
+  f.lane.markCapture('a', 'fresh');
+  await assert.rejects(shot('abandoned'), /Ownership changed/);
+  assert((await shot('fresh')).frame);
+  await assert.rejects(shot('fresh'), /Ownership changed/);
+});
