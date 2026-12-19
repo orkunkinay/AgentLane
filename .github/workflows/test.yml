@@ -2,6 +2,9 @@ name: Test
 on: [push, pull_request]
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   policy-and-browser:
     strategy:
@@ -16,12 +19,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=high
+      - run: npm audit signatures
       - run: node scripts/release-check.mjs
       - run: npm run typecheck
       - run: npm run check:platform
@@ -38,11 +45,16 @@ jobs:
       - run: npm run check:site
       - run: npm run package:extension
       - run: npm run package:source
+      - name: Scan the exact generated release archives offline
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          node scripts/release-check.mjs --archive "artifacts/chrome-store/agentlane-$version.zip"
+          node scripts/release-check.mjs --archive "artifacts/release/agentlane-source-$version.zip"
       - name: Load the packaged extension for disposable browser checks
         run: |
           unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
           echo "AGENTLANE_TEST_EXTENSION=$RUNNER_TEMP/agentlane-extension" >> "$GITHUB_ENV"
-      - run: npx playwright install --with-deps chromium
+      - run: node node_modules/playwright/cli.js install --with-deps chromium
       - run: AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
       - run: node experiments/setup.mjs
       - run: node experiments/dropdown.mjs
@@ -52,6 +64,8 @@ jobs:
       - run: node experiments/lifecycle.mjs
       - run: node experiments/browser-jobs.mjs
       - run: node experiments/human-friction.mjs
+      - name: Verify packaged extension file transfers independently
+        run: node experiments/platform-files.mjs
       - run: npm run example:platform
       - run: npm run test:platform
         if: runner.os == 'macOS'
