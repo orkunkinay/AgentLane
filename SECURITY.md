@@ -13,8 +13,8 @@ The local native host, extension, Chrome, operator SDK and OS account are truste
 Websites, screenshots, extracted text, model output and stored navigation information
 are untrusted. Native messaging uses exact extension-origin allowlists, bounded
 framing and an owner-only Unix socket. The local browser broker has no TCP listener.
-The separate isolated-worker egress proxy is a TCP service restricted to its private
-worker network. See [Chrome's native messaging contract](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
+The default isolated worker has a loopback-only forwarder and a dedicated
+Unix socket to the egress process. See [Chrome's native messaging contract](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging).
 
 A hostile process with the same OS identity can read private files, issue its own
 local grants or use legacy browser connections. AgentLane does not isolate that
@@ -132,22 +132,24 @@ auditable secure-erasure guarantee.
 ## Self-hosted isolated workers
 
 The [deployment envelope](docs/platform/DEPLOYMENT.md) uses fresh sandboxed non-root
-Chromium, read-only roots, dropped capabilities, no-new-privileges, private worker
-networks and bounded resources. A dedicated HTTPS CONNECT proxy checks canonical
+Chromium, read-only roots, dropped capabilities, no-new-privileges, a loopback-only worker
+network and bounded resources. A dedicated HTTPS CONNECT proxy checks canonical
 public-origin grants, validates all DNS answers and pins a numeric destination.
 The application also restricts document paths and methods. Read-oriented GET/HEAD
 requests can still cause application side effects. The proxy cannot inspect TLS
 contents, encrypted Host headers or business intent.
 
-Use a separate project, process, state volume and network for each tenant. The proxy
-has no client authentication and must stay on its paired private network, with no
-host-published port. No remote authenticated relay or general hostile multi-tenant
+Use a separate project, process, state volume and network for each tenant. The default
+proxy relies on a per-project owner-only socket volume. Give only its worker a
+read-only mount. Legacy TCP proxy mode has no client authentication and requires
+dedicated private network controls. Never publish its port. No remote authenticated relay or general hostile multi-tenant
 browser service is implemented. Do not expose a raw browser debugging endpoint.
 Containers share a host kernel, and deployment requires verification on that host.
 Never disable Chromium sandboxing to make a test or workload run.
 
 Controlled tests cover synthetic extraction, namespace-only positive HTTPS,
-private-address CONNECT denial and private Linux desktop concurrency. They do not
+private-address CONNECT denial, a [loopback-only Compose worker](docs/platform/DEPLOYMENT.md)
+and private Linux desktop concurrency. They do not
 establish public DNS infrastructure security, general host-gateway isolation,
 physical macOS isolation, hostile-tenant containment or long-term service reliability.
 See [threat inventory](docs/platform/THREATS.md),

@@ -23,7 +23,19 @@ and a `stats()` snapshot containing aggregate accepted, denied, active and peak
 counts. Binding `0.0.0.0` additionally requires `internalNetwork: true`. This flag
 records an explicit deployment choice. It does not inspect Docker's network or
 firewall configuration. Never publish this port on a host or shared tenant network.
-The proxy has no client authentication and must be reachable only by its worker.
+This TCP example is for a separately isolated deployment. The old CLI behavior
+now requires an explicit `--internal-network` flag. Never publish a TCP proxy.
+
+The [default stack](DEPLOYMENT.md) runs `scripts/egress.mjs /config/fleet.json`
+without a TCP listener. A private directory and owner-only Unix socket gate
+access. The path is derived from the entire normalized grant. An exclusive
+SQLite lock prevents concurrent listeners on the volume. After a crash,
+recovery requires a same-owner single-link socket, a refused connection and
+an unchanged device and inode. A live listener, ambiguous failure or changed
+path fails closed. The worker mount is read-only. Its small local forwarder
+listens only at 127.0.0.1 in the worker's own network namespace. No IP client
+has access through a Docker bridge. A compromise of either trusted process
+or access to this mount still compromises this boundary.
 
 Only CONNECT to an allowed hostname on port 443 is accepted. DNS resolves once
 per tunnel. Every returned address must be public according to `ipaddr.js` range

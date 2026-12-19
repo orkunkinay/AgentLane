@@ -1,0 +1,39 @@
+{
+  "source": "95d616e",
+  "platform": "Docker Desktop Linux arm64",
+  "initialFailure": "No available Docker internal bridge address pool. No service or extraction started.",
+  "trials": [
+    {
+      "phase": "single-batch",
+      "workerImage": "sha256:8b734da18e3f08741ac9ecb73c54d6db49bf9746851473f5561b9e2e4d6e7f18",
+      "helperImage": "sha256:0412c1c120647ab01f30af787727cff2557f2cbccf5b1dcb2f293850af9b2efb",
+      "offHostRoutes": 0,
+      "loopbackOnly": true,
+      "readOnlySocketMount": true,
+      "directTcp": "ENETUNREACH",
+      "metadataTcp": "ENETUNREACH",
+      "udp53": "ENETUNREACH",
+      "unlistedConnect": 403,
+      "verifiedExtractions": 1,
+      "mainDocumentRequests": 1,
+      "externalNetwork": false,
+      "cleanup": true
+    },
+    {
+      "phase": "continuous-pool",
+      "workerImage": "sha256:5fa25f8a63392cacda80b69c1209a953ee82ae6d62d41a51a5dc4294d205f248",
+      "helperImage": "sha256:0412c1c120647ab01f30af787727cff2557f2cbccf5b1dcb2f293850af9b2efb",
+      "offHostRoutes": 0,
+      "loopbackOnly": true,
+      "readOnlySocketMount": true,
+      "directTcp": "ENETUNREACH",
+      "metadataTcp": "ENETUNREACH",
+      "udp53": "ENETUNREACH",
+      "unlistedConnect": 403,
+      "verifiedExtractions": 1,
+      "mainDocumentRequests": 1,
+      "externalNetwork": false,
+      "cleanup": true
+    }
+  ]
+}

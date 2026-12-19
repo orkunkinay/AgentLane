@@ -31,8 +31,10 @@ a personal profile.
 
 The isolated path is operator queue → worker → sandboxed fresh Chromium → private
 proxy → permitted destination. Tenant/process/network configuration is part of the
-trusted deployment boundary. The proxy is unauthenticated and cannot be exposed to
-other tenants. A remote authenticated relay is not implemented.
+trusted deployment boundary. The default worker has only loopback and an owner-only
+socket on a read-only volume. Its separate CONNECT proxy relies on filesystem
+isolation. The opt-in TCP variant has no client authentication. Neither
+transport can be exposed to other tenants. A remote authenticated relay is not implemented.
 
 ## Deployment modes
 
@@ -101,8 +103,9 @@ security assumptions cannot be met.
   A deployment needing protection from hostile local clients needs a distinct OS
   identity and a deliberately restricted service boundary, followed by controlled
   tests that confirm no legacy or grant-issuer escape route is reachable.
-- **Network completeness.** Controlled positive HTTPS and private-IP denial fixtures
-  passed. Add authorized synthetic tests for resolver changes, redirects, workers,
+- **Network completeness.** The controlled loopback-only worker completed HTTPS and
+  returned kernel no-route errors for direct TCP, metadata and UDP port 53.
+  Private CONNECT denial tests passed. Add authorized synthetic tests for resolver changes, redirects, workers,
   service workers, WebSockets, UDP/QUIC, direct IP routes and host gateway access on
   the actual deployment host. Do not infer full SSRF containment from proxy settings.
 - **Sensitive-site behavior.** Fixture prompt injection and approval tests cover known

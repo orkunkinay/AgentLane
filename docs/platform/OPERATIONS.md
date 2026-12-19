@@ -33,12 +33,15 @@ Paths accept no queries or fragments. Configuration changes require a fresh queu
 because the fingerprint binds tenant, destination, proxy, capacity, paths and limits.
 Protect config and queue storage against other users and untrusted processes.
 
-Run the CLI inside the prepared worker environment.
+The following commands illustrate separate operator operations. Run them
+inside the prepared worker environment with the job mounted read-only as
+`/config/job.json`. The default Compose worker already runs the work loop.
+Do not start a second listener in that container. Use a fresh shard to scale.
 
 ```sh
 node scripts/fleet.mjs init /config/fleet.json
-node scripts/fleet.mjs submit /config/fleet.json examples/public-collection.json
-node scripts/fleet.mjs work /config/fleet.json
+node scripts/fleet.mjs submit /config/fleet.json /config/job.json
+node scripts/fleet.mjs work /config/fleet.json --private-egress
 node scripts/fleet.mjs health /config/fleet.json
 node scripts/fleet.mjs status /config/fleet.json public-heading-001
 node scripts/fleet.mjs result /config/fleet.json public-heading-001
@@ -81,8 +84,10 @@ when dependency references permit removal. It also ends ID deduplication for rem
 jobs. Unknown outcomes remain for review. Payload/result storage is bounded private
 JSON and may remain in storage snapshots or backups. See [fleet semantics](FLEET.md).
 
-Capacity is capped at 16. Admission pauses under low free memory or high system
-load. This is advisory sampling rather than cgroup enforcement. Independent read
+Capacity is capped at 16. The [continuous pool](POOL.md) refills each slot
+independently. It checks gateway liveness before each private claim and stops
+and drains on failure. Linux cgroup v2 pressure and quota samples guide admission.
+Hard memory and CPU enforcement remains the deployment's responsibility. Independent read
 jobs can run concurrently in separate browsers. Operators must configure process,
 memory and CPU limits at the deployment boundary. No browser process is reused
 across jobs. Polling, browser startup and conservative uncertain outcomes limit
@@ -109,7 +114,13 @@ prevents subsequent reads and result commitment. Guard checks only read SQLite;
 heartbeats write at one third of the lease duration.
 
 `node scripts/fleet.mjs monitor /config/fleet.json` returns up to 128 recent job
-metadata records, queue ages and active admission cost. It excludes page content.
+metadata records, queue ages, active admission cost, configured and admitted slots,
+CPU/memory pressure samples and retention status. It excludes page content.
+The work loop emits JSON on stderr when a slot settles or enters or exits
+pressure. Its events contain time, slot and status only. Use opaque job IDs for
+private operator queries. Direct `work` without the flag is for existing trusted
+deployments with their own network enforcement. The Compose image always
+uses `--private-egress` and expects the private socket mount.
 `node scripts/fleet.mjs ready /config/fleet.json` additionally starts and closes a
 sandboxed browser without contacting the destination. It tests browser startup,
 not proxy connectivity, DNS policy or destination availability. Use the controlled
