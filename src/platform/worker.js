@@ -2,7 +2,7 @@ import { validateFields, collectionResult } from './fields.js';
 export { collectionResult } from './fields.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
-import { freemem, totalmem, loadavg, availableParallelism } from 'node:os';
+import { cgroupPressure } from './pressure.js';
 import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 import { Fleet } from './fleet.js';
 const object = (v, keys) => {
@@ -130,23 +130,31 @@ export function submitCollection(fleet, config, input) {
     cost: 1,
   });
 }
-export function pressureCapacity(
-  config,
-  { free = freemem(), total = totalmem(), load = loadavg()[0], cpus = availableParallelism() } = {},
-) {
+export function pressureCapacity(config, sample) {
+  const {
+    free,
+    total,
+    load,
+    cpus,
+    memoryPressure = 0,
+    cpuPressure = 0,
+  } = sample ?? cgroupPressure();
   if (
-    ![free, total, load, cpus].every(Number.isFinite) ||
+    ![free, total, load, cpus, memoryPressure, cpuPressure].every(Number.isFinite) ||
     total <= 0 ||
     cpus < 1 ||
     free < 256 * 1024 * 1024 ||
     free / total < 0.05 ||
-    load > cpus * 2
+    load > cpus * 2 ||
+    memoryPressure >= 20 ||
+    cpuPressure >= 50
   )
     return 0;
   const memorySlots = Math.floor(free / (384 * 1024 * 1024));
   const cpuSlots = Math.max(1, Math.floor(cpus - load / 2));
   return Math.min(config.capacity, memorySlots, cpuSlots);
 }
+
 export async function workOnce(
   fleet,
   input,

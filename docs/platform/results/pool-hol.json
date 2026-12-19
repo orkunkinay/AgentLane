@@ -1,0 +1,51 @@
+{
+  "timestamp": "2026-12-19T23:28:04.198Z",
+  "node": "v24.18.0",
+  "fixture": "deterministic timer executor",
+  "tasks": 8,
+  "durationsMs": [
+    240,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30,
+    30
+  ],
+  "capacity": 2,
+  "repeats": 5,
+  "results": [
+    {
+      "batch": 353.081958,
+      "pool": 257.4752500000001
+    },
+    {
+      "pool": 270.21454200000005,
+      "batch": 342.77541599999995
+    },
+    {
+      "batch": 350.012917,
+      "pool": 243.85375
+    },
+    {
+      "pool": 260.8214159999998,
+      "batch": 384.41354200000023
+    },
+    {
+      "batch": 345.57162500000004,
+      "pool": 289.0374579999998
+    }
+  ],
+  "medianMs": {
+    "batch": 350.012917,
+    "pool": 260.8214159999998
+  },
+  "speedup": 1.341963870788894,
+  "limits": [
+    "scheduling control only",
+    "no browsers or models",
+    "synthetic unequal service times",
+    "no cost or browser performance claim"
+  ]
+}
