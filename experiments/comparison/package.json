@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@browserbasehq/stagehand": "4.5.0"
+  },
+  "private": true,
+  "name": "agentlane-comparison"
+}
