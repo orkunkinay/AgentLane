@@ -38,7 +38,7 @@ export function validateConfig(input) {
   } = input;
   parseOrigins([origin]);
   const proxyOrigin = parseProxy(proxy);
-  parseDocumentPaths(origin, paths);
+  const documents = parseDocumentPaths(origin, paths);
   if (
     !name(tenant) ||
     typeof directory !== 'string' ||
@@ -46,18 +46,6 @@ export function validateConfig(input) {
     !Number.isInteger(capacity) ||
     capacity < 1 ||
     capacity > 16 ||
-    !Array.isArray(paths) ||
-    !paths.length ||
-    paths.length > 128 ||
-    paths.some(
-      (path) =>
-        typeof path !== 'string' ||
-        !path.startsWith('/') ||
-        new URL(path, origin).origin !== origin ||
-        new URL(path, origin).pathname !== path ||
-        /[?#\\\u0000-\u0020]/.test(path),
-    ) ||
-    new Set(paths).size !== paths.length ||
     !Number.isInteger(leaseMs) ||
     leaseMs < 1000 ||
     leaseMs > 300000 ||
@@ -72,7 +60,7 @@ export function validateConfig(input) {
     proxy: proxyOrigin,
     directory,
     capacity,
-    paths: [...paths].sort(),
+    paths: documents.sort(),
     leaseMs,
     maxJobs,
   };

@@ -19,9 +19,13 @@ services:
     volumes:
       - ${AGENTLANE_FLEET_CONFIG:?Set an absolute operator config path}:/config/fleet.json:ro
       - state:/state
-    dns: [127.0.0.1]
-    networks: [worker]
-    depends_on: [egress]
+      - gateway:/run/agentlane:ro
+    network_mode: none
+    extra_hosts:
+      - egress:127.0.0.1
+    depends_on:
+      egress:
+        condition: service_healthy
     healthcheck:
       test: [CMD, node, scripts/fleet.mjs, health, /config/fleet.json]
       interval: 30s
@@ -43,11 +47,18 @@ services:
     cpus: 0.5
     volumes:
       - ${AGENTLANE_FLEET_CONFIG:?Set an absolute operator config path}:/config/fleet.json:ro
-    networks: [worker, egress]
+      - gateway:/run/agentlane
+    networks: [egress]
+    healthcheck:
+      test: [CMD, node, scripts/egress.mjs, /config/fleet.json, --health]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_interval: 2s
+      start_period: 10s
     restart: 'no'
 networks:
-  worker:
-    internal: true
   egress: {}
 volumes:
   state: {}
+  gateway: {}

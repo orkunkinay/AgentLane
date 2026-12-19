@@ -1,33 +1,21 @@
-import { openSync, closeSync, readSync, fstatSync, constants } from 'node:fs';
+import { runPool } from '../src/platform/pool.js';
+import { cgroupPressure } from '../src/platform/pressure.js';
+import { read } from '../src/platform/operator-file.js';
+import { checkGateway, privateWorker } from '../src/platform/private-egress.js';
 import {
   validateConfig,
   openFleet,
   submitCollection,
-  workOnce,
-  parseBoundedJSON,
+  pressureCapacity,
 } from '../src/platform/worker.js';
-function read(path) {
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-  try {
-    const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.size > 65536) throw Error('Configuration file too large');
-    const buffer = Buffer.alloc(65537);
-    let used = 0,
-      n;
-    while (used < buffer.length && (n = readSync(fd, buffer, used, buffer.length - used, null)))
-      used += n;
-    if (used > 65536) throw Error('Configuration file too large');
-    return parseBoundedJSON(
-      new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, used)),
-    );
-  } finally {
-    closeSync(fd);
-  }
-}
 const [action, path, arg, extra] = process.argv.slice(2);
-let fleet;
+let fleet, relay;
 try {
   const config = validateConfig(read(path));
+  const privateMode = action === 'work' && arg === '--private-egress';
+  if (action === 'work' && ((arg !== undefined && !privateMode) || extra !== undefined))
+    throw Error('Invalid worker transport');
+  if (privateMode) relay = await privateWorker(config);
   fleet = openFleet(config, { init: action === 'init' });
   let result;
   if (action === 'init' || action === 'health' || action === 'status')
@@ -43,8 +31,19 @@ try {
   } else if (action === 'retention') result = fleet.retentionStatus();
   else if (action === 'dispose') result = fleet.dispose({ id: arg });
   else if (action === 'result') result = fleet.status(arg, { includePrivate: true });
-  else if (action === 'monitor') result = { ...fleet.stats(), jobs: fleet.list() };
-  else if (action === 'ready') {
+  else if (action === 'monitor') {
+    const sample = cgroupPressure();
+    result = {
+      ...fleet.stats(),
+      jobs: fleet.list(),
+      resources: {
+        ...sample,
+        admittedSlots: pressureCapacity(config, sample),
+        configuredSlots: config.capacity,
+      },
+      retention: fleet.retentionStatus(),
+    };
+  } else if (action === 'ready') {
     const { launchIsolated } = await import('../src/platform/isolated.js');
     const backend = await launchIsolated({
       origin: config.origin,
@@ -61,24 +60,25 @@ try {
     const abort = new AbortController();
     process.once('SIGINT', () => abort.abort());
     process.once('SIGTERM', () => abort.abort());
-    while (!abort.signal.aborted) {
-      const outcomes = await Promise.all(
-        Array.from({ length: config.capacity }, () =>
-          workOnce(fleet, config, { signal: abort.signal }),
-        ),
-      );
-      if (outcomes.every((r) => !r.worked))
-        await new Promise((r) => {
-          const timer = setTimeout(done, 1000);
-          function done() {
-            clearTimeout(timer);
-            abort.signal.removeEventListener('abort', done);
-            r();
-          }
-          abort.signal.addEventListener('abort', done, { once: true });
-        });
-    }
-    result = fleet.stats();
+    const pressured = new Set();
+    const report = await runPool(fleet, config, {
+      signal: abort.signal,
+      beforeClaim: privateMode ? () => checkGateway(config) : undefined,
+      onEvent({ type, slot, state }) {
+        // Suppress unchanged idle/pressure events. IDs, results and URLs stay
+        // out of routine logs. Operators can query per-job history locally.
+        const previous = pressured.has(slot);
+        if (type === 'pressure') {
+          if (previous) return;
+          pressured.add(slot);
+        } else {
+          pressured.delete(slot);
+          if (type === 'idle' && !previous) return;
+        }
+        console.error(JSON.stringify({ event: 'worker.' + type, at: Date.now(), slot, state }));
+      },
+    });
+    result = report.stats;
   } else throw Error('Unknown fleet command');
   console.log(JSON.stringify(result));
 } catch (error) {
@@ -101,5 +101,9 @@ try {
   console.error('Fleet command failed. Check private configuration, grants and operation state.');
   process.exitCode = 1;
 } finally {
-  fleet?.close();
+  try {
+    fleet?.close();
+  } finally {
+    await relay?.close();
+  }
 }

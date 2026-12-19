@@ -14,6 +14,6 @@ COPY src/ ./src/
 COPY extension/ ./extension/
 COPY scripts/fleet.mjs scripts/egress.mjs ./scripts/
 COPY deploy/worker/sandbox-smoke.mjs deploy/worker/collection-smoke.mjs ./deploy/worker/
-RUN mkdir -p /state /config && chown -R node:node /state && chmod 0700 /state
+RUN mkdir -p /state /config /run/agentlane && chown node:node /state /run/agentlane && chmod 0700 /state /run/agentlane
 USER node
-CMD ["node", "scripts/fleet.mjs", "work", "/config/fleet.json"]
+CMD ["node", "scripts/fleet.mjs", "work", "/config/fleet.json", "--private-egress"]
