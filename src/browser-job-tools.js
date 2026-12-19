@@ -24,7 +24,7 @@ export function registerBrowserJobs(server, directory, admitted) {
   }
   tool(
     'browser_submit',
-    'Submit a bounded workflow to the independent Chrome worker. Inputs require an exact observed screenshot SHA-256 and recipient origin. A mismatched image stops the task.',
+    'Submit a bounded workflow to the independent Chrome worker. Inputs require an exact observed screenshot SHA-256 and recipient origin. A mismatched image stops the task. Optional finalSha256 verifies final screenshot equality. Completed dispatch and result.verification are distinct. budgetMs bounds execution.',
     { id, workflow: workflowSchema, priority },
     async (a) => {
       const bridge = new BrowserClient({ environment, ephemeral: true });

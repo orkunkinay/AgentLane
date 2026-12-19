@@ -17,26 +17,56 @@ const steps = z.discriminatedUnion('action', [
     .object({ action: z.literal('fill'), sha256: digest, ...point, text: z.string().max(2048) })
     .strict(),
 ]);
-export const workflowSchema = z.object({ url, steps: z.array(steps).min(1).max(12) }).strict();
-export async function executeWorkflow(queue, job, environment, signal) {
+export const workflowSchema = z
+  .object({
+    url,
+    steps: z.array(steps).min(1).max(12),
+    finalSha256: digest.optional(),
+    budgetMs: z.number().int().min(100).max(600000).optional(),
+  })
+  .strict();
+export async function executeWorkflow(
+  queue,
+  job,
+  environment,
+  signal,
+  { clientFactory = (options) => new BrowserClient(options) } = {},
+) {
   const plan = workflowSchema.parse(JSON.parse(job.script));
-  const client = new BrowserClient({ environment, ephemeral: true });
+  const deadline = AbortSignal.timeout(plan.budgetMs ?? 120000);
+  signal = AbortSignal.any([signal, deadline]);
+  const client = clientFactory({ environment, ephemeral: true });
   const frames = [];
   let opened = false;
+  let mutationPending = false;
+  let progress = 0;
+  let verified = false;
   try {
+    signal.throwIfAborted();
+    mutationPending = true;
     await client.call('open', { url: plan.url }, { signal });
     opened = true;
-    let progress = 0;
+    mutationPending = false;
+
     for (const step of plan.steps) {
       signal.throwIfAborted();
       queue.checkpoint(job, progress);
-      if (step.action === 'navigate') await client.call('navigate', { url: step.url }, { signal });
-      else {
+      verified = false;
+      if (step.action === 'navigate') {
+        mutationPending = true;
+        await client.call('navigate', { url: step.url }, { signal });
+        mutationPending = false;
+      } else {
         const shot = await client.call('screenshot', {}, { signal });
         const sha256 = createHash('sha256').update(Buffer.from(shot.data, 'base64')).digest('hex');
         frames.push({ step: progress, sha256 });
         if (step.sha256 && sha256 !== step.sha256)
-          return { state: 'needs_review', result: { reason: 'observed frame changed', frames } };
+          return {
+            state: 'needs_review',
+            result: { reason: 'FRAME_CHANGED', frames, verification: { verified: false } },
+          };
+        if (step.action === 'verify') verified = true;
+        if (['click', 'fill'].includes(step.action)) mutationPending = true;
         if (step.action === 'click')
           await client.call(
             'workflowClick',
@@ -50,9 +80,42 @@ export async function executeWorkflow(queue, job, environment, signal) {
             { signal },
           );
       }
+      mutationPending = false;
       queue.checkpoint(job, ++progress);
     }
-    return { state: 'completed', result: { frames } };
+    if (plan.finalSha256) {
+      signal.throwIfAborted();
+      const shot = await client.call('screenshot', {}, { signal });
+      const sha256 = createHash('sha256').update(Buffer.from(shot.data, 'base64')).digest('hex');
+      frames.push({ step: progress, sha256 });
+      if (sha256 !== plan.finalSha256)
+        return {
+          state: 'needs_review',
+          result: { frames, reason: 'POSTCONDITION_FAILED', verification: { verified: false } },
+        };
+      verified = true;
+    }
+    return {
+      state: 'completed',
+      result: {
+        frames,
+        verification: { verified, method: verified ? 'screenshot_sha256' : 'none' },
+      },
+    };
+  } catch (error) {
+    return {
+      state: mutationPending ? 'outcome_unknown' : signal.aborted ? 'cancelled' : 'failed',
+      result: {
+        frames,
+        progress,
+        verification: { verified: false },
+        reason: deadline.aborted
+          ? 'BUDGET_EXCEEDED'
+          : signal.aborted
+            ? 'CANCELLED'
+            : 'BROWSER_OPERATION_FAILED',
+      },
+    };
   } finally {
     // Disconnect also releases ephemeral ownership. Cleanup cannot change a verified outcome.
     // A lost connection cannot safely be reused to close a new session.

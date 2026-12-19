@@ -73,10 +73,10 @@ try {
       }),
     );
   }
-  async function submit(id, steps) {
+  async function submit(id, steps, options = {}) {
     const r = await client.callTool({
       name: 'runtime_browser_submit',
-      arguments: { id, workflow: { url, steps } },
+      arguments: { id, workflow: { url, steps, ...options } },
     });
     assert.ok(!r.isError, r.content[0].text);
     return JSON.parse(r.content[0].text);
@@ -114,9 +114,16 @@ try {
   const done = await terminal(id);
   assert.equal(done.state, 'completed', JSON.stringify(done));
   assert.equal(done.progress, 3);
+  assert.equal(done.result.verification.verified, true);
   assert.deepEqual(commits, ['approved fixture']);
   await connect();
   assert.equal((await submit(id, steps)).state, 'completed');
+  const finalCheck = randomUUID();
+  await submit(finalCheck, [{ action: 'observe' }], { finalSha256: before });
+  assert.equal((await terminal(finalCheck)).result.verification.verified, true);
+  const finalMismatch = randomUUID();
+  await submit(finalMismatch, [{ action: 'observe' }], { finalSha256: '0'.repeat(64) });
+  assert.equal((await terminal(finalMismatch)).result.reason, 'POSTCONDITION_FAILED');
   const rejected = randomUUID();
   await submit(rejected, [{ ...steps[1], sha256: '0'.repeat(64) }]);
   const mismatch = await terminal(rejected);
@@ -148,7 +155,11 @@ try {
   attentionControl('resume', rig.bridgeState);
   assert.equal(uncertain.state, 'outcome_unknown');
   assert.equal(uncertain.progress, 2);
+  assert.equal(uncertain.result.verification.verified, false);
   assert.equal((await submit(interrupted, interruptedSteps)).state, 'outcome_unknown');
+  assert.deepEqual(commits, ['approved fixture', 'approved fixture']);
+  queue.reconcileBrowser(interrupted, uncertain.run, '0'.repeat(64), 'completed');
+  assert.equal(queue.status(interrupted).reconciliation.resolution, 'completed');
   assert.deepEqual(commits, ['approved fixture', 'approved fixture']);
   console.log(
     JSON.stringify({
@@ -158,6 +169,9 @@ try {
       interruptedWorkflow: uncertain.state,
       interruptedProgress: uncertain.progress,
       submissions: commits.length,
+      finalAssertion: queue.status(finalCheck).result.verification.verified,
+      finalMismatch: queue.status(finalMismatch).result.reason,
+      reconciliation: queue.status(interrupted).reconciliation.resolution,
     }),
   );
 } finally {

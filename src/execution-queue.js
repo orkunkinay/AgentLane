@@ -197,14 +197,29 @@ export class ExecutionQueue {
       .map((row) => ({ ...row, resources: JSON.parse(row.resources).filter(Boolean) }));
   }
   status(id) {
-    const columns =
-      this.kind === 'managed'
-        ? 'id,state,priority,created,result,run'
-        : 'id,state,priority,created,result';
+    const columns = ['managed', 'browser'].includes(this.kind)
+      ? 'id,state,priority,created,result,run'
+      : 'id,state,priority,created,result';
     const row = this.db.prepare(`SELECT ${columns} FROM job WHERE id=?`).get(id);
     if (!row) throw Error('Unknown execution job.');
     const progress = this.db.prepare('SELECT progress FROM checkpoint WHERE id=?').get(id);
-    return { ...row, ...progress, result: row.result ? JSON.parse(row.result) : null };
+    const reconciliation =
+      this.kind === 'browser' &&
+      this.db
+        .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reconciliation'")
+        .get()
+        ? this.db
+            .prepare(
+              'SELECT run,evidence AS evidenceSha256,resolution,recorded FROM reconciliation WHERE id=?',
+            )
+            .get(id)
+        : undefined;
+    return {
+      ...row,
+      ...progress,
+      result: row.result ? JSON.parse(row.result) : null,
+      ...(reconciliation ? { reconciliation } : {}),
+    };
   }
   control(id, op, priority, { expected } = {}) {
     return this.transaction(() => {
@@ -230,6 +245,29 @@ export class ExecutionQueue {
           .prepare('UPDATE job SET script=NULL,state=? WHERE id=?')
           .run(['running', 'cancelling'].includes(state) ? 'cancelling' : 'cancelled', id);
       else throw Error('Unsupported transition for this job.');
+      return this.status(id);
+    });
+  }
+  reconcileBrowser(id, run, evidenceSha256, resolution) {
+    if (
+      this.kind !== 'browser' ||
+      !uuid.test(id) ||
+      !uuid.test(run) ||
+      !/^[0-9a-f]{64}$/.test(evidenceSha256) ||
+      !['completed', 'failed', 'cancelled'].includes(resolution)
+    )
+      throw Error('Invalid browser reconciliation.');
+    return this.transaction(() => {
+      this.db.exec(`CREATE TABLE IF NOT EXISTS reconciliation(
+        id TEXT PRIMARY KEY, run TEXT NOT NULL, evidence TEXT NOT NULL,
+        resolution TEXT NOT NULL, recorded INTEGER NOT NULL)`);
+      const changed = this.db
+        .prepare("UPDATE job SET state=? WHERE id=? AND run=? AND state='outcome_unknown'")
+        .run(resolution, id, run);
+      if (!changed.changes) throw Error('Reconciliation requires the exact unknown attempt.');
+      this.db
+        .prepare('INSERT INTO reconciliation VALUES(?,?,?,?,?)')
+        .run(id, run, evidenceSha256, resolution, Date.now());
       return this.status(id);
     });
   }

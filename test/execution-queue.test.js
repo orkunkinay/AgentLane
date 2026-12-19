@@ -63,3 +63,24 @@ for (const kind of ['browser', 'terminal']) {
     assert.equal(queue.claim(), undefined);
   });
 }
+
+test('browser reconciliation binds the exact unknown attempt and never requeues', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'agentlane-reconcile-'));
+  const queue = new ExecutionQueue(join(root, 'queue'), 'fixture', 'fixture', true, 'browser');
+  t.after(() => {
+    queue.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const id = randomUUID();
+  queue.submit(id, 'fixture');
+  const job = queue.claim();
+  assert.throws(() => queue.reconcileBrowser(id, job.run, '0'.repeat(64), 'completed'));
+  queue.recover();
+  assert.throws(() => queue.reconcileBrowser(id, randomUUID(), '0'.repeat(64), 'completed'));
+  assert.throws(() => queue.reconcileBrowser(id, job.run, '0'.repeat(64), 'queued'));
+  const result = queue.reconcileBrowser(id, job.run, '0'.repeat(64), 'completed');
+  assert.equal(result.state, 'completed');
+  assert.equal(result.reconciliation.run, job.run);
+  assert.equal(queue.claim(), undefined);
+  assert.throws(() => queue.reconcileBrowser(id, job.run, '0'.repeat(64), 'failed'));
+});
