@@ -60,3 +60,24 @@ After extraction, run `npm ci --ignore-scripts`, `npm run typecheck`, `npm run c
 features described in the validation guide. Browser checks additionally need the
 Playwright Chromium download. Packaging does not install anything into personal
 Chrome or native messaging settings.
+
+## Reviewed candidate and minimum runtime
+
+Source packaging requires all allowlisted files to match the committed revision.
+Untracked files under those roots, staged additions, modifications and deletions
+stop packaging. The check runs before copying and again before generating
+provenance. A changed source commit also stops the build. Commit the reviewed
+candidate before running `package:source`. Root `llms.txt` is included when tracked.
+Ignored build artifacts remain outside the distribution.
+
+The syntax checker includes nested JS, MJS and CJS files and overlaps at most four
+Node syntax checker processes. It skips installed dependency and artifact
+subdirectories. Every collected file still receives Node's own syntax check.
+
+On 2026-12-19, official Node 22.13.0 archives were downloaded into ignored artifacts
+and verified against nodejs.org's published SHA256 list. No system installation
+changed. Darwin arm64 passed twelve targeted release/Fleet tests, SDK typechecking,
+platform inventory validation and release checks. Linux arm64 ran the same twelve
+tests in a network-disabled, read-only container with 512 MiB memory and one CPU.
+These focused results do not establish the full browser matrix or hosted CI status.
+The full GitHub workflow still requires its own successful hosted run.

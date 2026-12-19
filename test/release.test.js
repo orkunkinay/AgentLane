@@ -35,6 +35,7 @@ test('source distribution includes validation, site and type fixtures without ig
     'assets/style.css',
     'privacy/index.html',
     'index.html',
+    'llms.txt',
     '.prettierrc.json',
     'tsconfig.sdk.json',
     'examples/collect.mjs',
@@ -48,4 +49,62 @@ test('source distribution includes validation, site and type fixtures without ig
     '.git/config',
   ])
     assert(!releasePath(path), path);
+});
+
+test('release packaging refuses omitted or changed reviewed sources', async (t) => {
+  const { reviewedReleasePaths } = await import('../scripts/release-artifacts.mjs');
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { execFileSync } = await import('node:child_process');
+  const root = await mkdtemp(join(tmpdir(), 'al-release-tree-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
+  git('init', '-q');
+  git('config', 'user.name', 'Fixture');
+  git('config', 'user.email', 'fixture@example.invalid');
+  await mkdir(join(root, 'src'));
+  await writeFile(join(root, 'src/main.js'), 'export const n = 1;');
+  git('add', '.');
+  git('commit', '-qm', 'Fixture');
+  assert.deepEqual(reviewedReleasePaths(root), ['src/main.js']);
+  await writeFile(join(root, 'src/untracked.js'), 'export const n = 2;');
+  assert.throws(() => reviewedReleasePaths(root), /Commit reviewed/);
+  git('add', '.');
+  assert.throws(() => reviewedReleasePaths(root), /Commit reviewed/);
+  git('commit', '-qm', 'Fixture addition');
+  await writeFile(join(root, 'src/main.js'), 'export const n = 3;');
+  assert.throws(() => reviewedReleasePaths(root), /Commit reviewed/);
+  git('checkout', '--', 'src/main.js');
+  await rm(join(root, 'src/main.js'));
+  assert.throws(() => reviewedReleasePaths(root), /Commit reviewed/);
+});
+
+test('recursive syntax checks include CJS and nested failures while excluding installed dependencies', async (t) => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join, resolve } = await import('node:path');
+  const { execFileSync } = await import('node:child_process');
+  const root = await mkdtemp(join(tmpdir(), 'al-syntax-fixture-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const dir of ['src', 'extension', 'scripts', 'experiments', 'test', 'examples', 'deploy'])
+    await mkdir(join(root, dir));
+  for (const file of [
+    'package.json',
+    'package-lock.json',
+    '.prettierrc.json',
+    'extension/manifest.json',
+  ])
+    await writeFile(join(root, file), '{}');
+  await mkdir(join(root, 'src/nested'));
+  await mkdir(join(root, 'src/node_modules'));
+  await writeFile(join(root, 'src/node_modules/ignored.js'), 'invalid source {{{');
+  await writeFile(join(root, 'src/nested/example.cjs'), 'module.exports = 1;');
+  const script = resolve('scripts/check.mjs');
+  assert.match(
+    execFileSync(process.execPath, [script], { cwd: root, encoding: 'utf8' }),
+    /Syntax checked 1 JavaScript/,
+  );
+  await writeFile(join(root, 'src/nested/example.cjs'), 'module.exports = {;');
+  assert.throws(() => execFileSync(process.execPath, [script], { cwd: root, stdio: 'pipe' }));
 });

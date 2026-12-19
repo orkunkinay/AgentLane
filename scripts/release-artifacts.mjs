@@ -25,6 +25,15 @@ export function releasePath(path) {
     )
   );
 }
+export function reviewedReleasePaths(root) {
+  const list = (args) =>
+    execFileSync('git', args, { cwd: root }).toString().split('\0').filter(Boolean);
+  const changed = list(['diff', '--name-only', '-z', 'HEAD']).filter(releasePath);
+  const untracked = list(['ls-files', '--others', '--exclude-standard', '-z']).filter(releasePath);
+  if (changed.length || untracked.length)
+    throw Error('Commit reviewed release files before packaging');
+  return list(['ls-files', '-z']).filter(releasePath).sort();
+}
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 export function cycloneDx(lock) {
   const entries = Object.entries(lock.packages).filter(([path]) => path);
@@ -62,12 +71,8 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
   output = resolve(output);
   const checked = await releaseCheck(root);
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json')));
-  const paths = execFileSync('git', ['ls-files', '-z'], { cwd: root })
-    .toString()
-    .split('\0')
-    .filter(Boolean)
-    .filter(releasePath)
-    .sort();
+  const paths = reviewedReleasePaths(root);
+  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   if (!paths.includes('extension/scoped.js'))
     throw Error('Commit reviewed scoped extension before release');
   const staging = await mkdtemp(join(tmpdir(), 'agentlane-release-'));
@@ -126,6 +131,11 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
         );
       }
     }
+    reviewedReleasePaths(root);
+    if (
+      execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== commit
+    )
+      throw Error('Source commit changed during release build');
     const provenance = {
       files: inventory,
       sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
