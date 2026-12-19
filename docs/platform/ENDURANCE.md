@@ -43,10 +43,29 @@ stopped tmpfs. Reports now travel through the retained container stdout. These
 failed attempts remain in ignored development artifacts. Long-run evidence follows
 when the explicitly requested trial completes.
 
-The 60-cycle trial began at 22:49 UTC on 2026-12-19. Its first verified cycle is
-recorded in `results/endurance.json` with status `running`. The expected finish is
-about 23:34 UTC. The active worker is
-`al-endurance-83424-1797720552703-worker`; use Docker logs for later cycle receipts.
-The orchestrator writes the final report only after every cycle and independent
-server ledger verification, then removes its own containers and network. A running
-checkpoint does not establish completed endurance acceptance.
+The 60-cycle trial completed from 22:49:17 to 23:34:32 UTC on 2026-12-19,
+lasting 2,714.84 seconds (45 minutes 14.84 seconds). All 60 cycle-specific headings
+matched their expected truth. The HTTPS server ledger recorded exactly 60 requests.
+Each duplicate submission reused its job without another browser request. All 60
+unauthorized-path submissions were rejected. No cycle failed. The orchestrator
+verified the ledger, exited successfully and removed its own containers and internal
+network. These resources were checked absent after completion.
+
+The worker container lifetime memory peak was 341,110,784 bytes (325.31 MiB).
+Controller RSS was 123,801,600 bytes after the first cycle and 88,326,144 after the
+last. All sampled memory event counters, including OOM and OOM kills, stayed zero.
+Cgroup CPU usage totaled 48.52 seconds, with 42.18 seconds of cumulative throttling
+under the one-CPU ceiling. Per-cycle wall-time median was 789 ms and p95 was 1,605 ms.
+These durations include browser launch, navigation, extraction and cleanup, and
+exclude the deliberate 46-second interval. Pressure and per-cycle samples are retained
+in `results/endurance.json`. The run shows bounded behavior for this low-duty fixture
+and does not establish an arbitrary-site lifetime memory bound.
+
+The harness revision was `39a6f9e0eccc95b5b7402beeb8072e0d9c7a04a4`.
+The immutable runtime image was
+`sha256:0412c1c120647ab01f30af787727cff2557f2cbccf5b1dcb2f293850af9b2efb`.
+Later repository edits are outside this image qualification. The pilot and all failed
+harness attempts remain recorded above and in ignored raw logs. This trial covers
+controlled queue reopen and browser replacement, while abrupt worker death, public
+Internet reliability, hostile tenant isolation, model quality/cost and physical human
+noninterruption require separate evidence.
