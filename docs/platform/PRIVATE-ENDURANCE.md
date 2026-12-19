@@ -50,3 +50,14 @@ pilot report is retained in `results/private-endurance-short.json`. No applicati
 side effect was replayed. The long run remains pending until its completed report
 and cleanup receipts exist. This qualification does not establish hostile-tenant
 isolation, Internet service availability, physical noninterruption or model quality.
+
+The extended trial started at 23:41:24 UTC on 2026-12-19 with harness revision
+`ec5a7810d5c496f0293f51f808bb79cb80d290b6` and worker image
+`sha256:5fa25f8a63392cacda80b69c1209a953ee82ae6d62d41a51a5dc4294d205f248`.
+Its live project is `al-private-d85761db-c4b3-4fe8-8a81-a543fdda7140` and foreground
+tool session is `1001`. The expected finish is approximately 07:42 UTC on December
+20, extended by any host-sleep gaps. The controlled kill/restart/reconciliation and
+first safe objective passed. The report remains `running`; this checkpoint does
+not establish eight-hour acceptance. Read the atomic JSON for current completion,
+resource measurements and failure state. The raw log is retained under ignored
+`artifacts/platform/private-endurance-240.log`.

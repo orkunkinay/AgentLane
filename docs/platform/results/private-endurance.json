@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "status": "running",
+  "started": "2026-12-19T23:41:24.804Z",
+  "cycles": 240,
+  "intervalMs": 120000,
+  "project": "al-private-d85761db-c4b3-4fe8-8a81-a543fdda7140",
+  "revision": "ec5a7810d5c496f0293f51f808bb79cb80d290b6",
+  "samples": [
+    {
+      "id": "private-cycle-0",
+      "observedJobRows": 2,
+      "orchestratorRss": 46186496,
+      "cgroup": {
+        "memory.current": "196526080",
+        "memory.peak": "255205376",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+        "cpu.stat": "usage_usec 4447060\nuser_usec 2440294\nsystem_usec 2006765\nnice_usec 0\nnr_periods 67\nnr_throttled 2\nthrottled_usec 20787\nnr_bursts 0\nburst_usec 0",
+        "cpu.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=21928\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=20497",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+        "pids.current": "19"
+      },
+      "cycle": 0,
+      "at": "2026-12-19T23:41:48.414Z",
+      "elapsedMs": 5079,
+      "ledgerEntries": 2,
+      "monitor": {
+        "paused": false,
+        "revoked": false,
+        "epoch": 0,
+        "oldestQueuedMs": 0,
+        "activeCost": 0,
+        "states": {
+          "failed": 1,
+          "succeeded": 1
+        },
+        "resources": {
+          "free": 1429884928,
+          "total": 2147483648,
+          "cpus": 2,
+          "load": 0,
+          "memoryPressure": 0,
+          "cpuPressure": 0,
+          "admittedSlots": 1,
+          "configuredSlots": 1
+        },
+        "retention": {
+          "lastPurge": null,
+          "privateTerminalJobs": 2,
+          "protectedJobs": 0,
+          "databaseBytes": 28672,
+          "freePages": 0
+        }
+      }
+    }
+  ],
+  "failures": [],
+  "completed": 1,
+  "duplicatesPrevented": 1,
+  "hostGaps": [],
+  "workerImage": "sha256:5fa25f8a63392cacda80b69c1209a953ee82ae6d62d41a51a5dc4294d205f248",
+  "helperImage": "sha256:0412c1c120647ab01f30af787727cff2557f2cbccf5b1dcb2f293850af9b2efb",
+  "substrate": {
+    "Platform": {
+      "Name": "Docker Desktop 4.83.0 (234302)"
+    },
+    "Version": "29.6.2",
+    "ApiVersion": "1.55",
+    "MinAPIVersion": "1.40",
+    "Os": "linux",
+    "Arch": "arm64",
+    "Components": [
+      {
+        "Name": "Engine",
+        "Version": "29.6.2",
+        "Details": {
+          "ApiVersion": "1.55",
+          "Arch": "arm64",
+          "BuildTime": "Thu Jul 16 16:13:03 2026",
+          "Experimental": "false",
+          "GitCommit": "3d80467",
+          "GoVersion": "go1.26.5",
+          "KernelVersion": "6.12.76-linuxkit",
+          "MinAPIVersion": "1.40",
+          "Module": "github.com/moby/moby/v2",
+          "ModuleVersion": "v2.0.0+unknown",
+          "Os": "linux"
+        }
+      },
+      {
+        "Name": "containerd",
+        "Version": "v2.2.5",
+        "Details": {
+          "GitCommit": "e53c7c1516c3b2bff98eb76f1f4117477e6f4e66"
+        }
+      },
+      {
+        "Name": "runc",
+        "Version": "1.3.6",
+        "Details": {
+          "GitCommit": "v1.3.6-0-g491b69ba"
+        }
+      },
+      {
+        "Name": "docker-init",
+        "Version": "0.19.0",
+        "Details": {
+          "GitCommit": "de40ad0"
+        }
+      }
+    ],
+    "GitCommit": "3d80467",
+    "GoVersion": "go1.26.5",
+    "KernelVersion": "6.12.76-linuxkit",
+    "BuildTime": "2026-07-16T16:13:03.000000000+00:00"
+  },
+  "security": {
+    "offHostRoutes": 0,
+    "loopbackOnly": true,
+    "readOnlySocketMount": true,
+    "directTcp": "ENETUNREACH",
+    "metadataTcp": "ENETUNREACH",
+    "udp53": "ENETUNREACH",
+    "unlistedConnect": 403
+  },
+  "limits": {
+    "cpus": 2,
+    "memoryBytes": 2147483648,
+    "pids": 256,
+    "slots": 1,
+    "networkMode": "none"
+  },
+  "recovery": {
+    "requestReachedFixture": true,
+    "unknownPreserved": true,
+    "duplicateRequests": 0,
+    "resolution": {
+      "id": "interrupted-read",
+      "outcome": "failed",
+      "attempt": "b9f46b60-d478-41f7-9c1b-9b2205419228",
+      "epoch": 0,
+      "evidenceDigest": "3bd7d41a7c6756920780ca279023279d13936cdf8e54eb368725f4b7a1f13374"
+    }
+  }
+}
