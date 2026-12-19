@@ -1,12 +1,47 @@
 // Packaged isolated-world functions. Arguments are data and never executable source.
 export function attachText(x, y, origin, name, body, binary) {
   if (location.origin !== origin) return false;
+  // Kept inside the packaged function because it is serialized in isolation.
+  const visible = (element) => {
+    if (!element?.isConnected || element.getRootNode() !== document) return false;
+    let depth = 0;
+    for (let node = element; node; node = node.parentElement) {
+      if (++depth > 128 || node.matches('[hidden], [inert], [aria-hidden=true]')) return false;
+      const style = getComputedStyle(node);
+      if (
+        style.display === 'none' ||
+        style.visibility !== 'visible' ||
+        Number(style.opacity) === 0 ||
+        style.contentVisibility === 'hidden' ||
+        style.filter !== 'none' ||
+        style.clipPath !== 'none' ||
+        style.maskImage !== 'none'
+      )
+        return false;
+    }
+    const rect = element.getBoundingClientRect();
+    return (
+      Number.isFinite(x) &&
+      Number.isFinite(y) &&
+      x >= 0 &&
+      y >= 0 &&
+      x < innerWidth &&
+      y < innerHeight &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      x >= rect.left &&
+      x < rect.right &&
+      y >= rect.top &&
+      y < rect.bottom
+    );
+  };
   const input = document.elementFromPoint(x, y);
   if (
     !(input instanceof HTMLInputElement) ||
     input.type !== 'file' ||
-    input.disabled ||
-    input.webkitdirectory
+    input.matches(':disabled') ||
+    input.webkitdirectory ||
+    !visible(input)
   )
     return false;
   const transfer = new DataTransfer();
@@ -19,6 +54,14 @@ export function attachText(x, y, origin, name, body, binary) {
   transfer.items.add(
     new File([bytes], name, { type: binary ? 'application/octet-stream' : 'text/plain' }),
   );
+  if (
+    location.origin !== origin ||
+    document.elementFromPoint(x, y) !== input ||
+    input.matches(':disabled') ||
+    input.webkitdirectory ||
+    !visible(input)
+  )
+    return false;
   input.files = transfer.files;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -53,9 +96,51 @@ export function dragWithinDocument(x, y, origin, endX, endY) {
 }
 export async function downloadText(x, y, origin, binary) {
   if (location.origin !== origin) return false;
-  const link = document.elementFromPoint(x, y)?.closest('a[download]');
-  if (!link) return false;
+  const visible = (element) => {
+    if (!element?.isConnected || element.getRootNode() !== document) return false;
+    let depth = 0;
+    for (let node = element; node; node = node.parentElement) {
+      if (++depth > 128 || node.matches('[hidden], [inert], [aria-hidden=true]')) return false;
+      const style = getComputedStyle(node);
+      if (
+        style.display === 'none' ||
+        style.visibility !== 'visible' ||
+        Number(style.opacity) === 0 ||
+        style.contentVisibility === 'hidden' ||
+        style.filter !== 'none' ||
+        style.clipPath !== 'none' ||
+        style.maskImage !== 'none'
+      )
+        return false;
+    }
+    const rect = element.getBoundingClientRect();
+    return (
+      Number.isFinite(x) &&
+      Number.isFinite(y) &&
+      x >= 0 &&
+      y >= 0 &&
+      x < innerWidth &&
+      y < innerHeight &&
+      rect.width > 0 &&
+      rect.height > 0 &&
+      x >= rect.left &&
+      x < rect.right &&
+      y >= rect.top &&
+      y < rect.bottom
+    );
+  };
+  const hit = document.elementFromPoint(x, y);
+  const link = hit?.closest('a[download]');
+  if (!link || !visible(hit) || !visible(link)) return false;
   const url = new URL(link.href);
+  const name = link.download;
+  const current = () =>
+    location.origin === origin &&
+    link.href === url.href &&
+    link.download === name &&
+    document.elementFromPoint(x, y)?.closest('a[download]') === link &&
+    visible(document.elementFromPoint(x, y)) &&
+    visible(link);
   if (
     url.origin !== origin ||
     !['http:', 'https:'].includes(url.protocol) ||
@@ -66,6 +151,7 @@ export async function downloadText(x, y, origin, binary) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);
   try {
+    if (!current()) return false;
     const response = await fetch(url.href, {
       signal: controller.signal,
       redirect: 'error',
@@ -74,6 +160,7 @@ export async function downloadText(x, y, origin, binary) {
       cache: 'no-store',
     });
     if (
+      !current() ||
       !response.ok ||
       (!binary &&
         response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !==
@@ -94,9 +181,10 @@ export async function downloadText(x, y, origin, binary) {
         for (const byte of chunk.value) text += String.fromCharCode(byte);
       } else text += decoder.decode(chunk.value, { stream: true });
     }
+    if (!current()) return false;
     return {
-      name: /^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,99}$/.test(link.download)
-        ? link.download
+      name: /^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,99}$/.test(name)
+        ? name
         : binary
           ? 'download.bin'
           : 'download.txt',
