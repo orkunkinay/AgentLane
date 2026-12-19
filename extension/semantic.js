@@ -10,6 +10,48 @@ export function semanticDocument(request) {
     String(s || '')
       .replace(/\s+/g, ' ')
       .trim();
+  const sensitiveInput = (node) =>
+    node instanceof HTMLInputElement && /password|cc-|one-time|username/i.test(node.autocomplete);
+  const visibleText = (root) => {
+    const texts = document.createTreeWalker(root, 4);
+    const parts = [];
+    let node,
+      count = 0;
+    while ((node = texts.nextNode())) {
+      if (++count > 512) return '';
+      let visible = true;
+      for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (
+          parent.matches(
+            'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [inert], [aria-hidden=true]',
+          ) ||
+          style.visibility !== 'visible' ||
+          style.display === 'none' ||
+          Number(style.opacity) === 0
+        ) {
+          visible = false;
+          break;
+        }
+      }
+      if (visible) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.bottom > 0 &&
+          rect.right > 0 &&
+          rect.top < 760 &&
+          rect.left < 1100
+        )
+          parts.push(node.textContent);
+      }
+      if (parts.join(' ').length > 512) return '';
+    }
+    return parts.join(' ');
+  };
   const candidates = [];
   let visited = 0;
   const walker = document.createTreeWalker(document.body || document.documentElement, 1);
@@ -40,12 +82,9 @@ export function semanticDocument(request) {
                       : ['p', 'span'].includes(tag)
                         ? 'text'
                         : null;
-    if (
-      element instanceof HTMLInputElement &&
-      /password|cc-|one-time|username/.test(element.autocomplete)
-    )
-      role = null;
-    if (element.getAttribute('role') === 'status') role = 'status';
+    if (sensitiveInput(element)) role = null;
+    if (element.getAttribute('role') === 'status' && !(element instanceof HTMLInputElement))
+      role = 'status';
     if (
       !sensitive &&
       element instanceof HTMLElement &&
@@ -87,12 +126,12 @@ export function semanticDocument(request) {
                     'input[type=password], textarea, [contenteditable], [hidden], [aria-hidden=true]',
                   )
                     ? ''
-                    : l.innerText,
+                    : visibleText(l),
                 )
                 .join(' ')
             : '');
         const name = clean(
-          label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : element.innerText),
+          label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : visibleText(element)),
         );
         if (name && name.length <= 160 && !/[\p{Cc}\p{Cf}]/u.test(name)) {
           // Some action semantics can change without changing the pixels.
@@ -101,6 +140,18 @@ export function semanticDocument(request) {
           const binding = JSON.stringify([
             element.getAttribute('type'),
             element.getAttribute('name'),
+            element.autocomplete,
+            element.readOnly,
+            element.disabled,
+            element.checked,
+            role === 'select' && element.options.length <= 4096
+              ? Array.from(element.options, (o) => [
+                  o.label,
+                  o.value,
+                  o.disabled,
+                  o.parentElement.disabled,
+                ])
+              : null,
             role === 'link' ? element.href : null,
             element.getAttribute('target'),
             element.form?.action,
@@ -164,7 +215,7 @@ export function semanticDocument(request) {
       control.readOnly ||
       typeof request.value !== 'string' ||
       request.value.length > 2048 ||
-      (control.autocomplete && /password|cc-|one-time|username/.test(control.autocomplete))
+      sensitiveInput(control)
     )
       return denied;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(

@@ -128,10 +128,27 @@ try {
       { performed: false },
     );
   assert.equal(await page.evaluate(() => globalThis.effects), 1);
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<p>Visible <span style="opacity:0">OPACITY_SECRET</span><span style="position:absolute;left:-5000px">OFFSCREEN_SECRET</span></p><input autocomplete="one-time-code" role="status" aria-label="OTP_SECRET"><label style="position:absolute;left:-5000px" for="q">OFFSCREEN_LABEL</label><input id="q"><select aria-label="Choice"><option value="old">One</option><option value="two">Two</option></select>';
+  });
+  const privacy = await call({ mode: 'read' });
+  for (const marker of ['OPACITY_SECRET', 'OFFSCREEN_SECRET', 'OTP_SECRET', 'OFFSCREEN_LABEL'])
+    assert(!JSON.stringify(privacy).includes(marker));
+  const oldSelect = privacy.items.find((i) => i.role === 'select');
+  await page.evaluate(() => (document.querySelector('option').value = 'replacement'));
+  assert.deepEqual(await call({ mode: 'select', target: oldSelect, value: 'One' }), {
+    performed: false,
+  });
+  const newSelect = (await call({ mode: 'read' })).items.find((i) => i.role === 'select');
+  assert.notEqual(oldSelect.ref, newSelect.ref);
+  assert.deepEqual(await call({ mode: 'select', target: newSelect, value: 'One' }), {
+    performed: true,
+  });
   console.log(
     JSON.stringify({
       browser: browser.version(),
-      assertions: 28,
+      assertions: 35,
       isolatedWorld: true,
       result: 'passed',
     }),
