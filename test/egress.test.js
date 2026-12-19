@@ -165,6 +165,7 @@ test('proxy and document configuration reject parser normalization and inconsist
     'http://a@egress:8080',
     'http://egress.:8080',
     'http://egress:80',
+    'http://egress:0',
     'http://egress:8080\\n',
   ])
     assert.throws(() => parseProxy(value), value);

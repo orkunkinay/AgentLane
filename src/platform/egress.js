@@ -23,6 +23,7 @@ export function parseProxy(value) {
     url.username ||
     url.password ||
     !url.port ||
+    Number(url.port) < 1 ||
     !validHost ||
     host.endsWith('.')
   )
