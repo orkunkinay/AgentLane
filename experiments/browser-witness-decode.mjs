@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-const browser = await chromium.launch({ channel: 'chromium' });
+const browser = await chromium.launch({ channel: 'chromium', chromiumSandbox: true });
 try {
   const page = await browser.newPage();
   const results = await page.evaluate(async () => {

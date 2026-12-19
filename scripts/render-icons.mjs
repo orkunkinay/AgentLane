@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { readFile, writeFile } from 'node:fs/promises';
 
 const source = await readFile('extension/icons/agentlane.png');
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
 try {
   const page = await browser.newPage();
   const images = await page.evaluate(async (base64) => {

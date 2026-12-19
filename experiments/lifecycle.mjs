@@ -125,6 +125,7 @@ try {
   await rig.context.close();
   const launch = () =>
     chromium.launchPersistentContext(profile, {
+      chromiumSandbox: true,
       headless: true,
       channel: 'chromium',
       args: [

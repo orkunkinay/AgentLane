@@ -34,6 +34,7 @@ try {
   }
   const extension = resolve('extension');
   context = await chromium.launchPersistentContext(profile, {
+    chromiumSandbox: true,
     headless: true,
     channel: 'chromium',
     viewport: { width: 1280, height: 800 },

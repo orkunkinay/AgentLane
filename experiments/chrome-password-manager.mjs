@@ -42,6 +42,7 @@ async function observe(count) {
   let context;
   try {
     context = await chromium.launchPersistentContext(profile, {
+      chromiumSandbox: true,
       channel: 'chrome',
       headless: !process.argv.includes('--headed'),
     });

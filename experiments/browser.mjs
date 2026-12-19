@@ -60,12 +60,15 @@ const operationStates = [];
 await (async () => {
   try {
     const extension = join(profile, 'test-extension');
-    await cp(resolve('extension'), extension, { recursive: true });
+    await cp(resolve(process.env.AGENTLANE_TEST_EXTENSION || 'extension'), extension, {
+      recursive: true,
+    });
     await appendFile(
       join(extension, 'worker.js'),
       '\nglobalThis.testLane = lane; globalThis.testConnect = connect; globalThis.testPort = () => port; chrome.runtime.onConnect.addListener(()=>{}); // Instrumented disposable test build only\n',
     );
     const opts = {
+      chromiumSandbox: true,
       headless: !process.env.AGENTLANE_HEADED,
       channel: 'chromium',
       args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],

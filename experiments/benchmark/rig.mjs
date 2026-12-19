@@ -13,12 +13,17 @@ export async function createRig(origin, options) {
   let context, protocol, cdp, agent, transport, bridgeState, nativePidFile, admissionTrace;
   try {
     const extension = join(profile, 'extension');
-    await cp(join(sourceRoot, 'extension'), extension, { recursive: true });
+    const bundle =
+      sourceRoot === root && process.env.AGENTLANE_TEST_EXTENSION
+        ? resolve(process.env.AGENTLANE_TEST_EXTENSION)
+        : join(sourceRoot, 'extension');
+    await cp(bundle, extension, { recursive: true });
     await appendFile(
       join(extension, 'worker.js'),
       '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
     );
     context = await chromium.launchPersistentContext(profile, {
+      chromiumSandbox: true,
       headless: !options.headed,
       channel: 'chromium',
       viewport: { width: 1100, height: 760 },

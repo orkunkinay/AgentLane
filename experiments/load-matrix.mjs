@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 const [socket, image] = process.argv.slice(2);
 if (!socket || !image)
   throw Error('Supply the authorized local Docker socket and immutable test image.');
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
 const records = [];
 try {
   const page = await browser.newPage();

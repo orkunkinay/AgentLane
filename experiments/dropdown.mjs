@@ -21,9 +21,12 @@ let context, observer;
 const events = [];
 try {
   const extension = join(profile, 'extension');
-  await cp(resolve('extension'), extension, { recursive: true });
+  await cp(resolve(process.env.AGENTLANE_TEST_EXTENSION || 'extension'), extension, {
+    recursive: true,
+  });
   await appendFile(join(extension, 'worker.js'), '\nglobalThis.testLane=lane;\n');
   context = await chromium.launchPersistentContext(profile, {
+    chromiumSandbox: true,
     headless: !process.env.AGENTLANE_HEADED,
     channel: 'chromium',
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],

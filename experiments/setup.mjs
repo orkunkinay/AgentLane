@@ -25,6 +25,7 @@ try {
   await new Promise((resolve) => fixture.listen(0, '127.0.0.1', resolve));
   const fixtureOrigin = `http://localhost:${fixture.address().port}`;
   context = await chromium.launchPersistentContext(profile, {
+    chromiumSandbox: true,
     headless: true,
     channel: 'chromium',
     viewport: { width: 1280, height: 800 },
@@ -346,6 +347,7 @@ try {
   const restart = async () => {
     await context.close();
     context = await chromium.launchPersistentContext(profile, {
+      chromiumSandbox: true,
       headless: true,
       channel: 'chromium',
       args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],

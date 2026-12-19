@@ -61,7 +61,7 @@ async function verifyRender(initial, advanced, token, summary) {
       'fixture',
     ),
   );
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
   try {
     for (const width of [1100, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 800 } });

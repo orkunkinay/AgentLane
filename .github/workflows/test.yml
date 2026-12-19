@@ -13,7 +13,7 @@ jobs:
           - os: macos-latest
             node: '22.13.0'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -25,10 +25,17 @@ jobs:
       - run: node scripts/release-check.mjs
       - run: npm run typecheck
       - run: npm run check:platform
+      - run: npm run build:native
+        if: runner.os == 'macOS'
       - run: npm test
       - run: npm run format:check
       - run: npm run check:site
       - run: npm run package:extension
+      - run: npm run package:source
+      - name: Load the packaged extension for disposable browser checks
+        run: |
+          unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
+          echo "AGENTLANE_TEST_EXTENSION=$RUNNER_TEMP/agentlane-extension" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium
       - run: AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
       - run: node experiments/setup.mjs
@@ -37,3 +44,8 @@ jobs:
       - run: npm run test:recovery
       - run: node experiments/browser-boundaries.mjs
       - run: node experiments/lifecycle.mjs
+      - run: node experiments/browser-jobs.mjs
+      - run: node experiments/human-friction.mjs
+      - run: npm run example:platform
+      - run: npm run test:platform
+        if: runner.os == 'macOS'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { semanticDocument } from '../extension/semantic.js';
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
   await page.route('http://fixture.test/**', (r) =>

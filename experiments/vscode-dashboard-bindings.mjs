@@ -115,7 +115,7 @@ async function verifyFocus(reorder) {
       'fixture',
     ),
   );
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
   try {
     const page = await browser.newPage();
     async function show(model) {

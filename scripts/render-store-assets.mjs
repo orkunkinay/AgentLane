@@ -17,7 +17,7 @@ const css = `*{box-sizing:border-box}body{margin:0;background:#f3eee5;color:#242
 const brand = `<div class="brand"><img src="${logo}" alt="">AgentLane</div>`;
 const footer =
   '<div class="footer">Experimental beta · macOS + Chrome 134+ · Separate local bridge, Node.js 22.13+ and MCP client required</div>';
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
 try {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
