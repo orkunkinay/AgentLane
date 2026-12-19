@@ -670,3 +670,30 @@ A disposable host with five injected critical readings returned its first
 real frame after 2.62 seconds without intervention. Fifty live capacity probes
 took 1.8 ms median and 2.9 ms p95. No real exhaustion was induced. These tests
 did not access the original editor or measure physical desktop interference.
+
+
+## 2026-12-19 native staged editor initialization investigation
+
+The [native editor investigation](platform/APPKIT.md) records the diagnosis and
+source change in `07a855c`. Instrumented historical helper calls reproduced three
+three-second deadline failures in thirty counterbalanced observation, hit and insert
+requests. Phase markers placed those stalls in application/text-view initialization
+or interactive insertion. The source helper now uses CoreText, CoreGraphics,
+ImageIO and Foundation without application or text-view initialization.
+
+The investigation records thirty successful prototype calls, thirty successful
+viewport-limited candidate calls and a further thirty successful final-suite calls,
+all under the unchanged helper deadline. The final combined native/protocol/helper
+suite passed twelve tests. Two independent sets of four MCP human-control scenarios
+passed. Earlier timeout trials remain part of the record. Exact timings, fixture
+coverage and ignored raw artifact paths are retained in the linked investigation.
+
+These finite synthetic results support removal of the reproduced initialization
+path. They do not guarantee scheduling under arbitrary host starvation. The renderer
+uses Menlo and explicit margins, so historical image coordinates must be discarded
+after upgrade. Complex bidirectional selection painting and exhaustive typography
+parity remain unverified. The change does not capture windows, require new OS grants,
+modify installed copies or establish browser/physical-human acceptance. Workspace
+authority, frame consumption and commit fencing continue to be enforced outside the
+native computation helper. Full repository regression status must be reported
+separately from these focused results.

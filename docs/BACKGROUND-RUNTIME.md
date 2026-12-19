@@ -689,11 +689,12 @@ the workspace. Emergency pause fences in-flight results.
 
 ## Native staged text editor
 
-Build the optional AppKit helper with
-`swiftc native/staged-editor.swift -o artifacts/native/staged-editor`.
-With a workspace grant, `editorView` renders a staged file using a native
-NSTextView and returns pixels, viewport position, selection and a single-use
-frame. Pass `top` to scroll. Use `editorInput` with that frame and `click`,
+On macOS with Xcode Command Line Tools, build the optional source-checkout
+helpers with `node scripts/build-native.mjs`. The build receipt binds source,
+toolchain and output hashes. Installed copies require their own reviewed update.
+With a workspace grant, `editorView` renders a staged file using CoreText layout
+and CoreGraphics bitmap drawing. It returns pixels, viewport position, selection
+and a single-use frame. Pass `top` to scroll. Use `editorInput` with that frame and `click`,
 `extend` or `insert`. Coordinates are points in the 1000 × 760 viewport.
 Each connection has its own caret. Insertion checks the document version and
 ownership generation in the same SQL update. Takeover, handback or a competing
@@ -702,8 +703,20 @@ before returning a rendered image or changing the local selection.
 An emergency pause invalidates AppKit frames, including
 captures still rendering. After resume, use `editorView` for a fresh frame.
 Operator-required review also applies to this path.
-This AppKit view has a prohibited activation policy and runs offscreen against
-staged data. It cannot send input to an existing TextEdit or other app window.
+The helper runs offscreen against staged data without creating an application,
+window or text view. Foundation performs literal UTF-16 insertion. The existing
+AppKit-named adapter and executable interfaces remain compatible. It cannot send
+input to an existing TextEdit or other app window. The three-second helper deadline,
+bounded pipes, frame consumption and workspace transaction checks remain in force.
+A failed helper result never triggers automatic retry.
+
+After a source upgrade, finish pending editor work, rebuild the checkout helper and
+restart the relevant runtime MCP process. Request a fresh `editorView` before input.
+CoreText uses Menlo and explicit margins, so wrapping and hit geometry can differ
+from the earlier TextKit renderer. Complex bidirectional selection painting and
+exhaustive typography parity remain unverified. See the
+[native editor investigation](platform/APPKIT.md) for retained failures and finite
+comparison results.
 
 ## Inspect a paused VS Code debugger
 

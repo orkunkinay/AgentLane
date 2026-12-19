@@ -194,3 +194,21 @@ Staged durable edits checkpoint in the same SQLite transaction as their effect.
 The optional control registry records connection health and bounded action metadata.
 
 [Browser session collaboration](BROWSER-COLLABORATION.md) describes workspace and surface identity, explicit share offers, contextual human control, and the MCP protocol.
+
+
+## Offscreen staged editor
+
+The optional macOS staged editor renders workspace text through a bounded native
+helper using CoreText layout and hit testing, CoreGraphics bitmap drawing and
+ImageIO PNG encoding. Literal UTF-16 insertion uses Foundation string replacement.
+It constructs no application, window, text view or text input context and does not
+capture an existing application. The AppKit-named JavaScript adapter remains for
+compatibility.
+
+The helper computes a candidate result. The JavaScript workspace boundary still
+authorizes observation and commits edits using the document version, ownership
+generation, attention state and cancellation checks. Input consumes its single-use
+frame before computation. A helper timeout or invalid response produces no automatic
+retry. CoreText geometry differs from the historical TextKit renderer, so an upgrade
+requires a fresh observation. [Runtime setup](BACKGROUND-RUNTIME.md#native-staged-text-editor)
+and the [measured investigation](platform/APPKIT.md) describe build steps and limits.

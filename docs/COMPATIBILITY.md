@@ -22,6 +22,7 @@ currently installed extension, current MCP registrations or store dashboard stat
 | Other stdio MCP agents | Expected, untested | Standard tool/image content; coordinate interpretation depends on model |
 | Linux personal-browser attachment | Experimental setup | Installer needs an explicit native-host directory. Bounded Linux fixtures do not establish personal authenticated-profile or physical-input compatibility |
 | Linux isolated Chromium worker | Controlled fixtures and deployment envelope | Separate ephemeral contexts, sandbox and origin-scoped proxy. Qualify the exact container host and network policy using [deployment guidance](platform/DEPLOYMENT.md) |
+| macOS offscreen staged editor | CoreText helper tested on synthetic workspace text | Literal UTF-16 insertion, bounded PNG and hit/scroll fixtures. AppKit-named API remains compatible. Typography differs from historical TextKit. [Evidence](platform/APPKIT.md) |
 | Windows | Unsupported in this build | Unix socket permissions/installer require a Windows transport |
 | Other Chromium browsers | Unverified | Manifest/host paths, debugger permission and rendering behavior vary |
 | Firefox/Safari | Unsupported | Would need a different target-input backend |

@@ -98,3 +98,30 @@ Run `node experiments/browser-boundaries.mjs` and `node experiments/lifecycle.mj
 Use the finite count-only observer and distinct manual mode in
 [PHYSICAL-ACCEPTANCE.md](PHYSICAL-ACCEPTANCE.md). A contaminated observation must stay
 NEEDS_REVIEW rather than being called a clean physical-isolation result.
+
+
+## Native staged editor qualification
+
+On macOS with Xcode Command Line Tools, build the source-checkout helpers and run
+these focused checks from the repository root.
+
+```sh
+node scripts/build-native.mjs
+node --test test/native-editor.test.js test/appkit-editor.test.js test/workspace-helper.test.js
+node --test --test-name-pattern='AppKit MCP' test/workspace.test.js
+```
+
+The build updates only checkout artifacts and their hash receipt. It does not update
+an installed copy or request OS observation permissions. The native functional tests
+skip when the helper is unavailable. Record a skip explicitly. The current helper
+uses CoreText and CoreGraphics without application or view initialization. Historical
+AppKit class and test names remain compatible.
+
+The tests cover literal UTF-16 insertion, image bounds, hit coordinates, scrolling,
+invalid inputs, finite repeated calls, sanitized helper failures and workspace
+human-control fences. These are synthetic staged documents. They do not capture
+desktop content, prove physical input isolation or certify exhaustive typography.
+Retain any timeout trial and its diagnostic category. Never repeat a failed edit to
+obtain a passing result. After rebuilding, request a fresh editor frame because font,
+wrapping and hit geometry may change. See [native editor evidence](platform/APPKIT.md)
+for the retained old-renderer failures and bounded candidate measurements.

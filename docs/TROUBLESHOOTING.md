@@ -235,3 +235,21 @@ Linux isolated workers require their documented container, sandbox and network
 boundary. A successful macOS Chrome test does not qualify a Linux server or a
 shared personal profile. Use the [compatibility record](COMPATIBILITY.md) and the
 SDK deployment guidance for the tested configuration and remaining limits.
+
+## Native staged editor failures
+
+The AppKit-named editor adapter now uses an offscreen CoreText helper. On macOS,
+rebuild source-checkout helpers with `node scripts/build-native.mjs` after finishing
+pending editor work, then restart the relevant runtime MCP process and request a
+fresh `editorView`. The build does not update installed copies. Reusing coordinates
+or frames from the older renderer is unsafe because font and wrapping can differ.
+
+`EDITOR_RENDER_TIMEOUT` means the helper exceeded its three-second deadline.
+`EDITOR_RENDER_UNAVAILABLE` means it could not launch. `EDITOR_OUTPUT_LIMIT` means
+output exceeded its bound, and `EDITOR_RENDER_REJECTED` means a nonzero native exit.
+`EDITOR_PROTOCOL_INVALID` means the helper result failed validation. Keep the safe
+category and synthetic reproduction for diagnosis. Avoid logging staged text or
+native output. A failure does not authorize retrying an uncertain edit. Inspect the
+workspace version and obtain a fresh frame before considering another operation.
+See the [native editor investigation](platform/APPKIT.md) for historical timeouts,
+the CoreText change and finite validation limits.
