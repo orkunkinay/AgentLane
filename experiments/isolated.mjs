@@ -10,6 +10,18 @@ const forbidden = createServer((_req, res) => {
 await new Promise((r) => forbidden.listen(0, '127.0.0.1', r));
 const denied = 'http://127.0.0.1:' + forbidden.address().port;
 const server = createServer((_req, res) => {
+  if (_req.url === '/dynamic') {
+    res.setHeader('content-type', 'text/html');
+    res.end(
+      "<h1>Before</h1><button onclick=\"this.textContent='Clicked'\">Save</button><script>setTimeout(()=>document.querySelector('h1').textContent='Changed',800)</script>",
+    );
+    return;
+  }
+  if (_req.url === '/allowed-redirect') {
+    res.writeHead(302, { location: '/' });
+    res.end();
+    return;
+  }
   if (_req.url === '/private') {
     privateHits++;
     res.end('private');
@@ -56,13 +68,33 @@ try {
     { performed: false },
   );
   assert((await worker.read(ctx)).items.some((x) => x.name === 'Saved'));
+  await worker.navigate(origin + '/dynamic', ctx);
+  const dynamic = await worker.read(ctx);
+  const dynamicShot = await worker.capture(ctx);
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.deepEqual(
+    await worker.perform(
+      {
+        mode: 'click',
+        target: dynamic.items.find((x) => x.name === 'Save'),
+        frame: dynamicShot.frame,
+        revision: dynamicShot.revision,
+      },
+      ctx,
+    ),
+    { performed: false },
+  );
   await assert.rejects(worker.navigate('http://127.0.0.1:1', ctx));
   await assert.rejects(worker.navigate(origin + '/redirect', ctx));
   assert.equal(forbiddenHits, 0);
   await assert.rejects(worker.read());
   await worker.close();
-  worker = await launchFixture({ origin, allowedPaths: ['/', '/path-redirect'] });
-  await worker.open(origin, ctx);
+  worker = await launchFixture({
+    origin,
+    allowedPaths: ['/', '/path-redirect', '/allowed-redirect'],
+  });
+  await worker.open(origin + '/allowed-redirect', ctx);
+  assert((await worker.read(ctx)).items.some((x) => x.name === 'Fixture'));
   await assert.rejects(worker.navigate(origin + '/path-redirect', ctx));
   assert.equal(privateHits, 0);
   console.log(

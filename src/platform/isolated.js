@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { semanticDocument } from '../../extension/semantic.js';
 import { parseOrigins } from './egress.js';
 
@@ -70,7 +70,10 @@ async function launch(origin, proxy, signal, allowedPaths) {
     signal.throwIfAborted();
   }
   let context, page, cdp;
-  let frameAt = 0;
+  let frameAt = 0,
+    frameDigest;
+  const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  let unsafeSurface = false;
   let closed = false,
     busy = false,
     revision = randomUUID(),
@@ -88,6 +91,7 @@ async function launch(origin, proxy, signal, allowedPaths) {
     )
       throw Error('Document denied');
     if (closed) throw Error('Worker closed');
+    if (unsafeSurface) throw Error('Unsupported browser surface');
   };
   const allowed = (value) => {
     try {
@@ -143,9 +147,13 @@ async function launch(origin, proxy, signal, allowedPaths) {
       if (popup !== page) void popup.close().catch(() => {});
     });
     page.on('dialog', (dialog) => {
+      unsafeSurface = true;
+      invalidate();
       void dialog.dismiss().catch(() => {});
     });
     page.on('download', (download) => {
+      unsafeSurface = true;
+      invalidate();
       void download.cancel().catch(() => {});
     });
     page.on('framenavigated', invalidate);
@@ -233,6 +241,7 @@ async function launch(origin, proxy, signal, allowedPaths) {
           const bytes = await page.screenshot({ type: 'png', timeout: 10000 });
           if (before !== revision || bytes.length > 6 * 1024 * 1024 || !allowed(page.url()))
             throw Error('Observation stale');
+          frameDigest = digest(bytes);
           frame = randomUUID();
           frameAt = performance.now();
           counts.captures++;
@@ -249,6 +258,20 @@ async function launch(origin, proxy, signal, allowedPaths) {
             return { performed: false };
           frame = undefined;
           if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
+          const expectedRevision = revision;
+          const pixels = await page.screenshot({ type: 'png', timeout: 10000 });
+          fence(ctx);
+          if (
+            expectedRevision !== revision ||
+            performance.now() - frameAt > 5000 ||
+            digest(pixels) !== frameDigest
+          )
+            return { performed: false };
+          if (
+            request.destination !== undefined &&
+            (!allowed(request.destination) || !documentAllowed(request.destination))
+          )
+            return { performed: false };
           const result = await semantic(
             {
               origin,
