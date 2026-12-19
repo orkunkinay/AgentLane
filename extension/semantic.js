@@ -1,0 +1,149 @@
+// Runs as packaged code in an isolated world. Requests contain data only.
+export function semanticDocument(request) {
+  const denied = request?.mode === 'read' ? null : { performed: false };
+  if (!request || request.origin !== location.origin) return denied;
+  const clean = (s) =>
+    String(s || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160);
+  const candidates = [];
+  let visited = 0;
+  const walker = document.createTreeWalker(document.body || document.documentElement, 1);
+  let element = walker.currentNode;
+  while (element && visited++ < 4096) {
+    const tag = element.tagName.toLowerCase();
+    const sensitive = element.closest(
+      'input[type=password], [contenteditable]:not([contenteditable=false]), textarea, [hidden], [inert], [aria-hidden=true]',
+    );
+    const type = element instanceof HTMLInputElement ? element.type : '';
+    let role =
+      tag === 'button'
+        ? 'button'
+        : tag === 'a' && element.hasAttribute('href')
+          ? 'link'
+          : tag === 'select'
+            ? 'select'
+            : type === 'checkbox'
+              ? 'checkbox'
+              : ['text', 'search'].includes(type)
+                ? 'textbox'
+                : /^h[1-6]$/.test(tag)
+                  ? 'heading'
+                  : tag === 'li'
+                    ? 'listitem'
+                    : ['td', 'th'].includes(tag)
+                      ? 'cell'
+                      : ['p', 'span'].includes(tag)
+                        ? 'text'
+                        : null;
+    if (element.getAttribute('role') === 'status') role = 'status';
+    if (
+      !sensitive &&
+      role &&
+      !element.querySelector(
+        'input[type=password], [contenteditable]:not([contenteditable=false]), textarea',
+      )
+    ) {
+      const rect = element.getBoundingClientRect();
+      const x = Math.floor(rect.left + rect.width / 2),
+        y = Math.floor(rect.top + rect.height / 2);
+      const style = getComputedStyle(element);
+      const hit = x >= 0 && x < 1100 && y >= 0 && y < 760 ? document.elementFromPoint(x, y) : null;
+      if (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        style.visibility === 'visible' &&
+        style.display !== 'none' &&
+        Number(style.opacity) > 0 &&
+        hit &&
+        (hit === element || element.contains(hit))
+      ) {
+        // innerText excludes display:none descendants. Form values are never read.
+        const label =
+          element.getAttribute('aria-label') ||
+          (element.labels
+            ? Array.from(element.labels)
+                .map((l) => l.innerText)
+                .join(' ')
+            : '');
+        const name = clean(
+          label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : element.innerText),
+        );
+        if (name)
+          candidates.push({
+            element,
+            role,
+            name,
+            x,
+            y,
+            enabled:
+              !element.matches(':disabled') && element.getAttribute('aria-disabled') !== 'true',
+          });
+      }
+    }
+    element = walker.nextNode();
+  }
+  if (request.mode === 'read')
+    return {
+      origin: location.origin,
+      items: candidates.slice(0, 96).map(({ element, ...item }) => item),
+      truncated: candidates.length > 96 || !!element,
+    };
+  const target = request.target;
+  if (!target || !['click', 'fill', 'select'].includes(request.mode)) return denied;
+  const matches = candidates.filter((c) => c.role === target.role && c.name === target.name);
+  if (matches.length !== 1) return denied;
+  const c = matches[0],
+    control = c.element;
+  if (
+    !c.enabled ||
+    c.x !== target.x ||
+    c.y !== target.y ||
+    !Number.isInteger(target.x) ||
+    !Number.isInteger(target.y)
+  )
+    return denied;
+  if (request.mode === 'fill') {
+    if (
+      c.role !== 'textbox' ||
+      control.readOnly ||
+      typeof request.value !== 'string' ||
+      request.value.length > 2048 ||
+      (control.autocomplete && /password|cc-|one-time|username/.test(control.autocomplete))
+    )
+      return denied;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
+      control,
+      request.value,
+    );
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    return { performed: true };
+  }
+  if (request.mode === 'select') {
+    if (c.role !== 'select' || typeof request.value !== 'string') return denied;
+    const options = Array.from(control.options).filter(
+      (o) => clean(o.label) === request.value && !o.disabled && !o.parentElement.disabled,
+    );
+    if (options.length !== 1) return denied;
+    control.selectedIndex = options[0].index;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+    control.dispatchEvent(new Event('change', { bubbles: true }));
+    return { performed: true };
+  }
+  if (!['button', 'checkbox', 'link'].includes(c.role)) return denied;
+  if (c.role === 'link') {
+    const url = new URL(control.href);
+    if (
+      url.origin !== location.origin ||
+      !['http:', 'https:'].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      control.hasAttribute('download') ||
+      (control.target && control.target !== '_self')
+    )
+      return denied;
+  }
+  control.click();
+  return { performed: true };
+}

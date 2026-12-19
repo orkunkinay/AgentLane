@@ -1,0 +1,11 @@
+# Bounded document semantics
+
+`extension/semantic.js` exports the self contained `semanticDocument(request)` function for a trusted executor's isolated world. The executor must authorize observation or action before invocation and validate target lifetime. This helper receives data arguments only.
+
+Read requests supply an exact origin and `mode: "read"`. The result contains at most 96 visible named entries, integer viewport center coordinates, standardized roles and enabled state. Traversal stops after 4,096 elements. Labels are collapsed and limited to 160 characters. Input values, password controls, editable text, hidden elements, browser identifiers, URLs and child frame contents are excluded. Ordinary visible text can contain private information and prompt injection. Observation authorization and provider disclosure remain necessary.
+
+Actions supply `mode: "click"`, `"fill"` or `"select"`, an exact origin, the observed `target` and an optional `value`. Resolution requires a unique role/name pair, unchanged center coordinates, visibility, an enabled control and a hit test. Fill supports text/search inputs. Select requires a unique enabled option label. Click supports buttons, checkboxes and same origin links without downloads or external targets. Browser input and application handlers can have account effects. A `performed: true` result establishes dispatch, while the caller must verify application success.
+
+An unauthorized read returns null. A refused action returns `performed: false` before dispatch. Exceptions after an action begins must be treated as uncertain by the surrounding executor. Replacement elements with identical observable properties cannot be distinguished by this stateless helper. The executor must bind observation identity and document/control revisions. Closed shadow roots, frames, offscreen targets and native controls are unsupported.
+
+On 2026-12-19, `node experiments/semantic-document.mjs` passed ten fixture assertions in disposable headless Chrome 159.0.8154.6. The fixture checks origin refusal, hidden/password exclusion, stale coordinates, changed labels, private value exclusion, fill, select and duplicate target refusal. Physical focus isolation and arbitrary websites remain unmeasured.
