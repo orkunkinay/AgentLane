@@ -118,7 +118,7 @@ test('multiple processes claim without duplicate jobs', async (t) => {
     assert.equal(f.timeline(`j${i}`).filter((e) => e.state === 'dispatched').length, 1);
 });
 test('killed subprocess claims recover only before dispatch', async (t) => {
-  const { fleet: f, dir } = fixture(t, { leaseMs: 100 });
+  const { fleet: f, dir } = fixture(t, { leaseMs: 5000 });
   const module = new URL('../src/platform/fleet.js', import.meta.url).href;
   const effects = join(dir, 'fixture-effects');
   const receipts = [];
@@ -134,16 +134,37 @@ test('killed subprocess claims recover only before dispatch', async (t) => {
         ],
         { stdio: ['ignore', 'pipe', 'pipe'] },
       );
-      child.on('error', reject);
-      child.stdout.once('data', (data) => {
-        receipts.push(JSON.parse(data.toString()));
+      let stderr = '',
+        stdout = '';
+      const watchdog = setTimeout(() => {
         child.kill('SIGKILL');
+        reject(Error('Child readiness timeout'));
+      }, 15000);
+      child.stderr.on('data', (data) => (stderr = (stderr + data).slice(-4096)));
+      child.on('error', (error) => {
+        clearTimeout(watchdog);
+        reject(error);
       });
-      child.on('exit', (code, signal) =>
-        signal === 'SIGKILL' ? resolve() : reject(Error('unexpected child exit')),
-      );
+      child.stdout.on('data', (data) => {
+        stdout += data;
+        if (!stdout.includes('\n')) return;
+        try {
+          receipts.push(JSON.parse(stdout.split('\n')[0]));
+          child.kill('SIGKILL');
+        } catch (error) {
+          child.kill('SIGKILL');
+          reject(error);
+        }
+      });
+      child.on('exit', (code, signal) => {
+        clearTimeout(watchdog);
+        signal === 'SIGKILL' && receipts.at(-1)?.id === id
+          ? resolve()
+          : reject(Error(`Child exit code=${code} signal=${signal} fixture diagnostic=${stderr}`));
+      });
     });
-    await new Promise((r) => setTimeout(r, 120));
+    const expiry = f.db.prepare('SELECT expires FROM jobs WHERE id=?').get(id).expires;
+    await new Promise((r) => setTimeout(r, Math.max(0, expiry - Date.now()) + 50));
   }
   await killAfterClaim('before', false);
   const lease = f.claim({ workerId: 'replacement' });

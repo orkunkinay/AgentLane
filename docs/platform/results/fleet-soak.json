@@ -1,0 +1,58 @@
+{
+  "timestamp": "2026-12-19T22:25:01.133Z",
+  "fixture": "loopback dynamic public collection",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "successJobs": 32,
+  "totalJobs": 34,
+  "verifiedExtractions": 32,
+  "concurrency": 2,
+  "peakBrowserProcesses": 2,
+  "elapsedMs": 28616.054417000003,
+  "successfulJobsPerMinute": 67.09520369304936,
+  "latencyMs": {
+    "p50": 1524.1504999999997,
+    "p95": 1907.104083000002,
+    "max": 1908.107624999997
+  },
+  "resources": {
+    "samples": 56,
+    "peakDescendantRssKiB": 473584,
+    "peakDescendantCpuPercent": 100.69999999999999,
+    "controllerCpuMicroseconds": {
+      "user": 1198870,
+      "system": 716071
+    },
+    "controllerMaxRssKiB": 147408
+  },
+  "recovery": {
+    "queueReopenedAfter": 16,
+    "crashState": "unknown",
+    "crashNavigationRequests": 1,
+    "crashReplays": 0,
+    "deadlineState": "failed",
+    "deadlineNavigationRequests": 1
+  },
+  "stats": {
+    "paused": false,
+    "revoked": false,
+    "epoch": 0,
+    "oldestQueuedMs": 0,
+    "activeCost": 0,
+    "states": {
+      "failed": 2,
+      "succeeded": 32
+    }
+  },
+  "externalRequests": 0,
+  "limitations": [
+    "single local run",
+    "sandbox requested by launchFixture, no OS sandbox attestation",
+    "peak browser processes counts top-level browser instances, descendants include renderers",
+    "CPU sample is ps lifetime percentage sum",
+    "external egress proxy/container deployment not exercised",
+    "no inference or paid model calls",
+    "physical human non-interruption not measured"
+  ]
+}
