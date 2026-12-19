@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { openCheckpoints } from '../src/platform/checkpoints.js';
+import { policyFor } from '../src/platform/policy.js';
+const secret = Buffer.alloc(32, 7);
+function input() {
+  return {
+    id: 'task',
+    objective: 'PRIVATE OBJECTIVE',
+    goal: { role: 'status', name: 'PRIVATE GOAL' },
+    policy: policyFor({
+      tenant: 'tenant',
+      user: 'user',
+      agent: 'agent',
+      objective: 'goal',
+      origin: 'https://example.test',
+      urls: ['https://example.test/PRIVATE'],
+      expiresAt: Date.now() + 60000,
+      actions: [
+        {
+          id: 'save',
+          mode: 'fill',
+          role: 'textbox',
+          name: 'PRIVATE NAME',
+          value: 'PRIVATE VALUE',
+          approval: 'routine',
+        },
+      ],
+    }),
+  };
+}
+function fixture(t) {
+  const directory = mkdtempSync(join(tmpdir(), 'al-checkpoints-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+test('checkpoints bind all constraints, retain used actions, and store metadata only', (t) => {
+  const directory = fixture(t);
+  let store = openCheckpoints({ directory, secret });
+  const spec = input();
+  let a = store.begin(spec);
+  assert.equal(a.state, 'ready');
+  assert.throws(() => store.begin(spec));
+  a.before('save');
+  a.refused();
+  assert.equal(a.used('save'), false);
+  a.before('save');
+  a.committed();
+  assert.equal(a.steps, 1);
+  assert.equal(a.used('save'), true);
+  a.close();
+  store.close();
+  store = openCheckpoints({ directory, secret });
+  a = store.begin({
+    ...spec,
+    policy: policyFor({ ...spec.policy, expiresAt: Date.now() + 120000 }),
+  });
+  assert.equal(a.state, 'dispatched');
+  assert.throws(() => a.before('save'));
+  a.verified();
+  a.close();
+  assert.throws(() => store.begin({ ...spec, objective: 'changed' }));
+  assert.throws(() =>
+    store.begin({
+      ...spec,
+      policy: policyFor({
+        ...spec.policy,
+        actions: [{ ...spec.policy.actions[0], value: 'changed' }],
+      }),
+    }),
+  );
+  store.close();
+  assert.throws(() => openCheckpoints({ directory, secret: Buffer.alloc(32, 8) }));
+  for (const name of readdirSync(directory))
+    assert.ok(!readFileSync(join(directory, name)).includes(Buffer.from('PRIVATE')));
+});
+test('concurrent stores fail closed and pending close needs exact reconciliation', (t) => {
+  const directory = fixture(t),
+    store = openCheckpoints({ directory, secret }),
+    spec = input();
+  assert.throws(() => openCheckpoints({ directory, secret }));
+  let a = store.begin(spec);
+  a.before('save');
+  const attempt = a.attempt;
+  a.close();
+  a = store.begin(spec);
+  assert.equal(a.state, 'unknown');
+  assert.throws(() => a.before('save'));
+  a.close();
+  assert.throws(() =>
+    store.reconcile({
+      id: 'task',
+      attempt: 'wrong',
+      evidenceSha256: '0'.repeat(64),
+      state: 'verified',
+    }),
+  );
+  store.reconcile({ id: 'task', attempt, evidenceSha256: '0'.repeat(64), state: 'dispatched' });
+  a = store.begin(spec);
+  assert.equal(a.used('save'), true);
+  assert.equal(a.steps, 1);
+  a.close();
+  store.close();
+});
+for (const committed of [false, true])
+  test(`actual process death retains ${committed ? 'acknowledged' : 'uncertain'} action`, async (t) => {
+    const directory = fixture(t),
+      spec = input();
+    const child = spawn(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import {openCheckpoints} from './src/platform/checkpoints.js'; const s=openCheckpoints({directory:process.argv[1],secret:Buffer.alloc(32,7)}); const a=s.begin(JSON.parse(process.argv[2])); a.before('save'); ${committed ? 'a.committed();' : ''} process.send('ready'); setInterval(()=>{},1000);`,
+        directory,
+        JSON.stringify(spec),
+      ],
+      { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] },
+    );
+    t.after(() => child.kill('SIGKILL'));
+    await once(child, 'message', { signal: AbortSignal.timeout(10000) });
+    const exited = once(child, 'exit');
+    child.kill('SIGKILL');
+    await exited;
+    const store = openCheckpoints({ directory, secret }),
+      a = store.begin(spec);
+    assert.equal(a.state, committed ? 'dispatched' : 'unknown');
+    assert.equal(a.used('save'), true);
+    assert.throws(() => a.before('save'));
+    a.close();
+    store.close();
+  });
+
+test('checkpoint authorization scope includes models, budgets and identities', (t) => {
+  const directory = fixture(t),
+    store = openCheckpoints({ directory, secret }),
+    spec = input();
+  store.begin(spec).close();
+  for (const change of [
+    { tenant: 'other' },
+    { budgets: { ...spec.policy.budgets, steps: 4 } },
+    { models: [{ id: 'other-model', vision: false }] },
+  ])
+    assert.throws(() => store.begin({ ...spec, policy: policyFor({ ...spec.policy, ...change }) }));
+  store.close();
+});

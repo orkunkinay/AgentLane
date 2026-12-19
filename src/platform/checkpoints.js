@@ -1,0 +1,234 @@
+import { DatabaseSync } from 'node:sqlite';
+import { openSync, closeSync, lstatSync } from 'node:fs';
+import { join } from 'node:path';
+import { createHmac, randomUUID } from 'node:crypto';
+import { policyFor, roles } from './policy.js';
+function fail() {
+  throw Error('CHECKPOINT_REFUSED');
+}
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((k) => [k, canonical(value[k])]),
+    );
+  return value;
+}
+export function openCheckpoints({ directory, secret }) {
+  if (!Buffer.isBuffer(secret) || secret.length < 32) fail();
+  const key = Buffer.from(secret);
+  const info = lstatSync(directory);
+  if (
+    !info.isDirectory() ||
+    info.isSymbolicLink() ||
+    info.uid !== process.getuid() ||
+    info.mode & 0o077
+  )
+    fail();
+  function open(name) {
+    const path = join(directory, name);
+    try {
+      closeSync(openSync(path, 'wx', 0o600));
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+    }
+    const stat = lstatSync(path);
+    if (
+      !stat.isFile() ||
+      stat.isSymbolicLink() ||
+      stat.nlink !== 1 ||
+      stat.uid !== process.getuid() ||
+      stat.mode & 0o077
+    )
+      fail();
+    const db = new DatabaseSync(path);
+    db.exec('PRAGMA busy_timeout=0; PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE;');
+    return db;
+  }
+  let lock,
+    db,
+    closed = false;
+  const live = new Set();
+  const mac = (label, value) =>
+    createHmac('sha256', key)
+      .update(label + '\0' + JSON.stringify(canonical(value)))
+      .digest('hex');
+  try {
+    lock = open('checkpoint-lock.sqlite');
+    lock.exec('BEGIN EXCLUSIVE; CREATE TABLE IF NOT EXISTS owner(id INTEGER);');
+    db = open('checkpoints.sqlite');
+    db.exec(`CREATE TABLE IF NOT EXISTS keycheck(value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS objective(id TEXT PRIMARY KEY,scope TEXT NOT NULL,attempt TEXT NOT NULL,state TEXT NOT NULL,steps INTEGER NOT NULL,pending TEXT);
+      CREATE TABLE IF NOT EXISTS action(id TEXT, action TEXT, PRIMARY KEY(id,action));
+      CREATE TABLE IF NOT EXISTS evidence(id TEXT,attempt TEXT,digest TEXT,state TEXT,recorded INTEGER);`);
+    const marker = mac('keycheck', 'agentlane-checkpoints-v1');
+    const priorKey = db.prepare('SELECT value FROM keycheck').get();
+    if (priorKey && priorKey.value !== marker) fail();
+    if (!priorKey) db.prepare('INSERT INTO keycheck VALUES(?)').run(marker);
+    db.exec("UPDATE objective SET state='unknown' WHERE pending IS NOT NULL");
+  } catch {
+    db?.close();
+    lock?.close();
+    key.fill(0);
+    fail();
+  }
+  function transaction(fn) {
+    if (closed) fail();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = fn();
+      db.exec('COMMIT');
+      return result;
+    } catch {
+      db.exec('ROLLBACK');
+      fail();
+    }
+  }
+  function begin({ id, policy, objective, goal }) {
+    if (
+      typeof id !== 'string' ||
+      !/^[A-Za-z0-9_.-]{1,100}$/.test(id) ||
+      typeof objective !== 'string' ||
+      objective.length > 8192 ||
+      !objective.length ||
+      !goal ||
+      !roles.includes(goal.role) ||
+      typeof goal.name !== 'string' ||
+      goal.name.length > 160 ||
+      Object.keys(goal).some((k) => !['role', 'name'].includes(k))
+    )
+      fail();
+    const checked = policyFor(policy);
+    const { expiresAt, ...constraints } = checked;
+    const identity = mac('id', id),
+      scope = mac('scope', { constraints, objective, goal });
+    if (live.has(identity)) fail();
+    transaction(() => {
+      const prior = db.prepare('SELECT scope FROM objective WHERE id=?').get(identity);
+      if (prior && prior.scope !== scope) fail();
+      if (!prior) {
+        if (db.prepare('SELECT count(*) AS n FROM objective').get().n >= 512) fail();
+        db.prepare("INSERT INTO objective VALUES(?,?,?,'ready',0,NULL)").run(
+          identity,
+          scope,
+          randomUUID(),
+        );
+      }
+    });
+    live.add(identity);
+    let released = false;
+    const row = () => {
+      if (closed || released) fail();
+      return db.prepare('SELECT * FROM objective WHERE id=?').get(identity);
+    };
+    const actionHash = (actionId) => {
+      if (typeof actionId !== 'string' || !checked.actions.some((a) => a.id === actionId)) fail();
+      return mac('action', actionId);
+    };
+    return {
+      get attempt() {
+        return row().attempt;
+      },
+      get state() {
+        return row().state;
+      },
+      get steps() {
+        return row().steps;
+      },
+      used(actionId) {
+        const hash = actionHash(actionId);
+        row();
+        return Boolean(
+          db.prepare('SELECT 1 FROM action WHERE id=? AND action=?').get(identity, hash),
+        );
+      },
+      before(actionId) {
+        const hash = actionHash(actionId);
+        transaction(() => {
+          const current = row();
+          if (checked.expiresAt <= Date.now()) fail();
+          if (
+            !['ready', 'dispatched'].includes(current.state) ||
+            current.pending ||
+            current.steps >= checked.budgets.steps ||
+            db.prepare('SELECT 1 FROM action WHERE id=? AND action=?').get(identity, hash)
+          )
+            fail();
+          db.prepare('INSERT INTO action VALUES(?,?)').run(identity, hash);
+          db.prepare("UPDATE objective SET state='dispatched',pending=?,attempt=? WHERE id=?").run(
+            hash,
+            randomUUID(),
+            identity,
+          );
+        });
+      },
+      refused() {
+        transaction(() => {
+          const current = row();
+          if (!current.pending || current.state !== 'dispatched') fail();
+          db.prepare('DELETE FROM action WHERE id=? AND action=?').run(identity, current.pending);
+          db.prepare(
+            "UPDATE objective SET state=CASE WHEN steps=0 THEN 'ready' ELSE 'dispatched' END,pending=NULL WHERE id=?",
+          ).run(identity);
+        });
+      },
+      committed() {
+        transaction(() => {
+          const current = row();
+          if (!current.pending || current.state !== 'dispatched') fail();
+          db.prepare('UPDATE objective SET pending=NULL,steps=steps+1 WHERE id=?').run(identity);
+        });
+      },
+      verified() {
+        transaction(() => {
+          const current = row();
+          if (current.pending || !['ready', 'dispatched'].includes(current.state)) fail();
+          db.prepare("UPDATE objective SET state='verified' WHERE id=?").run(identity);
+        });
+      },
+      close() {
+        if (released) return;
+        if (!closed) {
+          const current = row();
+          if (current.pending)
+            db.prepare("UPDATE objective SET state='unknown' WHERE id=?").run(identity);
+        }
+        released = true;
+        live.delete(identity);
+      },
+    };
+  }
+  return {
+    begin,
+    reconcile({ id, attempt, evidenceSha256, state }) {
+      if (!/^[0-9a-f]{64}$/.test(evidenceSha256) || !['dispatched', 'verified'].includes(state))
+        fail();
+      const identity = mac('id', id);
+      if (live.has(identity)) fail();
+      transaction(() => {
+        const current = db.prepare('SELECT * FROM objective WHERE id=?').get(identity);
+        if (!current || current.attempt !== attempt || current.state !== 'unknown') fail();
+        db.prepare('INSERT INTO evidence VALUES(?,?,?,?,?)').run(
+          identity,
+          attempt,
+          evidenceSha256,
+          state,
+          Date.now(),
+        );
+        db.prepare('UPDATE objective SET state=?,pending=NULL,steps=steps+1 WHERE id=?').run(
+          state,
+          identity,
+        );
+      });
+    },
+    close() {
+      if (closed) return;
+      db.exec("UPDATE objective SET state='unknown' WHERE pending IS NOT NULL");
+      closed = true;
+      db.close();
+      lock.close();
+      key.fill(0);
+    },
+  };
+}
