@@ -69,6 +69,15 @@
           <p><b>Status:</b> <span class="tag exp">Experimental</span>. A tested path exists on normal Chrome 157 (see <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/EVIDENCE.md" rel="noopener">the evidence log</a>), but native dialogs, popups, individual Space transitions and arbitrary sites are not universally isolated.</p>
         </section>
 
+        <section id="platform">
+          <h2>Browser execution platform</h2>
+          <p>The unreleased 0.2.0 source adds scoped SDK sessions alongside the eight existing MCP tool names. Use deterministic operations for known targets, observe to propose an action, act to resolve an instruction, extract to validate structured results, and agent for a bounded objective. A dispatched action still needs an application outcome check.</p>
+          <div class="platform-doc-grid"><a href="https://github.com/orkunkinay/AgentLane/tree/main/src/platform"><strong>SDK implementation</strong><span>Sessions, model adapters and explicit grants</span></a><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/OPERATIONS.md"><strong>Production operations</strong><span>Queues, recovery, monitoring and cancellation</span></a><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/DEPLOYMENT.md"><strong>Self-hosted workers</strong><span>Sandboxed Chromium and constrained egress</span></a><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/THREATS.md"><strong>Security boundaries</strong><span>Assets, controls and residual risks</span></a></div>
+          <p>In personal Chrome, separately enable Optional SDK access in Browser settings. Grants restrict destinations, observation roles, actions, models and budgets. Sensitive actions require an exact popup decision. Private credential entry suspends conflicting execution until explicit handback.</p>
+          <p>Checkpoint journals preserve action state without replaying uncertain effects. The isolated collection worker uses a separate browser session and restricted public HTTPS GET/HEAD access. Personal shared Chrome is a shared account environment. Choose the execution mode appropriate to the task.</p>
+          <p><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/COMPARISON.md">Capability comparison and measured limitations</a> · <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/CHECKPOINTS.md">Durable checkpoints</a> · <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/EXTRACTION.md">Extraction validation</a></p>
+        </section>
+
         <section id="runtime">
           <h2>Background runtime preview</h2>
           <p>Give an agent a copy of selected files. It can edit them and run tests while you keep typing in your editor. Review the changes in VS Code and decide when to bring them back. Separate workers can finish queued edits, isolated commands and approved browser workflows after the agent disconnects.</p>

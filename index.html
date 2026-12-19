@@ -17,7 +17,7 @@
     <meta property="og:title" content="AgentLane — your agent needs Chrome. So do you." />
     <meta
       property="og:description"
-      content="Give your coding agent its own lane inside your logged-in Chrome. Open-source Chrome extension + MCP server."
+      content="Give your coding agent its own lane inside your logged-in Chrome. Open-source Browser execution for people + agents."
     />
     <link rel="canonical" href="https://orkunkinay.github.io/AgentLane/" />
     <meta property="og:url" content="https://orkunkinay.github.io/AgentLane/" />
@@ -57,11 +57,11 @@
             <h1 id="hero-title">Your agent needs Chrome. <em>So do you.</em></h1>
             <p class="lede hero-lede">
               Keep typing while your agent works in a separate window in your logged-in Chrome.
-              The source preview also lets agents edit a copy of your code and run tests in an isolated workspace.
+              Give each agent an owned tab. Keep control of your keyboard, pointer and work.
             </p>
             <div class="hero-cta">
               <a class="btn primary" href="#install">Set up the MCP <span aria-hidden="true">↓</span></a>
-              <a class="btn ghost" href="docs/#runtime">Explore background work</a>
+              <a class="btn ghost" href="docs/#platform">Explore the platform</a>
             </div>
           </div>
 
@@ -244,7 +244,7 @@
       <section class="how" id="how" aria-labelledby="how-title">
         <div class="wrap">
           <p class="eyebrow">How it works</p>
-          <h2 id="how-title">Share the logins. <em>Not the input.</em></h2>
+          <h2 id="how-title">Your work continues. <em>So does theirs.</em></h2>
           <p class="lede">
             Your physical keyboard and pointer drive your Chrome window. The agent never touches
             them: it sees pixels and sends tab-targeted input to a tab it owns, in a separate window,
@@ -340,6 +340,19 @@
             </figure>
           </div>
           <p class="shots-note">Real screenshots from a disposable Chrome profile with a synthetic demo session. They are not a recording of simultaneous use; test results are in the <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/EVIDENCE.md" rel="noopener">evidence log</a>.</p>
+        </div>
+      </section>
+
+      <section class="platform-section" id="platform" aria-labelledby="platform-title">
+        <div class="wrap">
+          <div class="platform-heading"><p class="eyebrow">Source preview · 0.2.0</p><h2 id="platform-title">One execution model.<br><em>Room to work.</em></h2><p class="lede">Move between deterministic actions, model-assisted tasks and isolated collection. Every path has an explicit owner and a bounded scope.</p></div>
+          <div class="platform-grid">
+            <article><span class="platform-number">01 / PERSONAL</span><h3>Use the session you already have</h3><p>Owned tabs in your authenticated Chrome. Screenshot-driven MCP tools remain available. Optional SDK access adds bounded page text, named controls and exact action reviews.</p><a href="docs/#platform">Explore browser access →</a></article>
+            <article><span class="platform-number">02 / INTELLIGENT</span><h3>Choose an action. Verify the result.</h3><p>Compose observation, action and validated extraction. Supply your own model adapter. Reuse a verified routine choice after checking the current page.</p><a href="https://github.com/orkunkinay/AgentLane/tree/main/src/platform">Inspect the SDK source →</a></article>
+            <article><span class="platform-number">03 / SELF-HOSTED</span><h3>Give collection its own resources</h3><p>Run isolated Chromium workers with recoverable leases, bounded queues and a mandatory browser sandbox. Public collection uses scoped HTTPS origins and GET/HEAD requests.</p><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/DEPLOYMENT.md">Read the deployment guide →</a></article>
+          </div>
+          <div class="platform-contract"><span class="platform-dot" aria-hidden="true"></span><p><strong>Human authority stays visible.</strong> Pause execution, take control privately and hand it back. Shared Chrome retains shared account effects. Isolated workers use separate browser sessions. Headless fixture results do not establish physical non-interruption on every site.</p></div>
+          <p class="platform-status">The store build and source preview have different capabilities. These platform additions are unreleased. <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/COMPARISON.md">Read the evidence and remaining limits.</a></p>
         </div>
       </section>
 

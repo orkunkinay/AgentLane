@@ -2446,3 +2446,25 @@ h2 .tag {
 html:not(.js) button.copy {
   display: none;
 }
+
+/* Platform source preview */
+.platform-section {padding:100px 0;background:#e9e4d8;border-top:1px solid #d2cbbb;border-bottom:1px solid #d2cbbb;}
+.platform-heading {max-width:690px;margin-bottom:48px;}
+.platform-heading h2 {font-size:clamp(42px,5vw,72px);line-height:1.03;letter-spacing:-2px;margin:16px 0 24px;}
+.platform-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #bdb6a6;border-bottom:1px solid #bdb6a6;}
+.platform-grid article {padding:30px 28px 32px 0;}
+.platform-grid article+article {border-left:1px solid #bdb6a6;padding-left:28px;}
+.platform-number {font:11px 'JetBrains Mono',monospace;letter-spacing:1px;color:#745c43;}
+.platform-grid h3 {font-size:23px;line-height:1.2;margin:24px 0 16px;letter-spacing:-.6px;}
+.platform-grid p {font-size:15px;line-height:1.7;color:#4a4538;}
+.platform-grid a {display:inline-block;margin-top:16px;font-size:13px;font-weight:600;}
+.platform-contract {display:flex;gap:16px;align-items:start;padding:24px 0;max-width:940px;}
+.platform-contract p,.platform-status {font-size:13px;line-height:1.7;color:#4a4538;margin:0;}
+.platform-dot {width:9px;height:9px;flex-shrink:0;background:#db5a25;border-radius:50%;margin-top:7px;}
+.platform-status {border-top:1px solid #d2cbbb;padding-top:18px;}
+.platform-doc-grid {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0;}
+.platform-doc-grid a {border:1px solid #d2cbbb;border-radius:8px;padding:18px;text-decoration:none;}
+.platform-doc-grid strong,.platform-doc-grid span {display:block;}
+.platform-doc-grid span {font-size:13px;color:#625b4c;margin-top:6px;}
+.platform-doc-grid a:hover {background:#ebe4d6;}
+@media(max-width:700px){.platform-section{padding:64px 0}.platform-grid{grid-template-columns:1fr}.platform-grid article,.platform-grid article+article{padding:24px 0;border-left:0}.platform-grid article+article{border-top:1px solid #bdb6a6}.platform-heading h2{letter-spacing:-1px}.platform-doc-grid{grid-template-columns:1fr}}
