@@ -50,6 +50,8 @@ export function executionSession({
     steps = 0,
     acknowledgements = 0,
     pendingVerification,
+    activeCheckpoint,
+    objectiveDeadline,
     uncertain = false,
     closePromise,
     terminal;
@@ -80,12 +82,17 @@ export function executionSession({
   const check = () => {
     if (terminal || signal.aborted) throw denied(terminal ?? 'OPERATION_CANCELLED');
     if (Date.now() >= policy.expiresAt) throw denied('GRANT_REVOKED');
-    if (performance.now() - start >= policy.budgets.ms) throw denied('BUDGET_EXHAUSTED');
+    if (
+      performance.now() - start >= policy.budgets.ms ||
+      (objectiveDeadline !== undefined && Date.now() >= objectiveDeadline)
+    )
+      throw denied('BUDGET_EXHAUSTED');
   };
   const ctx = Object.freeze({ signal, check });
   const charge = () => {
     check();
     if (operations >= policy.budgets.operations) throw denied('BUDGET_EXHAUSTED');
+    activeCheckpoint?.chargeOperation();
     operations++;
   };
   const requireOpen = () => {
@@ -214,7 +221,14 @@ export function executionSession({
     if (!choices.length) return;
     const matches = choices.filter((c) => exact(instruction, c.rule));
     if (matches.length === 1 && task !== 'agent') return matches[0];
-    return reasoning.run({ task, instruction, state, choices, options });
+    return reasoning.run({
+      task,
+      instruction,
+      state,
+      choices,
+      options,
+      checkpoint: activeCheckpoint,
+    });
   }
   async function review(request, rule) {
     if (!needsReview(rule)) return;
@@ -419,12 +433,13 @@ export function executionSession({
       goal,
       boundary,
     });
+    let deadlineTimer;
     const local = new Set();
     const finish = (status, details = {}) => ({
       status,
       verified: status === 'verified',
       steps: checkpoint?.steps ?? local.size,
-      ...(checkpoint ? { attempt: checkpoint.attempt } : {}),
+      ...(checkpoint ? { attempt: checkpoint.attempt, budget: checkpoint.budget } : {}),
       ...details,
     });
     try {
@@ -434,6 +449,15 @@ export function executionSession({
       }
       if (checkpoint?.state === 'verified') return finish('verified', { evidence: 'checkpoint' });
       if (uncertain) throw denied('OPERATION_OUTCOME_UNKNOWN');
+      if (checkpoint) {
+        activeCheckpoint = checkpoint;
+        objectiveDeadline = checkpoint.budget.deadline;
+        const remaining = objectiveDeadline - Date.now();
+        if (remaining <= 0) return finish('budget_exhausted');
+        deadlineTimer = setTimeout(() => {
+          void close('BUDGET_EXHAUSTED').catch(() => {});
+        }, remaining).unref();
+      }
       for (;;) {
         const state = await read();
         if (observed(state, goal)) {
@@ -450,7 +474,7 @@ export function executionSession({
           checkpoint.stepVerified(awaiting);
         }
         allowMutation();
-        if (steps >= policy.budgets.steps || checkpoint?.steps >= policy.budgets.steps)
+        if (steps >= policy.budgets.steps || checkpoint?.budget.attempts >= policy.budgets.steps)
           return finish('budget_exhausted');
         const eligible = candidates(state, (id) => local.has(id) || checkpoint?.used(id));
         const choice = await plan('agent', instruction, state, eligible, options);
@@ -474,9 +498,14 @@ export function executionSession({
       }
     } catch (e) {
       if (e?.details?.mayHaveExecuted) return finish('unknown');
+      if (e?.details?.code === 'BUDGET_EXHAUSTED' || terminal === 'BUDGET_EXHAUSTED')
+        return finish('budget_exhausted');
       if (local.size) return finish('blocked', { stopReason: safeError(e).code });
       throw e;
     } finally {
+      clearTimeout(deadlineTimer);
+      activeCheckpoint = undefined;
+      objectiveDeadline = undefined;
       checkpoint?.close();
     }
   }
@@ -620,7 +649,8 @@ export function executionSession({
         // Only metadata-only receipts survive a late cancellation. Always
         // withhold page data, images and proposed actions after revocation.
         const receipt =
-          acknowledgements > prior || (operation === 'agent' && result.status === 'unknown');
+          acknowledgements > prior ||
+          (operation === 'agent' && ['unknown', 'budget_exhausted'].includes(result.status));
         if (!receipt) check();
         emit('operation.end', { operation, ms: elapsed() - began });
         if (!receipt) check();

@@ -40,3 +40,30 @@ executor can use `awaiting` and `stepVerified(id)` to record intermediate eviden
 Only record this after a matching fresh observation. Existing stores migrate in
 a transaction and require the latest relevant acknowledgement to be checked
 again. SQLite retains the action fingerprint and no marker text.
+
+## Objective budgets
+
+The first use of a run ID starts its own wall-clock deadline using
+`policy.budgets.ms`. Waiting for a human, closing a client or obtaining a new
+grant for the same objective does not reset it. A session has its own budget
+too. Once either is exhausted, stop issuing work. An objective receipt's
+`budget` reports its deadline, operations charged inside the objective,
+mutation attempts, model calls, reported tokens and whether usage is unknown.
+Opening the browser and unrelated work outside `agent()` consume the session
+budget only. A definitive refusal still spends an attempt. `steps` counts
+acknowledged actions separately.
+
+The trusted executor calls `chargeOperation()` before a budgeted browser
+request. It calls `reserveModel(estimate)` before model inference and
+`recordUsage(request, inputTokens, outputTokens)` with the exact reservation
+UUID and provider usage afterwards. The estimate is an admission check.
+Providers may exceed it. The store records actual usage and rejects over-budget
+results. It cannot cap a provider's bill once a request has left the process.
+
+A process killed in inference leaves an outstanding reservation. No replacement
+can infer again on this objective until the operator obtains the real usage from
+the provider. With the same trusted checkpoint handle, match the request to
+`outstandingInference` and record those counts. Never estimate a missing receipt
+or enter zero to unblock execution. If usage cannot be established, retire the
+run for review. Stores predating budget accounting permit verification of
+existing objectives but cannot authorize a new action or inference for them.

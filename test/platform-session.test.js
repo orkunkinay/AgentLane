@@ -641,3 +641,50 @@ test('the final observed marker is proof even when the next render would replace
   assert.equal(h.calls.length, 1);
   assert.equal(h.actions.length, 1);
 });
+
+test('renewed sessions do not reset model calls, operation counts, token spend or the objective deadline', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  for (const limit of ['modelCalls', 'operations', 'tokens', 'deadline']) {
+    const checkpoints = store(t);
+    const policy = {
+      budgets: limit === 'deadline' ? { ms: 6000 } : { [limit]: limit === 'tokens' ? 4000 : 1 },
+    };
+    const models = [
+      {
+        id: 'fixture',
+        async infer() {
+          return {
+            output: { choice: -1 },
+            usage: limit === 'tokens' ? { ...usage, inputTokens: 3000 } : usage,
+          };
+        },
+      },
+    ];
+    const go = async () => {
+      const { session } = harness(t, { checkpoints, policy, models });
+      await session.open();
+      try {
+        return await session.agent('Choose a target', { goal: done, runId: limit });
+      } finally {
+        await session.close();
+      }
+    };
+    // A separate operation is needed to open each replacement tab.
+    if (limit === 'operations') policy.budgets.operations = 2;
+    const initial = await go();
+    assert.equal(initial.status, 'blocked', limit);
+    assert.equal(initial.budget.modelCalls, 1);
+    if (limit === 'deadline') t.mock.timers.tick(6001);
+    if (limit === 'operations') {
+      const second = await go();
+      assert.equal(second.budget.operations, 2);
+      assert.equal(second.status, 'blocked');
+    }
+    const stopped = await go();
+    assert.equal(stopped.status, 'budget_exhausted', limit);
+    assert.equal(stopped.budget.deadline, initial.budget.deadline);
+    assert.equal(stopped.budget.modelCalls, limit === 'operations' ? 2 : 1);
+    assert.equal(stopped.budget.usageUnknown, false);
+    if (limit === 'tokens') assert.equal(stopped.budget.tokens, 3004);
+  }
+});

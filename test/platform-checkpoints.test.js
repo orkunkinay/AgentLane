@@ -190,3 +190,87 @@ test('older acknowledged checkpoints require evidence for the last action before
   for (const name of readdirSync(directory))
     assert(!readFileSync(join(directory, name)).includes('PRIVATE'));
 });
+
+test('operation and inference accounting survive reopen and include refused attempts', (t) => {
+  const directory = fixture(t);
+  const spec = input();
+  spec.policy = policyFor({
+    ...spec.policy,
+    budgets: { operations: 1, modelCalls: 2, tokens: 2000, outputTokens: 80, steps: 1 },
+  });
+  let store = openCheckpoints({ directory, secret });
+  let a = store.begin(spec);
+  const deadline = a.budget.deadline;
+  a.chargeOperation();
+  const first = a.reserveModel(500);
+  a.recordUsage(first, 1500, 50);
+  a.before('save');
+  a.refused();
+  assert.equal(a.steps, 0);
+  a.close();
+  store.close();
+  store = openCheckpoints({ directory, secret });
+  a = store.begin(spec);
+  assert.deepEqual(a.budget, {
+    deadline,
+    operations: 1,
+    attempts: 1,
+    modelCalls: 1,
+    tokens: 1550,
+    usageUnknown: false,
+  });
+  const exhausted = (e) => e.details?.code === 'BUDGET_EXHAUSTED';
+  assert.throws(() => a.chargeOperation(), exhausted);
+  assert.throws(() => a.before('save'), exhausted);
+  assert.throws(() => a.reserveModel(451), exhausted);
+  const second = a.reserveModel(450);
+  assert.notEqual(first, second);
+  assert.throws(() => a.recordUsage(first, 500, 200));
+  assert.equal(a.budget.usageUnknown, true);
+  assert.throws(
+    () => a.reserveModel(1),
+    (e) => e.details?.code === 'MODEL_USAGE_UNKNOWN',
+  );
+  a.recordUsage(second, 20, 15);
+  assert.throws(() => a.recordUsage(second, 20, 15));
+  assert.equal(a.budget.tokens, 1585);
+  assert.throws(() => a.reserveModel(1), exhausted);
+  a.close();
+  store.close();
+});
+test('a process killed during model inference leaves an outstanding cost reservation', async (t) => {
+  const directory = fixture(t);
+  const spec = input();
+  const child = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      "import { openCheckpoints } from './src/platform/checkpoints.js'; const store=openCheckpoints({directory:process.argv[1],secret:Buffer.alloc(32,7)});const a=store.begin(JSON.parse(process.argv[2]));a.reserveModel(1000);process.send('ready');setInterval(()=>{},1000);",
+      directory,
+      JSON.stringify(spec),
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] },
+  );
+  t.after(() => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  });
+  await once(child, 'message', { signal: AbortSignal.timeout(15000) });
+  const exit = once(child, 'exit');
+  child.kill('SIGKILL');
+  await exit;
+  const store = openCheckpoints({ directory, secret });
+  const a = store.begin(spec);
+  assert.equal(a.budget.usageUnknown, true);
+  assert.equal(a.budget.modelCalls, 1);
+  assert.throws(
+    () => a.reserveModel(1),
+    (e) => e.details?.code === 'MODEL_USAGE_UNKNOWN',
+  );
+  assert(a.outstandingInference);
+  a.recordUsage(a.outstandingInference, 43, 3);
+  assert.equal(a.outstandingInference, undefined);
+  assert.equal(a.budget.tokens, 46);
+  a.close();
+  store.close();
+});

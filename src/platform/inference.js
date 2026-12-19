@@ -38,7 +38,7 @@ export function inference({ policy, models = [], check, signal, emit, capture })
   let calls = 0,
     tokens = 0,
     uncertain = false;
-  function record(id, usage) {
+  function record(id, usage, checkpoint, reservation) {
     const valid = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 100000000;
     if (
       !usage ||
@@ -59,10 +59,11 @@ export function inference({ policy, models = [], check, signal, emit, capture })
       outputTokens: usage.outputTokens,
       cachedInputTokens: usage.cachedInputTokens,
     });
+    checkpoint?.recordUsage(reservation, usage.inputTokens, usage.outputTokens);
     if (tokens > policy.budgets.tokens || usage.outputTokens > policy.budgets.outputTokens)
       throw denied('BUDGET_EXHAUSTED');
   }
-  async function run({ task, instruction, state, options = {}, choices, extraction }) {
+  async function run({ task, instruction, state, options = {}, choices, extraction, checkpoint }) {
     instructionText(instruction);
     const first = options.model ?? adapters.keys().next().value;
     const second = options.fallback ?? first;
@@ -128,6 +129,9 @@ export function inference({ policy, models = [], check, signal, emit, capture })
         image = shot.data;
       }
       check();
+      // The reservation precedes the callback. If the process disappears
+      // without a usage receipt, a replacement must not infer again.
+      const reservation = checkpoint?.reserveModel(reserve + policy.budgets.outputTokens);
       calls++;
       emit('model.start', { attempt: attempt + 1, items: items.length, visual });
       let response, failure;
@@ -154,7 +158,7 @@ export function inference({ policy, models = [], check, signal, emit, capture })
         uncertain = true;
         check();
       }
-      record(id, failure ? failure.usage : response?.usage);
+      record(id, failure ? failure.usage : response?.usage, checkpoint, reservation);
       check();
       let reason = 'MODEL_OUTPUT_INVALID';
       if (failure) {

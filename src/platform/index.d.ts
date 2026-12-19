@@ -176,6 +176,7 @@ export interface ObjectiveReceipt {
   evidence?: 'checkpoint' | 'observation';
   verificationError?: string;
   stopReason?: string;
+  budget?: ObjectiveBudget;
 }
 export type Observation = { cursor: string; truncated: boolean; items: PageItem[] } & (
   { kind: 'snapshot' } | { kind: 'delta'; removed: string[]; order?: string[] }
@@ -251,11 +252,24 @@ export interface OperatorRequest {
   readonly revision: string;
   readonly target: PageItem;
 }
+export interface ObjectiveBudget {
+  readonly deadline: number;
+  readonly operations: number;
+  readonly attempts: number;
+  readonly modelCalls: number;
+  readonly tokens: number;
+  readonly usageUnknown: boolean;
+}
 export interface CheckpointAttempt {
   readonly state: 'ready' | 'dispatched' | 'verified' | 'unknown';
   readonly steps: number;
   readonly attempt: string;
   readonly awaiting: string | undefined;
+  readonly budget: ObjectiveBudget;
+  chargeOperation(): void;
+  readonly outstandingInference: string | undefined;
+  reserveModel(estimate: number): string;
+  recordUsage(request: string, inputTokens: number, outputTokens: number): void;
   used(id: string): boolean;
   before(id: string): void;
   refused(): void;

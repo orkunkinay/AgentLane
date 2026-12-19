@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { openSync, closeSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHmac, randomUUID } from 'node:crypto';
-import { policyFor, roles } from './policy.js';
+import { denied, policyFor, roles } from './policy.js';
 function fail() {
   throw Error('CHECKPOINT_REFUSED');
 }
@@ -61,6 +61,9 @@ export function openCheckpoints({ directory, secret }) {
     db = open('checkpoints.sqlite');
     db.exec(`CREATE TABLE IF NOT EXISTS keycheck(value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS objective(id TEXT PRIMARY KEY,scope TEXT NOT NULL,attempt TEXT NOT NULL,state TEXT NOT NULL,steps INTEGER NOT NULL,pending TEXT);
       CREATE TABLE IF NOT EXISTS action(id TEXT, action TEXT, PRIMARY KEY(id,action));
+      CREATE TABLE IF NOT EXISTS budget(id TEXT PRIMARY KEY, deadline INTEGER NOT NULL,
+        operations INTEGER NOT NULL, attempts INTEGER NOT NULL, modelCalls INTEGER NOT NULL,
+        tokens INTEGER NOT NULL, outstanding TEXT);
       CREATE TABLE IF NOT EXISTS evidence(id TEXT,attempt TEXT,digest TEXT,state TEXT,recorded INTEGER);`);
     const marker = mac('keycheck', 'agentlane-checkpoints-v1');
     const priorKey = db.prepare('SELECT value FROM keycheck').get();
@@ -135,12 +138,35 @@ export function openCheckpoints({ directory, secret }) {
           "INSERT INTO objective(id,scope,attempt,state,steps) VALUES(?,?,?,'ready',0)",
         ).run(identity, scope, randomUUID());
       }
+      // Sessions may be renewed. The objective's independent clock and
+      // reservations must never reset. A pre-accounting store cannot prove
+      // remaining capacity, so it may verify but never spend on new actions.
+      db.prepare('INSERT OR IGNORE INTO budget VALUES(?,?,0,?,0,0,?)').run(
+        identity,
+        Date.now() + checked.budgets.ms,
+        prior ? checked.budgets.steps : 0,
+        prior ? 'legacy' : null,
+      );
     });
     live.add(identity);
     let released = false;
     const row = () => {
       if (closed || released) fail();
       return db.prepare('SELECT * FROM objective WHERE id=?').get(identity);
+    };
+    const account = () => {
+      if (closed || released) fail();
+      return db
+        .prepare(
+          'SELECT deadline,operations,attempts,modelCalls,tokens,outstanding FROM budget WHERE id=?',
+        )
+        .get(identity);
+    };
+    const deadline = account().deadline;
+    const available = () => {
+      const state = row().state;
+      if (state === 'unknown' || state === 'verified') fail();
+      if (Date.now() >= Math.min(deadline, checked.expiresAt)) throw denied('BUDGET_EXHAUSTED');
     };
     const actionHash = (actionId) => {
       if (typeof actionId !== 'string' || !checked.actions.some((a) => a.id === actionId)) fail();
@@ -165,6 +191,56 @@ export function openCheckpoints({ directory, secret }) {
       get awaiting() {
         return awaiting(row());
       },
+      get budget() {
+        const { outstanding, ...usage } = account();
+        return Object.freeze({ ...usage, usageUnknown: !!outstanding });
+      },
+      get outstandingInference() {
+        const request = account().outstanding;
+        return request?.length === 36 ? request : undefined;
+      },
+      chargeOperation() {
+        available();
+        const result = db
+          .prepare('UPDATE budget SET operations=operations+1 WHERE id=? AND operations<?')
+          .run(identity, checked.budgets.operations);
+        if (!result.changes) throw denied('BUDGET_EXHAUSTED');
+      },
+      reserveModel(estimate) {
+        available();
+        if (!Number.isSafeInteger(estimate) || estimate <= 0) fail();
+        const request = randomUUID();
+        const result = db
+          .prepare(
+            'UPDATE budget SET modelCalls=modelCalls+1,outstanding=? WHERE id=? AND outstanding IS NULL AND modelCalls<? AND tokens+?<=?',
+          )
+          .run(request, identity, checked.budgets.modelCalls, estimate, checked.budgets.tokens);
+        if (!result.changes)
+          throw denied(account().outstanding ? 'MODEL_USAGE_UNKNOWN' : 'BUDGET_EXHAUSTED');
+        return request;
+      },
+      recordUsage(request, inputTokens, outputTokens) {
+        if (typeof request !== 'string' || request.length !== 36) fail();
+        if (
+          ![inputTokens, outputTokens].every(
+            (n) => Number.isSafeInteger(n) && n >= 0 && n <= 100000000,
+          )
+        )
+          fail();
+        row();
+        const tokens = inputTokens + outputTokens;
+        const result = db
+          .prepare(
+            'UPDATE budget SET tokens=tokens+?,outstanding=NULL WHERE id=? AND outstanding=?',
+          )
+          .run(tokens, identity, request);
+        if (!result.changes) fail();
+        if (
+          account().tokens > checked.budgets.tokens ||
+          outputTokens > checked.budgets.outputTokens
+        )
+          throw denied('BUDGET_EXHAUSTED');
+      },
       used(actionId) {
         const hash = actionHash(actionId);
         row();
@@ -174,9 +250,11 @@ export function openCheckpoints({ directory, secret }) {
       },
       before(actionId) {
         const hash = actionHash(actionId);
+        available();
+        if (account().attempts >= checked.budgets.steps) throw denied('BUDGET_EXHAUSTED');
         transaction(() => {
           const current = row();
-          if (checked.expiresAt <= Date.now()) fail();
+          if (Date.now() >= Math.min(deadline, checked.expiresAt)) fail();
           if (
             !['ready', 'dispatched'].includes(current.state) ||
             current.pending ||
@@ -186,6 +264,7 @@ export function openCheckpoints({ directory, secret }) {
           )
             fail();
           db.prepare('INSERT INTO action VALUES(?,?)').run(identity, hash);
+          db.prepare('UPDATE budget SET attempts=attempts+1 WHERE id=?').run(identity);
           db.prepare("UPDATE objective SET state='dispatched',pending=?,attempt=? WHERE id=?").run(
             hash,
             randomUUID(),
