@@ -1,0 +1,546 @@
+{
+  "recorded": "2026-12-19T21:53:53.769Z",
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v24.18.0",
+  "browser": "Google Chrome for Testing 159.0.8154.6",
+  "rounds": 4,
+  "tasksPerProcess": 6,
+  "realInference": false,
+  "physicalEffectsMeasured": false,
+  "billedCost": null,
+  "results": [
+    {
+      "round": 0,
+      "tool": "stagehand",
+      "version": "4.5.0",
+      "inference": "deterministic fixture callback; no real model",
+      "node": "v24.18.0",
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 631.9762499999997,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 1513.5456670000003,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 761.9759589999994,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 253.63495899999907,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 1101.1123749999988,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 578.4375839999993,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "modelCalls": 16,
+      "success": true,
+      "setupMs": 7980.390334000001,
+      "driver": {
+        "cpuMs": 873.352,
+        "peakRssKiB": 102304
+      },
+      "totalMs": 14504.293542
+    },
+    {
+      "round": 0,
+      "tool": "agentlane",
+      "version": "0.2.0",
+      "node": "v24.18.0",
+      "inference": "scripted fixture callback, no real model",
+      "operator": "scripted confirmation of the one exact fixture rule",
+      "success": true,
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 1137.072666,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 730.4504580000003,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 1160.9129160000002,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 776.1667500000003,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 2103.54125,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 939.7947089999998,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "setupMs": 2134.6811250000005,
+      "modelCalls": 10,
+      "approvals": 6,
+      "captures": 12,
+      "driver": {
+        "cpuMs": 1000.811,
+        "peakRssKiB": 139792
+      },
+      "totalMs": 9392.7405
+    },
+    {
+      "round": 1,
+      "tool": "agentlane",
+      "version": "0.2.0",
+      "node": "v24.18.0",
+      "inference": "scripted fixture callback, no real model",
+      "operator": "scripted confirmation of the one exact fixture rule",
+      "success": true,
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 1222.055375,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 1139.9419580000003,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 1341.131375,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 827.3105420000002,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 595.9315419999994,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 1074.8808750000007,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "setupMs": 2370.8665,
+      "modelCalls": 10,
+      "approvals": 6,
+      "captures": 12,
+      "driver": {
+        "cpuMs": 989.3,
+        "peakRssKiB": 157424
+      },
+      "totalMs": 9332.861167000001
+    },
+    {
+      "round": 1,
+      "tool": "stagehand",
+      "version": "4.5.0",
+      "inference": "deterministic fixture callback; no real model",
+      "node": "v24.18.0",
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 318.63554099999965,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 829.9526670000005,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 231.3412500000004,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 104.26829199999975,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 810.0855839999995,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 258.5919580000009,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "modelCalls": 16,
+      "success": true,
+      "setupMs": 3619.7606250000003,
+      "driver": {
+        "cpuMs": 819.678,
+        "peakRssKiB": 106352
+      },
+      "totalMs": 6976.866833
+    },
+    {
+      "round": 2,
+      "tool": "stagehand",
+      "version": "4.5.0",
+      "inference": "deterministic fixture callback; no real model",
+      "node": "v24.18.0",
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 190.14325000000008,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 722.4784169999994,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 331.9289579999995,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 115.39608399999997,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 610.7296249999999,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 194.77816699999948,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "modelCalls": 16,
+      "success": true,
+      "setupMs": 2913.077083,
+      "driver": {
+        "cpuMs": 757.399,
+        "peakRssKiB": 120560
+      },
+      "totalMs": 5951.898792
+    },
+    {
+      "round": 2,
+      "tool": "agentlane",
+      "version": "0.2.0",
+      "node": "v24.18.0",
+      "inference": "scripted fixture callback, no real model",
+      "operator": "scripted confirmation of the one exact fixture rule",
+      "success": true,
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 954.4143750000003,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 1007.775083,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 1015.9217500000004,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 753.2749160000003,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 760.4289170000002,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 891.0539170000002,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "setupMs": 1646.7572499999999,
+      "modelCalls": 10,
+      "approvals": 6,
+      "captures": 12,
+      "driver": {
+        "cpuMs": 987.746,
+        "peakRssKiB": 157472
+      },
+      "totalMs": 7530.337458
+    },
+    {
+      "round": 3,
+      "tool": "agentlane",
+      "version": "0.2.0",
+      "node": "v24.18.0",
+      "inference": "scripted fixture callback, no real model",
+      "operator": "scripted confirmation of the one exact fixture rule",
+      "success": true,
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 1226.6623749999999,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 1103.1676669999997,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 675.9109170000002,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 633.0965839999999,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 1289.7004159999997,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 682.8793330000008,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "setupMs": 2093.049084,
+      "modelCalls": 10,
+      "approvals": 6,
+      "captures": 12,
+      "driver": {
+        "cpuMs": 1018.195,
+        "peakRssKiB": 157920
+      },
+      "totalMs": 7956.567208999999
+    },
+    {
+      "round": 3,
+      "tool": "stagehand",
+      "version": "4.5.0",
+      "inference": "deterministic fixture callback; no real model",
+      "node": "v24.18.0",
+      "trials": [
+        {
+          "trial": 0,
+          "mode": "deterministic",
+          "moved": false,
+          "ms": 448.0985410000003,
+          "receipts": 1,
+          "extraction": true
+        },
+        {
+          "trial": 1,
+          "mode": "act",
+          "moved": true,
+          "ms": 752.1755410000005,
+          "receipts": 2,
+          "extraction": true
+        },
+        {
+          "trial": 2,
+          "mode": "observe-replay",
+          "moved": false,
+          "ms": 194.27958299999955,
+          "receipts": 3,
+          "extraction": true
+        },
+        {
+          "trial": 3,
+          "mode": "deterministic",
+          "moved": true,
+          "ms": 55.5147079999997,
+          "receipts": 4,
+          "extraction": true
+        },
+        {
+          "trial": 4,
+          "mode": "act",
+          "moved": false,
+          "ms": 822.3816669999997,
+          "receipts": 5,
+          "extraction": true
+        },
+        {
+          "trial": 5,
+          "mode": "observe-replay",
+          "moved": true,
+          "ms": 352.7537080000002,
+          "receipts": 6,
+          "extraction": true
+        }
+      ],
+      "modelCalls": 16,
+      "success": true,
+      "setupMs": 3189.1904590000004,
+      "driver": {
+        "cpuMs": 774.037,
+        "peakRssKiB": 125504
+      },
+      "totalMs": 6361.160042
+    }
+  ]
+}

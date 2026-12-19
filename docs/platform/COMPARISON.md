@@ -26,7 +26,24 @@ STAGEHAND_PREFIX=experiments/comparison AGENTLANE_TEST_CHROME=/absolute/path/to/
 
 Alternatively install the checked package and lock into an ignored prefix. The harness defaults to `artifacts/platform-research/stagehand/installed`. Unset `CI` because Stagehand's launcher otherwise disables the browser sandbox. The harness rejects `CI` and requests `chromiumSandbox: true`. No sandbox disabling flags are added. The runtime output is written to ignored `artifacts/platform-research/stagehand/comparison.json`, and contains fixture only results.
 
-A matched AgentLane trial remains to be added by the platform implementation stream using the same fixture, sequence and receipt acceptance. Claims of superiority remain unsupported until comparable repeated runs exist. The dependency lock pins published package integrity separately from the source research pins in [Stagehand research](STAGEHAND.md).
+## Paired browser comparison
+
+Four separate runs per framework alternated execution order on 2026-12-19. Both used the same full Chrome for Testing executable, Node 24.18.0, six-trial order, exact server receipts, moved layouts and extraction answer. No model or network service was involved in selecting an action. A scripted inference callback resolved the same visible button from each framework's own observations. The AgentLane route deliberately includes a scripted operator receipt, a fresh screenshot and pixel recheck for each action, and verification of the Saved marker before inspecting the server receipt. Stagehand uses its locator/act machinery and the same independent server ledger. The AgentLane fixture adapter allows local HTTP writes. Production isolated collection allows public HTTPS GET/HEAD only.
+
+| Framework | Correct receipts | Heading checks | Median workflow | p95 workflow | Scripted calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stagehand 4.5.0 | 24/24 | 24/24 | 400.4 ms | 1,101.1 ms | 64 |
+| AgentLane 0.2.0 source | 24/24 | 24/24 | 981.1 ms | 1,341.1 ms | 40 |
+
+AgentLane was slower in this run. The difference includes extra visual checks, differing navigation waits and verification. No one factor was isolated in this experiment. Both recorded zero duplicate receipts. Callback counts differ because Stagehand also asks for extraction metadata. They do not measure billed tokens or provider latency. Medians use the mean of the two middle values. p95 uses the nearest rank. Startup and teardown are outside each workflow. The [complete measurements](results/paired.json) include the first slower launch, all trials, and driver process CPU and peak RSS, which exclude browser processes. This small single-machine comparison cannot establish performance on arbitrary websites. Earlier smoke attempts above remain separate.
+
+```sh
+STAGEHAND_PREFIX=experiments/comparison node experiments/comparison/paired.mjs
+```
+
+The paired runner checks the prefix lock and Stagehand version, passes a disposable home to each child and writes `artifacts/platform/comparison-paired.json`. Do not run under CI where the comparison browser would change its sandbox configuration.
+
+ The dependency lock pins published package integrity separately from the source research pins in [Stagehand research](STAGEHAND.md).
 
 ## Dependency audit
 

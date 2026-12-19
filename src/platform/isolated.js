@@ -23,8 +23,8 @@ export async function launchIsolated({ origin, proxy, signal, allowedPaths }) {
     throw Error('Invalid internal proxy');
   return launch(origin, { server: p.origin }, signal, allowedPaths);
 }
-export async function launchFixture({ origin, signal, allowedPaths }) {
-  return launch(fixtureOrigin(origin), undefined, signal, allowedPaths);
+export async function launchFixture({ origin, signal, allowedPaths, useBundledChrome = false }) {
+  return launch(fixtureOrigin(origin), undefined, signal, allowedPaths, useBundledChrome);
 }
 export function documentPaths(origin, values) {
   if (values === undefined) return () => true;
@@ -54,11 +54,12 @@ export function documentPaths(origin, values) {
     }
   };
 }
-async function launch(origin, proxy, signal, allowedPaths) {
+async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = false) {
   const documentAllowed = documentPaths(origin, allowedPaths);
   signal?.throwIfAborted();
   const browser = await chromium.launch({
     headless: true,
+    ...(useBundledChrome ? { executablePath: chromium.executablePath() } : {}),
     chromiumSandbox: true,
     proxy,
     env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.TMPDIR || '/tmp' },

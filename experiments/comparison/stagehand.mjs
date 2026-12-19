@@ -1,7 +1,7 @@
 import { startFixture } from './fixture.mjs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { writeFile } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 if (process.env.CI) throw new Error('Unset CI so Stagehand retains Chromium sandbox');
 const prefix = resolve(
@@ -103,13 +103,17 @@ try {
   assert.equal(fixture.receipts.length, 6);
   report.success = true;
 } catch (error) {
-  report.error = { name: error.name, message: error.message, stack: error.stack };
+  report.error = { name: error.name, trial: report.trials.length };
+  console.error(error);
   process.exitCode = 1;
 } finally {
   await stagehand?.close().catch(() => {});
   await browser?.close().catch(() => {});
   await fixture.close();
+  const { userCPUTime, systemCPUTime, maxRSS } = process.resourceUsage();
+  report.driver = { cpuMs: (userCPUTime + systemCPUTime) / 1000, peakRssKiB: maxRSS };
   report.totalMs = performance.now() - started;
+  await mkdir('artifacts/platform-research/stagehand', { recursive: true });
   await writeFile(
     'artifacts/platform-research/stagehand/comparison.json',
     JSON.stringify(report, null, 2),
