@@ -31,6 +31,12 @@ against the official CycloneDX 1.6 JSON schema during implementation. Its depend
 inventory includes development and transitive packages with npm package URLs and
 SHA512 registry artifact hashes.
 
+The optional offline cost reader runs separately. Its
+[Python requirements](../../integrations/cost/requirements.txt) pin all six
+universal wheels with SHA256 digests. The source archive includes only the
+reader, synthetic test and requirements. Its npm SBOM excludes those optional
+Python packages and the separately installed browser.
+
 Source selection uses tracked files under explicit runtime, extension, deployment,
 examples, scripts, native, integration, skill and platform documentation roots, plus
 named project metadata. Profiles, local settings, caches, installed dependencies,

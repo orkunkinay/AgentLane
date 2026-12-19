@@ -15,3 +15,59 @@ Anthropic input totals include base input, cache reads and cache creation. The c
 `store:false` controls OpenAI response storage behavior. It does not promise zero provider retention. Both providers receive the authorized items, instruction, schema and optional image. Provider contracts and account settings determine their additional handling. AgentLane stores no raw prompts or responses in these adapters.
 
 Run `node --test test/models.test.js` for the six isolated mock tests. They cover both wire formats, scoped field removal, explicit credentials, malformed output usage, HTTP/transport errors, response size limits, invalid usage and cost classification. Live API interoperability, model output accuracy and billed costs remain unverified.
+
+## Per-call accounting
+
+Pass `onUsage(receipt)` to either session factory to receive a frozen
+`ModelUsageEvent` for each attempted inference, including invalid output,
+fallback and failed transport. Deterministic and cache-only decisions have no
+model receipt. An aborted or unmeasured call reports `usage: null`. Only the
+built-in adapters supply provider and model pricing dimensions. A custom
+adapter can report counters but cannot gain that attribution through its name.
+The ordinary `onEvent` stream omits provider and model identity.
+
+A receipt contains a random session ID, call sequence, attempt, task kind, visual
+flag, time, configured model name and allowlisted numbers. It has no input
+values, observation, instructions, credentials, raw responses, tenant or URLs.
+Select non-sensitive model identifiers. Collect receipts synchronously in a
+trusted sink, separate from public logs. Callback failures do not affect
+execution. Process loss may lose accounting data. Reconcile the record count
+with `session.stats().inference.calls`, durable reservations and provider
+records if applicable. No receipt is an invoice or an approval signal.
+
+## Optional OpenAI Cost Calculator
+
+[Version 1.3.1](https://pypi.org/project/openai-cost-calculator/1.3.1/) is an
+optional Python tool with an offline pricing catalog. The
+[source inspected](https://github.com/orkunkinay/openai_cost_calculator/tree/d346503a3e0aeaf1fbf6e442a404ceb857b993f3)
+and the published wheel both expose `Usage` and `calculate_cost`. The integration
+prices disjoint dimensions. [OpenAI reasoning tokens](https://developers.openai.com/api/docs/guides/reasoning)
+are part of the output count. [Anthropic cache writes](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
+have distinct five-minute and one-hour buckets. An ambiguous split, unknown
+tier, unknown model or missing receipt suppresses the cohort total. The
+calculator uses the configured model and call timestamp. Catalog defaults,
+current contracts and actual billing can differ.
+
+Use Python 3.11+ in an isolated environment. Run from the repository root.
+
+```sh
+python3 -m venv artifacts/cost-env
+artifacts/cost-env/bin/python -Im pip install --only-binary=:all: --require-hashes -r integrations/cost/requirements.txt
+artifacts/cost-env/bin/python -IB integrations/cost/test_meter.py
+node integrations/cost/fixture.mjs | artifacts/cost-env/bin/python -IB integrations/cost/estimate.py --calls 2 --verified 1
+```
+
+For your own cohort, stream complete ordered JSON lines from `onUsage`.
+Supply an independent total attempt count, including failed calls, with
+`--calls`. Pass the number of independently verified objectives with
+`--verified` or omit it to skip division. Count only outcomes verified by
+your application. The reader accepts up to 100,000 records in call order
+within each session, each up to 4,096 bytes. Exit 2 reports partial data
+with a priced subtotal. Exit 1 reports malformed or duplicate input.
+Do not treat either as a complete estimate.
+
+The synthetic test gives one verified proposal after a malformed first
+response. With both timestamps fixed at 19 December 2026, the calculator
+priced both attempts at USD 0.000166975 combined. Tests blocked socket
+creation, checked unknown and incomplete streams and made no hosted
+inference requests. This checks accounting arithmetic only.
