@@ -119,3 +119,36 @@ output placed outside the ignored artifact directory from changing the next ZIP'
 provenance. Source reproducibility applies to the same dependency installation and
 platform, because notices for unavailable optional dependencies describe that build
 platform explicitly.
+
+## Offline credential scans and supply chain checks
+
+`check:release` scans all distributed source roots, documentation, workflows,
+examples, test fixtures and root metadata. It recognizes common provider token
+formats, private key blocks, JWTs and high-entropy credential assignments. It also
+checks escaped text, bounded literal base64 payloads and gzip evidence. Errors
+return rule names without matched text. The scanner runs locally and needs no
+service, credential or model. It cannot recognize every secret, concealment or
+encoding, and does not replace review or credential rotation after an exposure.
+
+Run `node scripts/release-check.mjs --archive /path/to/release.zip` to scan the
+actual member bytes of a generated extension or source ZIP. The scan does not
+extract files. It rejects ambiguous member names and duplicate entries, bounds
+members to 16 MiB, total expanded content to 128 MiB, and gzip expansion to 16 MiB.
+Unreadable, encrypted, oversized or malformed inputs fail the gate. CI checks both
+generated ZIPs and runs the independent file-transfer fixture against the extracted
+extension through `AGENTLANE_TEST_EXTENSION`.
+
+CI retains immutable action revisions and read-only permissions, disables persisted
+checkout credentials, installs locked npm dependencies without lifecycle scripts,
+verifies npm registry signatures and available attestations, and invokes the local
+pinned Playwright CLI. On 2026-12-19, `npm audit signatures` verified all 102 installed
+packages and 17 attestations using both the current npm and the minimum-runtime npm.
+Registry verification does not establish that signed package behavior is safe.
+Registry audit and signature steps depend on service availability; the credential
+scans are offline. The workflow YAML and shell blocks were checked locally. A
+successful hosted run remains separate evidence.
+
+The design follows [GitHub's secure use guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+Public token formats were compared with [Gitleaks' detector inventory](https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml).
+The bundled scanner is independently implemented and does not incorporate upstream
+scanner code or require a Gitleaks executable.
