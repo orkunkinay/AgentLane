@@ -5,8 +5,8 @@ export const captureWaitMs = 12000;
 
 // Bounded structure and document reads avoid compositor and PNG copies.
 export function captureCost(operation) {
-  if (operation === 'screenshot') return 1;
-  if (['structure', 'downloadText', 'downloadBytes'].includes(operation)) return 0.5;
+  if (operation === 'screenshot' || operation === 'semanticAction') return 1;
+  if (['structure', 'semantic', 'downloadText', 'downloadBytes'].includes(operation)) return 0.5;
   return 0;
 }
 

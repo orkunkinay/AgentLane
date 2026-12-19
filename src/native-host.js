@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { claimGrant, scopedOperations } from './platform/grants.js';
 import { CaptureQueue, captureCost } from './capture-queue.js';
 import net from 'node:net';
 import { mkdir, lstat, chmod, unlink } from 'node:fs/promises';
@@ -105,7 +106,9 @@ function takePending(id) {
   return request;
 }
 function interruptedState(operation) {
-  return ['screenshot', 'structure', 'status'].includes(operation) ? 'FAILED' : 'OUTCOME_UNKNOWN';
+  return ['screenshot', 'structure', 'semantic', 'semanticReview', 'status'].includes(operation)
+    ? 'FAILED'
+    : 'OUTCOME_UNKNOWN';
 }
 function finishInterrupted(id, request) {
   if (!request.journaled) return;
@@ -138,6 +141,7 @@ let companionOpenFence = false;
 let companionAdoptFence = false;
 let readOnlyObservation = false;
 let captureFenceSupported = false;
+let scopedBrowser = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (
@@ -151,6 +155,7 @@ decoder.on('data', (m) => {
     companionAdoptFence = collaboration && m.companionAdoptFence === 1;
     captureFenceSupported = collaboration && m.captureFence === 1;
     readOnlyObservation = collaboration && m.readOnlyObservation === 1;
+    scopedBrowser = captureFenceSupported && m.scopedBrowser === 1;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -198,7 +203,7 @@ decoder.on('data', (m) => {
       });
       if (closeMarker) deferredClosures.add(p.session);
       if (revokeVerification) deferredRevocations.add(p.session);
-      if (p.op === 'status' || p.op === 'structure') {
+      if (['status', 'structure', 'semantic', 'semanticReview'].includes(p.op)) {
         p.journaled = false;
       } else {
         m = {
@@ -230,6 +235,23 @@ decoder.on('data', (m) => {
       browserEnvironmentId: environmentId,
     };
   delete m.recoveryWitnessAbsent;
+  // A pending read must not outlive a grant. Do not release captured pixels to
+  // a client that was only authorized to consume an input frame.
+  if (p.client.grant && m.result && p.op !== 'close') {
+    try {
+      p.client.grant.check();
+      if (p.op === 'screenshot' && !p.client.grant.scope.pixels) delete m.result.data;
+      if (p.op === 'status') m.result.offers = [];
+    } catch {
+      const effect = interruptedState(p.op) === 'OUTCOME_UNKNOWN';
+      const error = new CoordinationError(
+        effect ? 'OPERATION_OUTCOME_UNKNOWN' : 'GRANT_REVOKED',
+        'Browser grant ended before acknowledgement.',
+        { mayHaveExecuted: effect },
+      );
+      m = { error: error.message, details: error.details };
+    }
+  }
   if (!p.socket.destroyed) {
     const response = JSON.stringify({ ...m, id: p.requestId }) + '\n';
     if (missingWitness && p.releaseRecovery) p.releaseRecovery(response);
@@ -429,10 +451,29 @@ const server = net.createServer((socket) => {
                 collaboration,
                 companionOpenFence,
                 companionAdoptFence,
+                ...(scopedBrowser ? { scopedBrowser: 1 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
             }) + '\n',
           );
+          continue;
+        }
+        if (m.op === '__grant') {
+          if (
+            client.used ||
+            client.transient ||
+            client.persistent ||
+            !scopedBrowser ||
+            !journalEnabled
+          )
+            throw new CoordinationError(
+              'CAPABILITY_DENIED',
+              'A new scoped browser connection is required.',
+            );
+          client.grant = claimGrant(stateDir, environmentId, m.args);
+          client.used = true;
+          establish();
+          socket.write(JSON.stringify({ id: m.id, result: { bound: true } }) + '\n');
           continue;
         }
         if (m.op === '__resume') {
@@ -466,6 +507,9 @@ const server = net.createServer((socket) => {
           continue;
         }
         client.used = true;
+        if (client.grant) m.args = client.grant.allow(m.op, m.args);
+        else if (scopedOperations.has(m.op))
+          throw new CoordinationError('CAPABILITY_DENIED', 'A scoped browser grant is required.');
         if (m.op === 'open' && m.args?.companionParent?.requireBrokerFence && !companionOpenFence)
           throw new CoordinationError(
             'BROWSER_BRIDGE_UPGRADE_REQUIRED',
@@ -522,6 +566,7 @@ const server = net.createServer((socket) => {
         const captureFence = cost && captureFenceSupported ? randomUUID() : undefined;
         const dispatch = () => {
           if (socket.destroyed || stopping) return;
+          if (client.grant && !['close', 'status'].includes(m.op)) client.grant.check();
           if (cost) {
             fence();
             if (pending.size - recoveryStatuses.size >= clientLimit)
@@ -591,6 +636,7 @@ const server = net.createServer((socket) => {
             session,
             op: m.op,
             args: m.args,
+            scope: client.grant?.scope,
             persistent: client.persistent,
             transient: client.transient,
             pauseGeneration,
@@ -625,6 +671,12 @@ const server = net.createServer((socket) => {
   });
   socket.on('close', () => {
     captures.cancel(socket);
+    try {
+      client.grant?.cleanup();
+    } catch {
+      // A claim marker must survive an unsuccessful cleanup. It cannot be reused.
+      console.error('Could not retire a spent browser grant.');
+    }
     clearWait();
     const unusedRecovery = firstRecoveryTimer !== undefined;
     clearTimeout(firstRecoveryTimer);

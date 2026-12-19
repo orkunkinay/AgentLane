@@ -88,7 +88,7 @@ export async function openBrokerStore(directory) {
       END;
       PRAGMA user_version=4; COMMIT`);
     db.exec(
-      "UPDATE operations SET state=CASE WHEN op IN ('screenshot','structure','status') THEN 'FAILED' ELSE 'OUTCOME_UNKNOWN' END WHERE state IN ('QUEUED','RUNNING')",
+      "UPDATE operations SET state=CASE WHEN op IN ('screenshot','structure','semantic','semanticReview','status') THEN 'FAILED' ELSE 'OUTCOME_UNKNOWN' END WHERE state IN ('QUEUED','RUNNING')",
     );
     function transaction(write) {
       db.exec('BEGIN IMMEDIATE');

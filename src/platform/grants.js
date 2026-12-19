@@ -113,7 +113,16 @@ export function claimGrant(dir, environment, request) {
       }
     }
     return {
-      scope: Object.freeze({ id, origin: policy.origin, pixels: policy.pixels, expiresAt }),
+      scope: Object.freeze({
+        id,
+        origin: policy.origin,
+        pixels: policy.pixels,
+        agent: policy.agent,
+        objective: policy.objective,
+        tenant: policy.tenant,
+        user: policy.user,
+        expiresAt,
+      }),
       check,
       cleanup() {
         remove(path);

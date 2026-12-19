@@ -31,7 +31,10 @@ function requireUncancelled(signal) {
 }
 
 export class BrowserClient {
-  constructor({ environment, ephemeral = false, transient = false } = {}) {
+  constructor({ environment, ephemeral = false, transient = false, grant } = {}) {
+    if (grant && (!ephemeral || transient || !environment))
+      throw Error('Scoped connections require an exact ephemeral environment.');
+    this.grant = grant;
     this.expectedEnvironment = environment;
     this.ephemeral = ephemeral;
     if (transient) this.transientKey = randomBytes(32).toString('hex');
@@ -158,6 +161,32 @@ export class BrowserClient {
             'SESSION_RECOVERY_FAILED',
             'The authorized browser environment changed. No operation was dispatched.',
           );
+        this.scopedBrowser = greeting.scopedBrowser === 1;
+        if (this.grant) {
+          if (!this.scopedBrowser || !this.environment)
+            throw new CoordinationError(
+              'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+              'Use a source build with scoped browser support.',
+            );
+          const bound = await new Promise((resolve, reject) => {
+            const id = randomUUID();
+            const timer = setTimeout(() => socket.destroy(), 5000);
+            this.pending = { id, resolve, reject, timer, socket, control: true };
+            socket.write(
+              JSON.stringify({
+                id,
+                op: '__grant',
+                args: { token: this.grant.token, policy: this.grant.policy },
+              }) + '\n',
+            );
+          });
+          requireNegotiatingSocket();
+          if (bound?.bound !== true)
+            throw new CoordinationError(
+              'CAPABILITY_DENIED',
+              'The host did not confirm the browser grant.',
+            );
+        }
         if (this.ephemeral) return;
         const file = process.env.AGENTLANE_SESSION_FILE;
         const transient =
@@ -277,7 +306,9 @@ export class BrowserClient {
             timer,
             socket,
             id,
-            readOnly: ['screenshot', 'structure', 'status'].includes(op),
+            readOnly: ['screenshot', 'structure', 'semantic', 'semanticReview', 'status'].includes(
+              op,
+            ),
           };
           socket.write(
             JSON.stringify({ id, op, args, protocol: 2, pauseGeneration, expectedSurface }) + '\n',
