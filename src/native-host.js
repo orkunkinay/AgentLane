@@ -144,6 +144,27 @@ let captureFenceSupported = false;
 let scopedBrowser = false;
 let environmentId;
 decoder.on('data', (m) => {
+  if (m.event === 'scopeCheck') {
+    // The extension asks again after waiting for the compositor. This is
+    // independent of caller-controlled arguments and never completes a job.
+    const p = pending.get(m.id);
+    let allowed = false;
+    if (
+      p?.op === 'semanticAction' &&
+      !p.confirmed &&
+      p.session === m.session &&
+      p.client.grant?.scope.id === m.scopeId &&
+      !p.socket.destroyed
+    ) {
+      p.confirmed = true;
+      try {
+        p.client.grant.check();
+        allowed = true;
+      } catch {}
+    }
+    send({ event: 'scopeDecision', id: m.id, allowed });
+    return;
+  }
   if (
     m.event === 'disclosure' &&
     m.version === 2 &&

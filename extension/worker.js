@@ -1,3 +1,4 @@
+import { activeReview, decideReview } from './scoped.js';
 import { Continuity } from './continuity.js';
 import { Lane } from './lane.js';
 import { describeFailure } from './errors.js';
@@ -7,6 +8,30 @@ import {
   restoreAccessPolicies,
 } from './starting-websites.js';
 export const lane = new Lane(chrome);
+let preparing = false;
+const confirmations = new Map();
+lane.confirmScope = (owner, { id }) =>
+  new Promise((resolve) => {
+    const connection = port;
+    if (!connection || bridge !== 'connected' || confirmations.has(id)) return resolve(false);
+    const done = (approved) => {
+      clearTimeout(timer);
+      confirmations.delete(id);
+      resolve(approved === true && connection === port && bridge === 'connected');
+    };
+    const timer = setTimeout(() => done(false), 2000);
+    confirmations.set(id, done);
+    try {
+      connection.postMessage({
+        event: 'scopeCheck',
+        id,
+        session: owner.session,
+        scopeId: owner.scope.id,
+      });
+    } catch {
+      done(false);
+    }
+  });
 let accessPolicyWrites = Promise.resolve();
 lane.saveAccessPolicies = () => {
   const accessPolicies = Object.fromEntries(lane.policies);
@@ -23,6 +48,7 @@ const settingsReady = chrome.storage.local
     'websites',
     'origins',
     'accessConsentVersion',
+    'semanticConsentVersion',
     'browserEnvironmentId',
     'accessPolicies',
   ])
@@ -31,6 +57,7 @@ const settingsReady = chrome.storage.local
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
     accessConsent = saved.accessConsentVersion === 4;
     lane.documentConsent = accessConsent;
+    lane.semanticConsent = accessConsent && saved.semanticConsentVersion === 1;
     environmentId = saved.browserEnvironmentId;
     if (typeof environmentId !== 'string' || !/^[0-9a-f-]{36}$/.test(environmentId)) {
       environmentId = crypto.randomUUID();
@@ -88,7 +115,9 @@ function notifySetup() {
   setupVersion = { instance: setupVersion.instance, revision: setupVersion.revision + 1 };
   chrome.runtime.sendMessage({ op: 'stateChanged', setupVersion }).catch(() => {});
   const waiting = [...lane.sessions.values()].filter(
-    (s) => s.intervention?.state === 'REQUESTED' && s.control === 'HUMAN_CONTROL',
+    (s) =>
+      (s.intervention?.state === 'REQUESTED' && s.control === 'HUMAN_CONTROL') ||
+      activeReview(s)?.state === 'waiting',
   ).length;
   const text = waiting ? String(waiting) : '';
   if (lastBadge !== text) {
@@ -161,6 +190,10 @@ function connect() {
     };
     connection.onMessage.addListener(async (m) => {
       if (port !== connection) return;
+      if (m.event === 'scopeDecision') {
+        confirmations.get(m.id)?.(m.allowed);
+        return;
+      }
       if (m.event === 'startupFailed' && bridge === 'connecting') {
         if (Object.hasOwn(startupMessages, m.code)) {
           const message = startupMessages[m.code];
@@ -182,6 +215,7 @@ function connect() {
             companionAdoptFence: 1,
             readOnlyObservation: 1,
             captureFence: 1,
+            scopedBrowser: 1,
           });
         } catch (error) {
           fail(error.message);
@@ -223,6 +257,17 @@ function connect() {
       if (m.op === 'open' || m.op === 'adopt') opening.add(m.session);
       try {
         const result = await lane.run(m);
+        if (m.op === 'semanticReview') {
+          const owner = lane.sessions.get(m.session);
+          const id = result.id;
+          setTimeout(
+            () => {
+              if (owner && lane.sessions.get(owner.session) === owner && owner.review?.id === id)
+                notifySetup();
+            },
+            Math.max(1, result.expiresAt - Date.now() + 1),
+          );
+        }
         const recoveryWitnessAbsent = m.op === 'status' && result.recoveryWitnessAbsent === true;
         if (recoveryWitnessAbsent) delete result.recoveryWitnessAbsent;
         connection.postMessage({
@@ -230,7 +275,7 @@ function connect() {
           result,
           ...(recoveryWitnessAbsent ? { recoveryWitnessAbsent: true } : {}),
         });
-        notifySetup();
+        if (!['status', 'semantic'].includes(m.op)) notifySetup();
       } catch (e) {
         try {
           connection.postMessage({ id: m.id, error: e.message, details: describeFailure(e) });
@@ -353,12 +398,32 @@ async function setupState() {
     websites: settings.websites,
     mode: settings.mode,
     consentRequired: !accessConsent,
+    semanticConsent: lane.semanticConsent === true,
     activeSessions: lane.sessions.size,
     needsReload: Boolean(lane.failed),
     sessions: await Promise.all(
       [...lane.sessions].map(async ([id, s]) => {
         const tab = await chrome.tabs.get(s.tabId).catch(() => null);
+        const pending = activeReview(s);
+        const review =
+          pending?.state === 'waiting'
+            ? {
+                id: pending.id,
+                mode: pending.mode,
+                name: pending.name,
+                role: pending.role,
+                value: pending.value,
+                destination: pending.destination,
+                agent: s.scope.agent,
+                objective: s.scope.objective,
+                user: s.scope.user,
+                tenant: s.scope.tenant,
+                origin: s.scope.origin,
+                expiresAt: pending.expiresAt,
+              }
+            : undefined;
         return {
+          review,
           id,
           surfaceId: s.surfaceId,
           control: s.control,
@@ -397,14 +462,24 @@ function requireSetupControl(message) {
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('setup.html')) return;
   if (
-    ['pause', 'resume', 'access', 'release', 'openSignIn', 'showTab', 'stageTab', 'offer'].includes(
-      m.op,
-    )
+    [
+      'pause',
+      'resume',
+      'access',
+      'release',
+      'openSignIn',
+      'showTab',
+      'stageTab',
+      'offer',
+      'decideReview',
+    ].includes(m.op)
   ) {
     (async () => {
       await runtimeReady;
       if (m.op !== 'stageTab') requireSetupControl(m);
-      if (m.op === 'stageTab') {
+      if (m.op === 'decideReview') {
+        decideReview(lane.sessions.get(m.session), m.reviewId, m.decision);
+      } else if (m.op === 'stageTab') {
         if (!accessConsent) throw Error('Accept the current browser access disclosure first.');
         await lane.run({
           op: 'open',
@@ -440,6 +515,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
     return true;
   }
   if (m.op === 'prepare') {
+    if (preparing) {
+      respond({ error: 'A setup change is already in progress. Reopen setup when it finishes.' });
+      return false;
+    }
+    preparing = true;
     (async () => {
       await runtimeReady;
       const policy = parseStartingPolicy(m.mode ?? 'selected', m.origins);
@@ -451,8 +531,23 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         throw Error(
           'Close and recreate the agent window, or reload AgentLane, to reset the failed lane.',
         );
+      const semanticConsent =
+        m.semanticConsent === undefined
+          ? lane.semanticConsent === true
+          : m.semanticConsent === true;
+      if (
+        semanticConsent !== lane.semanticConsent &&
+        (lane.sessions.size ||
+          m.setupVersion?.instance !== setupVersion.instance ||
+          m.setupVersion?.revision !== setupVersion.revision)
+      )
+        throw Error(
+          'Settings changed. Finish the sessions and reopen setup before changing SDK access.',
+        );
       const changed =
-        policy.mode !== lane.mode || JSON.stringify(origins) !== JSON.stringify(lane.origins);
+        semanticConsent !== lane.semanticConsent ||
+        policy.mode !== lane.mode ||
+        JSON.stringify(origins) !== JSON.stringify(lane.origins);
       if (lane.sessions.size && changed)
         throw Error('Wait for the agent to finish before changing starting websites.');
       if (!current.windowOpen) {
@@ -472,17 +567,27 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       } else if (changed) {
         lane.configure(lane.windowId, origins, policy.mode);
       }
-      await chrome.storage.local.set({ startingPolicy: policy, accessConsentVersion: 4 });
+      await chrome.storage.local.set({
+        startingPolicy: policy,
+        accessConsentVersion: 4,
+        semanticConsentVersion: semanticConsent ? 1 : 0,
+      });
+      lane.semanticConsent = semanticConsent;
       accessConsent = true;
       lane.documentConsent = true;
       settings = policy;
       await lane.checkpoint();
       // A failed bridge can be retried using the same window, without creating duplicates.
       await connect();
+      notifySetup();
       return { prepared: true, ...(await setupState()) };
-    })().then(respond, async (e) =>
-      respond({ error: e.message, ...(await setupState().catch(() => ({}))) }),
-    );
+    })()
+      .finally(() => {
+        preparing = false;
+      })
+      .then(respond, async (e) =>
+        respond({ error: e.message, ...(await setupState().catch(() => ({}))) }),
+      );
     return true;
   }
 });

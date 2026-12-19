@@ -11,6 +11,7 @@ const button = document.querySelector('#prepare');
 const buttonLabel = document.querySelector('#button-label');
 const error = document.querySelector('#form-error');
 const feedback = document.querySelector('#status');
+const semanticConsent = document.querySelector('#semantic-consent');
 const consent = document.querySelector('#consent');
 const modes = [...document.querySelectorAll('input[name="website-mode"]')];
 const share = document.querySelector('#share-tab');
@@ -48,8 +49,9 @@ function acceptSnapshot(next, startedAt) {
 function edited() {
   try {
     return (
+      semanticConsent.checked !== (state?.semanticConsent === true) ||
       JSON.stringify(parseStartingPolicy(selectedMode(), input.value)) !==
-      JSON.stringify({ mode: state?.mode, websites: state?.websites })
+        JSON.stringify({ mode: state?.mode, websites: state?.websites })
     );
   } catch {
     return true;
@@ -81,6 +83,7 @@ function render() {
   const locked = connecting || state.activeSessions > 0 || state.needsReload;
   for (const radio of modes) radio.disabled = locked;
   consent.disabled = locked;
+  semanticConsent.disabled = locked;
   const selected = selectedMode() === 'selected';
   input.disabled = locked || !selected;
   input.required = selected;
@@ -114,7 +117,7 @@ function render() {
     error.textContent = state.bridgeStartupError;
     error.hidden = false;
   }
-  const pending = (state.sessions || []).some(isPending);
+  const pending = (state.sessions || []).some((s) => isPending(s) || s.review);
   const canCollapse = connected && !state.consentRequired;
   if (canCollapse !== settingsCollapsible) {
     browserSettings.open = !canCollapse || settingsCollapsible === false;
@@ -141,6 +144,7 @@ function updateState(next, resetSettings = !state) {
   state = next;
   if (resetSettings) {
     input.value = state.websites.join('\n');
+    semanticConsent.checked = state.semanticConsent === true;
     for (const radio of modes) radio.checked = radio.value === state.mode;
   }
 }
@@ -220,6 +224,7 @@ function changed() {
 }
 input.addEventListener('input', changed);
 consent.addEventListener('change', changed);
+semanticConsent.addEventListener('change', changed);
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -246,7 +251,14 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   await runAction(
-    { op: 'prepare', mode: policy.mode, origins: policy.websites, consent: consent.checked },
+    {
+      op: 'prepare',
+      mode: policy.mode,
+      origins: policy.websites,
+      consent: consent.checked,
+      semanticConsent: state?.activeSessions ? state.semanticConsent : semanticConsent.checked,
+      setupVersion: state.setupVersion,
+    },
     () => {
       input.removeAttribute('aria-invalid');
       feedback.textContent = 'Connected. Your agent can continue in the same conversation.';
@@ -279,9 +291,9 @@ chrome.runtime.onMessage.addListener((message, sender) => {
 refresh();
 function renderSessions() {
   const sessions = [...(state.sessions || [])].sort(
-    (a, b) => Number(isPending(b)) - Number(isPending(a)),
+    (a, b) => Number(isPending(b) || !!b.review) - Number(isPending(a) || !!a.review),
   );
-  const pending = sessions.filter(isPending).length;
+  const pending = sessions.filter((s) => isPending(s) || s.review).length;
   document.querySelector('#sessions-heading').textContent = pending
     ? 'Action needed'
     : 'Agent tabs';
@@ -324,6 +336,7 @@ function renderSessions() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
+      if (op === 'decideReview') button.className = 'decision ' + extra.decision;
       button.disabled = session.control === 'HANDOFF_PENDING' || activeActions.has(session.id);
       button.addEventListener('click', async () => {
         if (preparing || activeActions.has(session.id)) return;
@@ -339,6 +352,44 @@ function renderSessions() {
       });
       row.append(button);
     };
+    if (session.review) {
+      const r = session.review;
+      const box = document.createElement('div');
+      box.className = 'review';
+      const heading = document.createElement('strong');
+      heading.textContent = 'Review one action';
+      box.append(heading);
+      const show = (label, value, quote = false) => {
+        const line = document.createElement('p'),
+          data = document.createElement('code');
+        line.textContent = label;
+        data.textContent = (quote ? JSON.stringify(value) : value).replace(
+          /[\p{Cf}]/gu,
+          (c) => '\\u{' + c.codePointAt(0).toString(16) + '}',
+        );
+        line.append(data);
+        box.append(line);
+      };
+      show('Website', r.origin);
+      show('Tenant', r.tenant);
+      show('User', r.user);
+      show('Agent', r.agent);
+      show('Objective', r.objective);
+      show('Action', r.mode + ' · ' + r.role);
+      show('Page label', r.name, true);
+      if (r.destination) show('Destination', r.destination);
+      if (r.value !== undefined) show('Exact input', r.value, true);
+      const caution = document.createElement('p');
+      caution.textContent =
+        'The page label is untrusted. Approve only if you recognize the site, task and effect. Expires at ' +
+        new Date(r.expiresAt).toLocaleTimeString() +
+        '.';
+      caution.className = 'review-hint';
+      box.append(caution);
+      row.append(box);
+      add('Deny', 'decideReview', { reviewId: r.id, decision: 'denied' });
+      add('Approve once', 'decideReview', { reviewId: r.id, decision: 'approved' });
+    }
     if (session.control === 'HUMAN_CONTROL') {
       if (session.navigationPending) {
         const pendingNavigation = document.createElement('p');

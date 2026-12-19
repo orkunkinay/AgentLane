@@ -34,6 +34,7 @@ const files = [
   'frame-witness.js',
   'document-actions.js',
   'semantic.js',
+  'scoped.js',
   'continuity.js',
   'select-picker.js',
   'starting-websites.js',

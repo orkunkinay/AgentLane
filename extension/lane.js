@@ -1,4 +1,13 @@
 import { CoordinationError, describeFailure, interventionReasons } from './errors.js';
+import {
+  checkScope,
+  revision as scopedRevision,
+  imageDigest,
+  readSemantic,
+  requestReview,
+  reviewState,
+  performSemantic,
+} from './scoped.js';
 import { BrowserSafety } from './browser-safety.js';
 import { frameWitness } from './frame-witness.js';
 import {
@@ -216,6 +225,12 @@ export class Lane {
       );
     if (this.cancelled.has(owner.session)) throw Error('Session disconnected');
     if (owner.failed) throw Error(owner.failed);
+    if (
+      owner.scope &&
+      owner.operation?.op !== 'close' &&
+      (Date.now() >= owner.scope.expiresAt || !this.semanticConsent)
+    )
+      throw new CoordinationError('GRANT_REVOKED', 'Browser grant expired or revoked.');
     if (owner.operation?.active && owner.operation.focusEpoch !== this.focusEpoch)
       throw new CoordinationError(
         'FOCUS_ISOLATION_UNSUPPORTED',
@@ -472,6 +487,24 @@ export class Lane {
   async command(s, method, params = {}, expectedRevision) {
     const generation = s.generation;
     const owner = this.assertOwner(s);
+    const operation = owner.operation;
+    if (owner.scope && method === 'Runtime.callFunctionOn' && operation?.op === 'semanticAction') {
+      if (!operation.active || !(await this.confirmScope?.(owner, operation)))
+        throw new CoordinationError(
+          'GRANT_REVOKED',
+          'The broker did not confirm the action grant.',
+        );
+      this.assertOwner(owner);
+      if (
+        !operation.active ||
+        operation !== owner.operation ||
+        owner.navigationRevision !== expectedRevision
+      )
+        throw new CoordinationError(
+          'OBSERVATION_REQUIRED',
+          'Control or navigation changed before dispatch.',
+        );
+    }
     await this.assertLane();
     const tab = await this.api.tabs.get(s.tabId);
     this.assertOwner(s);
@@ -492,7 +525,18 @@ export class Lane {
           'The tab navigated before the observed action. Take a fresh screenshot.',
         );
     }
-    const operation = owner.operation;
+    if (owner.scope && ['Page.captureScreenshot', 'Runtime.callFunctionOn'].includes(method)) {
+      const current = new URL(tab.url);
+      if (
+        current.origin !== owner.scope.origin ||
+        !['http:', 'https:'].includes(current.protocol) ||
+        current.username ||
+        current.password
+      )
+        throw new CoordinationError('CAPABILITY_DENIED', 'The scoped document changed origin.');
+      if (operation?.active && operation.actionDeadline && Date.now() >= operation.actionDeadline)
+        throw new CoordinationError('APPROVAL_REQUIRED', 'Action review expired before dispatch.');
+    }
     if (method === 'Page.navigate' && operation?.companionParent)
       this.assertCompanionParent(operation.companionParent);
     const trackedNavigation =
@@ -502,7 +546,8 @@ export class Lane {
       if (
         operation &&
         (/^(Input\.|Page\.navigate$)/.test(method) ||
-          (method === 'Runtime.callFunctionOn' && operation.op !== 'followHere'))
+          (method === 'Runtime.callFunctionOn' &&
+            !['followHere', 'semantic'].includes(operation.op)))
       )
         operation.dispatched = true;
       const dispatch = this.api.debugger.sendCommand(
@@ -788,6 +833,7 @@ export class Lane {
       browserBlock: s.safetyBlock ?? null,
       failed: Boolean(s.failed),
       intervention: s.intervention ?? null,
+      ...(s.scope ? { review: reviewState(s) } : {}),
       ...(s.authReturn?.epoch === s.controlEpoch ? { automaticReturn: true } : {}),
       observationRequired: true,
     };
@@ -892,6 +938,7 @@ export class Lane {
       recover = false,
       staged = false,
       inspectionOnly = false,
+      scope,
       pauseGeneration,
       context = { id: crypto.randomUUID(), dispatched: false },
     },
@@ -910,6 +957,9 @@ export class Lane {
         'close',
         'screenshot',
         'structure',
+        'semantic',
+        'semanticReview',
+        'semanticAction',
         'click',
         'hover',
         'type',
@@ -927,6 +977,15 @@ export class Lane {
       ].includes(op)
     )
       throw Error('Unsupported operation');
+    checkScope(
+      scope,
+      this.sessions.get(session),
+      op,
+      args,
+      this.semanticConsent && this.documentConsent,
+    );
+    if (scope && (staged || persistent || transient || recover))
+      throw new CoordinationError('CAPABILITY_DENIED', 'Scoped ownership must be ephemeral.');
     if (op === 'status') return this.status(session, recover);
     if (recover && !this.sessions.has(session)) {
       if (op === 'close') return { closed: false, sessionReset: true };
@@ -1089,6 +1148,7 @@ export class Lane {
         );
       const s = {
         tabId: tab.id,
+        scope,
         surfaceId: crypto.randomUUID(),
         session,
         staged,
@@ -1108,7 +1168,7 @@ export class Lane {
       this.sessions.set(session, s);
       try {
         this.assertOwner(s);
-        await this.safety.installRules(tab.id);
+        await this.safety.installRules(tab.id, scope?.origin);
         await this.api.debugger.attach({ tabId: tab.id }, '1.3');
         await this.prepareTarget(s);
         await this.tabEdit(
@@ -1214,7 +1274,7 @@ export class Lane {
     )
       throw Error('Ownership changed; action was not dispatched.');
     context.epoch = s.controlEpoch;
-    if (s.access === 'observe' && !['screenshot', 'structure'].includes(op))
+    if (s.access === 'observe' && !['screenshot', 'structure', 'semantic'].includes(op))
       throw new CoordinationError(
         'CAPABILITY_DENIED',
         'This session permits observation only; browser input and navigation are denied.',
@@ -1228,6 +1288,11 @@ export class Lane {
     this.assertOwner(s);
     await Promise.all([...(s.preparations || [])]);
     if (this.failed) throw Error(this.failed);
+    if (op === 'semantic') {
+      s.frame = null;
+      s.review = undefined;
+      return readSemantic(this, s, { mode: 'read' }, s.navigationRevision);
+    }
     if (op === 'structure') {
       if (!this.documentConsent)
         throw Error('Accept the current page structure disclosure in AgentLane setup.');
@@ -1280,6 +1345,8 @@ export class Lane {
       // Keep capture serialization for bounded compositor pressure.
       let selectedForCapture = false;
       s.frame = null;
+      s.review = undefined;
+      s.scopedShot = undefined;
       for (let attempt = 0; attempt < 8; attempt++) {
         const revision = s.navigationRevision;
         let result;
@@ -1332,6 +1399,7 @@ export class Lane {
           : null;
         // Never grant an input token to an image spanning an observed navigation.
         // A brief settling interval also catches late page/iframe/history events.
+        const digest = scope ? await imageDigest(result.data) : undefined;
         if (this.captureSettleMs > 0)
           await new Promise((resolve) => setTimeout(resolve, this.captureSettleMs));
         if (this.cancelled.has(session)) throw Error('Session disconnected');
@@ -1340,13 +1408,21 @@ export class Lane {
         this.assertOwner(s);
         if (revision !== s.navigationRevision) continue;
         s.frame = inspectionOnly ? null : crypto.randomUUID();
+        if (scope)
+          s.scopedShot = {
+            digest,
+            frame: s.frame,
+            at: performance.now(),
+            revision: scopedRevision(s),
+          };
         s.frameWitness = witness;
         s.framePauseGeneration = inspectionOnly ? undefined : pauseGeneration;
         s.frameInvalidation = inspectionOnly
           ? 'Screenshot was taken without a journal receipt'
           : null;
         return {
-          data: result.data,
+          ...(!scope || scope.pixels ? { data: result.data } : {}),
+          ...(scope ? { revision: scopedRevision(s) } : {}),
           mimeType: 'image/png',
           ...(inspectionOnly ? { observationOnly: true } : { frame: s.frame }),
           ...(witness ? { guardedPoint: witness.point } : {}),
@@ -1382,6 +1458,11 @@ export class Lane {
           '; take a screenshot before each action. Input was not dispatched.',
       );
     }
+    if (op === 'semanticReview') {
+      if (s.framePauseGeneration !== pauseGeneration)
+        throw new CoordinationError('OBSERVATION_REQUIRED', 'A pause invalidated this frame.');
+      return requestReview(s, args);
+    }
     const witness = s.frameWitness;
     const revision = s.navigationRevision;
     s.frame = null;
@@ -1413,6 +1494,7 @@ export class Lane {
       return { x: args.x, y: args.y };
     };
     let downloaded;
+    if (op === 'semanticAction') return performSemantic(this, s, args, revision);
     if (op === 'hover') {
       await this.command(
         s,

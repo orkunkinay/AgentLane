@@ -37,22 +37,21 @@ export class BrowserSafety {
     this.rulesTail = next.catch(() => {});
     return next;
   }
-  installRules(tabId) {
-    return this.rules(() => this.install(tabId));
+  installRules(tabId, origin) {
+    return this.rules(() => this.install(tabId, origin));
   }
   removeRules(tabId) {
     return this.rules(() => this.remove(tabId));
   }
-  async install(tabId) {
+  async install(tabId, origin) {
+    const mode = origin ? 'selected' : this.lane.mode,
+      origins = origin ? [origin] : this.lane.origins;
     const api = this.lane.api.declarativeNetRequest;
     if (!api) throw Error('Browser-enforced background policy is unavailable');
     const rules = await api.getSessionRules();
     let id = Math.max(0, ...rules.map((r) => r.id)) + 1;
     const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const allowed =
-      this.lane.mode === 'any'
-        ? '^https?://'
-        : '^(' + this.lane.origins.map(escape).join('|') + ')(/|$)';
+    const allowed = mode === 'any' ? '^https?://' : '^(' + origins.map(escape).join('|') + ')(/|$)';
     if (allowed.length > 1500)
       throw Error('Starting website policy is too large for browser enforcement');
     const condition = { tabIds: [tabId], resourceTypes: ['main_frame', 'sub_frame'] };
@@ -74,12 +73,12 @@ export class BrowserSafety {
               {
                 header: 'content-security-policy',
                 operation: 'append',
-                value: `sandbox allow-scripts allow-same-origin allow-forms; object-src 'none'; frame-src ${this.lane.mode === 'any' ? 'http: https:' : this.lane.origins.join(' ') || "'none'"}`,
+                value: `sandbox allow-scripts allow-same-origin allow-forms; object-src 'none'; frame-src ${mode === 'any' ? 'http: https:' : origins.join(' ') || "'none'"}`,
               },
               {
                 header: 'permissions-policy',
                 operation: 'append',
-                value: documentHeaders([], this.lane.mode, this.lane.origins)[1].value,
+                value: documentHeaders([], mode, origins)[1].value,
               },
             ],
           },
@@ -118,6 +117,8 @@ export class BrowserSafety {
     const lane = this.lane;
     const s = [...lane.sessions.values()].find((s) => s.tabId === source.tabId);
     if (!s) return;
+    const mode = s.scope ? 'selected' : lane.mode,
+      origins = s.scope ? [s.scope.origin] : lane.origins;
     // Interception responses must still deny unsafe requests when human focus/control
     // fences normal commands. Only the exact current capability may be addressed.
     const send = async (method, params) => {
@@ -172,7 +173,7 @@ export class BrowserSafety {
         };
         if (p.resourceType && p.resourceType !== 'Document') {
           await send('Fetch.continueRequest', { requestId: p.requestId });
-        } else if (!approvedDocument(p.request.url, lane.mode, lane.origins)) {
+        } else if (!approvedDocument(p.request.url, mode, origins)) {
           await fail('NAVIGATION_BLOCKED_BY_POLICY');
         } else if (p.responseStatusCode !== undefined) {
           const headers = p.responseHeaders || [];
@@ -202,7 +203,7 @@ export class BrowserSafety {
             await send('Fetch.fulfillRequest', {
               requestId: p.requestId,
               responseCode: p.responseStatusCode,
-              responseHeaders: documentHeaders(headers, lane.mode, lane.origins),
+              responseHeaders: documentHeaders(headers, mode, origins),
             });
             if (response && proof.response === response) {
               proof.accepted = true;
