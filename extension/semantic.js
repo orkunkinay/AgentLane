@@ -7,9 +7,20 @@ export function semanticDocument(request) {
     Object.defineProperty(globalThis, key, { value: new WeakMap() });
   const refs = globalThis[key];
   const clean = (s) =>
-    String(s || '')
-      .replace(/\s+/g, ' ')
-      .trim();
+    (typeof s === 'string' && s.length <= 4096 ? s : '').replace(/\s+/g, ' ').trim();
+  let work = 0,
+    exhausted = false;
+  const charge = () => {
+    if (++work > 32768) {
+      exhausted = true;
+      return false;
+    }
+    return true;
+  };
+  const formValue = (form, property) =>
+    form instanceof HTMLFormElement
+      ? Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, property).get.call(form)
+      : undefined;
   const sensitiveInput = (node) =>
     node instanceof HTMLInputElement && /password|cc-|one-time|username/i.test(node.autocomplete);
   const visibleText = (root) => {
@@ -18,9 +29,11 @@ export function semanticDocument(request) {
     let node,
       count = 0;
     while ((node = texts.nextNode())) {
-      if (++count > 512) return '';
+      if (++count > 512 || !charge()) return '';
+      if (node.length > 512) return '';
       let visible = true;
       for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+        if (!charge()) return '';
         const style = getComputedStyle(parent);
         if (
           parent.matches(
@@ -56,7 +69,7 @@ export function semanticDocument(request) {
   let visited = 0;
   const walker = document.createTreeWalker(document.body || document.documentElement, 1);
   let element = walker.currentNode;
-  while (element && visited++ < 4096) {
+  while (element && visited++ < 4096 && charge()) {
     const tag = element.tagName.toLowerCase();
     const sensitive = element.closest(
       'input[type=password], [contenteditable]:not([contenteditable=false]), textarea, [hidden], [inert], [aria-hidden=true]',
@@ -95,6 +108,10 @@ export function semanticDocument(request) {
     ) {
       let visible = true;
       for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+        if (!charge()) {
+          visible = false;
+          break;
+        }
         const css = getComputedStyle(ancestor);
         if (css.visibility !== 'visible' || css.display === 'none' || Number(css.opacity) === 0) {
           visible = false;
@@ -117,6 +134,10 @@ export function semanticDocument(request) {
         (hit === element || element.contains(hit))
       ) {
         // innerText excludes display:none descendants. Form values are never read.
+        if (element.labels && element.labels.length > 16) {
+          element = walker.nextNode();
+          continue;
+        }
         const label =
           element.getAttribute('aria-label') ||
           (element.labels
@@ -137,31 +158,44 @@ export function semanticDocument(request) {
           // Some action semantics can change without changing the pixels.
           // Keep the binding inside this isolated document. Never send URLs,
           // hidden fields or option values to observers or models.
-          const binding = JSON.stringify([
+          let options = null;
+          if (role === 'select') {
+            if (element.options.length > 256) {
+              element = walker.nextNode();
+              continue;
+            }
+            options = [];
+            for (const o of element.options) {
+              if (!charge() || o.label.length > 160 || o.value.length > 2048) {
+                exhausted = true;
+                break;
+              }
+              options.push([o.label, o.value, o.disabled, o.parentElement.disabled]);
+            }
+          }
+          const bindingParts = [
             element.getAttribute('type'),
             element.getAttribute('name'),
             element.autocomplete,
             element.readOnly,
             element.disabled,
             element.checked,
-            role === 'select' && element.options.length <= 4096
-              ? Array.from(element.options, (o) => [
-                  o.label,
-                  o.value,
-                  o.disabled,
-                  o.parentElement.disabled,
-                ])
-              : null,
+            options,
             role === 'link' ? element.href : null,
             element.getAttribute('target'),
-            element.form?.action,
-            element.form?.method,
-            element.form?.target,
+            formValue(element.form, 'action'),
+            formValue(element.form, 'method'),
+            formValue(element.form, 'target'),
             element.getAttribute('formaction'),
             element.getAttribute('formmethod'),
             element.getAttribute('formtarget'),
             document.querySelector('base[target]')?.target,
-          ]);
+          ];
+          if (exhausted || bindingParts.some((v) => typeof v === 'string' && v.length > 2048)) {
+            element = walker.nextNode();
+            continue;
+          }
+          const binding = JSON.stringify(bindingParts);
           if (refs.get(element)?.binding !== binding)
             refs.set(element, {
               binding,
@@ -188,10 +222,11 @@ export function semanticDocument(request) {
     return {
       origin: location.origin,
       items: candidates.slice(0, 96).map(({ element, ...item }) => item),
-      truncated: candidates.length > 96 || !!element,
+      truncated: candidates.length > 96 || !!element || exhausted,
     };
   const target = request.target;
-  if (element || !target || !['click', 'fill', 'select'].includes(request.mode)) return denied;
+  if (exhausted || element || !target || !['click', 'fill', 'select'].includes(request.mode))
+    return denied;
   const present = (expected) =>
     candidates.some((c) => c.role === expected.role && c.name === expected.name);
   if ((request.when && !present(request.when)) || (request.expect && present(request.expect)))
@@ -226,7 +261,7 @@ export function semanticDocument(request) {
     return { performed: true };
   }
   if (request.mode === 'select') {
-    if (c.role !== 'select' || typeof request.value !== 'string' || control.options.length > 4096)
+    if (c.role !== 'select' || typeof request.value !== 'string' || control.options.length > 256)
       return denied;
     const options = Array.from(control.options).filter(
       (o) => clean(o.label) === request.value && !o.disabled && !o.parentElement.disabled,
@@ -253,8 +288,10 @@ export function semanticDocument(request) {
     )
       return denied;
   } else if (control.form && control.type === 'submit') {
-    const dest = control.hasAttribute('formaction') ? control.formAction : control.form.action;
-    const target = control.getAttribute('formtarget') ?? control.form.target;
+    const dest = control.hasAttribute('formaction')
+      ? control.formAction
+      : formValue(control.form, 'action');
+    const target = control.getAttribute('formtarget') ?? formValue(control.form, 'target');
     if (
       dest !== (request.destination ?? location.href) ||
       (target && target !== '_self') ||

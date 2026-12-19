@@ -145,10 +145,52 @@ try {
   assert.deepEqual(await call({ mode: 'select', target: newSelect, value: 'One' }), {
     performed: true,
   });
+  const limits = [];
+  for (const kind of [
+    'large-label',
+    'large-option',
+    'many-options',
+    'deep-text',
+    'clobbered-form',
+  ]) {
+    await page.evaluate((kind) => {
+      if (kind === 'large-label')
+        document.body.innerHTML = '<button aria-label="' + 'A'.repeat(1000000) + '">Huge</button>';
+      if (kind === 'large-option')
+        document.body.innerHTML =
+          '<select aria-label="Huge"><option value="' +
+          'X'.repeat(1000000) +
+          '">One</option></select>';
+      if (kind === 'many-options')
+        document.body.innerHTML =
+          '<select aria-label="Huge">' + '<option>One</option>'.repeat(257) + '</select>';
+      if (kind === 'deep-text')
+        document.body.innerHTML = '<span>'.repeat(150) + 'Visible' + '</span>'.repeat(150);
+      if (kind === 'clobbered-form')
+        document.body.innerHTML =
+          '<form action="/expected"><input name="action" value="https://other.test/"><button>Confirm</button></form>';
+    }, kind);
+    const started = performance.now(),
+      observed = await call({ mode: 'read' });
+    const elapsedMs = performance.now() - started;
+    assert(elapsedMs < 5000);
+    if (['large-option', 'many-options'].includes(kind))
+      assert(!observed.items.some((i) => i.role === 'select'));
+    if (kind === 'large-label') assert(!JSON.stringify(observed).includes('A'.repeat(161)));
+    if (kind === 'clobbered-form') {
+      const target = observed.items.find((i) => i.role === 'button');
+      assert.deepEqual(
+        await call({ mode: 'click', target, destination: 'http://fixture.test/expected' }),
+        { performed: true },
+      );
+    }
+    limits.push({ kind, elapsedMs: Math.round(elapsedMs), truncated: observed.truncated });
+  }
   console.log(
     JSON.stringify({
       browser: browser.version(),
-      assertions: 35,
+      assertions: 44,
+      limits,
       isolatedWorld: true,
       result: 'passed',
     }),
