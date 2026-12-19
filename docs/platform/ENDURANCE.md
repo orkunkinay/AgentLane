@@ -55,7 +55,7 @@ The worker container lifetime memory peak was 341,110,784 bytes (325.31 MiB).
 Controller RSS was 123,801,600 bytes after the first cycle and 88,326,144 after the
 last. All sampled memory event counters, including OOM and OOM kills, stayed zero.
 Cgroup CPU usage totaled 48.52 seconds, with 42.18 seconds of cumulative throttling
-under the one-CPU ceiling. Per-cycle wall-time median was 789 ms and p95 was 1,605 ms.
+under the one-CPU ceiling. Per-cycle wall-time median was 790.5 ms and nearest-rank p95 was 1,518 ms.
 These durations include browser launch, navigation, extraction and cleanup, and
 exclude the deliberate 46-second interval. Pressure and per-cycle samples are retained
 in `results/endurance.json`. The run shows bounded behavior for this low-duty fixture
