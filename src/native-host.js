@@ -300,7 +300,7 @@ const server = net.createServer((socket) => {
     if (waiting) refuseCapacity(waiting.id);
     else socket.destroy();
   }, negotiationTimeout).unref();
-  let firstRecoveryTimer, firstRecoveryDeadline;
+  let firstRecoveryTimer, firstRecoveryDeadline, grantTimer;
   let greeted = false;
   let waitForRecovery = false;
   let refusing = false;
@@ -496,6 +496,12 @@ const server = net.createServer((socket) => {
               'A new scoped browser connection is required.',
             );
           client.grant = claimGrant(stateDir, environmentId, m.args);
+          // Expiry belongs to the host, including when the client goes idle.
+          // The normal close handler fences pending work and releases the tab.
+          grantTimer = setTimeout(
+            () => socket.destroy(),
+            Math.max(1, client.grant.scope.expiresAt - Date.now()),
+          ).unref();
           client.used = true;
           establish();
           socket.write(JSON.stringify({ id: m.id, result: { bound: true } }) + '\n');
@@ -695,6 +701,7 @@ const server = net.createServer((socket) => {
     }
   });
   socket.on('close', () => {
+    clearTimeout(grantTimer);
     captures.cancel(socket);
     try {
       client.grant?.cleanup();

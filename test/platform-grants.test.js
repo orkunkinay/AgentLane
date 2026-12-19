@@ -137,6 +137,29 @@ test('private file permission, expiry, narrow URL and schema validation fail clo
   assert(!needsReview({ name: 'Continue', approval: 'routine' }));
 });
 
+test('the broker charges each action attempt against the shared step budget before dispatch', (t) => {
+  const { dir, policy, environment, action, url } = fixture(t);
+  const grant = issueGrant(dir, environment, {
+    ...policy,
+    actions: [
+      { ...policy.actions[0], limit: 2 },
+      { ...policy.actions[0], id: 'second', value: 'different', approval: 'required' },
+    ],
+    budgets: { steps: 1 },
+  });
+  const lease = claimGrant(dir, environment, grant);
+  lease.allow('open', { url });
+  const second = { ...action, id: 'second' };
+  assert.equal(lease.allow('semanticReview', second).review, true);
+  assert.equal(lease.allow('semanticAction', action).value, 'private input');
+  const exhausted = (e) => e.details?.code === 'BUDGET_EXHAUSTED';
+  assert.throws(() => lease.allow('semanticReview', second), exhausted);
+  assert.throws(() => lease.allow('semanticAction', second), exhausted);
+  assert.throws(() => lease.allow('semanticAction', action), exhausted);
+  assert.doesNotThrow(() => lease.allow('semantic', {}));
+  assert.doesNotThrow(() => lease.allow('close', {}));
+});
+
 test('retire crash remnants without unlocking a live ticket', (t) => {
   const { dir, claim, environment, policy } = fixture(t);
   const path = join(dir, 'platform-grants');

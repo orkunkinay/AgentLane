@@ -121,6 +121,7 @@ export function claimGrant(dir, environment, request) {
     writeOnce(path + '.used', id);
     const expiresAt = Math.min(policy.expiresAt, Date.now() + policy.budgets.ms);
     let remaining = policy.budgets.operations,
+      steps = policy.budgets.steps,
       opened = false;
     const counts = new Map();
     function check() {
@@ -164,9 +165,15 @@ export function claimGrant(dir, environment, request) {
           const rule = ruleFor(policy, args.id, args.target);
           const spent = counts.get(rule.id) ?? 0;
           if (spent >= rule.limit) throw denied();
+          if (steps < 1) throw denied('BUDGET_EXHAUSTED');
           const review = needsReview(rule);
           if (op === 'semanticReview' && !review) throw denied();
-          if (op === 'semanticAction') counts.set(rule.id, spent + 1);
+          // Reserve the attempt before queue admission. A failed acknowledgement
+          // cannot restore either budget and allow an uncertain action to repeat.
+          if (op === 'semanticAction') {
+            steps--;
+            counts.set(rule.id, spent + 1);
+          }
           return {
             ...args,
             mode: rule.mode,

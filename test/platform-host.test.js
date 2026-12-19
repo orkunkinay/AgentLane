@@ -140,5 +140,25 @@ test(
     assert.equal(close.session, open.session);
     send({ id: close.id, result: { closed: true } });
     assert((await closing).result.closed);
+
+    const idle = await connect();
+    const expired = once(sockets.at(-1), 'close');
+    const short = issueGrant(root, environmentId, {
+      ...ticket.policy,
+      budgets: { ms: 1250 },
+    });
+    assert.equal((await idle('__grant', short)).result.bound, true);
+    assert((await idle('__resume', { token: short.token })).error);
+    const idleOpening = idle('open', { url });
+    const idleOpen = await next();
+    assert.notEqual(idleOpen.session, open.session);
+    send({ id: idleOpen.id, result: { id: randomUUID(), opened: true } });
+    assert((await idleOpening).result.opened);
+    await expired;
+    const disconnect = await next();
+    assert.equal(disconnect.op, 'disconnect');
+    assert.equal(disconnect.session, idleOpen.session);
+    assert.equal((await peer('__hello', {})).result.browserEnvironmentId, environmentId);
+    assert.equal((await (await connect())('__grant', short)).details.code, 'CAPABILITY_DENIED');
   },
 );
