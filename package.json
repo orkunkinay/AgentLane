@@ -12,8 +12,8 @@
     "test": "node --test --test-concurrency=4 test/*.test.js",
     "test:browser": "node experiments/browser.mjs",
     "mcp": "node src/mcp.js",
-    "format": "prettier --write src extension scripts experiments test package.json",
-    "format:check": "prettier --check src extension scripts experiments test package.json",
+    "format": "prettier --write src extension scripts experiments test examples package.json",
+    "format:check": "prettier --check src extension scripts experiments test examples package.json",
     "check": "node scripts/check.mjs",
     "pretest": "npm run check",
     "check:site": "node scripts/check-site.mjs",
@@ -26,6 +26,7 @@
     "test:recovery": "node experiments/recovery.mjs",
     "build:native": "node scripts/build-native.mjs",
     "platform": "node scripts/platform.mjs",
+    "example:platform": "node examples/try-platform.mjs",
     "fleet": "node scripts/fleet.mjs",
     "typecheck": "tsc --project tsconfig.sdk.json --noEmit",
     "check:platform": "node scripts/check-platform.mjs",
@@ -34,7 +35,9 @@
     "test:platform": "node experiments/semantic-document.mjs && node experiments/scoped-chrome.mjs && node experiments/platform-safety.mjs && node experiments/isolated.mjs && node experiments/fleet-browser.mjs",
     "bench:paired": "node experiments/comparison/paired.mjs",
     "bench:models": "node experiments/comparison/learned.mjs",
-    "bench:shared": "node experiments/shared-platform.mjs"
+    "bench:shared": "node experiments/shared-platform.mjs",
+    "bench:reuse": "node experiments/reuse.mjs",
+    "bench:fleet": "node experiments/fleet-soak.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
