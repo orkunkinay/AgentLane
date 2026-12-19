@@ -149,3 +149,44 @@ test('checkpoint authorization scope includes models, budgets and identities', (
     assert.throws(() => store.begin({ ...spec, policy: policyFor({ ...spec.policy, ...change }) }));
   store.close();
 });
+
+test('older acknowledged checkpoints require evidence for the last action before another dispatch', async (t) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const directory = fixture(t);
+  const spec = input();
+  spec.policy = policyFor({
+    ...spec.policy,
+    actions: [
+      { ...spec.policy.actions[0], expect: { role: 'status', name: 'PRIVATE step' } },
+      { id: 'next', mode: 'click', role: 'button', name: 'PRIVATE next' },
+    ],
+  });
+  let store = openCheckpoints({ directory, secret });
+  let a = store.begin(spec);
+  a.before('save');
+  a.committed();
+  a.close();
+  store.close();
+  const legacy = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  legacy.exec('ALTER TABLE objective DROP COLUMN verification');
+  legacy.close();
+  store = openCheckpoints({ directory, secret });
+  a = store.begin(spec);
+  assert.equal(a.awaiting, 'save');
+  assert.throws(() => a.before('next'));
+  assert.throws(() => a.stepVerified('next'));
+  a.stepVerified('save');
+  assert.equal(a.awaiting, undefined);
+  a.before('next');
+  const attempt = a.attempt;
+  a.close();
+  store.reconcile({ id: spec.id, attempt, state: 'dispatched', evidenceSha256: 'c'.repeat(64) });
+  a = store.begin(spec);
+  assert.equal(a.awaiting, 'next');
+  a.verified();
+  assert.equal(a.awaiting, undefined);
+  a.close();
+  store.close();
+  for (const name of readdirSync(directory))
+    assert(!readFileSync(join(directory, name)).includes('PRIVATE'));
+});

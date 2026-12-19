@@ -14,6 +14,8 @@ const recovery = {
     'Check the application receipt or reconcile the attempt. Never repeat the action blindly.',
   CHECKPOINT_REFUSED:
     'Check objective identity, policy, profile, store ownership and attempt state.',
+  VERIFICATION_REQUIRED:
+    'Input was acknowledged. Wait for the expected marker or reconcile the application receipt before continuing.',
   HUMAN_CONTROL: 'Wait for explicit handback. Do not capture during private entry.',
   FOCUS_ISOLATION_UNSUPPORTED: 'Wait for a safe background workspace or request a human handoff.',
   SESSION_BUSY: 'Finish the current operation or use another independent session.',

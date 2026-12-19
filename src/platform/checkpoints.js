@@ -66,6 +66,21 @@ export function openCheckpoints({ directory, secret }) {
     const priorKey = db.prepare('SELECT value FROM keycheck').get();
     if (priorKey && priorKey.value !== marker) fail();
     if (!priorKey) db.prepare('INSERT INTO keycheck VALUES(?)').run(marker);
+    // Older stores recorded acknowledgement, but not whether the expected
+    // website marker was ever observed. Require proof of the last step again.
+    if (
+      !db
+        .prepare('PRAGMA table_info(objective)')
+        .all()
+        .some((c) => c.name === 'verification')
+    ) {
+      db.exec(`BEGIN IMMEDIATE;
+        ALTER TABLE objective ADD COLUMN verification TEXT;
+        UPDATE objective SET verification=(SELECT action FROM action
+          WHERE action.id=objective.id ORDER BY rowid DESC LIMIT 1)
+          WHERE state IN ('dispatched','unknown');
+        COMMIT;`);
+    }
     db.exec("UPDATE objective SET state='unknown' WHERE pending IS NOT NULL");
   } catch {
     db?.close();
@@ -116,11 +131,9 @@ export function openCheckpoints({ directory, secret }) {
       if (prior && prior.scope !== scope) fail();
       if (!prior) {
         if (db.prepare('SELECT count(*) AS n FROM objective').get().n >= 512) fail();
-        db.prepare("INSERT INTO objective VALUES(?,?,?,'ready',0,NULL)").run(
-          identity,
-          scope,
-          randomUUID(),
-        );
+        db.prepare(
+          "INSERT INTO objective(id,scope,attempt,state,steps) VALUES(?,?,?,'ready',0)",
+        ).run(identity, scope, randomUUID());
       }
     });
     live.add(identity);
@@ -133,6 +146,12 @@ export function openCheckpoints({ directory, secret }) {
       if (typeof actionId !== 'string' || !checked.actions.some((a) => a.id === actionId)) fail();
       return mac('action', actionId);
     };
+    const awaiting = (current) => {
+      if (!current.verification) return;
+      const rule = checked.actions.find((a) => actionHash(a.id) === current.verification);
+      if (!rule) fail();
+      if (rule.expect || rule.mode === 'click') return rule.id;
+    };
     return {
       get attempt() {
         return row().attempt;
@@ -142,6 +161,9 @@ export function openCheckpoints({ directory, secret }) {
       },
       get steps() {
         return row().steps;
+      },
+      get awaiting() {
+        return awaiting(row());
       },
       used(actionId) {
         const hash = actionHash(actionId);
@@ -158,6 +180,7 @@ export function openCheckpoints({ directory, secret }) {
           if (
             !['ready', 'dispatched'].includes(current.state) ||
             current.pending ||
+            awaiting(current) ||
             current.steps >= checked.budgets.steps ||
             db.prepare('SELECT 1 FROM action WHERE id=? AND action=?').get(identity, hash)
           )
@@ -184,14 +207,31 @@ export function openCheckpoints({ directory, secret }) {
         transaction(() => {
           const current = row();
           if (!current.pending || current.state !== 'dispatched') fail();
-          db.prepare('UPDATE objective SET pending=NULL,steps=steps+1 WHERE id=?').run(identity);
+          db.prepare(
+            'UPDATE objective SET verification=pending,pending=NULL,steps=steps+1 WHERE id=?',
+          ).run(identity);
+        });
+      },
+      stepVerified(actionId) {
+        transaction(() => {
+          const current = row();
+          if (
+            current.state !== 'dispatched' ||
+            current.pending ||
+            !actionId ||
+            awaiting(current) !== actionId
+          )
+            fail();
+          db.prepare('UPDATE objective SET verification=NULL WHERE id=?').run(identity);
         });
       },
       verified() {
         transaction(() => {
           const current = row();
           if (current.pending || !['ready', 'dispatched'].includes(current.state)) fail();
-          db.prepare("UPDATE objective SET state='verified' WHERE id=?").run(identity);
+          db.prepare("UPDATE objective SET state='verified',verification=NULL WHERE id=?").run(
+            identity,
+          );
         });
       },
       close() {
@@ -223,10 +263,9 @@ export function openCheckpoints({ directory, secret }) {
           state,
           Date.now(),
         );
-        db.prepare('UPDATE objective SET state=?,pending=NULL,steps=steps+1 WHERE id=?').run(
-          state,
-          identity,
-        );
+        db.prepare(
+          'UPDATE objective SET state=?,verification=?,pending=NULL,steps=steps+1 WHERE id=?',
+        ).run(state, state === 'dispatched' ? current.pending : null, identity);
       });
     },
     close() {

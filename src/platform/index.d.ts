@@ -166,12 +166,16 @@ export interface ActionReceipt {
   status: 'already_satisfied' | 'dispatched' | 'verified' | 'unverified' | 'refused';
   performed: boolean;
   verified: boolean;
+  verificationError?: string;
 }
 export interface ObjectiveReceipt {
   status: 'verified' | 'unknown' | 'blocked' | 'refused' | 'unverified' | 'budget_exhausted';
   verified: boolean;
   steps: number;
   attempt?: string;
+  evidence?: 'checkpoint' | 'observation';
+  verificationError?: string;
+  stopReason?: string;
 }
 export type Observation = { cursor: string; truncated: boolean; items: PageItem[] } & (
   { kind: 'snapshot' } | { kind: 'delta'; removed: string[]; order?: string[] }
@@ -182,6 +186,7 @@ export interface SessionStats {
   steps: number;
   elapsedMs: number;
   unknown: boolean;
+  pendingVerification: boolean;
   reads: number;
   captures: number;
   cacheHits: number;
@@ -250,10 +255,12 @@ export interface CheckpointAttempt {
   readonly state: 'ready' | 'dispatched' | 'verified' | 'unknown';
   readonly steps: number;
   readonly attempt: string;
+  readonly awaiting: string | undefined;
   used(id: string): boolean;
   before(id: string): void;
   refused(): void;
   committed(): void;
+  stepVerified(actionId: string): void;
   verified(): void;
   close(): void;
 }

@@ -48,6 +48,8 @@ export function executionSession({
     opened = false,
     operations = 0,
     steps = 0,
+    acknowledgements = 0,
+    pendingVerification,
     uncertain = false,
     closePromise,
     terminal;
@@ -91,6 +93,7 @@ export function executionSession({
   };
   const allowMutation = () => {
     if (uncertain) throw denied('OPERATION_OUTCOME_UNKNOWN');
+    if (pendingVerification) throw denied('VERIFICATION_REQUIRED');
   };
   // Proposals describe a concrete observation, not durable permission. Keep
   // only the latest set of fingerprints and opaque tokens in this session.
@@ -143,7 +146,11 @@ export function executionSession({
     const raw = await backend.read(ctx);
     check();
     totals.reads++;
-    return validateObservation(raw, policy);
+    const state = validateObservation(raw, policy);
+    if (observed(state, pendingVerification)) {
+      pendingVerification = undefined;
+    }
+    return state;
   }
   async function capture(frameOnly = false) {
     requireOpen();
@@ -309,6 +316,8 @@ export function executionSession({
       emit('action.refused');
       return outcome(rule, 'refused');
     }
+    acknowledgements++;
+    pendingVerification = expected;
     try {
       checkpoint?.committed();
     } catch (error) {
@@ -316,12 +325,22 @@ export function executionSession({
       throw safeError(error, { unknown: true });
     }
     emit('action.dispatched');
-    check();
     if (!expected) return outcome(rule, 'dispatched');
-    const ok = await waitFor(expected, options.timeoutMs);
-    if (ok) totals.verified++;
-    emit(ok ? 'action.verified' : 'action.unverified');
-    return outcome(rule, ok ? 'verified' : 'unverified');
+    let verificationError;
+    try {
+      if (await waitFor(expected, options.timeoutMs)) {
+        totals.verified++;
+        emit('action.verified');
+        return outcome(rule, 'verified');
+      }
+      verificationError = 'TIMEOUT';
+    } catch (error) {
+      // An input acknowledgement is still valid if verification is interrupted.
+      // A caller must never receive a pre-dispatch refusal in this case.
+      verificationError = safeError(error, { cancelled: terminal === 'OPERATION_CANCELLED' }).code;
+    }
+    emit('action.unverified', { code: verificationError });
+    return { ...outcome(rule, 'unverified'), verificationError };
   }
   async function execute(id, options = {}) {
     allowMutation();
@@ -353,6 +372,16 @@ export function executionSession({
     instructionText(instruction);
     allowMutation();
     const state = await read();
+    const matches = policy.actions.filter((rule) => exact(instruction, rule));
+    if (matches.length === 1 && observed(state, matches[0].expect)) {
+      const rule = matches[0];
+      if (
+        options.expect &&
+        (rule.expect.role !== options.expect.role || rule.expect.name !== options.expect.name)
+      )
+        throw denied();
+      return { ...outcome(rule, 'already_satisfied'), reused: false };
+    }
     const choices = candidates(state);
     const key = cacheKey(instruction, choices, options, state);
     const cached =
@@ -363,11 +392,17 @@ export function executionSession({
     }
     const choice = cached ?? (await plan('act', instruction, state, choices, options));
     if (!choice) throw denied('NO_ELIGIBLE_ACTION');
+    cache.delete(key);
     const receipt = await dispatch(choice, options, undefined, cached ? state : undefined);
-    if (receipt.status === 'verified' && !needsReview(choice.rule) && options.reuse !== false) {
+    if (
+      !terminal &&
+      receipt.status === 'verified' &&
+      !needsReview(choice.rule) &&
+      options.reuse !== false
+    ) {
       if (cache.size >= 64) cache.delete(cache.keys().next().value);
       cache.set(key, choice.rule.id);
-    } else cache.delete(key);
+    }
     return { ...receipt, reused: !!cached };
   }
   async function agent(instruction, options = {}) {
@@ -385,22 +420,36 @@ export function executionSession({
       boundary,
     });
     const local = new Set();
-    const finish = (status) => ({
+    const finish = (status, details = {}) => ({
       status,
       verified: status === 'verified',
       steps: checkpoint?.steps ?? local.size,
       ...(checkpoint ? { attempt: checkpoint.attempt } : {}),
+      ...details,
     });
     try {
-      if (checkpoint?.state === 'unknown') return finish('unknown');
-      if (checkpoint?.state === 'verified') return finish('verified');
-      allowMutation();
+      if (checkpoint?.state === 'unknown') {
+        uncertain = true;
+        return finish('unknown');
+      }
+      if (checkpoint?.state === 'verified') return finish('verified', { evidence: 'checkpoint' });
+      if (uncertain) throw denied('OPERATION_OUTCOME_UNKNOWN');
       for (;;) {
         const state = await read();
         if (observed(state, goal)) {
           checkpoint?.verified();
-          return finish('verified');
+          return finish('verified', { evidence: 'observation' });
         }
+        const awaiting = checkpoint?.awaiting;
+        if (awaiting) {
+          const expected = ruleFor(policy, awaiting).expect ?? goal;
+          if (!observed(state, expected)) {
+            pendingVerification = expected;
+            return finish('unverified', { verificationError: 'VERIFICATION_REQUIRED' });
+          }
+          checkpoint.stepVerified(awaiting);
+        }
+        allowMutation();
         if (steps >= policy.budgets.steps || checkpoint?.steps >= policy.budgets.steps)
           return finish('budget_exhausted');
         const eligible = candidates(state, (id) => local.has(id) || checkpoint?.used(id));
@@ -415,10 +464,17 @@ export function executionSession({
         );
         if (receipt.status === 'refused') return finish('refused');
         if (receipt.performed) local.add(rule.id);
-        if (receipt.status === 'unverified') return finish('unverified');
+        if (receipt.status === 'unverified')
+          return finish('unverified', { verificationError: receipt.verificationError });
+        if (receipt.verified && expect?.role === goal.role && expect.name === goal.name) {
+          checkpoint?.verified();
+          return finish('verified', { evidence: 'observation' });
+        }
+        if (receipt.status === 'verified') checkpoint?.stepVerified(rule.id);
       }
     } catch (e) {
       if (e?.details?.mayHaveExecuted) return finish('unknown');
+      if (local.size) return finish('blocked', { stopReason: safeError(e).code });
       throw e;
     } finally {
       checkpoint?.close();
@@ -433,6 +489,7 @@ export function executionSession({
     charge();
     try {
       await (first ? backend.open(url, ctx) : backend.navigate(url, ctx));
+      acknowledgements++;
       opened = true;
       history.clear();
     } catch (error) {
@@ -541,6 +598,7 @@ export function executionSession({
       steps,
       elapsedMs: elapsed(),
       unknown: uncertain,
+      pendingVerification: !!pendingVerification,
       ...totals,
       inference: reasoning.stats(),
     }),
@@ -553,14 +611,19 @@ export function executionSession({
       if (busy) throw safeError(denied('SESSION_BUSY'));
       busy = true;
       const began = elapsed();
+      const prior = acknowledgements;
       try {
         check();
         emit('operation.start', { operation });
         check();
         const result = await fn(...args);
-        check();
+        // Only metadata-only receipts survive a late cancellation. Always
+        // withhold page data, images and proposed actions after revocation.
+        const receipt =
+          acknowledgements > prior || (operation === 'agent' && result.status === 'unknown');
+        if (!receipt) check();
         emit('operation.end', { operation, ms: elapsed() - began });
-        check();
+        if (!receipt) check();
         return result;
       } catch (error) {
         const failure = safeError(error, { cancelled: terminal === 'OPERATION_CANCELLED' });

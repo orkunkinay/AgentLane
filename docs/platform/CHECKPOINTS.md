@@ -13,3 +13,30 @@ After closing the attempt, the operator can call `reconcile({id, attempt, eviden
 Call attempt `close()` to release its in-process handle and store `close()` to release the kernel lock. The store retains at most 512 objectives. Action history is bounded by the policy action list and step budget. There is no automatic eviction, since removing history would remove duplicate protection. Archive a reviewed store through operator retention procedures. SQLite holds only HMACs, UUIDs, states, counts, timestamps and evidence digests. It holds no objective text, labels, action values, URLs, instructions or model prompts. It uses rollback journals with full commits. The operator key and same-UID filesystem remain within the trusted boundary.
 
 The tests include actual SIGKILL before and after dispatch acknowledgement, duplicate prevention, expiry renewal, changed authorization rejection, concurrent-store rejection, exact reconciliation and raw-file scans for synthetic private values. These tests establish checkpoint behavior on the test machine and do not prove recovery of a browser target or successful external effects.
+
+## Dispatch and evidence across sessions
+
+A successful input acknowledgement can outlive cancellation, memory pressure,
+expiry or a failed read. If a required follow-up observation fails, the session
+returns `performed: true`, `verified: false`, `status: "unverified"` and a safe
+`verificationError`. A timeout has code `TIMEOUT`. The session blocks another
+mutation with `VERIFICATION_REQUIRED`. Use `waitFor` on the exact expected marker
+or inspect the page. A matching observation lifts that fence. A session with
+a lost acknowledgement instead reports an unknown outcome and stays fenced.
+Check the application directly before starting any new work.
+
+An objective stores the action fingerprint for an outstanding verification.
+After reopening the same run, the SDK checks the expected marker before
+selecting another step. Each rule ID can be used at most once per objective,
+including when its per-session limit is higher. Multi-step tasks that use the
+same UI repeatedly need individually verifiable operations or explicit control
+by an application. Use a different run ID only for a new authorized objective.
+
+A verified objective receipt identifies its evidence. `"observation"` means the
+goal was seen in this invocation. `"checkpoint"` returns an earlier completion
+or an operator reconciliation and makes no assertion about a replacement page.
+Use `inspect` or `waitFor` for fresh evidence. Operators building an independent
+executor can use `awaiting` and `stepVerified(id)` to record intermediate evidence.
+Only record this after a matching fresh observation. Existing stores migrate in
+a transaction and require the latest relevant acknowledgement to be checked
+again. SQLite retains the action fingerprint and no marker text.

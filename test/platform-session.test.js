@@ -203,9 +203,18 @@ test('verified routine choices may be reused only after resolving a new observat
   state.items.pop();
   backend.perform = async () => ({ performed: true });
   assert.equal((await request()).status, 'unverified');
+  assert(session.stats().pendingVerification);
+  await assert.rejects(request(), cause('VERIFICATION_REQUIRED'));
+  assert.equal(calls.length, 1);
+  state.items.push(item(done.role, done.name));
+  assert(await session.waitFor(done, 0));
+  assert(!session.stats().pendingVerification);
+  state.items.pop();
   await request();
   assert.equal(calls.length, 2);
   assert.equal(session.stats().verified, 2);
+  state.items.push(item(done.role, done.name));
+  assert(await session.waitFor(done, 0));
   await assert.rejects(request(), cause('NO_ELIGIBLE_ACTION'));
 });
 test('same-element movement regrounds routine actions while replacements and stale authority fail closed', async (t) => {
@@ -365,7 +374,9 @@ test('uncertain dispatch stays fenced across sessions, operator reconciliation c
     evidenceSha256: 'a'.repeat(64),
     state: 'verified',
   });
-  assert((await go(reopened.session)).verified);
+  const historical = await go(reopened.session);
+  assert(historical.verified);
+  assert.equal(historical.evidence, 'checkpoint');
   assert.equal(reopened.calls.length, 0);
 });
 test('bounded autonomous steps, acknowledged outcomes and explicit no-effect refusal', async (t) => {
@@ -396,8 +407,10 @@ test('bounded autonomous steps, acknowledged outcomes and explicit no-effect ref
   await h.session.open();
   const run = () =>
     h.session.agent('Fill then press the button', { goal: done, runId: 'test-run' });
-  assert.equal((await run()).steps, 2);
-  assert((await run()).verified);
+  const first = await run();
+  assert.equal(first.steps, 2);
+  assert.equal(first.evidence, 'observation');
+  assert.equal((await run()).evidence, 'checkpoint');
   assert.equal(h.actions.length, 2);
   assert(!JSON.stringify(h.calls).includes('operator-only-value'));
   assert(!JSON.stringify(h.events).includes('operator-only-value'));
@@ -533,4 +546,98 @@ test('expiry during screenshot capture retires a proposal before approval or dis
   assert.deepEqual(actions, []);
   backend.capture = capture;
   assert.equal((await session.execute('show')).status, 'dispatched');
+});
+
+test('acknowledged effects survive verification pressure, cancellation, expiry and budget exhaustion', async (t) => {
+  for (const code of [
+    'RESOURCE_BUSY',
+    'GRANT_REVOKED',
+    'OPERATION_CANCELLED',
+    'BUDGET_EXHAUSTED',
+  ]) {
+    const control = new AbortController();
+    const h = harness(t, {
+      policy: code === 'BUDGET_EXHAUSTED' ? { budgets: { operations: 4 } } : {},
+      signal: control.signal,
+      onEvent: ({ event }) => {
+        if (event !== 'action.dispatched') return;
+        if (code === 'GRANT_REVOKED') void h.session.revoke();
+        if (code === 'OPERATION_CANCELLED') control.abort();
+        if (code === 'RESOURCE_BUSY')
+          h.backend.read = async () => {
+            throw denied(code);
+          };
+      },
+    });
+    await h.session.open();
+    const result = await h.session.execute('show', { expect: done });
+    assert.deepEqual(result, {
+      id: 'show',
+      status: 'unverified',
+      performed: true,
+      verified: false,
+      verificationError: code,
+    });
+    assert.equal(h.actions.length, 1);
+    assert.equal(h.session.stats().unknown, false);
+    await assert.rejects(h.session.execute('show'));
+    assert.equal(h.actions.length, 1);
+  }
+});
+test('an interrupted postcondition survives restart and blocks even a different step until fresh evidence', async (t) => {
+  const checkpoints = store(t);
+  const marker = { role: 'status', name: 'Ready' };
+  const policy = {
+    actions: [
+      { ...button, expect: marker },
+      { ...button, id: 'next', name: 'Next', expect: done },
+    ],
+  };
+  const run = (h) => h.session.agent('Complete', { goal: done, runId: 'pending', timeoutMs: 0 });
+  const first = harness(t, { policy, checkpoints });
+  first.backend.perform = async (a) => {
+    first.actions.push(a);
+    return { performed: true };
+  };
+  await first.session.open();
+  const interrupted = await run(first);
+  assert.equal(interrupted.status, 'unverified');
+  assert.equal(interrupted.steps, 1);
+  assert.equal(interrupted.verificationError, 'TIMEOUT');
+  await first.session.close();
+  const second = harness(t, { policy, checkpoints });
+  second.state.items.push(item('button', 'Next'));
+  await second.session.open();
+  const waiting = await run(second);
+  assert.equal(waiting.status, 'unverified');
+  assert.equal(waiting.verificationError, 'VERIFICATION_REQUIRED');
+  assert.equal(second.calls.length, 0);
+  assert.equal(second.actions.length, 0);
+  await assert.rejects(second.session.execute('next'), cause('VERIFICATION_REQUIRED'));
+  second.state.items.push(item(marker.role, marker.name));
+  const result = await run(second);
+  assert.equal(result.status, 'verified');
+  assert.equal(result.evidence, 'observation');
+  assert.equal(result.steps, 2);
+  assert.deepEqual(
+    second.actions.map((a) => a.id),
+    ['next'],
+  );
+});
+test('the final observed marker is proof even when the next render would replace it', async (t) => {
+  const h = harness(t, { policy: { actions: [{ ...button, expect: done }] } });
+  let postReads = 0;
+  h.backend.read = async () => {
+    if (h.actions.length && postReads++ > 0) throw denied('RESOURCE_BUSY');
+    return h.state;
+  };
+  await h.session.open();
+  const receipt = await h.session.agent('Complete', { goal: done });
+  assert.equal(receipt.evidence, 'observation');
+  assert(receipt.verified);
+  assert.equal(postReads, 1);
+  h.backend.read = async () => h.state;
+  assert.equal((await h.session.act('click Show')).status, 'already_satisfied');
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.actions.length, 1);
 });

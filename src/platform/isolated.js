@@ -211,13 +211,13 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
         clearTimeout(timer);
       }
     }
-    async function run(ctx, fn) {
+    async function run(ctx, fn, receipt = false) {
       fence(ctx);
       if (busy) throw Error('Worker busy');
       busy = true;
       try {
         const result = await fn();
-        fence(ctx);
+        if (!receipt) fence(ctx);
         return result;
       } finally {
         busy = false;
@@ -237,22 +237,32 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
       const result = await cdp.send('Runtime.callFunctionOn', {
         executionContextId,
         functionDeclaration: semanticDocument.toString(),
-        arguments: [{ value: request }],
+        arguments: [{ value: { ...request, url: page.url() } }],
         returnByValue: true,
       });
       if (result.exceptionDetails) throw Error('Browser operation outcome unknown');
+      if (request.mode !== 'read') {
+        if (typeof result.result?.value?.performed !== 'boolean')
+          throw Error('Browser operation outcome unknown');
+        return { performed: result.result.value.performed };
+      }
       fence(ctx);
       return result.result.value;
     }
     async function navigate(url, ctx) {
-      return run(ctx, async () => {
-        if (!allowed(url) || !documentAllowed(url)) throw Error('Origin denied');
-        invalidate();
-        fence(ctx);
-        await page.goto(url, { timeout: 10000, waitUntil: 'domcontentloaded' });
-        if (!allowed(page.url())) throw Error('Origin denied');
-        return { navigated: true };
-      });
+      return run(
+        ctx,
+        async () => {
+          if (!allowed(url) || !documentAllowed(url)) throw Error('Origin denied');
+          invalidate();
+          fence(ctx);
+          await page.goto(url, { timeout: 10000, waitUntil: 'domcontentloaded' });
+          if (!allowed(page.url()) || !documentAllowed(page.url()) || unsafeSurface)
+            throw Error('Document denied');
+          return { navigated: true };
+        },
+        true,
+      );
     }
     return {
       open: navigate,
@@ -286,46 +296,49 @@ async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = fa
           return { frame, revision, ...(internalFrame ? {} : { data: bytes.toString('base64') }) };
         }),
       perform: (request, ctx) =>
-        run(ctx, async () => {
-          if (
-            !frame ||
-            performance.now() - frameAt > 5000 ||
-            request.frame !== frame ||
-            request.revision !== revision
-          )
-            return { performed: false };
-          frame = undefined;
-          if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
-          const expectedRevision = revision;
-          const comparison = await pixels(internalFrame);
-          fence(ctx);
-          if (
-            expectedRevision !== revision ||
-            performance.now() - frameAt > 5000 ||
-            digest(comparison) !== frameDigest
-          )
-            return { performed: false };
-          if (
-            request.destination !== undefined &&
-            (!allowed(request.destination) || !documentAllowed(request.destination))
-          )
-            return { performed: false };
-          const result = await semantic(
-            {
-              origin,
-              mode: request.mode,
-              target: request.target,
-              value: request.value,
-              destination: request.destination,
-              when: request.when,
-              expect: request.expect,
-            },
-            ctx,
-          );
-          if (!allowed(page.url())) throw Error('Browser operation outcome unknown');
-          if (result?.performed) counts.actions++;
-          return result || { performed: false };
-        }),
+        run(
+          ctx,
+          async () => {
+            if (
+              !frame ||
+              performance.now() - frameAt > 5000 ||
+              request.frame !== frame ||
+              request.revision !== revision
+            )
+              return { performed: false };
+            frame = undefined;
+            if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
+            const expectedRevision = revision;
+            const comparison = await pixels(internalFrame);
+            fence(ctx);
+            if (
+              expectedRevision !== revision ||
+              performance.now() - frameAt > 5000 ||
+              digest(comparison) !== frameDigest
+            )
+              return { performed: false };
+            if (
+              request.destination !== undefined &&
+              (!allowed(request.destination) || !documentAllowed(request.destination))
+            )
+              return { performed: false };
+            const result = await semantic(
+              {
+                origin,
+                mode: request.mode,
+                target: request.target,
+                value: request.value,
+                destination: request.destination,
+                when: request.when,
+                expect: request.expect,
+              },
+              ctx,
+            );
+            if (result?.performed) counts.actions++;
+            return result;
+          },
+          true,
+        ),
       close,
       stats: () => ({ ...counts, closed }),
     };
