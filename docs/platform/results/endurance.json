@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "started": "2026-12-19T22:47:28.527Z",
+  "cycles": 2,
+  "intervalMs": 100,
+  "samples": [
+    {
+      "cycle": 0,
+      "elapsedMs": 1435,
+      "controllerRss": 123682816,
+      "memory.current": "321355776",
+      "memory.peak": "321396736",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+      "cpu.stat": "usage_usec 1479555\nuser_usec 693737\nsystem_usec 785817\nnice_usec 0\nnr_periods 16\nnr_throttled 7\nthrottled_usec 152570\nnr_bursts 0\nburst_usec 0",
+      "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=27\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=27",
+      "cpu.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=26112\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=25386"
+    },
+    {
+      "cycle": 1,
+      "elapsedMs": 367,
+      "controllerRss": 123813888,
+      "memory.current": "324325376",
+      "memory.peak": "324370432",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+      "cpu.stat": "usage_usec 1858954\nuser_usec 894589\nsystem_usec 964365\nnice_usec 0\nnr_periods 20\nnr_throttled 11\nthrottled_usec 793409\nnr_bursts 0\nburst_usec 0",
+      "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=27\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=27",
+      "cpu.pressure": "some avg10=0.72 avg60=0.13 avg300=0.02 total=93996\nfull avg10=0.72 avg60=0.13 avg300=0.02 total=91333"
+    }
+  ],
+  "failures": [],
+  "completed": 2,
+  "duplicateRequests": 0,
+  "blocked": 2,
+  "revision": "b104f1eb6ea29b2a621564bca5652f98e5abdc6b",
+  "finished": "2026-12-19T22:47:30.336Z",
+  "elapsedMs": 1808,
+  "status": "running",
+  "workerContainer": "al-endurance-83424-1797720552703-worker",
+  "orchestratorSession": 10469,
+  "expectedFinishUtc": "2026-12-19T23:34:30Z"
+}

@@ -42,3 +42,11 @@ A second harness attempt completed both jobs but tried to copy a report out of
 stopped tmpfs. Reports now travel through the retained container stdout. These
 failed attempts remain in ignored development artifacts. Long-run evidence follows
 when the explicitly requested trial completes.
+
+The 60-cycle trial began at 22:49 UTC on 2026-12-19. Its first verified cycle is
+recorded in `results/endurance.json` with status `running`. The expected finish is
+about 23:34 UTC. The active worker is
+`al-endurance-83424-1797720552703-worker`; use Docker logs for later cycle receipts.
+The orchestrator writes the final report only after every cycle and independent
+server ledger verification, then removes its own containers and network. A running
+checkpoint does not establish completed endurance acceptance.
