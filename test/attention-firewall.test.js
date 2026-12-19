@@ -228,3 +228,33 @@ test('a completed pause cycle invalidates read-only admission despite restored r
   assert.equal(gate.observations, 0);
   assert.equal(await gate.admitObservation('workspace_diff'), gate.pauseGeneration());
 });
+
+test('staged bitmap admission waits for a fresh memory sample but a pause invalidates the wait', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-render-admission-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const operation of [
+    'workspace_editor_observe',
+    'workspace_preview',
+    'workspace_editor_input',
+  ]) {
+    let available = false;
+    const firewall = new AttentionFirewall('workspace', {
+      directory,
+      free: () => (available ? 1e9 : 0),
+      policy: () => ({ allowExpensive: true, unitsPerSecond: 40 }),
+    });
+    const pending = firewall.admitBeforeDispatch(operation);
+    assert.equal(firewall.recent.at(-1).decision, 'memory pressure');
+    available = true;
+    assert.equal(await pending, firewall.pauseGeneration());
+    available = false;
+    const cancelled = firewall.admitBeforeDispatch(operation);
+    attentionControl('pause', directory);
+    attentionControl('resume', directory);
+    available = true;
+    await assert.rejects(
+      cancelled,
+      (e) => e.details?.code === 'OPERATION_CANCELLED' && e.details.mayHaveExecuted === false,
+    );
+  }
+});

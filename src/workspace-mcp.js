@@ -110,8 +110,8 @@ function register(tool, description, inputSchema, run) {
         : undefined;
     const queuedObservation = tool === 'workspace_diff' || tool === 'workspace_language';
     try {
-      if (queuedObservation) {
-        generation = await firewall.admitObservation(tool, context.signal);
+      if (queuedObservation || tool === 'workspace_editor_input') {
+        generation = await firewall.admitBeforeDispatch(tool, context.signal);
         firewall.requireAdmissionFence(generation);
       } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
       else firewall.require(tool);
@@ -225,9 +225,11 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
       inputSchema: { name, top: z.number().int().min(0).max(1000000).optional() },
     },
     async ({ name, top }, context) => {
-      const generation = firewall.pauseGeneration();
       try {
-        firewall.require('workspace_editor_observe');
+        const generation = await firewall.admitObservation(
+          'workspace_editor_observe',
+          context.signal,
+        );
         const { data, ...meta } = await withWorkspaceHelper(() =>
           editor.observe(name, top, generation, context.signal),
         );
@@ -263,9 +265,8 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
       inputSchema: { name },
     },
     async ({ name }, context) => {
-      const generation = firewall.pauseGeneration();
       try {
-        firewall.require('workspace_preview');
+        const generation = await firewall.admitObservation('workspace_preview', context.signal);
         firewall.requireAdmissionFence(generation);
         const { body, version } = workspace.read(name);
         const pixels = await withWorkspaceHelper(() => renderDocument(body, context.signal));

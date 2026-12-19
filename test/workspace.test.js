@@ -226,7 +226,8 @@ async function assertBlockedEdit(t, editor, applyControl) {
   assert.match(refused.content[0].text, control.reason);
   assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
   control.release();
-  assert.ok(!(await edit()).isError);
+  const admittedEdit = await edit();
+  assert.ok(!admittedEdit.isError, admittedEdit.content[0].text);
   assert.deepEqual(
     { ...workspace.read('note') },
     { body: editor ? 'afterbefore' : 'after', version: 2 },

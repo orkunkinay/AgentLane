@@ -192,10 +192,13 @@ export class AttentionFirewall {
     if (allowance) allowance.units = Math.max(0, allowance.units - cost);
     return { decision: 'allowed' };
   }
-  async admitObservation(operation, signal) {
-    // Refusals here occur before the adapter dispatches any action.
+  admitObservation(operation, signal) {
+    return this.admitBeforeDispatch(operation, signal);
+  }
+  async admitBeforeDispatch(operation, signal) {
+    // This only waits for admission. No adapter invocation or input is retried.
     if (this.observations >= 4)
-      throw new CoordinationError('RESOURCE_BUSY', 'Observation admission capacity reached.');
+      throw new CoordinationError('RESOURCE_BUSY', 'Resource admission capacity reached.');
     const generation = this.pauseGeneration();
     this.observations++;
     try {
