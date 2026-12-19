@@ -1,0 +1,181 @@
+import { assertPrivateDisplay } from './guard.mjs';
+assertPrivateDisplay();
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { arch, release, loadavg } from 'node:os';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createRig } from './rig.mjs';
+const effects = [];
+const server = http.createServer(async (req, res) => {
+  if (req.url === '/submit') {
+    let body = '';
+    for await (const part of req) body += part;
+    effects.push(body);
+    res.end('ok');
+    return;
+  }
+  res.setHeader('Content-Type', 'text/html');
+  if (req.url === '/seed' || req.url === '/human-two')
+    res.end(
+      '<!doctype html><title>Private human fixture</title><input id="human" autofocus><script>document.querySelector("input").focus()</script>',
+    );
+  else
+    res.end(
+      "<!doctype html><title>Private agent fixture</title><input id=\"value\" style=\"position:absolute;left:40px;top:60px;width:240px;height:40px\"><button style=\"position:absolute;left:40px;top:140px;width:160px;height:40px\" onclick=\"fetch('/submit',{method:'POST',body:document.querySelector('input').value}).then(()=>document.querySelector('input').value='')\">Submit</button>",
+    );
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const origin = `http://127.0.0.1:${server.address().port}`;
+let rig,
+  client,
+  observer,
+  observerText = '';
+const report = {
+  schema: 1,
+  recordedAt: new Date().toISOString(),
+  runtime: { node: process.version, arch: arch(), kernel: release(), loadAtStart: loadavg() },
+  sourceHashes: Object.fromEntries(
+    await Promise.all(
+      [
+        'extension/lane.js',
+        'extension/worker.js',
+        'src/native-host.js',
+        'src/mcp.js',
+        'src/client.js',
+        'deploy/attention-test/rig.mjs',
+        'deploy/attention-test/observer.c',
+        'deploy/attention-test/run.mjs',
+        'deploy/attention-test/guard.mjs',
+        'deploy/attention-test/native-host.sh',
+      ].map(async (path) => [
+        path,
+        createHash('sha256')
+          .update(await readFile(path))
+          .digest('hex'),
+      ]),
+    ),
+  ),
+  environment: 'private Linux Xvfb container',
+  physicalMacOS: false,
+  network: 'none',
+  sandboxRequired: true,
+  agents: 2,
+  rounds: 20,
+  status: 'failed',
+  effects: [],
+};
+try {
+  rig = await createRig(origin, { backend: 'agentlane', headed: true, timeout: 20000 });
+  client = new Client({ name: 'private-attention-second', version: '1' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['/app/src/mcp.js'],
+      env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
+      stderr: 'pipe',
+    }),
+  );
+  const second = async (op, args = {}) => {
+    const r = await client.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
+      timeout: 20000,
+    });
+    if (r.isError) throw Error(r.content[0]?.text);
+    return op === 'screenshot'
+      ? { ...JSON.parse(r.content[1].text) }
+      : JSON.parse(r.content[0].text);
+  };
+  await second('open', { url: origin + '/agent' });
+  await rig.human.bringToFront();
+  await rig.worker.evaluate(
+    async ({ humanWindow, origin }) => {
+      await chrome.windows.update(humanWindow, { focused: true });
+      const human = (await chrome.tabs.query({ windowId: humanWindow })).find(
+        (t) => t.url === origin + '/seed',
+      );
+      await chrome.tabs.update(human.id, { active: true });
+    },
+    { humanWindow: rig.metadata.humanWindow, origin },
+  );
+  await rig.human.locator('#human').focus();
+  await new Promise((r) => setTimeout(r, 500));
+  await rig.worker.evaluate(
+    ({ humanWindow }) => {
+      globalThis.attentionEvents = { humanTabActivations: 0, foregroundChanges: 0 };
+      chrome.tabs.onActivated.addListener((e) => {
+        if (e.windowId === humanWindow) attentionEvents.humanTabActivations++;
+      });
+      chrome.windows.onFocusChanged.addListener((id) => {
+        if (id !== humanWindow && id !== chrome.windows.WINDOW_ID_NONE)
+          attentionEvents.foregroundChanges++;
+      });
+    },
+    { humanWindow: rig.metadata.humanWindow },
+  );
+  observer = spawn('/usr/local/bin/attention-observer', [], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  observer.stdout.on('data', (chunk) => {
+    observerText += chunk;
+  });
+  for (let i = 0; !observerText.includes('observer_ready') && i < 100; i++)
+    await new Promise((r) => setTimeout(r, 20));
+  assert(observerText.includes('observer_ready'));
+  const start = performance.now();
+  await Promise.all(
+    [rig.call, second].map(async (call, index) => {
+      for (let round = 0; round < report.rounds; round++) {
+        const frame = async () => (await call('screenshot')).frame;
+        await call('click', { frame: await frame(), x: 130, y: 80 });
+        await call('type', { frame: await frame(), text: `agent-${index}-round-${round}` });
+        await call('click', { frame: await frame(), x: 120, y: 160 });
+        await call('screenshot');
+      }
+    }),
+  );
+  report.workloadMs = performance.now() - start;
+  observer.kill('SIGINT');
+  await new Promise((r) => observer.once('exit', r));
+  observer = null;
+  await new Promise((r) => setTimeout(r, 300));
+  report.observer = JSON.parse(observerText.trim().split('\n').at(-1));
+  report.humanCharacters = await rig.human.locator('#human').inputValue();
+  report.chromeEvents = await rig.worker.evaluate(() => globalThis.attentionEvents);
+  report.effects = [...effects].sort();
+  report.browser = rig.metadata.browserVersion;
+  assert.equal(report.observer.focusChanges, 0);
+  assert.equal(report.observer.activeWindowChanges, 0);
+  assert.equal(report.observer.pointerChanges, 0);
+  assert.equal(report.observer.clipboardViolations, 0);
+  assert(report.observer.clipboardChecks > 0);
+  assert.equal(report.humanCharacters, 'x'.repeat(report.observer.keysSent));
+  assert.equal(report.chromeEvents.humanTabActivations, 0);
+  assert.equal(report.chromeEvents.foregroundChanges, 0);
+  assert.deepEqual(
+    report.effects,
+    Array.from({ length: 2 }, (_, agent) =>
+      Array.from({ length: report.rounds }, (_, round) => `agent-${agent}-round-${round}`),
+    )
+      .flat()
+      .sort(),
+  );
+  report.humanKeysReceived = report.humanCharacters.length;
+  delete report.humanCharacters;
+  report.status = 'passed';
+} catch (error) {
+  report.error = String(error.message).slice(0, 1000);
+  process.exitCode = 1;
+} finally {
+  if (observer) {
+    observer.kill('SIGINT');
+    await new Promise((r) => observer.once('exit', r));
+  }
+  if (observerText && !report.observer) report.observerRaw = observerText;
+  await client?.close().catch(() => {});
+  await rig?.close().catch(() => {});
+  await new Promise((r) => server.close(r));
+  console.log(JSON.stringify(report));
+}

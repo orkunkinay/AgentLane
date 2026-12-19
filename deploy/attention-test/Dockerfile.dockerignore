@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!src/
+!src/**/
+!src/**/*.js
+!extension/
+!extension/**
+!deploy/
+!deploy/attention-test/
+!deploy/attention-test/*.mjs
+!deploy/attention-test/*.c
+!deploy/attention-test/*.sh

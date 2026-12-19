@@ -1,0 +1,598 @@
+{
+  "schema": 1,
+  "recordedAt": "2026-12-19T22:15:38.696Z",
+  "image": "sha256:85ef1710e2120dee7e71f30e99a503fb8888f7de574f5d593ac8a63154181f35",
+  "base": "node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f",
+  "seccompSha256": "90d54fbe382dc4067eebe106cfffaccf3d799e53d5e2bf043c0c74a66176a522",
+  "hostGuardRefusalVerified": true,
+  "temporaryMount": "rw,nosuid,nodev,noexec",
+  "scope": "Private Linux Xvfb desktop, simulated XTest human input, real AgentLane MCP/native/extension execution",
+  "hostDesktopAccess": false,
+  "summary": {
+    "setupFailures": 5,
+    "shortWorkloadPasses": 1,
+    "fullTrials": 3,
+    "fullPasses": 3,
+    "exactServerEffects": 120,
+    "humanKeysSent": 446,
+    "humanKeysReceived": 446,
+    "clipboardChecks": 231,
+    "observerSamples": 4363,
+    "largestSampleGapMs": 56,
+    "unexpectedFocusChanges": 0,
+    "unexpectedActiveWindowChanges": 0,
+    "unexpectedPointerChanges": 0,
+    "clipboardViolations": 0,
+    "humanTabActivations": 0,
+    "unexpectedChromeForegroundChanges": 0
+  },
+  "limitations": [
+    "Physical macOS keyboard, pointer, clipboard and Spaces untested",
+    "Synthetic pages and private Xvfb differ from production sites and desktop compositors",
+    "Ten millisecond target sampling had a largest observed gap of 56 ms",
+    "Concurrent machine load was not controlled and timing is not a comparative benchmark",
+    "Five setup failures preceded measured trials and remain included",
+    "No host display, X socket, browser profile or clipboard mounted"
+  ],
+  "trials": [
+    {
+      "trial": 1,
+      "phase": "native-host setup",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:08:27.879Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          2.75,
+          3.2,
+          3.42
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "b45b39866487f7d0717a892b537a35ce02d512300d6d79ca2d61b2db7e495c69",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 2,
+      "status": "failed",
+      "effects": [],
+      "error": "worker.evaluate: Error: AgentLane could not connect to Chrome. Finish the one-time setup, then try again.\n    at fail (chrome-extension://gihdiidckeghmhpkpagllaiihdfbgoln/worker.js:176:14)\n    at chrome-extension://gihdiidckeghmhpkpagllaiihdfbgoln/worker.js:291:7"
+    },
+    {
+      "trial": 2,
+      "phase": "native-host setup",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:09:15.838Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          1.75,
+          2.87,
+          3.29
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "b6ce4ed0dc98ab47c962b15e4617b6b39694c762c5bda9c8c6eea6cfdd787783",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 2,
+      "status": "failed",
+      "effects": [],
+      "error": "worker.evaluate: Error: AgentLane could not connect to Chrome. Finish the one-time setup, then try again.\n    at fail (chrome-extension://idnjnihlioogagemcdlbegebofmnfaki/worker.js:176:14)\n    at chrome-extension://idnjnihlioogagemcdlbegebofmnfaki/worker.js:291:7"
+    },
+    {
+      "trial": 3,
+      "phase": "native-host setup",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:10:09.687Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          1.61,
+          2.62,
+          3.18
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "199572983a16806ecabbddf2b8511da0e04707b62c70741a0eb160794a048e23",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 2,
+      "status": "failed",
+      "effects": [],
+      "error": "Private native-host setup: Native host has exited."
+    },
+    {
+      "trial": 4,
+      "phase": "native-host setup",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:10:48.617Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          1.69,
+          2.5,
+          3.12
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "a6541e553fcbc1fa12cbe584a4fe5a712991ae94d07969b18212d4134d0bde32",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 2,
+      "status": "failed",
+      "effects": [],
+      "error": "Private native-host setup: Native host has exited."
+    },
+    {
+      "trial": 5,
+      "phase": "native-host setup",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:11:17.731Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          1.33,
+          2.35,
+          3.05
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "1032623bc5615f4bda2f08a8e26ceb60cb890bed4d80ab554cf3fee4abc822da",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 2,
+      "status": "failed",
+      "effects": [],
+      "error": "no native stderr Private native-host setup: Native host has exited."
+    },
+    {
+      "trial": 6,
+      "phase": "short workload validation",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:12:31.652Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          2.83,
+          2.67,
+          3.11
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "ebd6aaee4df2917e484afa53d9582614758ba2508d5714d5a582fe393246585f",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 2,
+      "status": "passed",
+      "effects": [
+        "agent-0-round-0",
+        "agent-0-round-1",
+        "agent-1-round-0",
+        "agent-1-round-1"
+      ],
+      "workloadMs": 1633.3504999999996,
+      "observer": {
+        "samples": 154,
+        "durationMs": 1651,
+        "keysSent": 15,
+        "maxSampleGapMs": 13,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "clipboardChecks": 8,
+        "initialPointer": [
+          50,
+          50
+        ],
+        "initialFocus": 4194306,
+        "initialActive": 4194306
+      },
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "humanKeysReceived": 15
+    },
+    {
+      "trial": 7,
+      "phase": "prespecified full workload repetition",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:13:42.289Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          1.34,
+          2.27,
+          2.93
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "ebd6aaee4df2917e484afa53d9582614758ba2508d5714d5a582fe393246585f",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a",
+        "deploy/attention-test/run.mjs": "f776600b10fc2cc4f00f3da6d71470b6b71e359539e063a4bf6bd68347e5ac2d",
+        "deploy/attention-test/guard.mjs": "5850310eb092a484eeb203399c0490f2eae2a45532cef14df40d45e5b4addc57",
+        "deploy/attention-test/native-host.sh": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 20,
+      "status": "passed",
+      "effects": [
+        "agent-0-round-0",
+        "agent-0-round-1",
+        "agent-0-round-10",
+        "agent-0-round-11",
+        "agent-0-round-12",
+        "agent-0-round-13",
+        "agent-0-round-14",
+        "agent-0-round-15",
+        "agent-0-round-16",
+        "agent-0-round-17",
+        "agent-0-round-18",
+        "agent-0-round-19",
+        "agent-0-round-2",
+        "agent-0-round-3",
+        "agent-0-round-4",
+        "agent-0-round-5",
+        "agent-0-round-6",
+        "agent-0-round-7",
+        "agent-0-round-8",
+        "agent-0-round-9",
+        "agent-1-round-0",
+        "agent-1-round-1",
+        "agent-1-round-10",
+        "agent-1-round-11",
+        "agent-1-round-12",
+        "agent-1-round-13",
+        "agent-1-round-14",
+        "agent-1-round-15",
+        "agent-1-round-16",
+        "agent-1-round-17",
+        "agent-1-round-18",
+        "agent-1-round-19",
+        "agent-1-round-2",
+        "agent-1-round-3",
+        "agent-1-round-4",
+        "agent-1-round-5",
+        "agent-1-round-6",
+        "agent-1-round-7",
+        "agent-1-round-8",
+        "agent-1-round-9"
+      ],
+      "workloadMs": 14977.722464999999,
+      "observer": {
+        "samples": 1382,
+        "durationMs": 14999,
+        "keysSent": 141,
+        "maxSampleGapMs": 30,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "clipboardChecks": 73,
+        "initialPointer": [
+          50,
+          50
+        ],
+        "initialFocus": 4194306,
+        "initialActive": 4194306
+      },
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "humanKeysReceived": 141
+    },
+    {
+      "trial": 8,
+      "phase": "prespecified full workload repetition",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:14:04.070Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          2.63,
+          2.46,
+          2.98
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "ebd6aaee4df2917e484afa53d9582614758ba2508d5714d5a582fe393246585f",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a",
+        "deploy/attention-test/run.mjs": "f776600b10fc2cc4f00f3da6d71470b6b71e359539e063a4bf6bd68347e5ac2d",
+        "deploy/attention-test/guard.mjs": "5850310eb092a484eeb203399c0490f2eae2a45532cef14df40d45e5b4addc57",
+        "deploy/attention-test/native-host.sh": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 20,
+      "status": "passed",
+      "effects": [
+        "agent-0-round-0",
+        "agent-0-round-1",
+        "agent-0-round-10",
+        "agent-0-round-11",
+        "agent-0-round-12",
+        "agent-0-round-13",
+        "agent-0-round-14",
+        "agent-0-round-15",
+        "agent-0-round-16",
+        "agent-0-round-17",
+        "agent-0-round-18",
+        "agent-0-round-19",
+        "agent-0-round-2",
+        "agent-0-round-3",
+        "agent-0-round-4",
+        "agent-0-round-5",
+        "agent-0-round-6",
+        "agent-0-round-7",
+        "agent-0-round-8",
+        "agent-0-round-9",
+        "agent-1-round-0",
+        "agent-1-round-1",
+        "agent-1-round-10",
+        "agent-1-round-11",
+        "agent-1-round-12",
+        "agent-1-round-13",
+        "agent-1-round-14",
+        "agent-1-round-15",
+        "agent-1-round-16",
+        "agent-1-round-17",
+        "agent-1-round-18",
+        "agent-1-round-19",
+        "agent-1-round-2",
+        "agent-1-round-3",
+        "agent-1-round-4",
+        "agent-1-round-5",
+        "agent-1-round-6",
+        "agent-1-round-7",
+        "agent-1-round-8",
+        "agent-1-round-9"
+      ],
+      "workloadMs": 16660.744383,
+      "observer": {
+        "samples": 1533,
+        "durationMs": 16681,
+        "keysSent": 156,
+        "maxSampleGapMs": 23,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "clipboardChecks": 81,
+        "initialPointer": [
+          50,
+          50
+        ],
+        "initialFocus": 4194306,
+        "initialActive": 4194306
+      },
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "humanKeysReceived": 156
+    },
+    {
+      "trial": 9,
+      "phase": "prespecified full workload repetition",
+      "schema": 1,
+      "recordedAt": "2026-12-19T22:14:26.382Z",
+      "runtime": {
+        "node": "v24.24.0",
+        "arch": "arm64",
+        "kernel": "6.12.76-linuxkit",
+        "loadAtStart": [
+          2.45,
+          2.43,
+          2.96
+        ]
+      },
+      "sourceHashes": {
+        "extension/lane.js": "f939b3fd61a5fe5502bbe63d58104a323e18a8b4979b44f900d54c92189bded3",
+        "extension/worker.js": "18344ed535faaa8d0c0fc92766adf32bb03d4d2eadcf807a9a2147ca4094fc57",
+        "src/native-host.js": "5340f3bbf40f5eb58588ab23136b807bf87adb0206bdd1be561e54fdb213ade6",
+        "src/mcp.js": "bed653aaf1fd7d341ea6a5f9a7c337021ba6471ff79df210379415c4990e472d",
+        "src/client.js": "86c6571436b157a1572f619617b43f552b70e7c734e8d2e63fc2c369fbc63fde",
+        "deploy/attention-test/rig.mjs": "ebd6aaee4df2917e484afa53d9582614758ba2508d5714d5a582fe393246585f",
+        "deploy/attention-test/observer.c": "2ce91447087bede96b0381a447809a68d4488958964cb8d40478d4433531b77a",
+        "deploy/attention-test/run.mjs": "f776600b10fc2cc4f00f3da6d71470b6b71e359539e063a4bf6bd68347e5ac2d",
+        "deploy/attention-test/guard.mjs": "5850310eb092a484eeb203399c0490f2eae2a45532cef14df40d45e5b4addc57",
+        "deploy/attention-test/native-host.sh": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "environment": "private Linux Xvfb container",
+      "physicalMacOS": false,
+      "network": "none",
+      "sandboxRequired": true,
+      "agents": 2,
+      "rounds": 20,
+      "status": "passed",
+      "effects": [
+        "agent-0-round-0",
+        "agent-0-round-1",
+        "agent-0-round-10",
+        "agent-0-round-11",
+        "agent-0-round-12",
+        "agent-0-round-13",
+        "agent-0-round-14",
+        "agent-0-round-15",
+        "agent-0-round-16",
+        "agent-0-round-17",
+        "agent-0-round-18",
+        "agent-0-round-19",
+        "agent-0-round-2",
+        "agent-0-round-3",
+        "agent-0-round-4",
+        "agent-0-round-5",
+        "agent-0-round-6",
+        "agent-0-round-7",
+        "agent-0-round-8",
+        "agent-0-round-9",
+        "agent-1-round-0",
+        "agent-1-round-1",
+        "agent-1-round-10",
+        "agent-1-round-11",
+        "agent-1-round-12",
+        "agent-1-round-13",
+        "agent-1-round-14",
+        "agent-1-round-15",
+        "agent-1-round-16",
+        "agent-1-round-17",
+        "agent-1-round-18",
+        "agent-1-round-19",
+        "agent-1-round-2",
+        "agent-1-round-3",
+        "agent-1-round-4",
+        "agent-1-round-5",
+        "agent-1-round-6",
+        "agent-1-round-7",
+        "agent-1-round-8",
+        "agent-1-round-9"
+      ],
+      "workloadMs": 15863.046757,
+      "observer": {
+        "samples": 1448,
+        "durationMs": 15886,
+        "keysSent": 149,
+        "maxSampleGapMs": 56,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "clipboardChecks": 77,
+        "initialPointer": [
+          50,
+          50
+        ],
+        "initialFocus": 4194306,
+        "initialActive": 4194306
+      },
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "browser": {
+        "protocolVersion": "1.3",
+        "product": "Chrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+        "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "jsVersion": "15.9.128.1"
+      },
+      "humanKeysReceived": 149
+    }
+  ]
+}
