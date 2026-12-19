@@ -1,3 +1,5 @@
+import { validateFields, collectionResult } from './fields.js';
+export { collectionResult } from './fields.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
 import { freemem, totalmem, loadavg, availableParallelism } from 'node:os';
@@ -110,23 +112,7 @@ export function validateCollection(input, config) {
     dependencies.some((d) => !name(d))
   )
     throw Error('Invalid collection job');
-  const clean = fields.map((f) => {
-    object(f, ['name', 'role', 'type', 'index', 'required']);
-    const { name: n, role, type, index = 0, required = true } = f;
-    if (
-      !name(n) ||
-      !['heading', 'text', 'listitem', 'cell', 'status', 'link'].includes(role) ||
-      !['string', 'number', 'boolean'].includes(type) ||
-      !Number.isInteger(index) ||
-      index < 0 ||
-      index > 95 ||
-      typeof required !== 'boolean'
-    )
-      throw Error('Invalid collection field');
-    return { name: n, role, type, index, required };
-  });
-  if (new Set(clean.map((f) => f.name)).size !== clean.length)
-    throw Error('Duplicate collection field');
+  const clean = validateFields(fields);
   return { id, path, fields: clean, timeoutMs, priority, dependencies };
 }
 export function submitCollection(fleet, config, input) {
@@ -140,36 +126,6 @@ export function submitCollection(fleet, config, input) {
     resources: [],
     cost: 1,
   });
-}
-export function collectionResult(observation, fields, origin) {
-  if (
-    observation?.origin !== origin ||
-    !Array.isArray(observation.items) ||
-    observation.items.length > 96
-  )
-    throw Error('Invalid observation');
-  const result = Object.create(null);
-  for (const field of fields) {
-    const value = observation.items.filter((i) => i.role === field.role)[field.index]?.name;
-    if (value === undefined) {
-      if (field.required)
-        throw Object.assign(Error('Required field absent'), { code: 'FIELD_NOT_READY' });
-      result[field.name] = null;
-      continue;
-    }
-    if (typeof value !== 'string' || value.length > 160) throw Error('Invalid observation value');
-    if (field.type === 'string') result[field.name] = value;
-    else if (field.type === 'number') {
-      if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(value) || !Number.isFinite(Number(value)))
-        throw Object.assign(Error('Field type mismatch'), { code: 'FIELD_NOT_READY' });
-      result[field.name] = Number(value);
-    } else {
-      if (!['true', 'false'].includes(value))
-        throw Object.assign(Error('Field type mismatch'), { code: 'FIELD_NOT_READY' });
-      result[field.name] = value === 'true';
-    }
-  }
-  return result;
 }
 export function pressureCapacity(
   config,
