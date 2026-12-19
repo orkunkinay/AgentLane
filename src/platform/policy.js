@@ -28,6 +28,12 @@ export const targetSchema = z.strictObject({
   y: z.number().int().min(0).max(759),
   enabled: z.boolean(),
 });
+export const conditionSchema = z.strictObject({ role: z.enum(roles), name: label });
+const roleList = z
+  .array(z.enum(roles))
+  .min(1)
+  .max(roles.length)
+  .refine((xs) => new Set(xs).size === xs.length);
 const rule = z
   .strictObject({
     id: identifier,
@@ -36,6 +42,8 @@ const rule = z
     name: label,
     value: z.string().max(2048).optional(),
     destination: z.string().max(2048).optional(),
+    when: conditionSchema.optional(),
+    expect: conditionSchema.optional(),
     approval: z.enum(['required', 'routine']).default('required'),
     limit: bounded(100, 1),
   })
@@ -63,12 +71,14 @@ export const policySchema = z.strictObject({
   origin: z.string().max(512),
   urls: z.array(z.string().max(2048)).min(1).max(32),
   actions: z.array(rule).max(32).default([]),
+  readRoles: roleList.default([...roles]),
   pixels: z.boolean().default(false),
   models: z
     .array(
       z.strictObject({
         id: z.string().regex(/^[A-Za-z0-9._:/-]{1,192}$/),
         vision: z.boolean().default(false),
+        roles: roleList.optional(),
       }),
     )
     .max(4)
@@ -121,6 +131,10 @@ export function policyFor(input, now = Date.now()) {
     if (
       !distinct(p.urls) ||
       p.actions.some((a) => a.destination !== undefined && !p.urls.includes(a.destination)) ||
+      p.actions.some((a) =>
+        [a, a.when, a.expect].some((x) => x && !p.readRoles.includes(x.role)),
+      ) ||
+      p.models.some((m) => m.roles?.some((role) => !p.readRoles.includes(role))) ||
       !distinct(p.actions.map((a) => a.id)) ||
       !distinct(p.actions.map((a) => JSON.stringify([a.mode, a.role, a.name, a.value]))) ||
       !distinct(p.models.map((m) => m.id)) ||
@@ -133,8 +147,16 @@ export function policyFor(input, now = Date.now()) {
   } catch {
     throw denied('INVALID_GRANT');
   }
-  for (const value of [...p.actions, ...p.models, p.budgets, p.urls, p.actions, p.models])
-    Object.freeze(value);
+  for (const value of [
+    ...p.actions.flatMap((a) => [a, a.when, a.expect]),
+    ...p.models.flatMap((m) => [m, m.roles]),
+    p.budgets,
+    p.urls,
+    p.readRoles,
+    p.actions,
+    p.models,
+  ])
+    if (value) Object.freeze(value);
   return Object.freeze(p);
 }
 export function ruleFor(policy, id, target) {

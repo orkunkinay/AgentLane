@@ -40,6 +40,14 @@ try {
   assert.deepEqual(await call({ mode: 'click', target: { ...target, x: target.x + 1 } }), {
     performed: false,
   });
+  assert.deepEqual(
+    await call({ mode: 'click', target, when: { role: 'heading', name: 'Unexpected' } }),
+    { performed: false },
+  );
+  assert.deepEqual(
+    await call({ mode: 'click', target, expect: { role: 'heading', name: 'Fixture' } }),
+    { performed: false },
+  );
   assert.deepEqual(await call({ mode: 'click', target }), { performed: true });
   assert.deepEqual(await call({ mode: 'click', target }), { performed: false });
   const input = read.items.find((i) => i.role === 'textbox');
@@ -123,7 +131,7 @@ try {
   console.log(
     JSON.stringify({
       browser: browser.version(),
-      assertions: 26,
+      assertions: 28,
       isolatedWorld: true,
       result: 'passed',
     }),

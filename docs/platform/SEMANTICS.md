@@ -8,7 +8,7 @@ Actions supply `mode: "click"`, `"fill"` or `"select"`, an exact origin, the obs
 
 An unauthorized read returns null. A refused action returns `performed: false` before dispatch. Exceptions after an action begins must be treated as uncertain by the surrounding executor. Identical replacements receive a new ref and stale actions are refused. The executor must additionally bind observation identity and document/control revisions. Actions are refused when the traversal cap prevents a complete uniqueness check. Labels exceeding 160 characters are excluded. Closed shadow roots, frames, offscreen targets and native controls are unsupported.
 
-On 2026-12-19, `node experiments/semantic-document.mjs` passed 26 fixture assertions in a CDP isolated world in disposable headless Chrome 159.0.8154.6. The fixture checks origin refusal, hidden/password exclusion, stale coordinates, changed labels, private value exclusion, fill, select duplicate target refusal, identical replacement, navigation, traversal limits, transparent ancestors, sensitive descendants and one-time-code exclusion and changed link and form destinations. Physical focus isolation and arbitrary websites remain unmeasured.
+On 2026-12-19, `node experiments/semantic-document.mjs` passed 28 fixture assertions in a CDP isolated world in disposable headless Chrome 159.0.8154.6. The fixture checks origin refusal, hidden/password exclusion, stale coordinates, changed labels, private value exclusion, fill, select duplicate target refusal, identical replacement, navigation, traversal limits, transparent ancestors, sensitive descendants and one-time-code exclusion and changed link and form destinations. Physical focus isolation and arbitrary websites remain unmeasured.
 
 
 ## Shared Chrome decisions

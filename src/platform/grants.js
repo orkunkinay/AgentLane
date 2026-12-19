@@ -135,6 +135,7 @@ export function claimGrant(dir, environment, request) {
         id,
         origin: policy.origin,
         pixels: policy.pixels,
+        readRoles: policy.readRoles,
         agent: policy.agent,
         objective: policy.objective,
         tenant: policy.tenant,
@@ -171,6 +172,8 @@ export function claimGrant(dir, environment, request) {
             mode: rule.mode,
             value: rule.value,
             ...(rule.destination ? { destination: rule.destination } : {}),
+            ...(rule.when ? { when: rule.when } : {}),
+            ...(rule.expect ? { expect: rule.expect } : {}),
             review,
           };
         }

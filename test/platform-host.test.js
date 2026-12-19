@@ -76,6 +76,7 @@ test(
       objective: 'check',
       origin,
       urls: [url],
+      readRoles: ['textbox'],
       actions: [
         {
           id: 'entry',
@@ -112,6 +113,19 @@ test(
     const response = await shot;
     assert(response.result.frame);
     assert(!response.result.data);
+    const limited = owner('semantic', {});
+    assert.equal((await next()).event, 'captureFence');
+    const restricted = await next();
+    send({
+      id: restricted.id,
+      result: {
+        items: [
+          { role: 'textbox', name: 'Query' },
+          { role: 'heading', name: 'Private' },
+        ],
+      },
+    });
+    assert.deepEqual((await limited).result.items, [{ role: 'textbox', name: 'Query' }]);
     const observed = owner('semantic', {});
     assert.equal((await next()).event, 'captureFence');
     const read = await next();

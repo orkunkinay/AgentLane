@@ -148,7 +148,11 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
   if (request.mode === 'read') {
     if (result.origin !== owner.scope.origin || owner.navigationRevision !== navigationRevision)
       fail('OBSERVATION_REQUIRED');
-    return { ...result, revision: revision(owner) };
+    return {
+      ...result,
+      items: result.items.filter((item) => owner.scope.readRoles.includes(item.role)),
+      revision: revision(owner),
+    };
   }
   if (typeof result.performed !== 'boolean') fail('OPERATION_OUTCOME_UNKNOWN');
   return { performed: result.performed };
@@ -190,7 +194,14 @@ export async function performSemantic(lane, owner, args, navigationRevision) {
   return readSemantic(
     lane,
     owner,
-    { mode: args.mode, target: args.target, value: args.value, destination: args.destination },
+    {
+      mode: args.mode,
+      target: args.target,
+      value: args.value,
+      destination: args.destination,
+      when: args.when,
+      expect: args.expect,
+    },
     navigationRevision,
   );
 }

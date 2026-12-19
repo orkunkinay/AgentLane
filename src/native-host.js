@@ -262,6 +262,10 @@ decoder.on('data', (m) => {
     try {
       p.client.grant.check();
       if (p.op === 'screenshot' && !p.client.grant.scope.pixels) delete m.result.data;
+      if (p.op === 'semantic')
+        m.result.items = m.result.items.filter((item) =>
+          p.client.grant.scope.readRoles.includes(item.role),
+        );
       if (p.op === 'status') m.result.offers = [];
     } catch {
       const effect = interruptedState(p.op) === 'OUTCOME_UNKNOWN';

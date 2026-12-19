@@ -279,6 +279,8 @@ async function launch(origin, proxy, signal, allowedPaths) {
               target: request.target,
               value: request.value,
               destination: request.destination,
+              when: request.when,
+              expect: request.expect,
             },
             ctx,
           );

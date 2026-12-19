@@ -141,6 +141,10 @@ export function semanticDocument(request) {
     };
   const target = request.target;
   if (element || !target || !['click', 'fill', 'select'].includes(request.mode)) return denied;
+  const present = (expected) =>
+    candidates.some((c) => c.role === expected.role && c.name === expected.name);
+  if ((request.when && !present(request.when)) || (request.expect && present(request.expect)))
+    return denied;
   const matches = candidates.filter((c) => c.role === target.role && c.name === target.name);
   if (matches.length !== 1) return denied;
   const c = matches[0],
