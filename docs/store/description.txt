@@ -16,7 +16,7 @@ This extension does not work by itself. You need macOS, Chrome 134+, Node.js 22.
 DATA AND CONTROL
 Screenshots, requested URLs and typed text pass through your local MCP client and may be sent to its configured AI provider. Screenshots can contain private or sensitive information visible in the page. Review the privacy policy and accept the in-product disclosure before connecting. AgentLane does not operate a hosted AI, advertising, analytics or screenshot collection service.
 
-Selected websites restricts direct opening and navigation by exact origin. Links and redirects can lead elsewhere. This is not a comprehensive website-access boundary.
+Store 0.1.1 restricts direct opening and navigation by exact origin. Source 0.2.0 also restricts document redirects and embedded documents. Subresource traffic and shared account effects remain outside this policy.
 
 EXPERIMENTAL BETA
 Keep the agent window open, restored and unfocused. AgentLane pauses input while that window is focused or minimized. Browser-native dialogs, permission sheets, popups, closed shadow-root pickers and arbitrary sites are not universally isolated. Separate input still shares account/server-side effects; account changes can affect your own session. Never treat the lane as a security sandbox.
@@ -31,3 +31,5 @@ Source builds also offer an accessibility role summary of the owned page. The up
 Unreleased source also offers guarded clicks. The extension compares nearby pixels immediately before pressing and keeps the comparison image and digest in memory.
 
 Unreleased source adds an explicit share action for guarded tabs prepared in AgentLane. The MCP client receives a share ID and the approved origin; once the tab is claimed, the same screenshot and input disclosure applies. A person can temporarily take control of the exact task tab and hand it back from the extension popup.
+
+Optional SDK access in source 0.2.0 has a separate checkbox. It permits bounded page text and control labels, screenshots and named controls in SDK-owned tabs. A trusted popup can display an action and exact input for single-use review. The local application can send observations to a model provider it explicitly configures. Review metadata and screenshot comparisons remain in extension memory. The optional self-hosted collection worker uses dedicated disposable Chromium and stores jobs/results in a private operator-selected directory with explicit cleanup. It does not copy personal profiles. These source features require separate local setup and are not claims about the historical store archive.

@@ -1,7 +1,7 @@
 # AgentLane reviewer instructions
 
-**0.2.0 source is unreleased and has not been submitted.** The live verified store
-version is 0.1.1. To review new coordination/disclosure controls, use a manual source
+**0.2.0 is source preparation.** The recorded historical submission is 0.1.1.
+These instructions make no current dashboard or publication claim. To review new coordination/disclosure controls, use a manual source
 build and its own ID, not the store ID. The historical 0.1.1 source is at commit
 `2aa926f`. See [coordination](../COORDINATION.md) and [manual setup](../MANUAL-SETUP.md).
 
@@ -28,21 +28,14 @@ npm ci
 npm test
 ```
 
-Install the [existing Chrome Web Store extension](https://chromewebstore.google.com/detail/agentlane/mpiigaljakpfmmihkahppdaaccmpgmmk)
-in the disposable profile. Developer mode is not required. Its store item ID is
-`mpiigaljakpfmmihkahppdaaccmpgmmk`; register only that ID with the native host:
-
-```sh
-node scripts/install-host.mjs mpiigaljakpfmmihkahppdaaccmpgmmk
-```
-
-The native host manifest is org.agentlane.browser. It is installed under macOS
-Chrome's NativeMessagingHosts directory and points to an owner-only launcher in
-~/.agentlane. It listens on ~/.agentlane/browser.sock with owner-only permissions.
-The installer refuses an existing installation. Do not delete an active host/socket
-or overwrite another profile's registration; use a fresh OS test account if needed.
-A profile with an older unpacked extension needs an explicit reviewed migration to
-the store ID, not a wildcard or a broadened allowlist.
+For source 0.2.0, load the extracted candidate ZIP as an unpacked extension in a
+disposable profile and register that exact extension ID using the isolated test
+setup. The ZIP excludes the native helper and MCP server. Use the automated
+fixtures below to create disposable native-host registrations without changing a
+personal installation. The store ID `mpiigaljakpfmmihkahppdaaccmpgmmk` belongs to the
+historical store item and must not be substituted for the candidate's unpacked ID.
+See [manual setup](../MANUAL-SETUP.md) for an explicit installation in a dedicated
+test OS account. Never overwrite another profile's registration or active socket.
 
 Configure the MCP client to run the checkout's absolute Node/script paths:
 
@@ -99,8 +92,9 @@ IDs, OS shortcuts or desktop input are accepted through these tools.
 
 While no sessions are active, switch to Any website and save. Reopen the panel:
 the mode persists and the editable list is hidden. HTTP(S) URLs without embedded
-credentials are permitted; non-HTTP(S) schemes are rejected in both modes. Selected
-websites checks direct open/navigate only; links and redirects can lead elsewhere.
+credentials are permitted; non-HTTP(S) schemes are rejected in both modes. Source 0.2.0 Selected
+websites restricts document navigation, redirects and embedded documents by exact
+origin. Subresource traffic remains unfiltered.
 
 Close the lane while a task is open, recreate it using AgentLane, then call lane_open
 again in the SAME MCP process/conversation. Fresh ownership is required; previous
@@ -150,3 +144,38 @@ Policy suppress common dialogs, popups and downloads. Source-only behavior and
 compatibility trade-offs are in docs/BROWSER-BOUNDARIES.md. Worker reconciliation
 requires human handback; Chrome restart fails closed. None of these changes alters
 the historical 0.1.1 submitted ZIP. Do not submit a rebuilt archive under its old hash.
+
+## Optional SDK access and retained data
+
+The Optional SDK access checkbox is separate and disabled by default. Enable it
+only for a trusted test application. It allows bounded page text and control-label
+reads, screenshots and named-control operations in that application's owned tabs.
+Input values, credential controls and editable contents are excluded from semantic
+reads. Screenshots and ordinary page text can contain sensitive information.
+
+An SDK review request appears in the trusted popup with the exact action, control
+and supplied input. Approve once or deny it. Approval binds the exact request and
+expires within 60 seconds or the grant lifetime. State changes invalidate it.
+The extension compares an in-memory screenshot digest before dispatch. An accepted
+action still requires an application outcome check. The ordinary MCP tools keep
+their existing visual contract and do not gain this SDK interface implicitly.
+
+The configured local application receives SDK observations. OpenAI and Anthropic
+adapters require explicit application configuration and credentials. No hosted
+AgentLane model service is supplied. Provider policies and client retention apply
+separately. Screenshot hashes returned to MCP are diagnostic metadata. The broker
+retains bounded operation metadata and resource accounting without page contents.
+Pending reviews and screenshot comparison data remain in extension memory.
+
+The optional self-hosted collection worker uses dedicated disposable Chromium with
+operator-configured network access. It never copies a personal profile. Its private
+fleet directory retains job configuration, extracted results, events and leases.
+Explicit cleanup defaults to eligible terminal jobs older than 24 hours and retains
+dependencies and unresolved outcomes. Removing records does not securely erase
+SQLite transaction files. This worker is separate from the store ZIP and does not
+require a model provider for deterministic collection.
+
+Run `node experiments/semantic-document.mjs` for the bounded semantic fixture.
+Source consent tests, scoped Chrome integration and worker deployment validation
+must be reviewed alongside the candidate's exact build evidence. No result here
+asserts that the historical submitted 0.1.1 archive includes these features.
