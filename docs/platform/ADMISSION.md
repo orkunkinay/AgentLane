@@ -1,0 +1,15 @@
+# Browser admission and telemetry
+
+The broker preserves strict FIFO among weighted observation requests. Screenshots consume one reservation and bounded structure or document reads consume half. One pending observation per connection prevents a caller from replacing an existing waiter. Cancellation removes that waiter. Memory pressure expires the request after twelve seconds without dispatch. Rejected or invalid capacity samples count as zero capacity and preserve deadline processing and later recovery.
+
+`CaptureQueue.stats()` exposes aggregate admissions, cancellations, expiration, sampler failures, admitted wait total and maximum, oldest current wait, queue length and active weight. It contains no identities, URLs, images, text or arguments. These are process lifetime counters and reflect dispatch admission, which does not prove a completed observation or website effect. The broker's pending map remains the reservation authority.
+
+Power and memory telemetry no longer execute synchronous child processes on the shared Node event loop. Battery samples use a bounded asynchronous `pmset`, at most one in flight, demand refreshed every sixty seconds and expired after ninety seconds. Under low free memory, purgeable memory samples use bounded asynchronous `vm_stat`, refresh after one second and expire after 1.5 seconds. Missing memory credit contributes zero. Native thermal and network samples retain their existing bounded asynchronous collection and forty-five second expiry.
+
+The native pressure helper remains optional. Missing or cold Darwin telemetry selects conservative pacing when no operator mode is set. Expensive operations remain available subject to the memory gate. A known critical thermal or battery reading still denies expensive operations. Unknown battery readings do not impersonate a measured battery reserve. A short interval before the first asynchronous battery result is an explicit limitation. Existing synchronous collection could also fail and used an unknown battery state. Resource admission remains advisory and cannot guarantee physical human responsiveness or hard OS resource limits.
+
+## Controlled measurement
+
+Run `node experiments/telemetry-latency.mjs`. Five paired trials use a one hundred millisecond injected sampler and a zero delay control callback. This isolates the delay caused by synchronous work on the event loop. On 19 December 2026 the baseline callback delays were 173.32, 173.97, 172.44, 153.49 and 113.65 ms. The asynchronous cached implementation yielded 4.24, 6.08, 4.24, 2.55 and 1.89 ms. Host scheduling adds noise. The baseline emulates the previous blocking mechanism using an injected delay, and does not time real `pmset` or `vm_stat`. These results establish no browser throughput or physical input isolation claim.
+
+The focused tests cover FIFO under mixed weights, cancellation, deadline expiry, invalid and rejected capacity samples, recovery, single-flight telemetry, stale sample expiry, failed sampling and cold admission. Physical noninterruption still requires the headed acceptance protocol in `docs/PHYSICAL-ACCEPTANCE.md`.

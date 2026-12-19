@@ -137,3 +137,39 @@ test('bounded downloads share observation capacity while ordinary input is never
   for (const op of ['open', 'close', 'status', 'click', 'navigate', 'type', 'handoff'])
     assert.equal(captureCost(op), 0);
 });
+
+test('rejected and invalid capacity samples fail closed and recover without stranding FIFO', async () => {
+  let samples = 0;
+  const queue = new CaptureQueue(
+    () => 0,
+    async () => {
+      if (++samples === 1) throw Error('sampler unavailable');
+      return samples === 2 ? NaN : 1;
+    },
+  );
+  await new Promise((resolve, reject) => queue.enqueue({}, resolve, reject));
+  assert.equal(samples, 3);
+  assert.equal(queue.stats().sampleFailures, 2);
+  assert.equal(queue.stats().admitted, 1);
+  assert.equal(queue.stats().waiting, 0);
+});
+
+test('cancellation during sampling preserves peer admission and exposes content-free counters', async () => {
+  let finish;
+  const queue = new CaptureQueue(
+    () => 0,
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const cancelled = {};
+  queue.enqueue(cancelled, assert.fail, assert.fail);
+  queue.cancel(cancelled);
+  const done = new Promise((resolve, reject) => queue.enqueue({}, resolve, reject));
+  finish(1);
+  await done;
+  assert.equal(queue.stats().cancelled, 1);
+  assert.equal(queue.stats().admitted, 1);
+  assert.equal(queue.stats().waiting, 0);
+});

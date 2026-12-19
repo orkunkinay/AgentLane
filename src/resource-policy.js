@@ -1,5 +1,5 @@
 import { availableParallelism, loadavg } from 'node:os';
-import { execFileSync, execFile } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export function scheduleFor({
@@ -35,8 +35,59 @@ export function scheduleFor({
     return { mode: 'conserve', unitsPerSecond: 12, workerDelayMs: 150, allowExpensive: true };
   return { mode: 'balanced', unitsPerSecond: 40, workerDelayMs: 25, allowExpensive: true };
 }
-let sampled = -Infinity,
-  battery = null;
+// Demand-driven and single-flight. No timer persists while the browser is idle.
+export function cachedTelemetry(sample, { intervalMs, maxAgeMs, clock = () => performance.now() }) {
+  let requested = -Infinity,
+    observed,
+    pending = false;
+  return () => {
+    const now = clock();
+    if (!pending && now - requested >= intervalMs) {
+      requested = now;
+      pending = true;
+      Promise.resolve()
+        .then(sample)
+        .then(
+          (value) => {
+            observed = { value, at: clock() };
+          },
+          () => {
+            observed = undefined;
+          },
+        )
+        .finally(() => {
+          pending = false;
+        });
+    }
+    return observed && now - observed.at < maxAgeMs ? observed.value : undefined;
+  };
+}
+const batteryReading = cachedTelemetry(
+  () =>
+    new Promise((resolve, reject) => {
+      execFile(
+        '/usr/bin/pmset',
+        ['-g', 'batt'],
+        {
+          encoding: 'utf8',
+          env: { LC_ALL: 'C' },
+          timeout: 350,
+          killSignal: 'SIGKILL',
+          maxBuffer: 8192,
+        },
+        (error, power) => {
+          if (error) return reject(error);
+          const value = /\b(\d{1,3})%;/.exec(power);
+          if (power.includes("from 'Battery Power'")) {
+            if (!value || Number(value[1]) > 100) return reject(Error('Invalid battery sample'));
+            resolve(Number(value[1]));
+          } else if (power.includes("from 'AC Power'")) resolve(null);
+          else reject(Error('Unknown power source'));
+        },
+      );
+    }),
+  { intervalMs: 60000, maxAgeMs: 90000 },
+);
 const sampler = fileURLToPath(new URL('../artifacts/native/resource-sample', import.meta.url));
 let lastRequested = -Infinity,
   previous,
@@ -89,26 +140,17 @@ function systemPressure(now) {
   return observed && now - observed.at < 45000 ? observed : {};
 }
 export function resourcePolicy() {
-  if (process.platform === 'darwin' && performance.now() - sampled > 60000) {
-    sampled = performance.now();
-    try {
-      const power = execFileSync('/usr/bin/pmset', ['-g', 'batt'], {
-        encoding: 'utf8',
-        env: { LC_ALL: 'C' },
-        timeout: 350,
-        maxBuffer: 8192,
-      });
-      const value = /\b(\d{1,3})%;/.exec(power);
-      battery = power.includes("from 'Battery Power'") && value ? Number(value[1]) : null;
-    } catch {
-      battery = null;
-    }
-  }
+  const battery = process.platform === 'darwin' ? batteryReading() : null;
+  const pressure = process.platform === 'darwin' ? systemPressure(performance.now()) : {};
   return scheduleFor({
-    ...(process.platform === 'darwin' ? systemPressure(performance.now()) : {}),
+    ...pressure,
     load: loadavg()[0],
     cores: availableParallelism(),
-    battery,
-    requested: process.env.AGENTLANE_RESOURCE_MODE,
+    battery: battery ?? null,
+    requested:
+      process.env.AGENTLANE_RESOURCE_MODE ??
+      (process.platform === 'darwin' && (battery === undefined || pressure.thermal === undefined)
+        ? 'conserve'
+        : 'balanced'),
   });
 }

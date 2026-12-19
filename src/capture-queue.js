@@ -16,6 +16,20 @@ export class CaptureQueue {
   waiting = new Map();
   running = false;
   backoff = 100;
+  counters = { admitted: 0, cancelled: 0, expired: 0, sampleFailures: 0, waitMs: 0, maxWaitMs: 0 };
+
+  stats() {
+    const now = performance.now();
+    return {
+      ...this.counters,
+      waiting: this.waiting.size,
+      oldestWaitMs: Math.max(
+        0,
+        ...Array.from(this.waiting.values(), (entry) => now - entry.enqueued),
+      ),
+      activeWeight: this.active(),
+    };
+  }
 
   constructor(active, sample = sampleCaptureCapacity, waitMs = captureWaitMs) {
     this.active = active;
@@ -24,12 +38,22 @@ export class CaptureQueue {
   }
 
   enqueue(socket, dispatch, fail, cost = 1) {
-    this.waiting.set(socket, { dispatch, fail, cost, deadline: performance.now() + this.waitMs });
+    if (this.waiting.has(socket)) {
+      fail(
+        new CoordinationError(
+          'QUEUE_FULL',
+          'A browser observation is already waiting for this connection.',
+        ),
+      );
+      return;
+    }
+    const enqueued = performance.now();
+    this.waiting.set(socket, { dispatch, fail, cost, enqueued, deadline: enqueued + this.waitMs });
     this.wake();
   }
 
   cancel(socket) {
-    this.waiting.delete(socket);
+    if (this.waiting.delete(socket)) this.counters.cancelled++;
     if (!this.waiting.size) clearTimeout(this.timer);
   }
 
@@ -42,7 +66,14 @@ export class CaptureQueue {
   async drain() {
     this.running = true;
     try {
-      const capacity = await this.sample();
+      let capacity = 0;
+      try {
+        const sampled = await this.sample();
+        if (Number.isFinite(sampled) && sampled >= 0) capacity = sampled;
+        else this.counters.sampleFailures++;
+      } catch {
+        this.counters.sampleFailures++;
+      }
       for (const [socket, entry] of this.waiting) {
         if (socket.destroyed) {
           this.waiting.delete(socket);
@@ -50,6 +81,7 @@ export class CaptureQueue {
         }
         if (performance.now() >= entry.deadline) {
           this.waiting.delete(socket);
+          this.counters.expired++;
           const error = new CoordinationError(
             'RESOURCE_BUSY',
             'Browser memory capacity unavailable before deadline. Nothing was dispatched.',
@@ -61,8 +93,12 @@ export class CaptureQueue {
         }
         if (this.active() + entry.cost > capacity) break;
         this.waiting.delete(socket);
+        const waited = performance.now() - entry.enqueued;
+        this.counters.waitMs += waited;
+        this.counters.maxWaitMs = Math.max(this.counters.maxWaitMs, waited);
         try {
           entry.dispatch();
+          this.counters.admitted++;
         } catch (error) {
           entry.fail(error);
         }
