@@ -187,3 +187,33 @@ test('named links require an exact operator-declared destination', (t) => {
     url,
   );
 });
+test('dynamic verification conditions remain within read scope and cannot override a fixed condition', (t) => {
+  const f = fixture(t);
+  const grant = issueGrant(f.dir, f.environment, {
+    ...f.policy,
+    readRoles: ['textbox', 'text'],
+    actions: [{ ...f.policy.actions[0], limit: 2 }],
+  });
+  const lease = claimGrant(f.dir, f.environment, grant);
+  lease.allow('open', { url: f.url });
+  assert.throws(
+    () => lease.allow('semanticAction', { ...f.action, expect: { role: 'status', name: 'Done' } }),
+    denied,
+  );
+  const expect = { role: 'text', name: 'Done' };
+  assert.deepEqual(lease.allow('semanticAction', { ...f.action, expect }).expect, expect);
+  const fixedGrant = issueGrant(f.dir, f.environment, {
+    ...f.policy,
+    actions: [{ ...f.policy.actions[0], approval: 'required', expect }],
+  });
+  const fixed = claimGrant(f.dir, f.environment, fixedGrant);
+  fixed.allow('open', { url: f.url });
+  for (const op of ['semanticReview', 'semanticAction'])
+    assert.throws(
+      () => fixed.allow(op, { ...f.action, expect: { role: 'text', name: 'Changed' } }),
+      denied,
+    );
+  assert.deepEqual(fixed.allow('semanticReview', { ...f.action, expect }).expect, expect);
+  assert.deepEqual(fixed.allow('semanticAction', { ...f.action, expect }).expect, expect);
+  assert.throws(() => fixed.allow('semanticAction', { ...f.action, expect }), denied);
+});

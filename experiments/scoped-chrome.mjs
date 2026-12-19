@@ -42,7 +42,7 @@ const run = async () => {
         name: 'Name',
         value: 'AgentLane fixture',
         approval: 'routine',
-        limit: 3,
+        limit: 5,
       },
       { id: 'submit', mode: 'click', role: 'button', name: 'Submit', limit: 5 },
     ],
@@ -108,6 +108,25 @@ const run = async () => {
     client.call('click', { x: 5, y: 5, frame: query.frame }),
     (e) => e.details?.code === 'CAPABILITY_DENIED',
   );
+  // An accessibility-only marker changes no pixels. The executor must recheck
+  // the caller's authorized postcondition immediately before mutation.
+  await page.evaluate(() => {
+    const marker = document.createElement('p');
+    marker.id = 'dynamic-marker';
+    marker.textContent = 'Stable marker';
+    marker.setAttribute('aria-label', 'Pending');
+    document.body.prepend(marker);
+    globalThis.dynamicEffects = 0;
+    document.querySelector('#name').addEventListener('input', () => globalThis.dynamicEffects++);
+  });
+  const dynamic = { ...(await prepare('query')), expect: { role: 'text', name: 'Completed' } };
+  await page.evaluate(() =>
+    document.querySelector('#dynamic-marker').setAttribute('aria-label', 'Completed'),
+  );
+  assert.equal((await apply(dynamic)).performed, false);
+  assert.equal(await page.evaluate(() => globalThis.dynamicEffects), 0);
+  await assert.rejects(apply(dynamic));
+  await page.evaluate(() => document.querySelector('#dynamic-marker').remove());
   const forged = await prepare('submit');
   await assert.rejects(apply(forged), (e) => e.details?.code === 'APPROVAL_REQUIRED');
   const interrupted = await prepare('submit');
@@ -155,6 +174,18 @@ const run = async () => {
     b.replaceWith(b.cloneNode(true));
   });
   assert.equal((await apply(changed)).performed, false);
+  assert.equal(receipts.length, 0);
+  const exactCondition = {
+    ...(await prepare('submit')),
+    expect: { role: 'status', name: 'Saved' },
+  };
+  await review(exactCondition);
+  await approval.click();
+  await approval.waitFor({ state: 'hidden' });
+  await assert.rejects(
+    apply({ ...exactCondition, expect: { role: 'status', name: 'Different' } }),
+    (e) => e.details?.code === 'APPROVAL_REQUIRED',
+  );
   assert.equal(receipts.length, 0);
   const valid = await prepare('submit');
   const receipt = await review(valid);
@@ -227,6 +258,8 @@ const run = async () => {
       sameOriginPrivatePathDenied: true,
       interruptedReviewRemoved: true,
       revokedWhileWaiting: true,
+      dynamicConditionRefused: true,
+      changedApprovalConditionRefused: true,
       pixelsReturned: false,
       physicalInput: 'not measured',
     }),

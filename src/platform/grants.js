@@ -16,7 +16,14 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { denied, needsReview, policyFor, ruleFor, targetSchema } from './policy.js';
+import {
+  denied,
+  needsReview,
+  policyFor,
+  ruleFor,
+  targetSchema,
+  conditionSchema,
+} from './policy.js';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 const digest = (token, environment, policy) => hash(JSON.stringify([token, environment, policy]));
@@ -95,6 +102,7 @@ const input = z.strictObject({
   target: targetSchema,
   frame: z.string().uuid(),
   revision: z.string().max(160),
+  expect: conditionSchema.optional(),
 });
 const schema = new Map([
   ['open', url],
@@ -164,6 +172,14 @@ export function claimGrant(dir, environment, request) {
         if (op === 'screenshot' && !policy.pixels && !policy.actions.length) throw denied();
         if (op === 'semanticReview' || op === 'semanticAction') {
           const rule = ruleFor(policy, args.id, args.target);
+          if (
+            args.expect &&
+            (!policy.readRoles.includes(args.expect.role) ||
+              (rule.expect &&
+                (rule.expect.role !== args.expect.role || rule.expect.name !== args.expect.name)))
+          )
+            throw denied();
+          const expect = rule.expect ?? args.expect;
           const spent = counts.get(rule.id) ?? 0;
           if (spent >= rule.limit) throw denied();
           if (steps < 1) throw denied('BUDGET_EXHAUSTED');
@@ -181,7 +197,7 @@ export function claimGrant(dir, environment, request) {
             value: rule.value,
             ...(rule.destination ? { destination: rule.destination } : {}),
             ...(rule.when ? { when: rule.when } : {}),
-            ...(rule.expect ? { expect: rule.expect } : {}),
+            ...(expect ? { expect } : {}),
             review,
           };
         }

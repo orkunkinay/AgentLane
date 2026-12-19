@@ -41,7 +41,13 @@ export async function chromeBackend({ policy, environment, signal }) {
     if (!['semanticAction', 'open', 'navigate'].includes(op)) ctx.check();
     return reply;
   };
-  const params = ({ id, target, frame, revision }) => ({ id, target, frame, revision });
+  const params = ({ id, target, frame, revision, expect }) => ({
+    id,
+    target,
+    frame,
+    revision,
+    ...(expect ? { expect } : {}),
+  });
   async function review(request, ctx) {
     const pending = await call('semanticReview', params(request), ctx);
     if (pending.state !== 'waiting' || !pending.id) throw denied('APPROVAL_REQUIRED');

@@ -58,3 +58,14 @@ Passing `session.execute("rule-id")` explicitly resolves the current document
 again. It can match a newly rendered control. Both paths obtain a fresh
 single-use screenshot and apply the same grant, approval and outcome checks.
 Neither path accepts model-supplied input values or destinations.
+
+SDK dynamic expected conditions travel through the Chrome adapter for both review
+and execution. The broker validates the bounded role/name condition against the
+grant's read roles. A fixed operator condition cannot be overridden. Without a
+fixed condition, the dynamic condition adds a refusal precondition and conveys no
+additional action authority. The exact reviewed request includes this condition;
+changing it invalidates the approval. The isolated document rechecks that the
+expected marker is absent immediately before input, including accessibility-label
+changes that leave screenshot pixels identical. A no-effect refusal consumes the
+frame and action attempt budget. Seven grant tests and the disposable scoped
+Chrome fixture cover authorization and this dispatch race.
