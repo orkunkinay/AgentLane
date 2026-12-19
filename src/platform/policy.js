@@ -35,9 +35,11 @@ const rule = z
     role: z.enum(['link', 'button', 'checkbox', 'textbox', 'select']),
     name: label,
     value: z.string().max(2048).optional(),
+    destination: z.string().max(2048).optional(),
     approval: z.enum(['required', 'routine']).default('required'),
     limit: bounded(100, 1),
   })
+  .refine((a) => (a.role === 'link' ? !!a.destination : a.role === 'button' || !a.destination))
   .refine((a) =>
     a.mode === 'click'
       ? ['button', 'link', 'checkbox'].includes(a.role) && a.value === undefined
@@ -118,6 +120,7 @@ export function policyFor(input, now = Date.now()) {
       throw denied();
     if (
       !distinct(p.urls) ||
+      p.actions.some((a) => a.destination !== undefined && !p.urls.includes(a.destination)) ||
       !distinct(p.actions.map((a) => a.id)) ||
       !distinct(p.actions.map((a) => JSON.stringify([a.mode, a.role, a.name, a.value]))) ||
       !distinct(p.models.map((m) => m.id)) ||

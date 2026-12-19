@@ -10,6 +10,7 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  readdirSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -61,11 +62,28 @@ function remove(path) {
     if (e.code !== 'ENOENT') throw e;
   }
 }
+// Grants can never live longer than a day. Reap abandoned tickets and their
+// markers together, witness first. Never remove a marker for a live witness.
+function sweep(directory) {
+  const cutoff = Date.now() - 25 * 3600000;
+  const names = readdirSync(directory);
+  for (const name of names) {
+    if (!/^[0-9a-f]{64}(\.used)?$/.test(name)) continue;
+    const path = join(directory, name);
+    const file = lstatSync(path, { throwIfNoEntry: false });
+    if (!file?.isFile() || file.uid !== process.getuid() || file.mtimeMs >= cutoff) continue;
+    if (name.endsWith('.used') && lstatSync(path.slice(0, -5), { throwIfNoEntry: false })) continue;
+    remove(path);
+  }
+  if (names.length >= 4096 && readdirSync(directory).length >= 4096) throw denied('GRANT_CAPACITY');
+}
 export function issueGrant(dir, environment, source) {
   if (typeof environment !== 'string' || !/^[\da-f-]{36}$/.test(environment)) throw denied();
   const policy = policyFor(source);
   const token = randomBytes(32).toString('hex');
-  const path = join(root(dir, true), hash(token));
+  const directory = root(dir, true);
+  sweep(directory);
+  const path = join(directory, hash(token));
   writeOnce(path, digest(token, environment, policy));
   return Object.freeze({ token, policy, revoke: () => remove(path) });
 }
@@ -148,7 +166,13 @@ export function claimGrant(dir, environment, request) {
           const review = needsReview(rule);
           if (op === 'semanticReview' && !review) throw denied();
           if (op === 'semanticAction') counts.set(rule.id, spent + 1);
-          return { ...args, mode: rule.mode, value: rule.value, review };
+          return {
+            ...args,
+            mode: rule.mode,
+            value: rule.value,
+            ...(rule.destination ? { destination: rule.destination } : {}),
+            review,
+          };
         }
         return args;
       },

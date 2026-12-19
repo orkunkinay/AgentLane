@@ -90,10 +90,40 @@ try {
   const capped = await call({ mode: 'read' });
   assert(capped.truncated);
   assert.deepEqual(await call({ mode: 'click', target: capped.items[0] }), { performed: false });
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<a href="/expected">Link</a><form action="/expected"><button>Confirm</button></form>';
+    globalThis.effects = 0;
+    document.addEventListener('click', (e) => {
+      e.preventDefault();
+      globalThis.effects++;
+    });
+  });
+  const before = await call({ mode: 'read' });
+  assert(!JSON.stringify(before).includes('/expected'));
+  assert.deepEqual(await call({ mode: 'click', target: before.items[0] }), { performed: false });
+  assert.deepEqual(
+    await call({
+      mode: 'click',
+      target: before.items[0],
+      destination: 'http://fixture.test/expected',
+    }),
+    { performed: true },
+  );
+  await page.evaluate(() => {
+    document.querySelector('a').href = '/different';
+    document.querySelector('form').action = '/different';
+  });
+  for (const target of before.items)
+    assert.deepEqual(
+      await call({ mode: 'click', target, destination: 'http://fixture.test/expected' }),
+      { performed: false },
+    );
+  assert.equal(await page.evaluate(() => globalThis.effects), 1);
   console.log(
     JSON.stringify({
       browser: browser.version(),
-      assertions: 20,
+      assertions: 26,
       isolatedWorld: true,
       result: 'passed',
     }),

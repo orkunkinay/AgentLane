@@ -250,7 +250,13 @@ async function launch(origin, proxy, signal, allowedPaths) {
           frame = undefined;
           if (!['click', 'fill', 'select'].includes(request.mode)) return { performed: false };
           const result = await semantic(
-            { origin, mode: request.mode, target: request.target, value: request.value },
+            {
+              origin,
+              mode: request.mode,
+              target: request.target,
+              value: request.value,
+              destination: request.destination,
+            },
             ctx,
           );
           if (!allowed(page.url())) throw Error('Browser operation outcome unknown');

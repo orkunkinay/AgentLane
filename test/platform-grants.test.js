@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -135,4 +135,32 @@ test('private file permission, expiry, narrow URL and schema validation fail clo
   assert(needsReview({ name: 'Send message', approval: 'routine' }));
   assert(needsReview({ name: 'Continue' }));
   assert(!needsReview({ name: 'Continue', approval: 'routine' }));
+});
+
+test('retire crash remnants without unlocking a live ticket', (t) => {
+  const { dir, claim, environment, policy } = fixture(t);
+  const path = join(dir, 'platform-grants');
+  const lease = claim();
+  const old = (Date.now() - 27 * 3600000) / 1000;
+  const filename = join(path, lease.scope.id);
+  utimesSync(filename + '.used', old, old);
+  const other = issueGrant(dir, environment, policy);
+  assert.throws(claim, denied);
+  lease.check();
+  utimesSync(filename, old, old);
+  const last = issueGrant(dir, environment, policy);
+  other.revoke();
+  last.revoke();
+  assert.throws(lease.check);
+  assert.deepEqual(readdirSync(path), []);
+});
+test('named links require an exact operator-declared destination', (t) => {
+  const { policy, url } = fixture(t);
+  const link = { id: 'detail', name: 'Read more', mode: 'click', role: 'link' };
+  for (const destination of [undefined, url + '?changed', 'https://another.invalid/'])
+    assert.throws(() => policyFor({ ...policy, actions: [{ ...link, destination }] }));
+  assert.equal(
+    policyFor({ ...policy, actions: [{ ...link, destination: url }] }).actions[0].destination,
+    url,
+  );
 });

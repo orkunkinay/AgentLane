@@ -48,6 +48,7 @@ export function semanticDocument(request) {
     if (element.getAttribute('role') === 'status') role = 'status';
     if (
       !sensitive &&
+      element instanceof HTMLElement &&
       role &&
       !element.querySelector(
         'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
@@ -93,16 +94,32 @@ export function semanticDocument(request) {
         const name = clean(
           label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : element.innerText),
         );
-        if (name && name.length <= 160) {
-          if (!refs.has(element))
-            refs.set(
-              element,
-              Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+        if (name && name.length <= 160 && !/[\p{Cc}\p{Cf}]/u.test(name)) {
+          // Some action semantics can change without changing the pixels.
+          // Keep the binding inside this isolated document. Never send URLs,
+          // hidden fields or option values to observers or models.
+          const binding = JSON.stringify([
+            element.getAttribute('type'),
+            element.getAttribute('name'),
+            role === 'link' ? element.href : null,
+            element.getAttribute('target'),
+            element.form?.action,
+            element.form?.method,
+            element.form?.target,
+            element.getAttribute('formaction'),
+            element.getAttribute('formmethod'),
+            element.getAttribute('formtarget'),
+            document.querySelector('base[target]')?.target,
+          ]);
+          if (refs.get(element)?.binding !== binding)
+            refs.set(element, {
+              binding,
+              ref: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
                 b.toString(16).padStart(2, '0'),
               ).join(''),
-            );
+            });
           candidates.push({
-            ref: refs.get(element),
+            ref: refs.get(element).ref,
             element,
             role,
             name,
@@ -170,13 +187,28 @@ export function semanticDocument(request) {
     const url = new URL(control.href);
     if (
       url.origin !== location.origin ||
+      url.href !== request.destination ||
       !['http:', 'https:'].includes(url.protocol) ||
       url.username ||
       url.password ||
       control.hasAttribute('download') ||
+      control.hasAttribute('ping') ||
+      document.querySelector('base[target]') ||
       (control.target && control.target !== '_self')
     )
       return denied;
+  } else if (control.form && control.type === 'submit') {
+    const dest = control.hasAttribute('formaction') ? control.formAction : control.form.action;
+    const target = control.getAttribute('formtarget') ?? control.form.target;
+    if (
+      dest !== (request.destination ?? location.href) ||
+      (target && target !== '_self') ||
+      document.querySelector('base[target]') ||
+      new URL(dest).origin !== location.origin
+    )
+      return denied;
+  } else if (request.destination) {
+    return denied;
   }
   control.click();
   return { performed: true };
