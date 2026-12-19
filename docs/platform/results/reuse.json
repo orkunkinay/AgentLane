@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "recorded": "2026-12-19T22:27:10.386Z",
+  "scripted": true,
+  "providerCalls": 0,
+  "rows": [
+    {
+      "name": "disabled",
+      "verified": 3,
+      "failed": 0,
+      "modelCalls": 3,
+      "cacheHits": 0,
+      "ms": 1674.78575,
+      "outcomes": [
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "move",
+          "reused": false,
+          "verified": true
+        }
+      ],
+      "observations": [
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        },
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        },
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        }
+      ],
+      "usage": {
+        "inputTokens": 300,
+        "outputTokens": 30,
+        "cachedInputTokens": 0
+      },
+      "estimate": {
+        "amount": 0.00036,
+        "currency": "USD",
+        "effectiveDate": "2026-12-19",
+        "classification": "estimate_from_reported_usage"
+      },
+      "costPerVerified": 0.00012
+    },
+    {
+      "name": "enabled",
+      "verified": 6,
+      "failed": 0,
+      "modelCalls": 2,
+      "cacheHits": 2,
+      "ms": 2223.038625,
+      "outcomes": [
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "normal",
+          "reused": true,
+          "verified": true
+        },
+        {
+          "phase": "move",
+          "reused": true,
+          "verified": true
+        },
+        {
+          "phase": "change",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "sensitive",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "sensitive",
+          "reused": false,
+          "verified": true
+        }
+      ],
+      "observations": [
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        },
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        }
+      ],
+      "usage": {
+        "inputTokens": 200,
+        "outputTokens": 20,
+        "cachedInputTokens": 0
+      },
+      "estimate": {
+        "amount": 0.00024,
+        "currency": "USD",
+        "effectiveDate": "2026-12-19",
+        "classification": "estimate_from_reported_usage"
+      },
+      "costPerVerified": 0.00004
+    },
+    {
+      "name": "fresh-session",
+      "verified": 3,
+      "failed": 0,
+      "modelCalls": 1,
+      "cacheHits": 2,
+      "ms": 1145.2653750000009,
+      "outcomes": [
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "normal",
+          "reused": true,
+          "verified": true
+        },
+        {
+          "phase": "move",
+          "reused": true,
+          "verified": true
+        }
+      ],
+      "observations": [
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        }
+      ],
+      "usage": {
+        "inputTokens": 100,
+        "outputTokens": 10,
+        "cachedInputTokens": 0
+      },
+      "estimate": {
+        "amount": 0.00012,
+        "currency": "USD",
+        "effectiveDate": "2026-12-19",
+        "classification": "estimate_from_reported_usage"
+      },
+      "costPerVerified": 0.00004
+    },
+    {
+      "name": "other-tenant",
+      "verified": 3,
+      "failed": 0,
+      "modelCalls": 1,
+      "cacheHits": 2,
+      "ms": 1195.4562079999996,
+      "outcomes": [
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "normal",
+          "reused": true,
+          "verified": true
+        },
+        {
+          "phase": "move",
+          "reused": true,
+          "verified": true
+        }
+      ],
+      "observations": [
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        }
+      ],
+      "usage": {
+        "inputTokens": 100,
+        "outputTokens": 10,
+        "cachedInputTokens": 0
+      },
+      "estimate": {
+        "amount": 0.00012,
+        "currency": "USD",
+        "effectiveDate": "2026-12-19",
+        "classification": "estimate_from_reported_usage"
+      },
+      "costPerVerified": 0.00004
+    },
+    {
+      "name": "visual",
+      "verified": 3,
+      "failed": 0,
+      "modelCalls": 3,
+      "cacheHits": 0,
+      "ms": 1797.6450000000004,
+      "outcomes": [
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "normal",
+          "reused": false,
+          "verified": true
+        },
+        {
+          "phase": "move",
+          "reused": false,
+          "verified": true
+        }
+      ],
+      "observations": [
+        {
+          "semanticBytes": 175,
+          "imageBytes": 11220
+        },
+        {
+          "semanticBytes": 175,
+          "imageBytes": 11220
+        },
+        {
+          "semanticBytes": 175,
+          "imageBytes": 11220
+        }
+      ],
+      "usage": {
+        "inputTokens": 300,
+        "outputTokens": 30,
+        "cachedInputTokens": 0
+      },
+      "estimate": {
+        "amount": 0.00036,
+        "currency": "USD",
+        "effectiveDate": "2026-12-19",
+        "classification": "estimate_from_reported_usage"
+      },
+      "costPerVerified": 0.00012
+    },
+    {
+      "name": "failed-call",
+      "verified": 0,
+      "failed": 1,
+      "modelCalls": 1,
+      "cacheHits": 0,
+      "ms": 28.052625000000262,
+      "outcomes": [
+        {
+          "phase": "normal",
+          "error": "MODEL_OUTPUT_INVALID"
+        }
+      ],
+      "observations": [
+        {
+          "semanticBytes": 175,
+          "imageBytes": 0
+        }
+      ],
+      "usage": {
+        "inputTokens": 100,
+        "outputTokens": 10,
+        "cachedInputTokens": 0
+      },
+      "estimate": {
+        "amount": 0.00012,
+        "currency": "USD",
+        "effectiveDate": "2026-12-19",
+        "classification": "estimate_from_reported_usage"
+      },
+      "costPerVerified": null
+    }
+  ],
+  "ledger": [
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Submit",
+    "Submit",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha",
+    "Alpha"
+  ],
+  "success": true,
+  "verified": 18,
+  "failed": 1,
+  "illustrativeRates": {
+    "inputPerMillion": 1,
+    "outputPerMillion": 2,
+    "cachedInputPerMillion": 0.25,
+    "currency": "USD",
+    "effectiveDate": "2026-12-19"
+  },
+  "totalEstimatedCost": 0.0013200000000000002,
+  "estimatedCostPerVerifiedIncludingFailure": 0.00007333333333333334,
+  "harnessFailures": [
+    "SESSION_NOT_OPEN before any effect",
+    "APPROVAL_DENIED due to incorrect fixture callback shape after seven exact Alpha receipts"
+  ]
+}
