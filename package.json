@@ -54,6 +54,10 @@
     "./platform": {
       "types": "./src/platform/index.d.ts",
       "import": "./src/platform/index.js"
+    },
+    "./fleet": {
+      "types": "./src/platform/fleet.d.ts",
+      "import": "./src/platform/fleet.js"
     }
   }
 }

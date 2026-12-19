@@ -10,5 +10,5 @@
     "exactOptionalPropertyTypes": true,
     "noEmit": true
   },
-  "include": ["src/platform/index.d.ts", "test/types/*.ts", "examples/*.ts"]
+  "include": ["src/platform/*.d.ts", "test/types/*.ts", "examples/*.ts"]
 }
