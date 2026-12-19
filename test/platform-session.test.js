@@ -187,6 +187,30 @@ test('read-scoped model may select an action but receives no refs, typed values,
   );
   assert.equal(session.stats().inference.calls, 2);
 });
+test('decision reuse never crosses routing, truncated context or multi-document revisions', async (t) => {
+  const { session, state, calls } = harness(t, {
+    policy: { urls: [url, origin + '/other'], actions: [{ ...button, limit: 8 }] },
+  });
+  await session.open();
+  const request = async (extra = {}) => {
+    const result = await session.act('Reveal details', { expect: done, timeoutMs: 0, ...extra });
+    assert(result.verified);
+    state.items.pop();
+    return result.reused;
+  };
+  assert.equal(await request(), false);
+  assert.equal(await request(), true);
+  await assert.rejects(request({ fallback: 'other' }), cause('MODEL_DENIED'));
+  assert.equal(await request({ retry: false }), false);
+  await session.navigate(origin + '/other');
+  assert.equal(await request(), false);
+  state.truncated = true;
+  assert.equal(await request(), false);
+  assert.equal(await request(), false);
+  state.truncated = false;
+  assert.equal(await request(), false);
+  assert.equal(calls.length, 6);
+});
 test('verified routine choices may be reused only after resolving a new observation and checking the outcome', async (t) => {
   const { session, actions, calls, state, backend } = harness(t);
   await session.open();

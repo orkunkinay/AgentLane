@@ -212,8 +212,13 @@ export function executionSession({
     return fingerprint([
       instruction,
       options.model,
+      options.fallback,
+      options.retry,
       options.visual,
       options.expect,
+      // More than one granted URL can present identical controls with
+      // different effects. Do not infer an address from the visible labels.
+      policy.urls.length > 1 ? state.revision : null,
       state.items.map(({ role, name, enabled }) => [role, name, enabled]),
       choices.map((c) => [c.rule.id, c.target.name, c.target.role]),
     ]);
@@ -399,8 +404,8 @@ export function executionSession({
     }
     const choices = candidates(state);
     const key = cacheKey(instruction, choices, options, state);
-    const cached =
-      options.reuse === false ? undefined : choices.find((c) => c.rule.id === cache.get(key));
+    const mayReuse = options.reuse !== false && !state.truncated;
+    const cached = mayReuse ? choices.find((c) => c.rule.id === cache.get(key)) : undefined;
     if (cached) {
       totals.cacheHits++;
       emit('plan.reused');
@@ -409,12 +414,7 @@ export function executionSession({
     if (!choice) throw denied('NO_ELIGIBLE_ACTION');
     cache.delete(key);
     const receipt = await dispatch(choice, options, undefined, cached ? state : undefined);
-    if (
-      !terminal &&
-      receipt.status === 'verified' &&
-      !needsReview(choice.rule) &&
-      options.reuse !== false
-    ) {
+    if (!terminal && receipt.status === 'verified' && !needsReview(choice.rule) && mayReuse) {
       if (cache.size >= 64) cache.delete(cache.keys().next().value);
       cache.set(key, choice.rule.id);
     }

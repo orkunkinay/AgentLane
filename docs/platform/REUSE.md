@@ -1,5 +1,14 @@
 # Verified action reuse experiment
 
+The current key includes the instruction, model, fallback, retry and visual
+options, expected marker, visible role/name/enabled sequence and eligible
+action identities. For a grant with multiple URLs it also includes the
+current document revision. Truncated observations cannot read or seed a
+decision. A cache hit still requires a fresh target, single-use screenshot,
+remaining action budget, current grant and a newly observed postcondition.
+Only the selected routine action ID survives inside the session. See
+[`test/platform-session.test.js`](../../test/platform-session.test.js).
+
 Run `node experiments/reuse.mjs` with the installed Playwright Chromium. The harness launches one disposable headless browser at a time through `launchFixture`, calls the same session methods used by the SDK, and serves loopback synthetic pages. It creates no personal profiles or paid model calls. The fixture constructor uses the internal execution session factory because the public production isolated factory intentionally requires a public HTTPS origin and egress proxy.
 
 The fixture grants Alpha and Beta routine actions plus a Submit action. A bounded scripted adapter selects Alpha from current scoped choices for the unfamiliar instruction. Every actual click must produce exactly one independently checked server receipt with the exact action name and a visible Ready postcondition. Page navigation resets the postcondition before each action. Layout movement changes coordinates while retaining semantics. A new paragraph changes the semantic fingerprint. Submit receives an exact proposal ID approval from the fixture operator surrogate on each call.

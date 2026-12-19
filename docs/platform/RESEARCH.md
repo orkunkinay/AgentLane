@@ -84,11 +84,11 @@ representation is automatically private. Enforce authorization before collection
 and before external model transmission.
 
 Cost reporting should record actual provider usage, retries, failed objectives and
-verified completions. A pricing table needs effective dates and units. The presumed
-`openai/openai-cost-calculator` repository could not be verified during this pass.
-Do not add a dependency under that guessed name. A calculator integration remains
-unverified until its official interface is identified. Estimated and billed costs
-must be reported separately.
+verified completions. A pricing table needs effective dates and units. The
+[OpenAI Cost Calculator](https://github.com/orkunkinay/openai_cost_calculator/tree/d346503a3e0aeaf1fbf6e442a404ceb857b993f3)
+integration now validates the published 1.3.1 wheel against synthetic SDK
+receipts. [Accounting and reproduction](MODELS.md#optional-openai-cost-calculator)
+cover its offline estimates and invoice limitations.
 
 ## Scheduling and durability
 
