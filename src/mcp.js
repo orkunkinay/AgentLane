@@ -41,7 +41,11 @@ function serial(fn) {
   queued++;
   const generation = browserPauseGeneration();
   const run = queue.then(() => fn(generation)).finally(() => queued--);
-  queue = run.catch(() => {});
+  // Keep only the completion signal while the client is idle.
+  queue = run.then(
+    () => {},
+    () => {},
+  );
   return run;
 }
 const text = (r) => ({
@@ -198,7 +202,7 @@ function tool(name, description, schema, op) {
                   frame: r.frame,
                   ...inspection,
                   guardedPoint: r.guardedPoint,
-                  sha256: createHash('sha256').update(Buffer.from(r.data, 'base64')).digest('hex'),
+                  sha256: createHash('sha256').update(r.data, 'base64').digest('hex'),
                   width: r.width,
                   height: r.height,
                   navigationRevision: r.navigationRevision,

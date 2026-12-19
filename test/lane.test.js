@@ -1518,3 +1518,10 @@ test('broker memory waits cannot outlive a takeover or a newer capture', async (
   assert((await shot('fresh')).frame);
   await assert.rejects(shot('fresh'), /Ownership changed/);
 });
+
+test('idle staging keeps no resolved screenshot payload', async () => {
+  const { lane } = fixture();
+  const image = { data: 'synthetic' };
+  assert.equal(await lane.stage(() => image), image);
+  assert.equal(await lane.stagingTail, undefined);
+});

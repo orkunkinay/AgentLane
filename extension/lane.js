@@ -170,7 +170,11 @@ export class Lane {
         this.queued--;
       });
     if (suspendedStatus) return next;
-    const tail = next.catch(() => {});
+    // Ordering promises must not retain the image returned to the caller.
+    const tail = next.then(
+      () => {},
+      () => {},
+    );
     context.settled = tail;
     this.sessionTails.set(message.session, tail);
     tail.finally(() => {
@@ -181,7 +185,10 @@ export class Lane {
   }
   stage(execute) {
     const next = this.stagingTail.then(execute);
-    this.stagingTail = next.catch(() => {});
+    this.stagingTail = next.then(
+      () => {},
+      () => {},
+    );
     return next;
   }
   scheduleCapture(execute) {
