@@ -284,6 +284,8 @@ if (mode === 'server') {
       '--env',
       'AGENTLANE_TESTED_REVISION=' +
         execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+      '--env',
+      'AGENTLANE_TESTED_IMAGE=' + docker(['image', 'inspect', image, '--format', '{{.Id}}']),
       '--name',
       names[2],
       '--network',
