@@ -1,0 +1,312 @@
+/// <reference types="node" />
+export type Role =
+  | 'button'
+  | 'checkbox'
+  | 'link'
+  | 'textbox'
+  | 'select'
+  | 'text'
+  | 'heading'
+  | 'status'
+  | 'listitem'
+  | 'cell';
+export type Marker = Readonly<{ role: Role; name: string }>;
+export type PageItem = Marker & Readonly<{ ref: string; x: number; y: number; enabled: boolean }>;
+type RuleBase = Readonly<{
+  id: string;
+  name: string;
+  approval?: 'required' | 'routine';
+  limit?: number;
+  when?: Marker;
+  expect?: Marker;
+}>;
+export type ActionRule = RuleBase &
+  (
+    | { mode: 'click'; role: 'link'; destination: string; value?: never }
+    | { mode: 'click'; role: 'button'; destination?: string; value?: never }
+    | { mode: 'click'; role: 'checkbox'; destination?: never; value?: never }
+    | { mode: 'fill'; role: 'textbox'; value: string; destination?: never }
+    | { mode: 'select'; role: 'select'; value: string; destination?: never }
+  );
+export interface Budgets {
+  ms: number;
+  operations: number;
+  steps: number;
+  modelCalls: number;
+  tokens: number;
+  outputTokens: number;
+}
+export interface ModelGrant {
+  readonly choice?: 'index' | 'label';
+  readonly id: string;
+  readonly vision?: boolean;
+  readonly roles?: readonly Role[];
+}
+export interface Policy {
+  readonly tenant: string;
+  readonly user: string;
+  readonly agent: string;
+  readonly objective: string;
+  readonly origin: string;
+  readonly urls: readonly string[];
+  readonly expiresAt: number;
+  readonly actions?: readonly ActionRule[];
+  readonly readRoles?: readonly Role[];
+  readonly pixels?: boolean;
+  readonly models?: readonly ModelGrant[];
+  readonly budgets?: Partial<Budgets>;
+}
+export type NormalizedPolicy = Required<Policy> & { readonly budgets: Readonly<Budgets> };
+export function policyFor(input: Policy): NormalizedPolicy;
+export function needsReview(action: ActionRule): boolean;
+
+export type Field = Readonly<{
+  name: string;
+  role: 'heading' | 'text' | 'listitem' | 'cell' | 'status' | 'link';
+  type: 'string' | 'number' | 'boolean';
+  index?: number;
+  prefix?: string;
+  required?: boolean;
+}>;
+type FieldValue<F extends Field> =
+  | (F['type'] extends 'string' ? string : F['type'] extends 'number' ? number : boolean)
+  | (F['required'] extends false ? null : never);
+export type Collection<T extends readonly Field[]> = {
+  [F in T[number] as F['name']]: FieldValue<F>;
+};
+export interface ObjectSchema {
+  readonly type: 'object';
+  readonly properties: Readonly<Record<string, ExtractionSchema>>;
+  readonly required: readonly string[];
+  readonly additionalProperties: false;
+}
+export type ExtractionSchema =
+  | ObjectSchema
+  | { readonly type: 'array'; readonly items: ExtractionSchema; readonly maxItems?: number }
+  | { readonly type: 'string'; readonly maxLength?: number }
+  | { readonly type: 'integer' | 'number' | 'boolean' };
+export type Extracted<S extends ExtractionSchema> = S extends ObjectSchema
+  ? { readonly [K in keyof S['properties']]: Extracted<S['properties'][K]> }
+  : S extends { type: 'array'; items: infer A extends ExtractionSchema }
+    ? readonly Extracted<A>[]
+    : S extends { type: 'boolean' }
+      ? boolean
+      : S extends { type: 'string' }
+        ? string
+        : number;
+export function compileExtraction<const S extends ObjectSchema>(
+  schema: S,
+): Readonly<{
+  schema: ObjectSchema;
+  parse(output: unknown, items: readonly { name: string }[]): Extracted<S>;
+}>;
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens: number;
+}
+export interface ModelRequest {
+  task: 'act' | 'observe' | 'extract' | 'agent';
+  instruction: string;
+  items: readonly Readonly<{ index: number; role: Role; name: string; enabled: boolean }>[];
+  image?: string;
+  schema: Readonly<Record<string, unknown>>;
+  signal: AbortSignal;
+  maxOutputTokens: number;
+}
+export interface ModelAdapter {
+  readonly id: string;
+  infer(request: ModelRequest): Promise<{ output: unknown; usage: Usage; model?: string }>;
+}
+interface Provider {
+  model: string;
+  apiKey: string;
+}
+export function openAI(
+  config: Provider & { reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' },
+): ModelAdapter;
+export function anthropic(config: Provider): ModelAdapter;
+export function estimateCost(
+  usage: Usage,
+  rates: {
+    effectiveDate: string;
+    currency: 'USD';
+    inputPerMillion: number;
+    outputPerMillion: number;
+    cachedInputPerMillion: number;
+  },
+): {
+  amount: number;
+  currency: 'USD';
+  effectiveDate: string;
+  classification: 'estimate_from_reported_usage';
+};
+export interface ModelOptions {
+  model?: string;
+  fallback?: string;
+  visual?: boolean;
+  retry?: boolean;
+}
+export interface VerifyOptions {
+  expect?: Marker;
+  timeoutMs?: number;
+}
+export interface ActionProposal {
+  id: string;
+  role: ActionRule['role'];
+  name: string;
+  mode: ActionRule['mode'];
+  review: boolean;
+}
+export interface ActionReceipt {
+  id: string;
+  status: 'already_satisfied' | 'dispatched' | 'verified' | 'unverified' | 'refused';
+  performed: boolean;
+  verified: boolean;
+}
+export interface ObjectiveReceipt {
+  status: 'verified' | 'unknown' | 'blocked' | 'refused' | 'unverified' | 'budget_exhausted';
+  verified: boolean;
+  steps: number;
+  attempt?: string;
+}
+export type Observation = { cursor: string; truncated: boolean; items: PageItem[] } & (
+  { kind: 'snapshot' } | { kind: 'delta'; removed: string[]; order?: string[] }
+);
+export interface SessionStats {
+  sessionId: string;
+  operations: number;
+  steps: number;
+  elapsedMs: number;
+  unknown: boolean;
+  reads: number;
+  captures: number;
+  cacheHits: number;
+  verified: number;
+  refusals: number;
+  reviewRequests: number;
+  denials: number;
+  regrounded: number;
+  inference: { calls: number; tokens: number; uncertain: boolean; usage: Record<string, Usage> };
+}
+export interface ExecutionEvent {
+  readonly event: string;
+  readonly sessionId: string;
+  readonly elapsedMs: number;
+  readonly operation?: string;
+  readonly ms?: number;
+  readonly code?: string;
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
+  readonly cachedInputTokens?: number;
+  readonly items?: number;
+  readonly attempt?: number;
+  readonly visual?: boolean;
+}
+export interface BrowserSession extends AsyncDisposable {
+  open(url?: string): Promise<{ status: 'navigated' }>;
+  navigate(url: string): Promise<{ status: 'navigated' }>;
+  inspect(options?: { since?: string; roles?: readonly Role[] }): Promise<Observation>;
+  screenshot(): Promise<{ mimeType: 'image/png'; data: string }>;
+  waitFor(expected: Marker, timeoutMs?: number): Promise<boolean>;
+  observe(instruction?: string, options?: ModelOptions): Promise<ActionProposal[]>;
+  execute(id: string, options?: VerifyOptions): Promise<ActionReceipt>;
+  act(
+    instruction: string,
+    options?: ModelOptions & VerifyOptions & { reuse?: boolean },
+  ): Promise<ActionReceipt & { reused: boolean }>;
+  collect<const T extends readonly Field[]>(fields: T): Promise<Collection<T>>;
+  extract<const S extends ObjectSchema>(
+    instruction: string,
+    schema: S,
+    options?: ModelOptions,
+  ): Promise<Extracted<S>>;
+  agent(
+    instruction: string,
+    options: ModelOptions & { goal: Marker; runId?: string; timeoutMs?: number },
+  ): Promise<ObjectiveReceipt>;
+  handoff(): Promise<{ state: 'human' }>;
+  waitForHandback(): Promise<{ state: 'agent' }>;
+  stats(): SessionStats;
+  revoke(): Promise<void>;
+  close(): Promise<void>;
+}
+export interface OperatorRequest {
+  readonly id: string;
+  readonly expiresAt: number;
+  readonly tenant: string;
+  readonly user: string;
+  readonly agent: string;
+  readonly origin: string;
+  readonly objective: string;
+  readonly action: ActionRule;
+  readonly revision: string;
+  readonly target: PageItem;
+}
+export interface CheckpointAttempt {
+  readonly state: 'ready' | 'dispatched' | 'verified' | 'unknown';
+  readonly steps: number;
+  readonly attempt: string;
+  used(id: string): boolean;
+  before(id: string): void;
+  refused(): void;
+  committed(): void;
+  verified(): void;
+  close(): void;
+}
+export interface Checkpoints {
+  begin(input: {
+    id: string;
+    policy: Policy;
+    objective: string;
+    goal: Marker;
+    boundary?: string;
+  }): CheckpointAttempt;
+  reconcile(input: {
+    id: string;
+    attempt: string;
+    evidenceSha256: string;
+    state: 'verified' | 'dispatched';
+  }): void;
+  close(): void;
+}
+export function openCheckpoints(options: { directory: string; secret: Buffer }): Checkpoints;
+export interface SessionOptions {
+  policy: Policy;
+  models?: readonly ModelAdapter[];
+  signal?: AbortSignal;
+  onEvent?: (event: ExecutionEvent) => void;
+  checkpoints?: Checkpoints;
+}
+export function chromeEnvironment(options?: { signal?: AbortSignal }): Promise<string>;
+export function connectChrome(
+  options: SessionOptions & { environment: string; approve?: never; proxy?: never },
+): Promise<BrowserSession>;
+export function createIsolatedSession(
+  options: SessionOptions & {
+    proxy: string;
+    environment?: never;
+    approve?: (
+      request: OperatorRequest,
+      signal: AbortSignal,
+    ) => Promise<{ id: string; approved: boolean }>;
+  },
+): Promise<BrowserSession>;
+
+export function grantSchema(): Record<string, unknown>;
+export function capabilities(): {
+  format: 'agentlane-capabilities-1';
+  sdk: 'agentlane/platform';
+  grantSchema: string;
+  docs: string;
+  enforcement: string;
+  modes: Record<'chrome' | 'isolated', Record<string, unknown>>;
+  operations: {
+    name: Exclude<keyof BrowserSession, symbol>;
+    summary: string;
+    modes: ('chrome' | 'isolated')[];
+    input: Record<string, unknown>;
+  }[];
+  mcp: string[];
+};

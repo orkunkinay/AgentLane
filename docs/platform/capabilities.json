@@ -1,0 +1,628 @@
+{
+  "format": "agentlane-capabilities-1",
+  "sdk": "agentlane/platform",
+  "grantSchema": "policy.schema.json",
+  "docs": "SDK.md",
+  "enforcement": "Structural schemas describe named inputs. Runtime policy, current ownership and application evidence remain mandatory. These are not remote invocation endpoints.",
+  "modes": {
+    "chrome": {
+      "factory": "connectChrome",
+      "requires": [
+        "environment",
+        "extension-consent",
+        "native-host"
+      ],
+      "sharedAuthentication": true
+    },
+    "isolated": {
+      "factory": "createIsolatedSession",
+      "requires": [
+        "private-network",
+        "egress-proxy",
+        "chromium-sandbox"
+      ],
+      "sharedAuthentication": false,
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    }
+  },
+  "operations": [
+    {
+      "name": "open",
+      "summary": "Open the first or specified exact URL in a new owned tab.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "navigate",
+      "summary": "Visit an explicit grant URL in the same owned tab.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "inspect",
+      "summary": "Read a bounded snapshot or session-local changes.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "roles": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "button",
+                "checkbox",
+                "link",
+                "textbox",
+                "select",
+                "text",
+                "heading",
+                "status",
+                "listitem",
+                "cell"
+              ]
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "screenshot",
+      "summary": "Return a fresh PNG only with explicit pixel permission.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "waitFor",
+      "summary": "Wait for a visible marker without repeating input.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "button",
+                  "checkbox",
+                  "link",
+                  "textbox",
+                  "select",
+                  "text",
+                  "heading",
+                  "status",
+                  "listitem",
+                  "cell"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000
+          }
+        },
+        "required": [
+          "expected"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "observe",
+      "summary": "List allowed actions or propose one without execution.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "fallback": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "retry": {
+            "type": "boolean"
+          },
+          "visual": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "execute",
+      "summary": "Dispatch one exact operator rule and optionally verify a visible result.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+          },
+          "expect": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "button",
+                  "checkbox",
+                  "link",
+                  "textbox",
+                  "select",
+                  "text",
+                  "heading",
+                  "status",
+                  "listitem",
+                  "cell"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "act",
+      "summary": "Resolve an instruction to one allowed action.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "expect": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "button",
+                  "checkbox",
+                  "link",
+                  "textbox",
+                  "select",
+                  "text",
+                  "heading",
+                  "status",
+                  "listitem",
+                  "cell"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "fallback": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "retry": {
+            "type": "boolean"
+          },
+          "visual": {
+            "type": "boolean"
+          },
+          "reuse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "instruction"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "collect",
+      "summary": "Read a known record with deterministic field rules.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fields": {
+            "minItems": 1,
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "heading",
+                    "text",
+                    "listitem",
+                    "cell",
+                    "status",
+                    "link"
+                  ]
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 95
+                },
+                "prefix": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "role",
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "extract",
+      "summary": "Validate model output against a bounded strict schema and supplied literals.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "schema": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "object"
+              },
+              "additionalProperties": {
+                "type": "boolean",
+                "const": false
+              }
+            },
+            "required": [
+              "type",
+              "additionalProperties"
+            ],
+            "additionalProperties": {}
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "fallback": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "retry": {
+            "type": "boolean"
+          },
+          "visual": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "instruction",
+          "schema"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "agent",
+      "summary": "Run a bounded objective with explicit goal evidence.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "goal": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "button",
+                  "checkbox",
+                  "link",
+                  "textbox",
+                  "select",
+                  "text",
+                  "heading",
+                  "status",
+                  "listitem",
+                  "cell"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "runId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30000
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "fallback": {
+            "type": "string",
+            "maxLength": 192
+          },
+          "retry": {
+            "type": "boolean"
+          },
+          "visual": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "instruction",
+          "goal"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "handoff",
+      "summary": "Suspend Chrome automation for private human work.",
+      "modes": [
+        "chrome"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "waitForHandback",
+      "summary": "Wait for explicit return of control.",
+      "modes": [
+        "chrome"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "stats",
+      "summary": "Return aggregate metadata for this session.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "revoke",
+      "summary": "Cancel the session and withdraw the grant.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "close",
+      "summary": "Release the owned surface and clear session memory.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ],
+  "mcp": [
+    "lane_open",
+    "lane_screenshot",
+    "lane_click",
+    "lane_type",
+    "lane_key",
+    "lane_scroll",
+    "lane_navigate",
+    "lane_close"
+  ]
+}

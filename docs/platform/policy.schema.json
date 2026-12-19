@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+    },
+    "user": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+    },
+    "agent": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+    },
+    "objective": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+    },
+    "origin": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "urls": {
+      "minItems": 1,
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "actions": {
+      "default": [],
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "click",
+              "fill",
+              "select"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "link",
+              "button",
+              "checkbox",
+              "textbox",
+              "select"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "destination": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "when": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "button",
+                  "checkbox",
+                  "link",
+                  "textbox",
+                  "select",
+                  "text",
+                  "heading",
+                  "status",
+                  "listitem",
+                  "cell"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "expect": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "button",
+                  "checkbox",
+                  "link",
+                  "textbox",
+                  "select",
+                  "text",
+                  "heading",
+                  "status",
+                  "listitem",
+                  "cell"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "approval": {
+            "default": "required",
+            "type": "string",
+            "enum": [
+              "required",
+              "routine"
+            ]
+          },
+          "limit": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "role",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "readRoles": {
+      "default": [
+        "button",
+        "checkbox",
+        "link",
+        "textbox",
+        "select",
+        "text",
+        "heading",
+        "status",
+        "listitem",
+        "cell"
+      ],
+      "minItems": 1,
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "button",
+          "checkbox",
+          "link",
+          "textbox",
+          "select",
+          "text",
+          "heading",
+          "status",
+          "listitem",
+          "cell"
+        ]
+      }
+    },
+    "pixels": {
+      "default": false,
+      "type": "boolean"
+    },
+    "models": {
+      "default": [],
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:/-]{1,192}$"
+          },
+          "vision": {
+            "default": false,
+            "type": "boolean"
+          },
+          "roles": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "button",
+                "checkbox",
+                "link",
+                "textbox",
+                "select",
+                "text",
+                "heading",
+                "status",
+                "listitem",
+                "cell"
+              ]
+            }
+          },
+          "choice": {
+            "default": "index",
+            "type": "string",
+            "enum": [
+              "index",
+              "label"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "expiresAt": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "budgets": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "ms": {
+          "default": 120000,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600000
+        },
+        "operations": {
+          "default": 120,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "steps": {
+          "default": 12,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "modelCalls": {
+          "default": 8,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "tokens": {
+          "default": 24000,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "outputTokens": {
+          "default": 1024,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenant",
+    "user",
+    "agent",
+    "objective",
+    "origin",
+    "urls",
+    "expiresAt"
+  ],
+  "additionalProperties": false
+}

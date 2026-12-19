@@ -1,0 +1,123 @@
+import { z } from 'zod';
+import { roles, policySchema, conditionSchema } from './policy.js';
+
+const text = z.string().min(1).max(4096);
+const id = z.string().regex(/^[A-Za-z0-9_.-]{1,100}$/);
+const url = z.string().max(2048);
+const timeoutMs = z.number().int().min(0).max(30000).optional();
+const modelOptions = {
+  model: z.string().max(192).optional(),
+  fallback: z.string().max(192).optional(),
+  retry: z.boolean().optional(),
+  visual: z.boolean().optional(),
+};
+const verification = { expect: conditionSchema.optional(), timeoutMs };
+const fields = z
+  .array(
+    z.strictObject({
+      name: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/),
+      role: z.enum(['heading', 'text', 'listitem', 'cell', 'status', 'link']),
+      type: z.enum(['string', 'number', 'boolean']),
+      index: z.number().int().min(0).max(95).optional(),
+      prefix: z.string().min(1).max(120).optional(),
+      required: z.boolean().optional(),
+    }),
+  )
+  .min(1)
+  .max(16);
+const methods = [
+  ['open', 'Open the first or specified exact URL in a new owned tab.', { url: url.optional() }],
+  ['navigate', 'Visit an explicit grant URL in the same owned tab.', { url }],
+  [
+    'inspect',
+    'Read a bounded snapshot or session-local changes.',
+    {
+      since: z.string().uuid().optional(),
+      roles: z.array(z.enum(roles)).min(1).max(roles.length).optional(),
+    },
+  ],
+  ['screenshot', 'Return a fresh PNG only with explicit pixel permission.'],
+  [
+    'waitFor',
+    'Wait for a visible marker without repeating input.',
+    { expected: conditionSchema, timeoutMs },
+  ],
+  [
+    'observe',
+    'List allowed actions or propose one without execution.',
+    { instruction: text.optional(), ...modelOptions },
+  ],
+  [
+    'execute',
+    'Dispatch one exact operator rule and optionally verify a visible result.',
+    { id, ...verification },
+  ],
+  [
+    'act',
+    'Resolve an instruction to one allowed action.',
+    { instruction: text, ...verification, ...modelOptions, reuse: z.boolean().optional() },
+  ],
+  ['collect', 'Read a known record with deterministic field rules.', { fields }],
+  [
+    'extract',
+    'Validate model output against a bounded strict schema and supplied literals.',
+    {
+      instruction: text,
+      schema: z.looseObject({ type: z.literal('object'), additionalProperties: z.literal(false) }),
+      ...modelOptions,
+    },
+  ],
+  [
+    'agent',
+    'Run a bounded objective with explicit goal evidence.',
+    { instruction: text, goal: conditionSchema, runId: id.optional(), timeoutMs, ...modelOptions },
+  ],
+  ['handoff', 'Suspend Chrome automation for private human work.', {}, ['chrome']],
+  ['waitForHandback', 'Wait for explicit return of control.', {}, ['chrome']],
+  ['stats', 'Return aggregate metadata for this session.'],
+  ['revoke', 'Cancel the session and withdraw the grant.'],
+  ['close', 'Release the owned surface and clear session memory.'],
+];
+const jsonSchema = (shape) => z.toJSONSchema(shape, { io: 'input' });
+export function grantSchema() {
+  return jsonSchema(policySchema);
+}
+export function capabilities() {
+  return {
+    format: 'agentlane-capabilities-1',
+    sdk: 'agentlane/platform',
+    grantSchema: 'policy.schema.json',
+    docs: 'SDK.md',
+    enforcement:
+      'Structural schemas describe named inputs. Runtime policy, current ownership and application evidence remain mandatory. These are not remote invocation endpoints.',
+    modes: {
+      chrome: {
+        factory: 'connectChrome',
+        requires: ['environment', 'extension-consent', 'native-host'],
+        sharedAuthentication: true,
+      },
+      isolated: {
+        factory: 'createIsolatedSession',
+        requires: ['private-network', 'egress-proxy', 'chromium-sandbox'],
+        sharedAuthentication: false,
+        methods: ['GET', 'HEAD'],
+      },
+    },
+    operations: methods.map(([name, summary, inputs = {}, modes = ['chrome', 'isolated']]) => ({
+      name,
+      summary,
+      modes,
+      input: jsonSchema(z.strictObject(inputs)),
+    })),
+    mcp: [
+      'lane_open',
+      'lane_screenshot',
+      'lane_click',
+      'lane_type',
+      'lane_key',
+      'lane_scroll',
+      'lane_navigate',
+      'lane_close',
+    ],
+  };
+}

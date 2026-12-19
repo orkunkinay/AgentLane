@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "AgentLane: visual AI browser lanes in your authenticated Chrome without sharing desktop input",
+  "description": "Browser execution for concurrent humans and agents, with scoped Chrome sessions and isolated Chromium workers",
   "license": "MIT",
   "engines": {
     "node": ">=22.13.0"
@@ -24,7 +24,17 @@
     "bench": "node experiments/benchmark/cli.mjs",
     "test:reliability": "node experiments/reliability.mjs",
     "test:recovery": "node experiments/recovery.mjs",
-    "build:native": "node scripts/build-native.mjs"
+    "build:native": "node scripts/build-native.mjs",
+    "platform": "node scripts/platform.mjs",
+    "fleet": "node scripts/fleet.mjs",
+    "typecheck": "tsc --project tsconfig.sdk.json --noEmit",
+    "check:platform": "node scripts/check-platform.mjs",
+    "check:release": "node scripts/release-check.mjs",
+    "package:source": "node scripts/release-artifacts.mjs",
+    "test:platform": "node experiments/semantic-document.mjs && node experiments/scoped-chrome.mjs && node experiments/isolated.mjs && node experiments/fleet-browser.mjs",
+    "bench:paired": "node experiments/comparison/paired.mjs",
+    "bench:models": "node experiments/comparison/learned.mjs",
+    "bench:shared": "node experiments/shared-platform.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -36,5 +46,11 @@
     "@types/node": "22.20.8",
     "prettier": "3.10.1",
     "typescript": "5.9.3"
+  },
+  "exports": {
+    "./platform": {
+      "types": "./src/platform/index.d.ts",
+      "import": "./src/platform/index.js"
+    }
   }
 }

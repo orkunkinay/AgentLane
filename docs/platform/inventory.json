@@ -131,6 +131,7 @@
       "id": "DET-01",
       "scope": [
         4,
+        5,
         16
       ],
       "acceptance": "Keep eight MCP contracts for visual navigation, file transfer, focus-safe input, frames, owned targets and handoff.",
@@ -172,7 +173,8 @@
       "scope": [
         7,
         8,
-        10
+        10,
+        11
       ],
       "acceptance": "Offer scoped reads, deltas, hybrid pixels and deterministic predicates. Bound data before capture and model dispatch.",
       "dependencies": [
@@ -203,7 +205,9 @@
       "id": "PLAN-02",
       "scope": [
         4,
+        5,
         8,
+        11,
         14
       ],
       "acceptance": "Run bounded multi-step objectives with cancellation, postconditions, checkpoints and safe recovery from interrupted actions.",
@@ -250,7 +254,8 @@
     {
       "id": "MODEL-01",
       "scope": [
-        10
+        10,
+        11
       ],
       "acceptance": "Support interchangeable constrained model adapters, fallback on malformed inference, budgets and billed-versus-estimated metrics.",
       "dependencies": [

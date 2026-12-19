@@ -1,6 +1,7 @@
 import { policyFor, denied } from './policy.js';
 import { executionSession } from './session.js';
 import { safeError } from './failures.js';
+export { capabilities, grantSchema } from './catalog.js';
 export { openAI, anthropic, estimateCost } from './models.js';
 export { openCheckpoints } from './checkpoints.js';
 export { compileExtraction } from './fields.js';
