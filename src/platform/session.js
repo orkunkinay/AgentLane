@@ -1,0 +1,518 @@
+import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { policyFor, denied, needsReview, ruleFor } from './policy.js';
+import { guarded, inference, instructionText } from './inference.js';
+import { compileExtraction, validateFields, collectionResult } from './fields.js';
+import {
+  condition,
+  observed,
+  resolve,
+  validateObservation,
+  observationHistory,
+  fingerprint,
+} from './observation.js';
+import { safeError } from './failures.js';
+
+function duration(value = 2000) {
+  if (!Number.isInteger(value) || value < 0 || value > 30000) throw denied('INVALID_REQUEST');
+  return value;
+}
+const proposal = ({ rule }) => ({
+  id: rule.id,
+  role: rule.role,
+  name: rule.name,
+  mode: rule.mode,
+  review: needsReview(rule),
+});
+const outcome = (rule, status) => ({
+  id: rule.id,
+  status,
+  performed: ['dispatched', 'verified', 'unverified'].includes(status),
+  verified: status === 'verified' || status === 'already_satisfied',
+});
+const normalize = (value) => value.toLowerCase().replace(/\s+/gu, ' ').trim();
+const exact = (instruction, rule) =>
+  [rule.name, rule.mode + ' ' + rule.name].some((s) => normalize(s) === normalize(instruction));
+
+// Only trusted factories choose a backend or operator approval channel. The
+// returned object contains no protocol client, grant file, model key or CDP ID.
+export function executionSession({
+  policy: source,
+  backend,
+  boundary,
+  models,
+  approve,
+  onEvent,
+  checkpoints,
+  signal: parent,
+}) {
+  const policy = policyFor(source);
+  const sessionId = randomUUID();
+  const start = performance.now();
+  const control = new AbortController(),
+    signal = control.signal;
+  let busy = false,
+    opened = false,
+    operations = 0,
+    steps = 0,
+    uncertain = false,
+    closePromise,
+    terminal;
+  const counts = new Map(),
+    history = observationHistory(policy),
+    cache = new Map();
+  const totals = {
+    reads: 0,
+    captures: 0,
+    cacheHits: 0,
+    verified: 0,
+    refusals: 0,
+    reviewRequests: 0,
+    denials: 0,
+    regrounded: 0,
+  };
+  const elapsed = () => Math.round(performance.now() - start);
+  const emit = (event, metadata = {}) => {
+    if (!onEvent) return;
+    try {
+      const result = onEvent(
+        Object.freeze({ sessionId, event, elapsedMs: elapsed(), ...metadata }),
+      );
+      Promise.resolve(result).catch(() => {});
+    } catch {}
+  };
+  const check = () => {
+    if (terminal || signal.aborted) throw denied(terminal ?? 'OPERATION_CANCELLED');
+    if (Date.now() >= policy.expiresAt) throw denied('GRANT_REVOKED');
+    if (performance.now() - start >= policy.budgets.ms) throw denied('BUDGET_EXHAUSTED');
+  };
+  const ctx = Object.freeze({ signal, check });
+  const charge = () => {
+    check();
+    if (operations >= policy.budgets.operations) throw denied('BUDGET_EXHAUSTED');
+    operations++;
+  };
+  const requireOpen = () => {
+    if (!opened) throw denied('SESSION_NOT_OPEN');
+  };
+  const allowMutation = () => {
+    if (uncertain) throw denied('OPERATION_OUTCOME_UNKNOWN');
+  };
+  async function read() {
+    requireOpen();
+    charge();
+    const raw = await backend.read(ctx);
+    check();
+    totals.reads++;
+    return validateObservation(raw, policy);
+  }
+  async function capture() {
+    requireOpen();
+    charge();
+    const shot = await backend.capture(ctx);
+    check();
+    if (
+      !shot ||
+      typeof shot.revision !== 'string' ||
+      typeof shot.frame !== 'string' ||
+      !shot.frame ||
+      (shot.data !== undefined &&
+        (typeof shot.data !== 'string' ||
+          shot.data.length > 8 * 1024 * 1024 ||
+          !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(shot.data)))
+    )
+      throw denied('OBSERVATION_INVALID');
+    totals.captures++;
+    return shot;
+  }
+  const reasoning = inference({ policy, models, check, signal, emit, capture });
+  async function waitFor(expected, timeoutMs) {
+    const stop = performance.now() + duration(timeoutMs);
+    let interval = 60;
+    do {
+      let state;
+      try {
+        state = await read();
+      } catch (e) {
+        if (e?.details?.code !== 'OBSERVATION_REQUIRED') throw e;
+      }
+      if (state && observed(state, expected)) return true;
+      if (performance.now() >= stop) return false;
+      await sleep(Math.min(interval, Math.max(1, stop - performance.now())), undefined, { signal });
+      interval = Math.min(500, interval * 2);
+    } while (performance.now() <= stop + 5);
+    return false;
+  }
+  function candidates(state, used) {
+    const choices = [];
+    for (const rule of policy.actions) {
+      if (used?.(rule.id) || (counts.get(rule.id) ?? 0) >= rule.limit) continue;
+      const target = resolve(state, rule);
+      if (target) choices.push({ target, rule, revision: state.revision });
+    }
+    // Identical page controls with different operator inputs are never
+    // distinguished by guessing an input. Require an explicit action ID.
+    return choices.filter((c) => choices.filter((x) => x.target.ref === c.target.ref).length === 1);
+  }
+  function cacheKey(instruction, choices, options) {
+    return fingerprint([
+      instruction,
+      options.model,
+      options.visual,
+      options.expect,
+      choices.map((c) => [c.rule.id, c.target.name, c.target.role]),
+    ]);
+  }
+  async function plan(task, instruction, state, choices, options) {
+    if (!choices.length) return;
+    const matches = choices.filter((c) => exact(instruction, c.rule));
+    if (matches.length === 1 && task !== 'agent') return matches[0];
+    return reasoning.run({ task, instruction, state, choices, options });
+  }
+  async function review(request, rule) {
+    if (!needsReview(rule)) return;
+    totals.reviewRequests++;
+    emit('approval.requested');
+    charge();
+    let accepted;
+    if (backend.review) accepted = await backend.review(request, ctx);
+    else {
+      if (typeof approve !== 'function') throw denied('APPROVAL_REQUIRED');
+      const id = randomUUID();
+      const expiresAt = Math.min(Date.now() + 5000, policy.expiresAt);
+      const { tenant, user, agent, origin, objective } = policy;
+      const answer = await guarded(
+        Promise.resolve(
+          approve(
+            Object.freeze({
+              id,
+              expiresAt,
+              tenant,
+              user,
+              agent,
+              origin,
+              objective,
+              action: rule,
+              revision: request.revision,
+              target: request.target,
+            }),
+            signal,
+          ),
+        ),
+        signal,
+      );
+      if (Date.now() >= expiresAt) throw denied('APPROVAL_EXPIRED');
+      accepted = answer?.id === id && answer.approved === true;
+    }
+    check();
+    emit(accepted === true ? 'approval.granted' : 'approval.denied');
+    if (accepted !== true) throw denied('APPROVAL_DENIED');
+  }
+  async function dispatch(choice, options = {}, checkpoint) {
+    allowMutation();
+    const { rule } = choice;
+    const expected =
+      rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+    if (
+      rule.expect &&
+      options.expect &&
+      (options.expect.name !== rule.expect.name || options.expect.role !== rule.expect.role)
+    )
+      throw denied();
+    duration(options.timeoutMs);
+    if ((counts.get(rule.id) ?? 0) >= rule.limit) throw denied();
+    if (steps >= policy.budgets.steps) throw denied('BUDGET_EXHAUSTED');
+    const state = await read();
+    if (observed(state, expected)) return outcome(rule, 'already_satisfied');
+    const target = resolve(state, rule);
+    if (!target || choice.revision !== state.revision || target.ref !== choice.target.ref)
+      throw denied('TARGET_CHANGED');
+    if (target.x !== choice.target.x || target.y !== choice.target.y) {
+      if (needsReview(rule)) throw denied('TARGET_CHANGED');
+      totals.regrounded++;
+      emit('target.moved');
+    }
+    const { revision, frame } = await capture();
+    if (revision !== state.revision) throw denied('TARGET_CHANGED');
+    const request = Object.freeze({
+      id: rule.id,
+      mode: rule.mode,
+      target,
+      revision,
+      frame,
+      value: rule.value,
+      destination: rule.destination,
+      when: rule.when,
+      expect: expected,
+    });
+    await review(request, rule);
+    charge();
+    checkpoint?.before(rule.id);
+    counts.set(rule.id, (counts.get(rule.id) ?? 0) + 1);
+    steps++;
+    let reply;
+    try {
+      reply = await backend.perform(request, ctx);
+      if (typeof reply?.performed !== 'boolean') throw Error('No execution receipt');
+    } catch (error) {
+      if (error?.details?.mayHaveExecuted === false) {
+        checkpoint?.refused();
+        throw error;
+      }
+      uncertain = true;
+      throw safeError(error, { unknown: true });
+    }
+    if (!reply.performed) {
+      checkpoint?.refused();
+      totals.refusals++;
+      emit('action.refused');
+      return outcome(rule, 'refused');
+    }
+    try {
+      checkpoint?.committed();
+    } catch (error) {
+      uncertain = true;
+      throw safeError(error, { unknown: true });
+    }
+    emit('action.dispatched');
+    check();
+    if (!expected) return outcome(rule, 'dispatched');
+    const ok = await waitFor(expected, options.timeoutMs);
+    if (ok) totals.verified++;
+    emit(ok ? 'action.verified' : 'action.unverified');
+    return outcome(rule, ok ? 'verified' : 'unverified');
+  }
+  async function execute(id, options = {}) {
+    const rule = ruleFor(policy, id);
+    const state = await read();
+    const expected =
+      rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+    if (observed(state, expected)) return outcome(rule, 'already_satisfied');
+    const target = resolve(state, rule);
+    if (!target) throw denied('NO_ELIGIBLE_ACTION');
+    return dispatch({ rule, target, revision: state.revision }, options);
+  }
+  async function act(instruction, options = {}) {
+    instructionText(instruction);
+    allowMutation();
+    const state = await read();
+    const choices = candidates(state);
+    const key = cacheKey(instruction, choices, options);
+    const cached =
+      options.reuse === false ? undefined : choices.find((c) => c.rule.id === cache.get(key));
+    if (cached) {
+      totals.cacheHits++;
+      emit('plan.reused');
+    }
+    const choice = cached ?? (await plan('act', instruction, state, choices, options));
+    if (!choice) throw denied('NO_ELIGIBLE_ACTION');
+    const receipt = await dispatch(choice, options);
+    if (receipt.status === 'verified' && !needsReview(choice.rule) && options.reuse !== false) {
+      if (cache.size >= 64) cache.delete(cache.keys().next().value);
+      cache.set(key, choice.rule.id);
+    } else cache.delete(key);
+    return { ...receipt, reused: !!cached };
+  }
+  async function agent(instruction, options = {}) {
+    instructionText(instruction);
+    const goal = condition(policy, options.goal);
+    duration(options.timeoutMs);
+    if ((checkpoints && !options.runId) || (options.runId && !checkpoints))
+      throw denied('CHECKPOINT_REFUSED');
+    const checkpoint = checkpoints?.begin({
+      id: options.runId,
+      policy,
+      objective: instruction,
+      goal,
+      boundary,
+    });
+    const local = new Set();
+    const finish = (status) => ({
+      status,
+      verified: status === 'verified',
+      steps: checkpoint?.steps ?? local.size,
+      ...(checkpoint ? { attempt: checkpoint.attempt } : {}),
+    });
+    try {
+      if (checkpoint?.state === 'unknown') return finish('unknown');
+      if (checkpoint?.state === 'verified') return finish('verified');
+      allowMutation();
+      for (;;) {
+        const state = await read();
+        if (observed(state, goal)) {
+          checkpoint?.verified();
+          return finish('verified');
+        }
+        if (steps >= policy.budgets.steps || checkpoint?.steps >= policy.budgets.steps)
+          return finish('budget_exhausted');
+        const eligible = candidates(state, (id) => local.has(id) || checkpoint?.used(id));
+        const choice = await plan('agent', instruction, state, eligible, options);
+        if (!choice) return finish('blocked');
+        const rule = choice.rule;
+        const expect = rule.expect ?? (rule.mode === 'click' ? goal : undefined);
+        const receipt = await dispatch(
+          choice,
+          { expect, timeoutMs: options.timeoutMs },
+          checkpoint,
+        );
+        if (receipt.status === 'refused') return finish('refused');
+        if (receipt.performed) local.add(rule.id);
+        if (receipt.status === 'unverified') return finish('unverified');
+      }
+    } catch (e) {
+      if (e?.details?.mayHaveExecuted) return finish('unknown');
+      throw e;
+    } finally {
+      checkpoint?.close();
+    }
+  }
+  async function visit(url, first) {
+    if (first && opened) throw denied('SESSION_ALREADY_OPEN');
+    if (!first) requireOpen();
+    if (!policy.urls.includes(url)) throw denied();
+    allowMutation();
+    charge();
+    try {
+      await (first ? backend.open(url, ctx) : backend.navigate(url, ctx));
+      opened = true;
+      history.clear();
+    } catch (error) {
+      if (error?.details?.mayHaveExecuted === false) throw error;
+      uncertain = true;
+      throw safeError(error, { unknown: true });
+    }
+    return { status: 'navigated' };
+  }
+  const methods = {
+    open: (url = policy.urls[0]) => visit(url, true),
+    navigate: (url) => visit(url, false),
+    inspect: async (options) => history.inspect(await read(), options),
+    screenshot: async () => {
+      if (!policy.pixels) throw denied();
+      const { data } = await capture();
+      if (!data) throw denied('OBSERVATION_INVALID');
+      return { mimeType: 'image/png', data };
+    },
+    waitFor: (expected, timeoutMs) => waitFor(condition(policy, expected), timeoutMs),
+    observe: async (instruction, options = {}) => {
+      if (instruction !== undefined) instructionText(instruction);
+      const state = await read();
+      const choices = candidates(state);
+      if (instruction === undefined) return choices.map(proposal);
+      const selected = await plan('observe', instruction, state, choices, options);
+      return selected ? [proposal(selected)] : [];
+    },
+    collect: async (fields) => {
+      const selected = validateFields(fields);
+      if (selected.some((f) => !policy.readRoles.includes(f.role))) throw denied();
+      return collectionResult(await read(), selected, policy.origin);
+    },
+    extract: async (instruction, schema, options = {}) => {
+      instructionText(instruction);
+      const extraction = compileExtraction(schema);
+      return reasoning.run({
+        task: 'extract',
+        instruction,
+        state: await read(),
+        options,
+        extraction,
+      });
+    },
+    handoff: async () => {
+      if (!backend.handoff) throw denied();
+      requireOpen();
+      charge();
+      history.clear();
+      cache.clear();
+      return backend.handoff(ctx);
+    },
+    waitForHandback: async () => {
+      if (!backend.waitForHandback) throw denied();
+      requireOpen();
+      charge();
+      return backend.waitForHandback(ctx);
+    },
+    execute,
+    act,
+    agent,
+  };
+  function close(reason = 'SESSION_CLOSED') {
+    if (closePromise) return closePromise;
+    terminal = reason;
+    clearTimeout(expiry);
+    parent?.removeEventListener('abort', abort);
+    history.clear();
+    cache.clear();
+    closePromise = Promise.resolve()
+      .then(() => backend.close())
+      .catch((error) => {
+        throw safeError(error);
+      });
+    control.abort();
+    if (reason !== 'SESSION_CLOSED' || busy) {
+      try {
+        backend.revoke?.();
+      } catch {}
+    }
+    emit('session.closed', { code: reason });
+    return closePromise;
+  }
+  const abort = () => {
+    void close('OPERATION_CANCELLED').catch(() => {});
+  };
+  const expiry = setTimeout(
+    () => {
+      void close(Date.now() >= policy.expiresAt ? 'GRANT_REVOKED' : 'BUDGET_EXHAUSTED').catch(
+        () => {},
+      );
+    },
+    Math.min(policy.expiresAt - Date.now(), policy.budgets.ms),
+  );
+  expiry.unref();
+  parent?.addEventListener('abort', abort, { once: true });
+  if (parent?.aborted) abort();
+  const api = {
+    stats: () => ({
+      sessionId,
+      operations,
+      steps,
+      elapsedMs: elapsed(),
+      unknown: uncertain,
+      ...totals,
+      inference: reasoning.stats(),
+    }),
+    close: () => close(),
+    revoke: () => close('GRANT_REVOKED'),
+    [Symbol.asyncDispose]: () => close(),
+  };
+  for (const [operation, fn] of Object.entries(methods)) {
+    api[operation] = async (...args) => {
+      if (busy) throw safeError(denied('SESSION_BUSY'));
+      busy = true;
+      const began = elapsed();
+      try {
+        check();
+        emit('operation.start', { operation });
+        check();
+        const result = await fn(...args);
+        check();
+        emit('operation.end', { operation, ms: elapsed() - began });
+        check();
+        return result;
+      } catch (error) {
+        const failure = safeError(error, { cancelled: terminal === 'OPERATION_CANCELLED' });
+        if (
+          ['CAPABILITY_DENIED', 'APPROVAL_DENIED', 'GRANT_REVOKED', 'MODEL_DENIED'].includes(
+            failure.code,
+          )
+        )
+          totals.denials++;
+        emit('operation.failed', { operation, ms: elapsed() - began, code: failure.code });
+        throw failure;
+      } finally {
+        busy = false;
+      }
+    };
+  }
+  return Object.freeze(api);
+}

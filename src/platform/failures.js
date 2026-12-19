@@ -1,0 +1,87 @@
+import { CoordinationError } from '../../extension/errors.js';
+
+const recovery = {
+  APPROVAL_REQUIRED:
+    'Review the exact action in the extension or provide an operator decision in the isolated worker.',
+  APPROVAL_DENIED: 'Respect the operator decision. Stop this action.',
+  APPROVAL_EXPIRED: 'Review expired or control changed. Inspect the current state.',
+  GRANT_REVOKED: 'Request a new scoped session from the operator.',
+  BUDGET_EXHAUSTED:
+    'Stop the run. Reconcile the last acknowledged step before allocating another budget.',
+  MODEL_USAGE_UNKNOWN:
+    'Provider usage could not be confirmed. Further inference is disabled for this session.',
+  OPERATION_OUTCOME_UNKNOWN:
+    'Check the application receipt or reconcile the attempt. Never repeat the action blindly.',
+  CHECKPOINT_REFUSED:
+    'Check objective identity, policy, profile, store ownership and attempt state.',
+  HUMAN_CONTROL: 'Wait for explicit handback. Do not capture during private entry.',
+  FOCUS_ISOLATION_UNSUPPORTED: 'Wait for a safe background workspace or request a human handoff.',
+  SESSION_BUSY: 'Finish the current operation or use another independent session.',
+  OBSERVATION_REQUIRED: 'Read the current page again before choosing another action.',
+  NO_ELIGIBLE_ACTION: 'Inspect current targets and preconditions. Do not widen the grant.',
+  TARGET_CHANGED: 'Resolve the action again using a current observation.',
+  MODEL_DENIED: 'Check the permitted adapter, roles and image disclosure.',
+  UNGROUNDED_RESULT: 'Inspect the selected page items and verify the field values independently.',
+  INVALID_GRANT:
+    'Use the documented policy and check origin, expiration, roles and target declarations.',
+  SESSION_RECOVERY_REQUIRED: 'Confirm the correct Chrome environment and open a new session.',
+  BROWSER_BRIDGE_UPGRADE_REQUIRED: 'Reload the matching extension and restart its local host.',
+};
+const accepted = new Set([
+  ...Object.keys(recovery),
+  'INVALID_CONDITION',
+  'INVALID_INSTRUCTION',
+  'INVALID_OBSERVATION_SCOPE',
+  'INVALID_REQUEST',
+  'OBSERVATION_INVALID',
+  'OPERATION_CANCELLED',
+  'CAPABILITY_DENIED',
+  'MODEL_FAILED',
+  'MODEL_OUTPUT_INVALID',
+  'EXTRACTION_INVALID',
+  'EXTRACTION_UNSUPPORTED',
+  'FIELD_NOT_READY',
+  'BROWSER_BROKER_CAPACITY',
+  'BROWSER_CONNECTION_LOST',
+  'ATTENTION_PAUSED',
+  'GRANT_CAPACITY',
+  'HANDOFF_FAILED',
+  'TARGET_OWNERSHIP_CONFLICT',
+  'NAVIGATION_BLOCKED_BY_POLICY',
+  'SESSION_CLOSED',
+  'SESSION_NOT_OPEN',
+  'SESSION_ALREADY_OPEN',
+  'OPERATION_FAILED',
+  'TIMEOUT',
+  'RESOURCE_EXHAUSTED',
+]);
+export function safeError(error, { unknown = false, cancelled = false } = {}) {
+  const source = error?.details?.code ?? error?.code;
+  const code =
+    unknown || error?.details?.mayHaveExecuted === true
+      ? 'OPERATION_OUTCOME_UNKNOWN'
+      : cancelled
+        ? 'OPERATION_CANCELLED'
+        : accepted.has(source)
+          ? source
+          : error?.message === 'CHECKPOINT_REFUSED'
+            ? 'CHECKPOINT_REFUSED'
+            : 'OPERATION_FAILED';
+  const message = code.toLowerCase().replaceAll('_', ' ');
+  const result = new CoordinationError(
+    code,
+    message.charAt(0).toUpperCase() + message.slice(1) + '.',
+    {
+      recovery:
+        recovery[code] ?? 'Check session status, scope and current page state before continuing.',
+      mayHaveExecuted: code === 'OPERATION_OUTCOME_UNKNOWN',
+      humanActionRequired: [
+        'HUMAN_CONTROL',
+        'APPROVAL_REQUIRED',
+        'FOCUS_ISOLATION_UNSUPPORTED',
+      ].includes(code),
+    },
+  );
+  result.code = code;
+  return result;
+}

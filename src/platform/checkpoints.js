@@ -85,8 +85,10 @@ export function openCheckpoints({ directory, secret }) {
       fail();
     }
   }
-  function begin({ id, policy, objective, goal }) {
+  function begin({ id, policy, objective, goal, boundary }) {
     if (
+      (boundary !== undefined &&
+        (typeof boundary !== 'string' || !boundary || boundary.length > 192)) ||
       typeof id !== 'string' ||
       !/^[A-Za-z0-9_.-]{1,100}$/.test(id) ||
       typeof objective !== 'string' ||
@@ -102,7 +104,12 @@ export function openCheckpoints({ directory, secret }) {
     const checked = policyFor(policy);
     const { expiresAt, ...constraints } = checked;
     const identity = mac('id', id),
-      scope = mac('scope', { constraints, objective, goal });
+      scope = mac('scope', {
+        constraints,
+        objective,
+        goal,
+        ...(boundary === undefined ? {} : { boundary }),
+      });
     if (live.has(identity)) fail();
     transaction(() => {
       const prior = db.prepare('SELECT scope FROM objective WHERE id=?').get(identity);
