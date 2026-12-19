@@ -140,3 +140,21 @@ test('pressure smoothly lowers admission before hard stop', () => {
   assert.equal(pressureCapacity(c, { free: 8 * GiB, total: 16 * GiB, load: 12, cpus: 8 }), 2);
   assert.equal(pressureCapacity(c, { free: 8 * GiB, total: 16 * GiB, load: 17, cpus: 8 }), 0);
 });
+test('execution and submission reject a mismatched fleet configuration before claiming', async (t) => {
+  const { f, config } = fixture(t);
+  submitCollection(f, config, job('one'));
+  let launches = 0;
+  const wrong = { ...config, origin: 'https://www.mozilla.org' };
+  assert.throws(() => submitCollection(f, wrong, job('two')), /configuration mismatch/);
+  await assert.rejects(
+    workOnce(f, wrong, {
+      launch: async () => {
+        launches++;
+      },
+    }),
+    /configuration mismatch/,
+  );
+  assert.equal(launches, 0);
+  assert.equal(f.status('one').state, 'queued');
+  assert.equal(f.status('two'), null);
+});

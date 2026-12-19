@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, chmodSync } from 'node:fs';
+import { mkdtempSync, rmSync, chmodSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -49,7 +49,13 @@ test('expired predispatch claims recover; dispatched claims preserve uncertainty
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(f.claim({ workerId: 'third' }), null);
   assert.equal(f.status('a').state, 'unknown');
-  f.control('reconcile', { id: 'a', outcome: 'succeeded' });
+  f.control('reconcile', {
+    id: 'a',
+    outcome: 'succeeded',
+    attempt: f.status('a').attempt,
+    epoch: f.status('a').epoch,
+    evidenceDigest: 'e'.repeat(64),
+  });
   assert.equal(f.status('a').state, 'succeeded');
 });
 test('pause cancels old authority and revoke is permanent', (t) => {
@@ -62,7 +68,13 @@ test('pause cancels old authority and revoke is permanent', (t) => {
   assert.equal(f.claim({ workerId: 'w' }), null);
   f.control('resume');
   assert.equal(f.claim({ workerId: 'blocked' }), null);
-  f.control('reconcile', { id: 'a', outcome: 'succeeded' });
+  f.control('reconcile', {
+    id: 'a',
+    outcome: 'succeeded',
+    attempt: f.status('a').attempt,
+    epoch: f.status('a').epoch,
+    evidenceDigest: 'e'.repeat(64),
+  });
   f.submit({ id: 'b', payload: {} });
   const b = f.claim({ workerId: 'w' });
   f.control('cancel', { id: b.id });
@@ -108,6 +120,8 @@ test('multiple processes claim without duplicate jobs', async (t) => {
 test('killed subprocess claims recover only before dispatch', async (t) => {
   const { fleet: f, dir } = fixture(t, { leaseMs: 100 });
   const module = new URL('../src/platform/fleet.js', import.meta.url).href;
+  const effects = join(dir, 'fixture-effects');
+  const receipts = [];
   async function killAfterClaim(id, dispatch) {
     f.submit({ id, payload: {} });
     await new Promise((resolve, reject) => {
@@ -116,12 +130,15 @@ test('killed subprocess claims recover only before dispatch', async (t) => {
         [
           '--input-type=module',
           '-e',
-          `import {Fleet} from ${JSON.stringify(module)};const f=new Fleet(${JSON.stringify(dir)},'tenant','${hash}');const j=f.claim({workerId:'killed'});${dispatch ? 'f.dispatched(j);' : ''}console.log('ready');setInterval(()=>{},1000);`,
+          `import {Fleet} from ${JSON.stringify(module)};const f=new Fleet(${JSON.stringify(dir)},'tenant','${hash}');const j=f.claim({workerId:'killed'});${dispatch ? `f.dispatched(j); const {appendFileSync}=await import('node:fs');appendFileSync(${JSON.stringify(effects)},j.attempt+'\\n');` : ''}console.log(JSON.stringify({id:j.id,attempt:j.attempt,epoch:j.epoch}));setInterval(()=>{},1000);`,
         ],
         { stdio: ['ignore', 'pipe', 'pipe'] },
       );
       child.on('error', reject);
-      child.stdout.once('data', () => child.kill('SIGKILL'));
+      child.stdout.once('data', (data) => {
+        receipts.push(JSON.parse(data.toString()));
+        child.kill('SIGKILL');
+      });
       child.on('exit', (code, signal) =>
         signal === 'SIGKILL' ? resolve() : reject(Error('unexpected child exit')),
       );
@@ -135,6 +152,13 @@ test('killed subprocess claims recover only before dispatch', async (t) => {
   await killAfterClaim('after', true);
   assert.equal(f.claim({ workerId: 'replacement' }), null);
   assert.equal(f.status('after').state, 'unknown');
+  assert.equal(receipts[0].id, 'before');
+  assert.notEqual(receipts[0].attempt, lease.attempt);
+  assert.equal(receipts[1].attempt, f.status('after').attempt);
+  assert.equal(receipts[1].epoch, f.status('after').epoch);
+  for (let i = 0; i < 3; i++) assert.equal(f.claim({ workerId: 'retry' }), null);
+  assert.equal(readFileSync(effects, 'utf8').split('\\n').filter(Boolean).length, 1);
+  assert.equal(f.timeline('after').filter((e) => e.state === 'dispatched').length, 1);
 });
 test('bounded priority offset admits older work and cleanup preserves dependencies', (t) => {
   const { fleet: f } = fixture(t);
@@ -147,4 +171,37 @@ test('bounded priority offset admits older work and cleanup preserves dependenci
   f.submit({ id: 'dependent', payload: {}, dependencies: ['old'] });
   assert.equal(f.cleanup({ before: Date.now() }).removed, 0);
   assert.equal(f.status('old').state, 'succeeded');
+});
+test('queue capacity cannot be widened and reconciliation binds exact attempt and epoch', (t) => {
+  const { fleet: f } = fixture(t, { capacity: 1 });
+  f.submit({ id: 'a', payload: { private: 'value' } });
+  f.submit({ id: 'b', payload: {} });
+  const a = f.claim({ workerId: 'w', capacity: 1024 });
+  assert.equal(f.claim({ workerId: 'other', capacity: 1024 }), null);
+  f.dispatched(a);
+  f.control('cancel', { id: 'a' });
+  const receipt = {
+    id: 'a',
+    outcome: 'succeeded',
+    attempt: a.attempt,
+    epoch: a.epoch,
+    evidenceDigest: 'e'.repeat(64),
+  };
+  assert.throws(
+    () => f.control('reconcile', { ...receipt, attempt: 'wrong' }),
+    /INVALID_RECONCILIATION/,
+  );
+  assert.throws(
+    () => f.control('reconcile', { ...receipt, epoch: a.epoch + 1 }),
+    /INVALID_RECONCILIATION/,
+  );
+  assert.throws(
+    () => f.control('reconcile', { id: 'a', outcome: 'succeeded' }),
+    /INVALID_RECONCILIATION/,
+  );
+  f.control('reconcile', receipt);
+  assert.equal(f.status('a').evidence, 'e'.repeat(64));
+  assert.equal(f.dispose({ id: 'a' }).disposed, 1);
+  assert.equal(f.status('a', { includePrivate: true }).payload, null);
+  assert.equal(f.submit({ id: 'a', payload: { private: 'value' } }).state, 'succeeded');
 });

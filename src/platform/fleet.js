@@ -33,8 +33,11 @@ function privatePath(path, directory = false) {
     fail('PRIVATE_PATH_REQUIRED');
 }
 export class Fleet {
-  static init(dir, tenant, configHash, { maxJobs = 4096, leaseMs = 30000 } = {}) {
+  static init(dir, tenant, configHash, { maxJobs = 4096, leaseMs = 30000, capacity = 1024 } = {}) {
     if (
+      !Number.isInteger(capacity) ||
+      capacity < 1 ||
+      capacity > 1024 ||
       !identifier(tenant) ||
       typeof configHash !== 'string' ||
       !/^[a-f0-9]{64}$/.test(configHash) ||
@@ -52,15 +55,16 @@ export class Fleet {
     const db = new DatabaseSync(path);
     try {
       db.exec(`PRAGMA synchronous=FULL; BEGIN IMMEDIATE;
-        CREATE TABLE grant_record(tenant TEXT,hash TEXT,max_jobs INTEGER,lease_ms INTEGER,epoch INTEGER,paused INTEGER,revoked INTEGER);
-        CREATE TABLE jobs(id TEXT PRIMARY KEY,digest TEXT,payload TEXT,dependencies TEXT,resources TEXT,priority INTEGER,cost INTEGER,timeout INTEGER,created INTEGER,state TEXT,token TEXT,worker TEXT,epoch INTEGER,expires INTEGER,deadline INTEGER,dispatched INTEGER,result TEXT);
+        CREATE TABLE grant_record(tenant TEXT,hash TEXT,max_jobs INTEGER,lease_ms INTEGER,epoch INTEGER,paused INTEGER,revoked INTEGER,capacity INTEGER);
+        CREATE TABLE jobs(id TEXT PRIMARY KEY,digest TEXT,payload TEXT,dependencies TEXT,resources TEXT,priority INTEGER,cost INTEGER,timeout INTEGER,created INTEGER,state TEXT,token TEXT,worker TEXT,epoch INTEGER,expires INTEGER,deadline INTEGER,dispatched INTEGER,result TEXT,attempt TEXT,evidence TEXT);
         CREATE TABLE events(seq INTEGER PRIMARY KEY,id TEXT,state TEXT,time INTEGER);
         CREATE INDEX jobs_state ON jobs(state);`);
-      db.prepare('INSERT INTO grant_record VALUES(?,?,?,?,0,0,0)').run(
+      db.prepare('INSERT INTO grant_record VALUES(?,?,?,?,0,0,0,?)').run(
         tenant,
         configHash,
         maxJobs,
         leaseMs,
+        capacity,
       );
       db.exec('COMMIT');
     } finally {
@@ -74,6 +78,26 @@ export class Fleet {
     this.db = new DatabaseSync(join(dir, 'fleet.sqlite'));
     try {
       this.db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA secure_delete=ON');
+      const originalGrant = this.grant();
+      if (originalGrant.tenant !== tenant || originalGrant.hash !== configHash)
+        fail('GRANT_MISMATCH');
+      this.tx(() => {
+        if (
+          !this.db
+            .prepare('PRAGMA table_info(grant_record)')
+            .all()
+            .some((c) => c.name === 'capacity')
+        )
+          this.db.exec('ALTER TABLE grant_record ADD COLUMN capacity INTEGER NOT NULL DEFAULT 1');
+        const columns = this.db.prepare('PRAGMA table_info(jobs)').all();
+        if (!columns.some((c) => c.name === 'attempt')) {
+          this.db.exec('ALTER TABLE jobs ADD COLUMN attempt TEXT');
+          for (const r of this.db.prepare('SELECT id FROM jobs WHERE epoch IS NOT NULL').all())
+            this.db.prepare('UPDATE jobs SET attempt=? WHERE id=?').run(randomUUID(), r.id);
+        }
+        if (!columns.some((c) => c.name === 'evidence'))
+          this.db.exec('ALTER TABLE jobs ADD COLUMN evidence TEXT');
+      });
       const grant = this.grant();
       if (grant.tenant !== tenant || grant.hash !== configHash) fail('GRANT_MISMATCH');
     } catch (e) {
@@ -199,7 +223,7 @@ export class Fleet {
       const active = this.db
         .prepare("SELECT cost,resources FROM jobs WHERE state IN ('running','unknown')")
         .all();
-      const available = capacity - active.reduce((n, r) => n + r.cost, 0);
+      const available = Math.min(capacity, grant.capacity) - active.reduce((n, r) => n + r.cost, 0);
       const held = new Set(active.flatMap((r) => JSON.parse(r.resources)));
       // Waiting time eventually dominates the bounded priority offset.
       const rows = this.db
@@ -215,12 +239,13 @@ export class Fleet {
           ),
       );
       if (!row) return null;
-      const token = randomUUID(),
+      const attempt = randomUUID(),
+        token = randomUUID(),
         now = Date.now(),
         deadline = now + row.timeout;
       this.db
         .prepare(
-          "UPDATE jobs SET state='running',token=?,worker=?,epoch=?,expires=?,deadline=?,dispatched=0 WHERE id=?",
+          "UPDATE jobs SET state='running',token=?,worker=?,epoch=?,expires=?,deadline=?,dispatched=0,attempt=?,evidence=NULL WHERE id=?",
         )
         .run(
           token,
@@ -228,10 +253,18 @@ export class Fleet {
           grant.epoch,
           Math.min(now + grant.lease_ms, deadline),
           deadline,
+          attempt,
           row.id,
         );
       this.event(row.id, 'running');
-      return { id: row.id, token, epoch: grant.epoch, payload: JSON.parse(row.payload), deadline };
+      return {
+        id: row.id,
+        token,
+        attempt,
+        epoch: grant.epoch,
+        payload: JSON.parse(row.payload),
+        deadline,
+      };
     });
   }
   checked(lease) {
@@ -242,6 +275,7 @@ export class Fleet {
       !row ||
       row.state !== 'running' ||
       row.token !== lease.token ||
+      row.attempt !== lease.attempt ||
       row.epoch !== lease.epoch ||
       g.epoch !== lease.epoch ||
       g.paused ||
@@ -279,7 +313,7 @@ export class Fleet {
       return this.status(lease.id);
     });
   }
-  control(action, { id, outcome } = {}) {
+  control(action, { id, outcome, attempt, epoch, evidenceDigest } = {}) {
     return this.tx(() => {
       this.recover();
       const g = this.grant();
@@ -303,8 +337,17 @@ export class Fleet {
         if (['queued', 'running', 'blocked'].includes(r.state))
           this.transition(id, r.dispatched ? 'unknown' : 'cancelled');
       } else if (action === 'reconcile') {
-        if (!['succeeded', 'failed'].includes(outcome) || this.status(id)?.state !== 'unknown')
+        const current = this.status(id);
+        if (
+          !['succeeded', 'failed'].includes(outcome) ||
+          current?.state !== 'unknown' ||
+          current.attempt !== attempt ||
+          current.epoch !== epoch ||
+          typeof evidenceDigest !== 'string' ||
+          !/^[a-f0-9]{64}$/.test(evidenceDigest)
+        )
           fail('INVALID_RECONCILIATION');
+        this.db.prepare('UPDATE jobs SET evidence=? WHERE id=?').run(evidenceDigest, id);
         this.transition(id, outcome);
       } else fail('INVALID_CONTROL');
       return this.stats();
@@ -313,7 +356,7 @@ export class Fleet {
   status(id, { includePrivate = false } = {}) {
     const row = this.db
       .prepare(
-        'SELECT id,state,created,priority,cost,deadline,dispatched,result,payload FROM jobs WHERE id=?',
+        'SELECT id,state,created,priority,cost,deadline,dispatched,attempt,epoch,evidence,result,payload FROM jobs WHERE id=?',
       )
       .get(id);
     if (!row) return null;
@@ -321,7 +364,7 @@ export class Fleet {
     return includePrivate
       ? {
           ...publicRow,
-          payload: JSON.parse(payload),
+          payload: payload === null ? null : JSON.parse(payload),
           result: result === null ? null : JSON.parse(result),
         }
       : publicRow;
@@ -362,6 +405,30 @@ export class Fleet {
     return this.db
       .prepare('SELECT state,time FROM events WHERE id=? ORDER BY seq LIMIT 256')
       .all(id);
+  }
+  dispose({ id, before } = {}) {
+    if (id !== undefined && !identifier(id)) fail('INVALID_RETENTION');
+    if (id === undefined && (!Number.isSafeInteger(before) || before > Date.now()))
+      fail('INVALID_RETENTION');
+    return this.tx(() => {
+      const rows = id
+        ? [this.status(id)].filter(Boolean)
+        : this.db.prepare('SELECT id,state FROM jobs WHERE created<?').all(before);
+      let disposed = 0;
+      for (const r of rows) {
+        if (!['succeeded', 'failed', 'cancelled', 'blocked'].includes(r.state)) continue;
+        const change = this.db
+          .prepare(
+            'UPDATE jobs SET payload=NULL,result=NULL WHERE id=? AND (payload IS NOT NULL OR result IS NOT NULL)',
+          )
+          .run(r.id);
+        if (change.changes) {
+          disposed++;
+          this.event(r.id, 'disposed');
+        }
+      }
+      return { disposed };
+    });
   }
   cleanup({ before = Date.now() - 86400000 } = {}) {
     if (!Number.isSafeInteger(before) || before > Date.now()) fail('INVALID_RETENTION');

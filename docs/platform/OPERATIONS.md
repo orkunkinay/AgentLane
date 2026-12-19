@@ -70,7 +70,8 @@ became uncertain retains its queue reservations. Stop old workers and inspect th
 destination before explicit reconciliation.
 
 ```sh
-node scripts/fleet.mjs reconcile /config/fleet.json public-heading-001 succeeded
+node scripts/fleet.mjs reconcile /config/fleet.json /config/reconciliation.json
+node scripts/fleet.mjs dispose /config/fleet.json public-heading-001
 node scripts/fleet.mjs cleanup /config/fleet.json 1790000000000
 ```
 
@@ -120,3 +121,21 @@ Pressure sampling reduces capacity according to available memory (384 MiB per
 admission slot) and CPU load before stopping admission at the hard thresholds.
 These conservative estimates are advisory and can underutilize a workload. They
 are not browser memory guarantees and do not replace deployment resource limits.
+
+Reconciliation now requires a reviewed JSON receipt with `id`, `outcome`, `attempt`,
+`epoch` and `evidenceDigest`. Copy the exact attempt and epoch from current status.
+The digest is a SHA-256 of the operator's independently reviewed evidence, retained
+as an audit reference. It is not proof that the evidence is correct. A stale receipt
+or missing digest fails closed. The receipt binds an exact attempt rather than
+merely a reusable job ID. Queues created before capacity storage migrate to a
+conservative capacity of one. Recreate a queue explicitly if its fingerprint-bound
+capacity differs. The library rejects mismatched queue/config handles before any
+claim or submission. Queue capacity cannot be enlarged by a worker's claim request.
+
+The `dispose` command clears payload and result for a terminal job while retaining
+its digest and audit metadata. This preserves deduplication for its ID. Unknown and
+running jobs cannot be disposed. Disposal and cleanup use SQLite secure deletion,
+but cannot erase filesystem snapshots, backups or already delivered results.
+CLI failures include only a fixed error code and fixed diagnostic, with no raw
+exception text. A zero command exit indicates the control command ran, not that a
+browser objective succeeded. Inspect each job state and typed result separately.

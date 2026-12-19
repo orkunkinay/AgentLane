@@ -23,8 +23,8 @@ Priority ranges from -5 to 5. Timeout is 100 ms to 24 hours. Named exclusive
 resources are capped at 16 and dependencies at 32.
 
 `claim({workerId,capacity})` atomically returns null or a lease containing
-`id`, `token`, `epoch`, `payload` and `deadline`. All workers must use the same
-operator-selected capacity. Cost is an abstract admission unit. This module does
+`id`, `token`, `epoch`, `payload` and `deadline`. The stored operator-selected capacity caps all claims, including claims from
+other processes. Cost is an abstract admission unit. This module does
 not sample CPU or memory. Claims honor aggregate capacity, exclusive resources,
 successful dependencies and FIFO age adjusted by a bounded priority offset.
 Continuous high-priority submissions cannot indefinitely overtake an older job.
@@ -40,7 +40,7 @@ A paused, cancelled or revoked lease cannot heartbeat, dispatch or finish.
 The dispatch check cannot recall effects already in flight.
 
 `control(action, options)` accepts pause, resume, revoke, cancel and reconcile.
-Cancel takes `{id}`. Reconcile takes `{id,outcome}` and accepts succeeded or failed
+Cancel takes `{id}`. Reconcile takes `{id,outcome,attempt,epoch,evidenceDigest}` and accepts succeeded or failed
 only for unknown jobs. Pause fences active leases and preserves unknown effects.
 Resume reopens admission. Revocation is permanent for that queue. Operators must
 stop old browser worker processes before reconciling uncertain effects. Jobs whose
@@ -67,3 +67,12 @@ row cursor for pagination. `stats()` also reports oldest queued age and active c
 including unknown reservations. These measurements describe queue state rather
 than destination effects. Trusted guard code can use `checked(lease)` for a read
 validation without extending its lease, and use `heartbeat(lease)` periodically.
+
+An attempt has a new opaque identifier for every claim. Status exposes the attempt
+and epoch. Reconciliation matches both and requires a 64-character lowercase
+SHA-256 evidence digest. `dispose({id})` or `dispose({before})` removes private
+payload/result data from terminal jobs while retaining their digests and metadata.
+It does not remove unknown evidence or allow active payload deletion. `capacity`
+is an init option (default 1024 for the generic library, configured capacity for
+collection queues). Older queue schemas migrate to capacity one and gain exact
+attempt identities. Migration occurs only after the tenant and fingerprint match.

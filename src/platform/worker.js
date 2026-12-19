@@ -115,7 +115,15 @@ export function validateCollection(input, config) {
   const clean = validateFields(fields);
   return { id, path, fields: clean, timeoutMs, priority, dependencies };
 }
+export function assertFleetConfig(fleet, config) {
+  const c = validateConfig(config),
+    grant = fleet.grant();
+  if (grant.tenant !== c.tenant || grant.hash !== configHash(c) || grant.capacity !== c.capacity)
+    throw Object.assign(Error('Fleet configuration mismatch'), { code: 'GRANT_MISMATCH' });
+  return c;
+}
 export function submitCollection(fleet, config, input) {
+  config = assertFleetConfig(fleet, config);
   const job = validateCollection(input, config);
   return fleet.submit({
     id: job.id,
@@ -149,7 +157,7 @@ export async function workOnce(
   input,
   { launch, signal, workerId = randomUUID(), capacity } = {},
 ) {
-  const config = validateConfig(input);
+  const config = assertFleetConfig(fleet, input);
   if (signal?.aborted) return { worked: false };
   const admitted = capacity ?? pressureCapacity(config);
   if (!admitted) return { worked: false, pressure: true };
@@ -229,6 +237,12 @@ export async function workOnce(
       fleet.finish(lease, dispatched ? 'unknown' : 'failed');
     } catch {
       /* Lease fencing already records operator outcome or recovery will classify expiration. */
+    }
+    // Expiration can fence finish itself. Classify it before reporting the task state.
+    try {
+      fleet.tx(() => fleet.recover());
+    } catch {
+      /* Keep uncertain state for the next operator pass. */
     }
     return { worked: true, id: lease.id, state: fleet.status(lease.id)?.state };
   } finally {

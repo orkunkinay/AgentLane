@@ -35,8 +35,9 @@ try {
   else if (action === 'submit') result = submitCollection(fleet, config, read(arg));
   else if (['pause', 'resume', 'revoke'].includes(action)) result = fleet.control(action);
   else if (action === 'cancel') result = fleet.control(action, { id: arg });
-  else if (action === 'reconcile') result = fleet.control(action, { id: arg, outcome: extra });
+  else if (action === 'reconcile') result = fleet.control(action, read(arg));
   else if (action === 'cleanup') result = fleet.cleanup({ before: arg ? Number(arg) : undefined });
+  else if (action === 'dispose') result = fleet.dispose({ id: arg });
   else if (action === 'result') result = fleet.status(arg, { includePrivate: true });
   else if (action === 'monitor') result = { ...fleet.stats(), jobs: fleet.list() };
   else if (action === 'ready') {
@@ -76,7 +77,23 @@ try {
     result = fleet.stats();
   } else throw Error('Unknown fleet command');
   console.log(JSON.stringify(result));
-} catch {
+} catch (error) {
+  const codes = new Set([
+    'GRANT_MISMATCH',
+    'STALE_LEASE',
+    'REVOKED',
+    'QUEUE_FULL',
+    'ID_CONFLICT',
+    'INVALID_RECONCILIATION',
+    'JOB_MISSING',
+  ]);
+  console.error(
+    JSON.stringify({
+      ok: false,
+      code: codes.has(error.code) ? error.code : 'FLEET_COMMAND_FAILED',
+    }),
+  );
+  /* Fixed diagnostics exclude private values. */
   console.error('Fleet command failed. Check private configuration, grants and operation state.');
   process.exitCode = 1;
 } finally {
