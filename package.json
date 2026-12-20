@@ -56,6 +56,10 @@
       "types": "./src/platform/index.d.ts",
       "import": "./src/platform/index.js"
     },
+    "./port": {
+      "types": "./src/platform/port.d.ts",
+      "import": "./src/platform/port.js"
+    },
     "./fleet": {
       "types": "./src/platform/fleet.d.ts",
       "import": "./src/platform/fleet.js"
