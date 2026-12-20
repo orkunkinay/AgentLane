@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import { setImmediate as tick } from 'node:timers/promises';
+import test from 'node:test';
+import { CoordinationError } from '../extension/errors.js';
+import { CaptureQueue } from '../src/capture-queue.js';
+
+function refill(scope = 'owner', retryAfterMs = 150) {
+  const error = new CoordinationError('RESOURCE_BUSY', 'test allowance', { retrySafe: true });
+  error.details.resource = { scope, retryAfterMs };
+  return error;
+}
+function fixture(t, deadline) {
+  const events = [],
+    errors = [];
+  let now = 0,
+    capacity = 2,
+    active = 0;
+  const queue = new CaptureQueue(
+    () => active,
+    async () => capacity,
+    deadline,
+    () => now,
+  );
+  t.after(() => {
+    for (const socket of queue.waiting.keys()) queue.cancel(socket);
+  });
+  return {
+    queue,
+    events,
+    errors,
+    capacity(n) {
+      capacity = n;
+    },
+    release() {
+      active = 0;
+    },
+    enroll(name, admit, cost = 1) {
+      const socket = {};
+      queue.enqueue(
+        socket,
+        () => {
+          events.push(name);
+          active += cost;
+        },
+        (error) => errors.push(error),
+        cost,
+        admit,
+      );
+      return socket;
+    },
+    async advance(ms = 0) {
+      now += ms;
+      queue.wake();
+      await tick();
+    },
+  };
+}
+
+test('a rate-limited owner keeps its place while an eligible peer can use idle capacity', async (t) => {
+  const h = fixture(t);
+  let admissions = 0;
+  h.enroll('first', () => {
+    if (++admissions === 1) throw refill();
+  });
+  h.enroll('second');
+  await h.advance();
+  assert.deepEqual(h.events, ['second']);
+  assert.equal(h.queue.stats().activeWeight, 1);
+  assert.equal(h.queue.stats().waiting, 1);
+  await h.advance(149);
+  assert.equal(admissions, 1);
+  h.enroll('third');
+  await h.advance(1);
+  assert.deepEqual(h.events, ['second', 'first']);
+  h.release();
+  await h.advance();
+  assert.deepEqual(h.events, ['second', 'first', 'third']);
+  assert.equal(admissions, 2);
+  assert.equal(h.queue.stats().rateDeferrals, 1);
+  assert.equal(h.queue.stats().maxWaitMs, 150);
+  assert.deepEqual(h.errors, []);
+});
+test('a shared shortage protects FIFO, and a refill cannot bypass a fresh memory check', async (t) => {
+  const h = fixture(t);
+  let calls = 0;
+  h.enroll('image', () => {
+    if (++calls === 1) throw refill('shared');
+  });
+  h.enroll('read', undefined, 0.5);
+  await h.advance();
+  await h.advance(80);
+  assert.deepEqual(h.events, []);
+  h.capacity(0.5);
+  await h.advance(70);
+  assert.equal(calls, 1);
+  assert.deepEqual(h.events, []);
+  h.capacity(2);
+  await h.advance();
+  assert.deepEqual(h.events, ['image', 'read']);
+  assert.deepEqual(h.errors, []);
+});
+test('pause or grant revocation during a refill fails before dispatch and releases the next owner', async (t) => {
+  for (const code of ['OPERATION_CANCELLED', 'GRANT_REVOKED']) {
+    const h = fixture(t);
+    let checks = 0;
+    h.enroll('protected', () => {
+      if (++checks === 1) throw refill('shared');
+      throw new CoordinationError(code, 'revoked');
+    });
+    h.enroll('independent');
+    await h.advance();
+    assert.deepEqual(h.events, []);
+    await h.advance(150);
+    assert.deepEqual(h.events, ['independent']);
+    assert.equal(h.errors.length, 1);
+    assert.equal(h.errors[0].details.code, code);
+    assert.equal(h.errors[0].details.mayHaveExecuted, false);
+    assert.equal(h.queue.stats().admitted, 1);
+  }
+});
+test('cancellation and disconnection discard suspended admission without consuming capacity', async (t) => {
+  const h = fixture(t);
+  const cancelled = h.enroll('cancelled', () => {
+    throw refill();
+  });
+  const disconnected = h.enroll('disconnected', () => {
+    throw refill();
+  });
+  await h.advance();
+  assert.equal(h.queue.stats().rateDeferrals, 2);
+  h.queue.cancel(cancelled);
+  disconnected.destroyed = true;
+  h.enroll('independent');
+  await h.advance(160);
+  assert.deepEqual(h.events, ['independent']);
+  assert.equal(h.queue.stats().waiting, 0);
+  assert.equal(h.queue.stats().cancelled, 1);
+  assert.deepEqual(h.errors, []);
+});
+test('repeated deferrals never extend the first rate deadline or the original memory deadline', async (t) => {
+  for (const [maxWait, bound] of [
+    [12000, 1750],
+    [500, 500],
+  ]) {
+    const h = fixture(t, maxWait);
+    h.enroll('wait', () => {
+      throw refill('owner', 100);
+    });
+    await h.advance();
+    await h.advance(bound - 1);
+    assert.equal(h.queue.stats().rateDeferrals, 2);
+    await h.advance(1);
+    assert.equal(h.queue.stats().rateExpired, 1);
+    assert.equal(h.errors.length, 1);
+    assert.equal(h.errors[0].details.resource.waitExpired, true);
+    assert.equal(h.errors[0].details.mayHaveExecuted, false);
+    assert.equal(h.queue.stats().waiting, 0);
+    assert.deepEqual(h.events, []);
+  }
+});
+test('admission ignores untrusted or ambiguous errors, and dispatch is never repeated', async (t) => {
+  const h = fixture(t);
+  const failures = [
+    Object.assign(Error('foreign'), { details: refill().details }),
+    refill('global'),
+    refill('owner', -1),
+    refill('owner', NaN),
+    refill('shared', 0),
+    new CoordinationError('RESOURCE_BUSY', 'no estimate'),
+    new CoordinationError('OPERATION_OUTCOME_UNKNOWN', 'uncertain'),
+    refill(),
+    refill(),
+    refill(),
+  ];
+  failures.at(-1).details.mayHaveExecuted = true;
+  failures.at(-2).details.retrySafe = false;
+  failures.at(-3).details.resource.waitExpired = true;
+  for (const error of failures)
+    h.enroll('blocked', () => {
+      throw error;
+    });
+  let attempts = 0;
+  h.queue.enqueue(
+    {},
+    () => {
+      attempts++;
+      throw refill('shared');
+    },
+    (error) => h.errors.push(error),
+    1,
+    () => {},
+  );
+  await h.advance();
+  await h.advance(5000);
+  assert.deepEqual(h.events, []);
+  assert.equal(h.queue.stats().rateDeferrals, 0);
+  assert.equal(h.queue.stats().waiting, 0);
+  assert.equal(h.errors.length, failures.length + 1);
+  assert.deepEqual(h.errors.slice(0, -1), failures);
+  assert.equal(attempts, 1);
+});

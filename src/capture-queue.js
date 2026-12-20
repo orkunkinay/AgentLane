@@ -2,6 +2,24 @@ import { CoordinationError } from '../extension/errors.js';
 import { sampleCaptureCapacity } from './memory-budget.js';
 
 export const captureWaitMs = 12000;
+const refillWaitMs = 1750;
+
+// Only the synchronous pre-dispatch policy gate can request a refill.
+// Never infer replay safety from a journal, transport or executor error.
+function refill(error) {
+  const { code, mayHaveExecuted, retrySafe, resource } = error?.details ?? {};
+  if (
+    error instanceof CoordinationError &&
+    code === 'RESOURCE_BUSY' &&
+    retrySafe === true &&
+    mayHaveExecuted === false &&
+    !resource?.waitExpired &&
+    ['owner', 'shared'].includes(resource?.scope) &&
+    Number.isSafeInteger(resource.retryAfterMs) &&
+    resource.retryAfterMs > 0
+  )
+    return resource;
+}
 
 // Bounded structure and document reads avoid compositor and PNG copies.
 export function captureCost(operation) {
@@ -16,10 +34,19 @@ export class CaptureQueue {
   waiting = new Map();
   running = false;
   backoff = 100;
-  counters = { admitted: 0, cancelled: 0, expired: 0, sampleFailures: 0, waitMs: 0, maxWaitMs: 0 };
+  counters = {
+    admitted: 0,
+    cancelled: 0,
+    expired: 0,
+    rateDeferrals: 0,
+    rateExpired: 0,
+    sampleFailures: 0,
+    waitMs: 0,
+    maxWaitMs: 0,
+  };
 
   stats() {
-    const now = performance.now();
+    const now = this.clock();
     return {
       ...this.counters,
       waiting: this.waiting.size,
@@ -31,13 +58,19 @@ export class CaptureQueue {
     };
   }
 
-  constructor(active, sample = sampleCaptureCapacity, waitMs = captureWaitMs) {
+  constructor(
+    active,
+    sample = sampleCaptureCapacity,
+    waitMs = captureWaitMs,
+    clock = () => performance.now(),
+  ) {
     this.active = active;
     this.sample = sample;
     this.waitMs = waitMs;
+    this.clock = clock;
   }
 
-  enqueue(socket, dispatch, fail, cost = 1) {
+  enqueue(socket, dispatch, fail, cost = 1, admit) {
     if (this.waiting.has(socket)) {
       fail(
         new CoordinationError(
@@ -47,8 +80,15 @@ export class CaptureQueue {
       );
       return;
     }
-    const enqueued = performance.now();
-    this.waiting.set(socket, { dispatch, fail, cost, enqueued, deadline: enqueued + this.waitMs });
+    const enqueued = this.clock();
+    this.waiting.set(socket, {
+      dispatch,
+      fail,
+      cost,
+      admit,
+      enqueued,
+      deadline: enqueued + this.waitMs,
+    });
     this.wake();
   }
 
@@ -74,26 +114,55 @@ export class CaptureQueue {
       } catch {
         this.counters.sampleFailures++;
       }
+      let blocked = false;
       for (const [socket, entry] of this.waiting) {
         if (socket.destroyed) {
           this.waiting.delete(socket);
           continue;
         }
-        if (performance.now() >= entry.deadline) {
+        const now = this.clock();
+        if (now >= entry.deadline) {
           this.waiting.delete(socket);
           this.counters.expired++;
+          if (entry.rateScope) this.counters.rateExpired++;
           const error = new CoordinationError(
             'RESOURCE_BUSY',
-            'Browser memory capacity unavailable before deadline. Nothing was dispatched.',
+            'Browser capacity unavailable before deadline. Nothing was dispatched.',
             { retrySafe: true },
           );
-          error.details.resource = { scope: 'shared', waitExpired: true };
+          error.details.resource = { scope: entry.rateScope ?? 'shared', waitExpired: true };
           entry.fail(error);
           continue;
         }
-        if (this.active() + entry.cost > capacity) break;
+        // An owner waiting for its private refill cannot block a ready peer.
+        // Shared rate and memory shortages preserve FIFO among eligible owners.
+        if (blocked) continue;
+        if (entry.readyAt > now) {
+          blocked = entry.rateScope === 'shared';
+          continue;
+        }
+        if (this.active() + entry.cost > capacity) {
+          blocked = true;
+          continue;
+        }
+        try {
+          entry.admit?.();
+        } catch (error) {
+          const rate = refill(error);
+          if (rate) {
+            if (!entry.rateScope) entry.deadline = Math.min(entry.deadline, now + refillWaitMs);
+            entry.rateScope = rate.scope;
+            entry.readyAt = now + rate.retryAfterMs;
+            this.counters.rateDeferrals++;
+            blocked = rate.scope === 'shared';
+            continue;
+          }
+          this.waiting.delete(socket);
+          entry.fail(error);
+          continue;
+        }
         this.waiting.delete(socket);
-        const waited = performance.now() - entry.enqueued;
+        const waited = this.clock() - entry.enqueued;
         this.counters.waitMs += waited;
         this.counters.maxWaitMs = Math.max(this.counters.maxWaitMs, waited);
         try {
@@ -103,14 +172,16 @@ export class CaptureQueue {
           entry.fail(error);
         }
       }
-      const next = this.waiting.values().next().value;
-      if (next) {
-        this.timer = setTimeout(
-          () => this.wake(),
-          Math.min(this.backoff, next.deadline - performance.now()),
-        );
+      if (this.waiting.size) {
+        const now = this.clock();
+        let delay = this.backoff;
+        for (const entry of this.waiting.values()) {
+          delay = Math.min(delay, entry.deadline - now);
+          if (entry.readyAt > now) delay = Math.min(delay, entry.readyAt - now);
+        }
+        this.timer = setTimeout(() => this.wake(), Math.max(1, Math.ceil(delay)));
       }
-      this.backoff = next && !capacity ? Math.min(800, this.backoff * 2) : 100;
+      this.backoff = this.waiting.size && !capacity ? Math.min(800, this.backoff * 2) : 100;
     } finally {
       this.running = false;
     }

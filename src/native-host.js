@@ -648,8 +648,14 @@ const server = net.createServer((socket) => {
         fence?.();
         const cost = captureCost(m.op);
         const captureFence = cost && captureFenceSupported ? randomUUID() : undefined;
-        const dispatch = () => {
-          if (socket.destroyed || stopping) return;
+        // This gate may wait for the same owner's rate allowance. It must
+        // stay synchronous and precede journaling and forwarding the command.
+        const admit = () => {
+          if (socket.destroyed || stopping)
+            throw new CoordinationError(
+              'OPERATION_CANCELLED',
+              'Connection closed before admission.',
+            );
           if (client.grant && !['close', 'status'].includes(m.op)) client.grant.check();
           if (cost) {
             fence();
@@ -665,6 +671,8 @@ const server = net.createServer((socket) => {
             owner: client.commandOwner ?? client,
             competing: establishedClients > Number(!provisional),
           });
+        };
+        const dispatch = () => {
           let journaled = journalEnabled;
           let inspectionOnly = false;
           const priorOpened = client.opened;
@@ -758,8 +766,12 @@ const server = net.createServer((socket) => {
               if (!socket.destroyed) reportError(error, requestId);
             },
             cost,
+            admit,
           );
-        } else dispatch();
+        } else {
+          admit();
+          dispatch();
+        }
       } catch (e) {
         reportError(e, requestId);
         if (refusing) return;
