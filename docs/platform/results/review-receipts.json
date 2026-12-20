@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "trials": [
+    {
+      "version": 1,
+      "recorded": "2026-12-20T04:35:01.893Z",
+      "revision": "29a9145f82c16bd6cdbda8799c991fcc5a60c645",
+      "engine": "159.0.8154.112",
+      "success": false,
+      "cases": [],
+      "hostedModelCalls": 0,
+      "physicalIsolation": "not measured",
+      "boundary": "pinned isolated synthetic loopback fixture",
+      "currentMode": "marker",
+      "failure": "APPROVAL_DENIED",
+      "ledgerBeforeCleanup": {
+        "accepted": 0,
+        "updates": 0
+      },
+      "ledgerAfterCleanup": {
+        "accepted": 0,
+        "updates": 0
+      },
+      "fixtureDirty": false,
+      "fixtureSha256": "d2501a2a3b01b438eb0ffe9f33c93e96ab64925c611c01f96c804e485eb64879"
+    },
+    {
+      "version": 1,
+      "recorded": "2026-12-20T04:36:31.902Z",
+      "revision": "29a9145f82c16bd6cdbda8799c991fcc5a60c645",
+      "engine": "159.0.8154.112",
+      "success": true,
+      "cases": [
+        {
+          "mode": "marker",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 0,
+            "updates": 0
+          },
+          "ledgerAfter": {
+            "accepted": 0,
+            "updates": 0
+          }
+        },
+        {
+          "mode": "async",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 0,
+            "updates": 0
+          },
+          "acceptedBeforeRevocation": 1,
+          "revocationDeniedFurtherReads": true,
+          "ledgerAfter": {
+            "accepted": 1,
+            "updates": 1
+          }
+        }
+      ],
+      "hostedModelCalls": 0,
+      "physicalIsolation": "not measured",
+      "boundary": "pinned isolated synthetic loopback fixture",
+      "currentMode": "async",
+      "ledgerBeforeCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "ledgerAfterCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "fixtureDirty": true,
+      "fixtureSha256": "133419480443ebd28d9ee1025df8a416ca5a514653678f8f74ee018de57b9801"
+    },
+    {
+      "version": 1,
+      "recorded": "2026-12-20T04:38:54.751Z",
+      "revision": "5c5bef824155e1653091279aa22c8e4514b1e13e",
+      "engine": "159.0.8154.112",
+      "success": true,
+      "cases": [
+        {
+          "mode": "marker",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 0,
+            "updates": 0
+          },
+          "ledgerAfter": {
+            "accepted": 0,
+            "updates": 0
+          }
+        },
+        {
+          "mode": "async",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 1,
+            "updates": 0
+          },
+          "acceptedBeforeRevocation": 1,
+          "revocationDeniedFurtherReads": true,
+          "ledgerAfter": {
+            "accepted": 1,
+            "updates": 1
+          }
+        }
+      ],
+      "hostedModelCalls": 0,
+      "physicalIsolation": "not measured",
+      "boundary": "pinned isolated synthetic loopback fixture",
+      "currentMode": "async",
+      "ledgerBeforeCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "ledgerAfterCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "fixtureDirty": false,
+      "fixtureSha256": "133419480443ebd28d9ee1025df8a416ca5a514653678f8f74ee018de57b9801"
+    },
+    {
+      "version": 1,
+      "recorded": "2026-12-20T04:39:09.152Z",
+      "revision": "5c5bef824155e1653091279aa22c8e4514b1e13e",
+      "engine": "159.0.8154.112",
+      "success": true,
+      "cases": [
+        {
+          "mode": "marker",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 0,
+            "updates": 0
+          },
+          "ledgerAfter": {
+            "accepted": 0,
+            "updates": 0
+          }
+        },
+        {
+          "mode": "async",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 1,
+            "updates": 0
+          },
+          "acceptedBeforeRevocation": 1,
+          "revocationDeniedFurtherReads": true,
+          "ledgerAfter": {
+            "accepted": 1,
+            "updates": 1
+          }
+        }
+      ],
+      "hostedModelCalls": 0,
+      "physicalIsolation": "not measured",
+      "boundary": "pinned isolated synthetic loopback fixture",
+      "currentMode": "async",
+      "ledgerBeforeCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "ledgerAfterCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "fixtureDirty": false,
+      "fixtureSha256": "133419480443ebd28d9ee1025df8a416ca5a514653678f8f74ee018de57b9801"
+    }
+  ]
+}

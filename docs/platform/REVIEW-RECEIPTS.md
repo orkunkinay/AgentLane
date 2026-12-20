@@ -35,14 +35,14 @@ behavior or broaden any permission.
 
 ## Running and evidence
 
-Static/Node verification, with no browser launch:
+Check the fixture and its server in isolation.
 
 ```sh
 node --test test/review-receipts.test.js
 node --check experiments/review-receipts.mjs
 ```
 
-The coordinator runs the browser trial separately:
+Then exercise both cases with a pinned browser.
 
 ```sh
 node scripts/prepare-isolated.mjs --check
@@ -57,10 +57,15 @@ and ledger values around cleanup. Cleanup releases any waiting synthetic gate to
 settle the fixture; a cleanup-only completion must not be presented as the trial's
 successful transaction. No raw page contents or screenshots are retained.
 
-At introduction, the three Node tests pass. They check exact grants and required
-review, the marker page's lack of a transaction request, and the server's explicit
-acceptance/commit gate. The browser trial has not yet been executed. Do not publish
-the table's intended browser outcomes as measured results until that report passes.
+Three Node tests passed. In [the four browser runs](results/review-receipts.json)
+on 20 December 2026 the first fixture returned a boolean decision without a
+request ID. The SDK denied the click and the ledger stayed empty. The corrected
+fixture returns the exact approval ID after checking the proposed action.
+One development run and two repetitions at `5c5bef8` matched both rows of the
+table. The development run identifies its parent revision and the same fixture
+hash as the two repetitions. Every successful case used exactly one review.
+In all three asynchronous cases new reads were denied before the accepted
+transaction finished. No ledger changed during cleanup.
 
 This experiment does not establish application-specific transaction correctness,
 universal prompt-injection containment, physical desktop non-interruption, provider

@@ -183,6 +183,9 @@ without a requested marker. `unverified` means acknowledged input with no
 verified result. Wait for the expected marker or reconcile independently
 before further input. A `refused` attempt consumed no confirmed effect.
 Use independent application receipts for consequential actions.
+[In the controlled trial](REVIEW-RECEIPTS.md) the UI displayed Saved with
+zero committed updates in one case. In another, a transaction accepted
+before revocation committed later.
 
 An objective may also stop as `blocked`, `budget_exhausted` or `unknown`.
 Preserve the run ID, attempt and private checkpoint store. A checkpoint

@@ -494,14 +494,16 @@
         "experiments/browser-jobs.mjs",
         "test/browser-teardown.test.js",
         "test/platform-session.test.js",
-        "experiments/platform-scroll.mjs"
+        "experiments/platform-scroll.mjs",
+        "experiments/review-receipts.mjs"
       ],
       "benchmarks": [
         "docs/platform/DURABLE.md",
         "docs/platform/TEARDOWN.md",
         "docs/platform/results/profile-retention.json",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/integration.json"
+        "docs/platform/results/integration.json",
+        "docs/platform/results/review-receipts.json"
       ],
       "limitations": "Explicit reconciliation records operator evidence. A completed command alone cannot prove site success."
     },
@@ -976,10 +978,14 @@
         "experiments/scoped-chrome.mjs",
         "experiments/semantic-document.mjs",
         "test/platform-session.test.js",
-        "test/semantic-projection.test.js"
+        "test/semantic-projection.test.js",
+        "test/review-receipts.test.js",
+        "experiments/review-receipts.mjs"
       ],
       "benchmarks": [
-        "docs/platform/SEMANTICS.md"
+        "docs/platform/SEMANTICS.md",
+        "docs/platform/REVIEW-RECEIPTS.md",
+        "docs/platform/results/review-receipts.json"
       ],
       "limitations": "Exact request, state and review checks constrain the proposed operation. Site handlers can cause unexpected authenticated effects after an authorized click. Confirm consequential outcomes independently."
     },

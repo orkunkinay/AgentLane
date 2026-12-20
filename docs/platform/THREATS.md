@@ -133,10 +133,11 @@ security assumptions cannot be met.
   UDP on ports 53 and 443. Resolver changes used mocks. Test an authorized
   deployment's DNS, host firewall, gateway access and network policies separately.
   An unreachable UDP socket is limited evidence for QUIC containment.
-- **Sensitive-site behavior.** Fixture prompt injection and approval tests cover known
-  cases. Add controlled same-origin controls with misleading labels, changing state,
-  frame transitions and asynchronous effects. Independent server receipts are needed
-  for consequential business outcomes. Avoid hostile sites with personal accounts.
+- **Sensitive-site behavior.** [Reviewed synthetic controls](REVIEW-RECEIPTS.md)
+  demonstrated a misleading success label and a delayed effect after revocation.
+  Frame transitions and site-specific behavior need dedicated checks. Require
+  independent server receipts for consequential outcomes. Avoid hostile sites
+  with personal accounts.
 - **Retention and operator extensions.** Test canary content through custom event
   handlers, Docker logs, provider adapters, crash leftovers, queue cleanup and backup
   restoration. Provider retention cannot be proven by local fixtures. Checkpoints
