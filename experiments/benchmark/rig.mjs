@@ -1,3 +1,4 @@
+import { fixtureBrowserEnvironment, registerFixtureNativeHost } from '../native-host-fixture.mjs';
 import { chromium } from 'playwright';
 import { mkdtemp, cp, appendFile, mkdir, writeFile, chmod, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -23,6 +24,7 @@ export async function createRig(origin, options) {
       '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
     );
     context = await chromium.launchPersistentContext(profile, {
+      env: await fixtureBrowserEnvironment(profile),
       chromiumSandbox: true,
       headless: !options.headed,
       channel: 'chromium',
@@ -76,16 +78,16 @@ export async function createRig(origin, options) {
         { mode: 0o700 },
       );
       await chmod(launcher, 0o700);
-      await writeFile(
-        join(hosts, 'org.agentlane.browser.json'),
-        JSON.stringify({
-          name: 'org.agentlane.browser',
-          description: 'Disposable benchmark',
-          path: launcher,
-          type: 'stdio',
-          allowed_origins: [`chrome-extension://${new URL(worker.url()).host}/`],
-        }),
-      );
+      await registerFixtureNativeHost({
+        profile,
+        extensionId: new URL(worker.url()).host,
+        launcher,
+        stateDir: state,
+        script: join(sourceRoot, 'src/native-host.js'),
+        pidFile: nativePidFile,
+        preload: options.traceAdmission ? ['--import', join(profile, 'trace-admission.mjs')] : [],
+        resourceMode: options.resourceMode,
+      });
       bridgeState = state;
       await worker.evaluate(() => globalThis.benchConnect());
       await stat(join(state, 'browser.sock'));

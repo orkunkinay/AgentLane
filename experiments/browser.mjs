@@ -1,3 +1,4 @@
+import { fixtureBrowserEnvironment, registerFixtureNativeHost } from './native-host-fixture.mjs';
 import { chromium } from 'playwright';
 import { mkdtemp, rm, mkdir, writeFile, cp, appendFile, chmod, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -68,6 +69,7 @@ await (async () => {
       '\nglobalThis.testLane = lane; globalThis.testConnect = connect; globalThis.testPort = () => port; chrome.runtime.onConnect.addListener(()=>{}); // Instrumented disposable test build only\n',
     );
     const opts = {
+      env: await fixtureBrowserEnvironment(profile),
       chromiumSandbox: true,
       headless: !process.env.AGENTLANE_HEADED,
       channel: 'chromium',
@@ -114,16 +116,13 @@ await (async () => {
         { mode: 0o700 },
       );
       await chmod(launcher, 0o700);
-      await writeFile(
-        join(hosts, 'org.agentlane.browser.json'),
-        JSON.stringify({
-          name: 'org.agentlane.browser',
-          description: 'Disposable test host',
-          path: launcher,
-          type: 'stdio',
-          allowed_origins: [`chrome-extension://${id}/`],
-        }),
-      );
+      await registerFixtureNativeHost({
+        profile,
+        extensionId: id,
+        launcher,
+        stateDir: state,
+        script: resolve('src/native-host.js'),
+      });
       await worker.evaluate(() => {
         globalThis.testLane.documentConsent = true;
         globalThis.testConnect();

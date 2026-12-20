@@ -1,3 +1,4 @@
+import { fixtureBrowserEnvironment, registerFixtureNativeHost } from './native-host-fixture.mjs';
 // Test the real setup UI and bridge handshake without touching the user's Chrome profile.
 import { verifyDisposablePasskey } from './passkey-fixture.mjs';
 import { chromium } from 'playwright';
@@ -25,6 +26,7 @@ try {
   await new Promise((resolve) => fixture.listen(0, '127.0.0.1', resolve));
   const fixtureOrigin = `http://localhost:${fixture.address().port}`;
   context = await chromium.launchPersistentContext(profile, {
+    env: await fixtureBrowserEnvironment(profile),
     chromiumSandbox: true,
     headless: true,
     channel: 'chromium',
@@ -93,16 +95,14 @@ try {
     { mode: 0o700 },
   );
   await chmod(launcher, 0o700);
-  await writeFile(
-    join(hosts, 'org.agentlane.browser.json'),
-    JSON.stringify({
-      name: 'org.agentlane.browser',
-      description: 'Disposable UI test',
-      path: launcher,
-      type: 'stdio',
-      allowed_origins: [`chrome-extension://${id}/`],
-    }),
-  );
+  await registerFixtureNativeHost({
+    profile,
+    extensionId: id,
+    launcher,
+    stateDir,
+    script: resolve('src/native-host.js'),
+    pidFile: join(profile, 'native.pid'),
+  });
   await mkdir(stateDir, { mode: 0o700 });
   const journal = join(stateDir, 'operations.sqlite');
   const damaged = 'Disposable invalid journal';
@@ -347,6 +347,7 @@ try {
   const restart = async () => {
     await context.close();
     context = await chromium.launchPersistentContext(profile, {
+      env: await fixtureBrowserEnvironment(profile),
       chromiumSandbox: true,
       headless: true,
       channel: 'chromium',

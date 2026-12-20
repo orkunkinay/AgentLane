@@ -1,3 +1,4 @@
+import { fixtureBrowserEnvironment, registerFixtureNativeHost } from './native-host-fixture.mjs';
 // Controlled legacy transfer fixture. No personal profile or local file picker.
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -112,6 +113,7 @@ try {
     '\nglobalThis.fileTestLane=lane;globalThis.fileTestConnect=connect;\n',
   );
   context = await chromium.launchPersistentContext(profile, {
+    env: await fixtureBrowserEnvironment(profile),
     channel: 'chromium',
     headless: true,
     chromiumSandbox: true,
@@ -140,16 +142,13 @@ try {
     `#!/bin/sh\nAGENTLANE_STATE_DIR=${quote(state)} exec ${quote(process.execPath)} ${quote(join(root, 'src/native-host.js'))} "$@"\n`,
     { mode: 0o700 },
   );
-  await writeFile(
-    join(hosts, 'org.agentlane.browser.json'),
-    JSON.stringify({
-      name: 'org.agentlane.browser',
-      description: 'Disposable file fixture',
-      path: launcher,
-      type: 'stdio',
-      allowed_origins: [`chrome-extension://${new URL(worker.url()).host}/`],
-    }),
-  );
+  await registerFixtureNativeHost({
+    profile,
+    extensionId: new URL(worker.url()).host,
+    launcher,
+    stateDir: state,
+    script: join(root, 'src/native-host.js'),
+  });
   await worker.evaluate(() => fileTestConnect());
   protocol = new Client({ name: 'controlled-file-fixture', version: '1' });
   const transport = new StdioClientTransport({

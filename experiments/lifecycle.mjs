@@ -1,3 +1,4 @@
+import { fixtureBrowserEnvironment } from './native-host-fixture.mjs';
 // Actual MV3 termination + browser relaunch, synthetic disposable profile only.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -123,8 +124,9 @@ try {
   const profile = dirname(rig.bridgeState),
     extension = join(profile, 'extension');
   await rig.context.close();
-  const launch = () =>
+  const launch = async () =>
     chromium.launchPersistentContext(profile, {
+      env: await fixtureBrowserEnvironment(profile),
       chromiumSandbox: true,
       headless: true,
       channel: 'chromium',

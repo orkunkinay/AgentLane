@@ -1,3 +1,4 @@
+import { fixtureBrowserEnvironment } from './native-host-fixture.mjs';
 // Native-picker focus probe. Uses only synthetic pages and a disposable Chrome profile.
 import { chromium } from 'playwright';
 import { mkdtemp, cp, appendFile, rm, mkdir, writeFile } from 'node:fs/promises';
@@ -26,6 +27,7 @@ try {
   });
   await appendFile(join(extension, 'worker.js'), '\nglobalThis.testLane=lane;\n');
   context = await chromium.launchPersistentContext(profile, {
+    env: await fixtureBrowserEnvironment(profile),
     chromiumSandbox: true,
     headless: !process.env.AGENTLANE_HEADED,
     channel: 'chromium',
