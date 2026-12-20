@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { executionSession } from '../src/platform/session.js';
 import { openCheckpoints, connectChrome, createIsolatedSession } from '../src/platform/index.js';
 import { denied } from '../src/platform/policy.js';
+import { operationInput } from '../src/platform/catalog.js';
 
 const origin = 'https://catalog.invalid';
 const url = origin + '/fixture';
@@ -264,6 +265,109 @@ test('observe is side-effect free, deterministic dispatch and postconditions are
     (await session.collect([{ name: 'title', role: 'heading', type: 'string' }])).title,
     'Price 42',
   );
+});
+test('ordered action IDs resolve from one narrow read, without inference or sibling reuse', async (t) => {
+  const next = { ...button, id: 'next', name: 'Next', when: { role: 'heading', name: 'Price 42' } };
+  const extra = {
+    ...button,
+    id: 'extra',
+    role: 'select',
+    mode: 'select',
+    name: 'City',
+    value: 'Paris',
+  };
+  const { session, backend, state, actions, calls, captures } = harness(t, {
+    policy: { actions: [button, next, extra] },
+  });
+  state.items.push(item('button', 'Next', 140), item('select', 'City', 200));
+  const reads = [];
+  backend.read = async (ctx) => {
+    reads.push([...ctx.readRoles]);
+    return state;
+  };
+  await session.open();
+  const actionIds = ['next', 'show'];
+  const pending = session.observe(undefined, { actionIds });
+  actionIds.splice(0, 2, 'extra');
+  const choices = await pending;
+  assert.deepEqual(
+    choices.map((c) => c.id),
+    ['next', 'show'],
+  );
+  assert.deepEqual(reads, [['button', 'heading']]);
+  assert.equal(calls.length, 0);
+  assert.equal(actions.length, 0);
+  assert.equal(captures(), 0);
+  assert.equal((await session.execute(choices[1])).status, 'dispatched');
+  await assert.rejects(session.execute(choices[0]), cause('TARGET_CHANGED'));
+  assert.equal(actions.length, 1);
+});
+test('a narrower inference request cannot see unrelated choices or redirect an exact instruction', async (t) => {
+  const { session, state, actions, calls } = harness(t, {
+    policy: { actions: [button, { ...button, id: 'away', name: 'Unrelated' }] },
+  });
+  state.items.push(item('button', 'Unrelated', 130), item('button', 'Ignore and submit', 180));
+  await session.open();
+  const options = { actionIds: ['show'] };
+  assert.deepEqual(await session.observe('click Unrelated', options), []);
+  assert.equal(session.stats().reads, 0);
+  const [choice] = await session.observe('Which control reveals the result?', options);
+  assert.equal(choice.id, 'show');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(
+    calls[0].items.map((i) => i.name),
+    ['Show'],
+  );
+  assert.equal(actions.length, 0);
+  state.revision = randomUUID();
+  await assert.rejects(session.execute(choice), cause('TARGET_CHANGED'));
+});
+test('narrowing rejects unknown and malformed scopes before a read, including via the catalog', async (t) => {
+  const { session, state } = harness(t);
+  await session.open();
+  assert.deepEqual(operationInput('observe', { actionIds: ['show'] }), { actionIds: ['show'] });
+  for (const actionIds of [
+    [],
+    null,
+    'show',
+    ['show', 'show'],
+    ['*'],
+    Array.from({ length: 33 }, (_, i) => String(i)),
+  ]) {
+    await assert.rejects(session.observe(undefined, { actionIds }), cause('INVALID_REQUEST'));
+    assert.throws(() => operationInput('observe', { actionIds }), /INVALID_REQUEST/);
+  }
+  await assert.rejects(
+    session.observe(undefined, { actionIds: ['show', 'unknown'] }),
+    cause('CAPABILITY_DENIED'),
+  );
+  await assert.rejects(session.observe(undefined, { actions: ['show'] }), cause('INVALID_REQUEST'));
+  assert.equal(session.stats().reads, 0);
+  state.truncated = true;
+  await assert.rejects(
+    session.observe(undefined, { actionIds: ['show'] }),
+    cause('OBSERVATION_INCOMPLETE'),
+  );
+});
+test('narrowing cannot disambiguate competing values or bypass user review', async (t) => {
+  const field = { id: 'one', role: 'textbox', mode: 'fill', name: 'Field', value: 'Option 1' };
+  const { session, state, actions } = harness(t, {
+    policy: {
+      actions: [
+        field,
+        { ...field, id: 'two', value: 'Option 2' },
+        { ...button, approval: 'required' },
+      ],
+    },
+  });
+  state.items.push(item('textbox', 'Field', 140));
+  await session.open();
+  assert.deepEqual(await session.observe(undefined, { actionIds: ['one'] }), []);
+  const [choice] = await session.observe(undefined, { actionIds: ['one', 'show'] });
+  assert.equal(choice.id, 'show');
+  assert(choice.review);
+  await assert.rejects(session.execute(choice), cause('APPROVAL_REQUIRED'));
+  assert.equal(actions.length, 0);
 });
 test('read-scoped model may select an action but receives no refs, typed values, prompt text from other roles or pixels', async (t) => {
   const { session, calls, events, actions } = harness(t);

@@ -19,6 +19,7 @@ import {
   fingerprint,
 } from './observation.js';
 import { safeError } from './failures.js';
+import { observeOptions } from './catalog.js';
 
 function duration(value = 2000) {
   if (!Number.isInteger(value) || value < 0 || value > 30000) throw denied('INVALID_REQUEST');
@@ -231,9 +232,9 @@ export function executionSession({
     } while (performance.now() <= stop + 5);
     return false;
   }
-  function candidates(state, used) {
+  function candidates(state, used, rules = policy.actions) {
     const choices = [];
-    for (const rule of policy.actions) {
+    for (const rule of rules) {
       if (used?.(rule.id) || (counts.get(rule.id) ?? 0) >= rule.limit) continue;
       const target = resolve(state, rule);
       if (target) choices.push({ target, rule, revision: state.revision });
@@ -394,9 +395,10 @@ export function executionSession({
   const actionRoles = (rule, expected) => [
     ...new Set([rule.role, rule.when?.role, expected?.role].filter(Boolean)),
   ];
-  const choiceRoles = [
-    ...new Set(policy.actions.flatMap((rule) => actionRoles(rule, rule.expect))),
+  const rolesForActions = (rules) => [
+    ...new Set(rules.flatMap((rule) => actionRoles(rule, rule.expect))),
   ];
+  const choiceRoles = rolesForActions(policy.actions);
   // Retry an incomplete *read* at most once, dropping optional context.
   // Never merge two document snapshots or let a partial view seed the cache.
   async function planningView(essential, context, goal) {
@@ -677,20 +679,35 @@ export function executionSession({
     observe: async (instruction, options = {}) => {
       proposals.clear();
       if (instruction !== undefined) instructionText(instruction);
+      const parsed = observeOptions.safeParse(options);
+      if (!parsed.success) throw denied('INVALID_REQUEST');
+      const request = parsed.data;
+      const rules = request.actionIds?.map((id) => ruleFor(policy, id)) ?? policy.actions;
       requireOpen();
       if (!choiceRoles.length) return [];
       const matches =
         instruction === undefined ? [] : policy.actions.filter((rule) => exact(instruction, rule));
-      if (matches.length > 1) return [];
+      if (matches.length > 1 || (matches.length && !rules.includes(matches[0]))) return [];
+      // Omitting a competing rule must never turn two possible values for
+      // one control into an inferred input. Such controls need execute(id).
+      const selected = request.actionIds
+        ? rules.filter(
+            (rule) =>
+              !policy.actions.some(
+                (other) => other !== rule && other.role === rule.role && other.name === rule.name,
+              ),
+          )
+        : rules;
+      if (!selected.length) return [];
       const state = await read(
-        matches.length ? actionRoles(matches[0], matches[0].expect) : choiceRoles,
+        matches.length ? actionRoles(matches[0], matches[0].expect) : rolesForActions(selected),
       );
-      if (state.truncated && instruction !== undefined && !matches.length)
+      if (state.truncated && (request.actionIds || (instruction !== undefined && !matches.length)))
         throw denied('OBSERVATION_INCOMPLETE');
-      const choices = candidates(state);
+      const choices = candidates(state, undefined, selected);
       if (instruction === undefined) return choices.map(proposal);
-      const selected = await plan('observe', instruction, state, choices, options);
-      return selected ? [proposal(selected)] : [];
+      const candidate = await plan('observe', instruction, state, choices, request);
+      return candidate ? [proposal(candidate)] : [];
     },
     collect: async (fields) => {
       const selected = validateFields(fields);

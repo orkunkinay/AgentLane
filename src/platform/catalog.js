@@ -11,6 +11,15 @@ const modelOptions = {
   retry: z.boolean().optional(),
   visual: z.boolean().optional(),
 };
+export const observeOptions = z.strictObject({
+  ...modelOptions,
+  actionIds: z
+    .array(id)
+    .min(1)
+    .max(32)
+    .refine((ids) => new Set(ids).size === ids.length)
+    .optional(),
+});
 const verification = { expect: conditionSchema.optional(), timeoutMs };
 const fields = z
   .array(
@@ -72,8 +81,8 @@ const methods = [
   ],
   [
     'observe',
-    'List allowed actions or propose one without execution. Proposals expire within five seconds.',
-    { instruction: text.optional(), ...modelOptions },
+    'List eligible actions in the requested grant order, or propose one for an instruction. One use invalidates the set. Proposals expire within five seconds.',
+    { instruction: text.optional(), ...observeOptions.shape },
   ],
   [
     'execute',

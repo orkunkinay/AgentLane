@@ -205,7 +205,7 @@
     },
     {
       "name": "observe",
-      "summary": "List allowed actions or propose one without execution. Proposals expire within five seconds.",
+      "summary": "List eligible actions in the requested grant order, or propose one for an instruction. One use invalidates the set. Proposals expire within five seconds.",
       "modes": [
         "chrome",
         "isolated"
@@ -232,6 +232,15 @@
           },
           "visual": {
             "type": "boolean"
+          },
+          "actionIds": {
+            "minItems": 1,
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,100}$"
+            }
           }
         },
         "additionalProperties": false
