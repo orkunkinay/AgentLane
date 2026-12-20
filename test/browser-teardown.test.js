@@ -116,6 +116,14 @@ test('unresponsive teardown has a bounded failure and does not regain authority 
   assert.equal(calls, 1);
 });
 test('setup failure waits for teardown and failed setup cleanup surfaces as fatal', async (t) => {
+  const original = process.env.TMPDIR;
+  const scratch = mkdtempSync(join(tmpdir(), 'teardown-failed-'));
+  process.env.TMPDIR = scratch;
+  t.after(() => {
+    if (original === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = original;
+    rmSync(scratch, { recursive: true, force: true });
+  });
   const done = deferred(),
     started = deferred();
   let calls = 0;

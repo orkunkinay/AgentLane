@@ -1,5 +1,9 @@
 import { chromium } from 'playwright';
 import { randomUUID, createHash } from 'node:crypto';
+import { lstatSync, mkdtempSync, rmdirSync, statfsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { isAbsolute, join } from 'node:path';
 import { roles as semanticRoles } from './roles.js';
 import { validateRecords } from './fields.js';
 import { semanticDocument } from '../../extension/semantic.js';
@@ -14,7 +18,7 @@ const cleanupFailure = () =>
     { code: 'BROWSER_CLEANUP_FAILED' },
   );
 // Internal lifecycle helper. Every caller joins the same bounded teardown.
-export function browserCloser(browser, onClosing, signal) {
+export function browserCloser(browser, onClosing, signal, afterClose) {
   let pending;
   const close = () => {
     if (pending) return pending;
@@ -24,6 +28,7 @@ export function browserCloser(browser, onClosing, signal) {
       const timer = setTimeout(() => reject(cleanupFailure()), 10000);
       Promise.resolve()
         .then(() => browser.close())
+        .then(afterClose)
         .then(
           () => {
             clearTimeout(timer);
@@ -43,6 +48,59 @@ export function browserCloser(browser, onClosing, signal) {
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) abort();
   return close;
+}
+
+// Playwright provisions a fresh profile. Chromium also consults HOME for
+// trust and platform configuration, independently of the profile directory.
+function browserHome() {
+  const rootPath = tmpdir();
+  if (!isAbsolute(rootPath)) throw Error('Use an absolute worker temporary directory');
+  if (process.env.AGENTLANE_WORKER_TMPFS !== undefined) {
+    // The single-tenant worker can provision its own ephemeral CA store.
+    // Do not accept an arbitrary path, host home or shared Unix /tmp.
+    const root = lstatSync('/tmp');
+    if (
+      process.env.AGENTLANE_WORKER_TMPFS !== '1' ||
+      process.platform !== 'linux' ||
+      rootPath !== '/tmp' ||
+      !root.isDirectory() ||
+      !root.uid ||
+      root.uid !== process.getuid() ||
+      (root.mode & 0o777) !== 0o700 ||
+      statfsSync('/tmp').type !== 0x01021994 // Linux TMPFS_MAGIC
+    )
+      throw Error('A private worker tmpfs is required');
+    return { path: '/tmp' };
+  }
+  const path = mkdtempSync(join(rootPath, 'al-isolated-'));
+  const created = lstatSync(path);
+  const check = () => {
+    const current = lstatSync(path);
+    if (
+      !current.isDirectory() ||
+      current.uid !== process.getuid() ||
+      current.mode & 0o077 ||
+      current.dev !== created.dev ||
+      current.ino !== created.ino
+    )
+      throw cleanupFailure();
+  };
+  check();
+  return {
+    path,
+    discardEmpty() {
+      // A failed launch may still be running. Leave nonempty data for the
+      // supervisor rather than deleting a live process's files.
+      try {
+        check();
+        rmdirSync(path);
+      } catch {}
+    },
+    async remove() {
+      check();
+      await rm(path, { recursive: true, maxRetries: 2, retryDelay: 30 });
+    },
+  };
 }
 
 export function fixtureOrigin(value) {
@@ -89,6 +147,7 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
       ? chromium.executablePath()
       : undefined;
   signal?.throwIfAborted();
+  const home = browserHome();
   let browser;
   try {
     browser = await chromium.launch({
@@ -96,11 +155,12 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
       executablePath,
       chromiumSandbox: true,
       proxy,
-      env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.TMPDIR || '/tmp' },
+      env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: home.path, TMPDIR: home.path },
       args: ['--disable-quic'],
       timeout: 15000,
     });
   } catch {
+    home.discardEmpty?.();
     // The library attempted a launch but returned no owned handle. A supervisor
     // must terminate this worker before trusting that process capacity is free.
     throw Object.assign(
@@ -161,6 +221,7 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
       frameDigest = undefined;
     },
     signal,
+    home.remove,
   );
   try {
     signal?.throwIfAborted();
