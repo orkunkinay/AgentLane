@@ -50,6 +50,18 @@ and [Node security advisories](https://nodejs.org/en/blog/vulnerability/).
 
 ## Measured results
 
+On 20 December 2026 the [deadline-aware builds](results/deadline-images.json)
+from `a41c794` passed sequential local scans with Trivy 0.77.0 and the same
+19 December 19:08 UTC database. High and critical counts were zero for both
+roles on both architectures. ARM worker and gateway sizes were 750,185,271
+and 144,193,813 bytes. The amd64 pair measured 757,099,771 and 149,175,770
+bytes. The ARM worker passed non-root sandbox startup, isolated browser
+collection and [two private network and retention runs](OBSERVATION-PRIVACY.md#worker-and-gateway).
+The amd64 runs here covered package and version checks only. See the
+[full-system emulation record](AMD64.md) for the separate earlier images.
+
+### Earlier image comparison
+
 The [full summary](results/image-qualification.json) uses the 19 December 2026
 19:08 UTC advisory snapshot and Trivy 0.77.0. These are local Linux image
 configuration IDs. No image was uploaded. Byte counts are Docker's local

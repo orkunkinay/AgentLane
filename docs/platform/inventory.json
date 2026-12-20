@@ -558,13 +558,15 @@
         "test/platform-session.test.js",
         "test/execution-retention.test.js",
         "test/fleet-cli.test.js",
-        "test/fleet-deadline.test.js"
+        "test/fleet-deadline.test.js",
+        "test/backup-recovery.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
         "docs/platform/TEARDOWN.md",
         "docs/platform/results/profile-retention.json",
-        "docs/platform/EXECUTION-RETENTION.md"
+        "docs/platform/EXECUTION-RETENTION.md",
+        "docs/platform/BACKUPS.md"
       ],
       "limitations": "Surviving metadata cannot restore a lost login or tab. An external supervisor must restart terminated processes."
     },
@@ -595,7 +597,8 @@
         "docs/platform/DEPLOYMENT.md",
         "docs/platform/results/fleet-soak.json",
         "docs/platform/ENGINE.md",
-        "docs/platform/results/private-gateway.json"
+        "docs/platform/results/private-gateway.json",
+        "docs/platform/results/container-privacy.json"
       ],
       "limitations": "Pinned stable shell and controlled HTTPS receipt qualified on Linux arm64. Native AMD64 runtime and arbitrary production DNS require separate checks."
     },
@@ -864,10 +867,13 @@
         "docs/platform/PORT.md",
         "test/site-preview.test.js",
         "experiments/site-preview.mjs",
-        "scripts/site.mjs"
+        "scripts/site.mjs",
+        "docs/MANUAL-SETUP.md",
+        "docs/VALIDATION.md",
+        "CONTRIBUTING.md"
       ],
       "benchmarks": [],
-      "limitations": "Responsive visual inspection and 12 Chromium checks passed. Historical store screenshots and source previews differ. Refresh remaining installation, migration and contributor entry points."
+      "limitations": "The 12 local website preview combinations, command wrapping and clipboard stubs passed. Store captures remain historical. Check the final source, migration commands and archived examples against the packaged release."
     },
     {
       "id": "REL-01",
@@ -1250,7 +1256,11 @@
         "test/fleet-cli.test.js",
         "test/isolated-home.test.js",
         "deploy/worker/profile-retention.mjs",
-        "test/experiment-output.test.js"
+        "test/experiment-output.test.js",
+        "test/observation-privacy.test.js",
+        "test/backup-recovery.test.js",
+        "test/private-records-fixture.test.js",
+        "deploy/worker/private-network-test.mjs"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
@@ -1258,9 +1268,12 @@
         "docs/platform/FLEET.md",
         "docs/platform/TEARDOWN.md",
         "docs/platform/results/profile-retention.json",
-        "docs/platform/EXECUTION-RETENTION.md"
+        "docs/platform/EXECUTION-RETENTION.md",
+        "docs/platform/OBSERVATION-PRIVACY.md",
+        "docs/platform/BACKUPS.md",
+        "docs/platform/results/container-privacy.json"
       ],
-      "limitations": "Queue retirement preserves opaque reconciliation evidence. Unknown payloads require explicit resolution. Abrupt worker termination left three private directories until container removal. Verify shutdown and control snapshots, backups, client copies and provider retention independently."
+      "limitations": "Fresh synthetic markers cover application output, callbacks, provider request shaping, the browser broker, Docker logs, stopped queue purge and restore. Control-store projections and external operator hooks need separate review. No provider, client, snapshot, RAM or physical erasure guarantee."
     },
     {
       "id": "SEC-014",
@@ -1295,7 +1308,8 @@
         "docs/platform/MINIMUM-NODE.md",
         "docs/platform/results/port.json",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/integration.json"
+        "docs/platform/results/integration.json",
+        "docs/platform/results/deadline-images.json"
       ],
       "limitations": "Arm64 and amd64 image package scans passed the recorded snapshot. The superseded combined worker is not suitable for deployment. New advisories and external components require ongoing review. Final source, extension, and migration checks pending."
     },

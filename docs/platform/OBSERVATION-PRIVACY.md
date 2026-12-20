@@ -66,3 +66,32 @@ control lifecycle. Separate Fleet and execution queue retention tests cover thei
 payloads and WAL behavior. SEC-013 still requires accurate operator retention,
 crash-artifact handling and external-copy limitations; these canary tests do not
 make those responsibilities disappear.
+
+## Worker and gateway
+
+On 20 December 2026, `a523ac2` ran the [private Compose fixture](NETWORK-TESTS.md)
+twice on Linux arm64, using [these pinned worker and gateway builds](results/deadline-images.json).
+Use both `orchestrate` and `orchestrate-records` with that fixture. Each server
+returned a fresh random marker as the heading. Its exact value had to reach the
+authorized result. The fixture checked the marker prefix, along with known article
+values, against six routine projections, the final report and both streams of each
+service log. It required real service events to detect missing log capture.
+
+| [Run](results/container-privacy.json) | Worker log bytes, stdout / stderr | Gateway log bytes, stdout / stderr | Terminal payloads purged | Marker present before / after |
+| --- | ---: | ---: | ---: | --- |
+| Single heading | 101 / 75 | 25 / 0 | 1 | yes / no |
+| Heading, complete listing, incomplete listing | 112 / 222 | 25 / 0 | 3 | yes / no |
+
+The six projections were status, health, monitor, timeline, retention status
+and Prometheus metrics. The worker was paused and both services were stopped
+before inspecting database files and running the purge in one-off containers.
+Both stopped stores had only a main database file. Both retained the completed
+ID with null payload and result. The fixture removed the projects and volumes.
+[WAL and backup tests](BACKUPS.md) separately demonstrate older snapshots,
+blocked checkpoints and a stale paused copy. See `test/platform-fleet-retention.test.js`
+for resubmission after purge.
+
+These are plaintext checks of selected synthetic values. They do not establish
+erasure of all encodings, storage media, client copies, external logs, backups,
+browser process memory or provider records. In particular, the recipient
+of the explicit `result` command already has a copy. Keep it private.

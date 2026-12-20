@@ -159,6 +159,12 @@ state. Deleting history also removes deduplication evidence. Local cleanup canno
 revoke copies already delivered to a client or model provider. There is no universal
 auditable secure-erasure guarantee.
 
+Follow the [stopped queue recovery procedure](docs/platform/BACKUPS.md) before
+restoring Fleet. An older snapshot can omit the pause flag or restore private
+values and runnable jobs. Compare external receipts and deletion decisions
+before allowing claims. [Synthetic marker tests](docs/platform/OBSERVATION-PRIVACY.md)
+describe exactly which outputs and stores were checked.
+
 ## Self-hosted isolated workers
 
 The [deployment envelope](docs/platform/DEPLOYMENT.md) uses fresh sandboxed non-root

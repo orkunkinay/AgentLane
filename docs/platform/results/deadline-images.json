@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "buildInputs": "a41c79402ffa41002888c2e30b122db70c27ae2a",
+  "scans": [
+    {
+      "scanner": "0.77.0",
+      "database": {
+        "updated": "2026-12-19T19:08:14.660479824Z",
+        "next": "2026-12-20T19:08:14.660479283Z"
+      },
+      "node": "v24.24.0",
+      "browser": "159.0.8154.112",
+      "images": [
+        {
+          "role": "runtime",
+          "id": "sha256:13910d4d105df7486f2ca35a2c186891fc4c3f1b78ac40956bcee2a2cb3676d7",
+          "architecture": "arm64",
+          "bytes": 750185271,
+          "os": 81,
+          "npm": 4,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "c6daf626d4bdc052994ee7f0c607c2977a5fa29aee104cedaaf63323455803dc",
+          "sbomSha256": "97547bf6917c59f3dd0b8a0cca1fb8321dea0eeba51ecb729bc0d35360ba1312"
+        },
+        {
+          "role": "egress",
+          "id": "sha256:b416908a3105a7ef44bf5d0d9a9c8150a82f5690085e7f70ddf8a0bfa6231fba",
+          "architecture": "arm64",
+          "bytes": 144193813,
+          "os": 25,
+          "npm": 2,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "a4e251b04e513f566de38707759f18a35c3984ad63153c820978e6e613383ce6",
+          "sbomSha256": "477e407dabdf54554dd3ef765d7578a4af6e2b1fe12ba8596bb043a56e3fcf49"
+        }
+      ],
+      "engine": {
+        "tree": "52ec6880d3038e36c429868a3069937a9b3a5fb34c57b77b82b0afe55096b01f",
+        "archive": "c9133d3f2ab193c266b6b5611e65d30813c8168896e15d00440df4030757bd00"
+      },
+      "completed": "2026-12-20T05:09:57.827Z"
+    },
+    {
+      "scanner": "0.77.0",
+      "database": {
+        "updated": "2026-12-19T19:08:14.660479824Z",
+        "next": "2026-12-20T19:08:14.660479283Z"
+      },
+      "node": "v24.24.0",
+      "browser": "159.0.8154.112",
+      "images": [
+        {
+          "role": "runtime",
+          "id": "sha256:288f212d481d246a81c9b5d9a1aa02a2bed0f9c18724b0e69a49b8dbdb212dd0",
+          "architecture": "amd64",
+          "bytes": 757099771,
+          "os": 83,
+          "npm": 4,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "635b6b5f4958fbe3d76fd5535d26e928221ff0b7ae7cf867798c365b4f7916fd",
+          "sbomSha256": "ba76a5024c20c46226fb4c4d636832d87643a95d319ea41eba46eee073746358"
+        },
+        {
+          "role": "egress",
+          "id": "sha256:1d4beaa6d2486bf52ffa9e7ea323ba7b350f272645367686da8f639111fe9e8c",
+          "architecture": "amd64",
+          "bytes": 149175770,
+          "os": 25,
+          "npm": 2,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "1db69a5dbee1d33195035b5132d5a835b40c35cf927b6c4d5e031692273c5956",
+          "sbomSha256": "43df4bc3c9fd3ce7a58159b511d30439600bfa30856d75cabd12c9c502d5ab75"
+        }
+      ],
+      "engine": {
+        "tree": "23ab085fbe1d9170d72502fa886ddc9ea0f75f22de6d673bf450dac382436638",
+        "archive": "698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802"
+      },
+      "completed": "2026-12-20T05:11:23.159Z"
+    }
+  ]
+}

@@ -190,6 +190,11 @@ storage telemetry. These commands retain IDs/digests and never make an old job
 eligible for replay. Unknown and active work remain protected. Backups and copies
 require their own independent retention policy. See [fleet storage limits](FLEET.md).
 
+Use the [stopped queue drill](BACKUPS.md) before any restoration. Keep supervisors
+stopped and inspect a private copy. Retain matching sidecars and compare independent
+receipts and deletion decisions before resuming. A pre-purge backup can reintroduce
+both private content and already executed work.
+
 For a trusted local Prometheus textfile collector, run
 `node scripts/fleet.mjs metrics /config/fleet.json`. It writes Prometheus 0.0.4
 text to stdout. To atomically replace an owner-only local file, supply an existing

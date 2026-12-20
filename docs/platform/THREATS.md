@@ -138,9 +138,11 @@ security assumptions cannot be met.
   Frame transitions and site-specific behavior need dedicated checks. Require
   independent server receipts for consequential outcomes. Avoid hostile sites
   with personal accounts.
-- **Retention and operator extensions.** Test canary content through custom event
-  handlers, Docker logs, provider adapters, crash leftovers, queue cleanup and backup
-  restoration. Provider retention cannot be proven by local fixtures. Checkpoints
+- **Retention and operator extensions.** [Synthetic marker tests](OBSERVATION-PRIVACY.md)
+  cover callbacks, logs, built-in request shaping, control projections and stopped
+  queue purge. A [restore drill](BACKUPS.md) recovered deleted data from an old
+  snapshot. Repeat checks on deployed adapters, backups and logging pipelines.
+  Provider retention cannot be proven by local fixtures. Checkpoints
   and unknown Fleet outcomes need explicit administrative retention decisions.
 - **Isolation and endurance.** Container sandbox startup and virtual Linux human input
   passed finite trials. Physical macOS, hostile tenants, sustained resource pressure,
