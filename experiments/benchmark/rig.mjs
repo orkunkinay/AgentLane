@@ -1,3 +1,4 @@
+import { prepareReadinessTrace } from '../native-readiness-trace.mjs';
 import { fixtureBrowserEnvironment, registerFixtureNativeHost } from '../native-host-fixture.mjs';
 import { chromium } from 'playwright';
 import { mkdtemp, cp, appendFile, mkdir, writeFile, chmod, rm, stat } from 'node:fs/promises';
@@ -12,6 +13,9 @@ export async function createRig(origin, options) {
   const sourceRoot = resolve(options.sourceRoot ?? root);
   const profile = await mkdtemp(join(tmpdir(), 'al-bench-'));
   let context, protocol, cdp, agent, transport, bridgeState, nativePidFile, admissionTrace;
+  let readiness;
+  const traceDirectory = process.env.AGENTLANE_FIXTURE_TRACE_DIR;
+  if (traceDirectory) readiness = await prepareReadinessTrace(profile);
   try {
     const extension = join(profile, 'extension');
     const bundle =
@@ -19,6 +23,7 @@ export async function createRig(origin, options) {
         ? resolve(process.env.AGENTLANE_TEST_EXTENSION)
         : join(sourceRoot, 'extension');
     await cp(bundle, extension, { recursive: true });
+    if (readiness) await appendFile(join(extension, 'worker.js'), readiness.workerSource);
     await appendFile(
       join(extension, 'worker.js'),
       '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
@@ -58,7 +63,8 @@ export async function createRig(origin, options) {
         launcher = join(profile, 'host');
       await mkdir(hosts, { recursive: true });
       nativePidFile = join(profile, 'native-host.pid');
-      let preload = '';
+      const nativeLog = join(profile, 'native-stderr.log');
+      let preload = readiness ? `--import ${quote(readiness.preload)} ` : '';
       if (options.traceAdmission) {
         admissionTrace = join(profile, 'admission.jsonl');
         const preloadPath = join(profile, 'trace-admission.mjs');
@@ -70,11 +76,11 @@ export async function createRig(origin, options) {
           `import { traceAdmission } from ${JSON.stringify(tracer)};\nawait traceAdmission(${JSON.stringify(firewall)}, ${JSON.stringify(admissionTrace)});\n`,
           { mode: 0o600 },
         );
-        preload = `--import ${quote(preloadPath)} `;
+        preload += `--import ${quote(preloadPath)} `;
       }
       await writeFile(
         launcher,
-        `#!/bin/sh\necho $$ > ${quote(nativePidFile)}\nAGENTLANE_STATE_DIR=${quote(state)} ${options.resourceMode ? `AGENTLANE_RESOURCE_MODE=${quote(options.resourceMode)} ` : ''}exec ${quote(process.execPath)} ${preload}${quote(join(sourceRoot, 'src/native-host.js'))} "$@"\n`,
+        `#!/bin/sh\necho $$ > ${quote(nativePidFile)}\nAGENTLANE_STATE_DIR=${quote(state)} ${options.resourceMode ? `AGENTLANE_RESOURCE_MODE=${quote(options.resourceMode)} ` : ''}exec ${quote(process.execPath)} ${preload}${quote(join(sourceRoot, 'src/native-host.js'))} "$@" 2>${quote(nativeLog)}\n`,
         { mode: 0o700 },
       );
       await chmod(launcher, 0o700);
@@ -85,11 +91,28 @@ export async function createRig(origin, options) {
         stateDir: state,
         script: join(sourceRoot, 'src/native-host.js'),
         pidFile: nativePidFile,
-        preload: options.traceAdmission ? ['--import', join(profile, 'trace-admission.mjs')] : [],
+        nativeLog,
+        preload: [
+          ...(readiness ? ['--import', readiness.preload] : []),
+          ...(options.traceAdmission ? ['--import', join(profile, 'trace-admission.mjs')] : []),
+        ],
         resourceMode: options.resourceMode,
       });
       bridgeState = state;
-      await worker.evaluate(() => globalThis.benchConnect());
+      readiness?.startSampling(nativePidFile);
+      try {
+        await worker.evaluate(() => globalThis.benchConnect());
+      } finally {
+        if (readiness) {
+          const report = await readiness.collect(worker, nativePidFile, state, nativeLog);
+          await mkdir(traceDirectory, { recursive: true, mode: 0o700 });
+          await writeFile(
+            join(traceDirectory, 'readiness-' + process.pid + '-' + Date.now() + '.json'),
+            JSON.stringify(report, null, 2),
+            { mode: 0o600 },
+          );
+        }
+      }
       await stat(join(state, 'browser.sock'));
       protocol = new Client({ name: 'agentlane-benchmark', version: '1.0.0' });
       transport = new StdioClientTransport({
