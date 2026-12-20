@@ -103,7 +103,7 @@ export function capabilities() {
       },
       isolated: {
         factory: 'createIsolatedSession',
-        requires: ['private-network', 'egress-proxy', 'chromium-sandbox'],
+        requires: ['private-network', 'egress-proxy', 'chromium-sandbox', 'pinned-browser'],
         sharedAuthentication: false,
         methods: ['GET', 'HEAD'],
       },

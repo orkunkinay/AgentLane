@@ -19,7 +19,8 @@
       "requires": [
         "private-network",
         "egress-proxy",
-        "chromium-sandbox"
+        "chromium-sandbox",
+        "pinned-browser"
       ],
       "sharedAuthentication": false,
       "methods": [
