@@ -40,6 +40,13 @@ preserved. Existing grants without `maxScrolls` or `records` cannot use those
 operations. The [record collector](platform/RECORDS.md) requires a matching
 extension and native broker with `scopedRecords: 1`. Flat collection is unchanged.
 
+When updating an SDK preview, use the catalog's exact option names for
+`execute`, `act` and `agent`. These calls now reject unknown or mistyped
+options with `INVALID_REQUEST` before planning or input. Keep application
+metadata outside these objects. Use `expect` for an action and `goal` for
+an objective. Only `execute` accepts [`returning`](platform/VERIFY-FIELDS.md).
+An earlier SDK could ignore an unsupported key and still perform the action.
+
 For [receipt rules](platform/REVIEW-RECEIPTS.md#application-verification),
 use a matching extension and native host with `scopedReceipts: 2` and a trusted
 `verifyReceipt` callback in your application. Version 1 lacks the shared

@@ -20,7 +20,13 @@ import {
 } from './observation.js';
 import { safeError } from './failures.js';
 import { applicationReceipts, sameMarker } from './receipts.js';
-import { observeOptions } from './catalog.js';
+import { observeOptions, mutationOptions } from './catalog.js';
+
+function checkedOptions(method, value) {
+  const parsed = mutationOptions[method].safeParse(value);
+  if (!parsed.success) throw denied('INVALID_REQUEST');
+  return parsed.data;
+}
 
 function duration(value = 2000) {
   if (!Number.isInteger(value) || value < 0 || value > 30000) throw denied('INVALID_REQUEST');
@@ -575,6 +581,7 @@ export function executionSession({
     }
     requireCurrent(prior);
     const rule = prior?.rule ?? ruleFor(policy, id);
+    options = checkedOptions('execute', options);
     const expected = expectation(rule, options);
     const timeoutMs = duration(options.timeoutMs);
     const recipe = options.returning;
@@ -606,6 +613,7 @@ export function executionSession({
     proposals.clear();
     instructionText(instruction);
     allowMutation();
+    options = checkedOptions('act', options);
     const matches = policy.actions.filter((rule) => exact(instruction, rule));
     requireOpen();
     if (!choiceRoles.length || matches.length > 1) throw denied('NO_ELIGIBLE_ACTION');
@@ -639,6 +647,7 @@ export function executionSession({
   async function agent(instruction, options = {}) {
     proposals.clear();
     instructionText(instruction);
+    options = checkedOptions('agent', options);
     const goal = condition(policy, options.goal);
     duration(options.timeoutMs);
     if ((checkpoints && !options.runId) || (options.runId && !checkpoints))

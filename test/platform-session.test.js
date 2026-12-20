@@ -119,6 +119,26 @@ function store(t) {
   return checkpoints;
 }
 const priceField = { role: 'heading', type: 'number', prefix: 'Price', name: 'price' };
+test('invalid mutation options fail before planning, authorization or input', async (t) => {
+  const h = harness(t);
+  await h.session.open();
+  for (const [method, input, options] of [
+    ['execute', 'show', { expected: done }],
+    ['execute', 'show', { expect: null }],
+    ['execute', 'show', { expect: { ...done, arbitrary: true } }],
+    ['execute', 'show', { expect: done, return: [priceField] }],
+    ['execute', 'show', { timeoutMS: 42 }],
+    ['act', button.name, { returning: [priceField] }],
+    ['act', button.name, { actionIds: [] }],
+    ['act', 'Pick one', { expect: done, visual: 'false' }],
+    ['agent', 'Pick one', { goal: done, returning: [priceField] }],
+    ['agent', 'Pick one', { goal: done, actionIds: ['other'] }],
+    ['agent', 'Pick one', { goal: done, retry: 'false' }],
+  ])
+    await assert.rejects(h.session[method](input, options), cause('INVALID_REQUEST'));
+  assert.equal(h.session.stats().reads, 0);
+  assert.equal(h.actions.length + h.captures() + h.calls.length, 0);
+});
 test('returned fields come from the verifying read without broadening action preparation', async (t) => {
   const h = harness(t);
   const roles = [];

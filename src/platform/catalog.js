@@ -129,6 +129,13 @@ const methods = [
 const inputsByMethod = new Map(
   methods.map(([name, , fields = {}]) => [name, z.strictObject(fields)]),
 );
+// Direct SDK calls pass the rule or instruction separately. Use the same
+// option keys and value types as the catalog and the fixed-call pipe.
+export const mutationOptions = {
+  execute: inputsByMethod.get('execute').omit({ id: true }),
+  act: inputsByMethod.get('act').omit({ instruction: true }),
+  agent: inputsByMethod.get('agent').omit({ instruction: true }),
+};
 // The operator can validate an invocation against the same schema exported
 // for discovery. Runtime grants and application-specific checks still apply.
 export function operationInput(name, input) {
