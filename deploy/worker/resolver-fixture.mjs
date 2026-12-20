@@ -277,6 +277,11 @@ async function orchestrate(gatewayImage, toolsImage) {
     }).trim();
   const script = fileURLToPath(import.meta.url);
   try {
+    report.stage = 'local-engine-verification';
+    assert.match(
+      docker(['context', 'inspect', context, '-f', '{{.Endpoints.docker.Host}}']),
+      /^unix:\/\//,
+    );
     report.stage = 'image-verification';
     for (const image of [gatewayImage, toolsImage])
       assert.equal(docker(['image', 'inspect', '--format', '{{.Architecture}}', image]), 'arm64');
