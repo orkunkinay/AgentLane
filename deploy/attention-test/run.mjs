@@ -107,6 +107,7 @@ const report = {
   agents: 2,
   agentInterfaces: mixedScoped ? ['mcp', 'scoped-sdk'] : ['mcp', 'mcp'],
   rounds: 20,
+  mcpProgress: [],
   status: 'failed',
   effects: [],
 };
@@ -137,7 +138,15 @@ try {
       const r = await client.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
         timeout: 20000,
       });
-      if (r.isError) throw Error(r.content[0]?.text);
+      if (r.isError) {
+        const error = Error('AgentLane tool failure');
+        const details = r.structuredContent;
+        if (/^[A-Z][A-Z_]{1,63}$/.test(details?.code)) error.name = details.code;
+        if (details?.mayHaveExecuted === false) error.refusedBeforeDispatch = true;
+        const scope = details?.resource?.scope;
+        if (['owner', 'shared'].includes(scope)) error.resourceScope = scope;
+        throw error;
+      }
       return op === 'screenshot'
         ? { ...JSON.parse(r.content[1].text) }
         : JSON.parse(r.content[0].text);
@@ -182,13 +191,30 @@ try {
   const start = performance.now();
   const legacyWorkloads = (mixedScoped ? [rig.call] : [rig.call, second]).map(
     async (call, index) => {
+      const progress = { completed: 0 };
+      report.mcpProgress.push(progress);
+      const invoke = async (op, args) => {
+        progress.phase = op;
+        try {
+          return await call(op, args);
+        } catch (error) {
+          progress.failure = {
+            code: /^[A-Z][A-Z_]{1,63}$/.test(error.name) ? error.name : 'UNCLASSIFIED',
+            beforeDispatch: error.refusedBeforeDispatch === true,
+            resourceScope: error.resourceScope,
+          };
+          throw error;
+        }
+      };
       for (let round = 0; round < report.rounds; round++) {
-        const frame = async () => (await call('screenshot')).frame;
-        await call('click', { frame: await frame(), x: 130, y: 80 });
-        await call('type', { frame: await frame(), text: `agent-${index}-round-${round}` });
-        await call('click', { frame: await frame(), x: 120, y: 160 });
-        await call('screenshot');
+        const frame = async () => (await invoke('screenshot')).frame;
+        await invoke('click', { frame: await frame(), x: 130, y: 80 });
+        await invoke('type', { frame: await frame(), text: `agent-${index}-round-${round}` });
+        await invoke('click', { frame: await frame(), x: 120, y: 160 });
+        await invoke('screenshot');
+        progress.completed++;
       }
+      progress.phase = 'complete';
     },
   );
   // Finish measuring each independent owner even if the other fails. Never

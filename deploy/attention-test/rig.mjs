@@ -157,6 +157,10 @@ export async function createRig(origin, options) {
           // Preserve only broker-issued classifications; benchmark logs never contain page text.
           const code = r.structuredContent?.code;
           if (typeof code === 'string' && /^[A-Z][A-Z_]{1,63}$/.test(code)) error.name = code;
+          const details = r.structuredContent;
+          if (details?.mayHaveExecuted === false) error.refusedBeforeDispatch = true;
+          const scope = details?.resource?.scope;
+          if (['owner', 'shared'].includes(scope)) error.resourceScope = scope;
           error.assistanceRequested = r.structuredContent?.humanActionRequired === true;
           throw error;
         }
