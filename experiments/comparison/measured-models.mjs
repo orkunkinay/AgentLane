@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { createReportOutput } from '../report-output.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { withLocalModels } from './sandbox-models.mjs';
@@ -109,8 +109,10 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = 'http://127.0.0.1:' + server.address().port;
 const pathFor = (k) => origin + '/trial/' + k;
 let sequence = 0;
-const out = 'docs/platform/results/model-comparison.json';
-await mkdir('artifacts/platform', { recursive: true });
+const output = await createReportOutput('model-comparison');
+process.send?.({ reportPath: output.path });
+console.log('Report written to ' + output.path);
+await output.write(results);
 async function run(api, model, tool) {
   let browser, stagehand, page, session, backend, trial;
   const groupStart = sequence;
@@ -369,7 +371,7 @@ async function run(api, model, tool) {
         trial.inputTokens,
         trial.outputTokens,
       );
-      await writeFile(out, JSON.stringify(results, null, 2) + '\n');
+      await output.write(results);
     }
   } finally {
     await (session ?? backend)?.close();

@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { createReportOutput } from '../report-output.mjs';
+const output = await createReportOutput('local-routing');
 import { withLocalModels } from './sandbox-models.mjs';
 import { launchFixture } from '../../src/platform/isolated.js';
 import { executionSession } from '../../src/platform/session.js';
@@ -168,10 +169,7 @@ try {
             await new Promise((r) => setTimeout(r, 20));
           row.receipts = receipts.slice(before);
           row.correct = row.receipts.length === 1 && row.receipts[0] === row.expected;
-          await writeFile(
-            'artifacts/platform/local-routing-partial.json',
-            JSON.stringify(report, null, 2),
-          );
+          await output.write(report);
         }
         await session.close();
         session = undefined;
@@ -184,10 +182,7 @@ try {
 } finally {
   await session?.close();
   await new Promise((r) => server.close(r));
-  await mkdir('docs/platform/results', { recursive: true });
-  await writeFile(
-    'docs/platform/results/local-routing.json',
-    JSON.stringify(report, null, 2) + '\n',
-  );
+  await output.write(report);
+  console.log('Report written to ' + output.path);
   console.log(JSON.stringify(report, null, 2));
 }

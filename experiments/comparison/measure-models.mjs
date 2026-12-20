@@ -1,8 +1,15 @@
 // Only metadata for descendants of this disposable benchmark child is sampled.
 import { spawn, execFileSync } from 'node:child_process';
-import { writeFile, readFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { createReportOutput } from '../report-output.mjs';
+const output = await createReportOutput('model-comparison-measured');
+let reportPath;
+
 const child = spawn(process.execPath, ['experiments/comparison/measured-models.mjs'], {
-  stdio: ['ignore', 'inherit', 'inherit'],
+  stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+});
+child.on('message', (message) => {
+  if (typeof message?.reportPath === 'string') reportPath = message.reportPath;
 });
 const samples = [];
 let sampling = false;
@@ -63,7 +70,12 @@ const timer = setInterval(() => {
 const started = Date.now();
 const code = await new Promise((r) => child.once('exit', r));
 clearInterval(timer);
-const report = JSON.parse(await readFile('docs/platform/results/model-comparison.json', 'utf8'));
+let report;
+try {
+  report = JSON.parse(await readFile(reportPath, 'utf8'));
+} catch {
+  report = { failure: 'CHILD_REPORT_MISSING', childExit: code };
+}
 report.processMetrics = {
   scope: 'dedicated benchmark child descendants only; no commands retained',
   intervalMs: 1000,
@@ -73,8 +85,6 @@ report.processMetrics = {
   peakDedicatedRssKiB: Math.max(0, ...samples.map((s) => s.rssKiB)),
   samplingErrorsNotFatal: true,
 };
-await writeFile(
-  'docs/platform/results/model-comparison.json',
-  JSON.stringify(report, null, 2) + '\n',
-);
-process.exitCode = code ?? 1;
+await output.write(report);
+console.log('Report written to ' + output.path);
+process.exitCode = report.failure === 'CHILD_REPORT_MISSING' ? 1 : (code ?? 1);

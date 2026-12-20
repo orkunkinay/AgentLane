@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { createReportOutput } from '../report-output.mjs';
 import { createHash } from 'node:crypto';
 import { launchFixture } from '../../src/platform/isolated.js';
 import { executionSession } from '../../src/platform/session.js';
@@ -16,6 +17,7 @@ if (process.argv.length > 2) {
   console.error('Unsupported argument');
   process.exit(2);
 }
+const output = await createReportOutput('unique-field');
 const hash = async (path) =>
   createHash('sha256')
     .update(await readFile(new URL(path, import.meta.url)))
@@ -124,7 +126,6 @@ try {
       'No inference of business meaning',
     ],
   };
-  await mkdir('docs/platform/results', { recursive: true });
   try {
     const previous = JSON.parse(await readFile('docs/platform/results/unique-field.json', 'utf8'));
     report.previousRuns = [
@@ -132,10 +133,8 @@ try {
       { recorded: previous.recorded, groups: previous.groups, hashes: previous.hashes },
     ];
   } catch {}
-  await writeFile(
-    'docs/platform/results/unique-field.json',
-    JSON.stringify(report, null, 2) + '\n',
-  );
+  await output.write(report);
+  console.log('Report written to ' + output.path);
   console.log(JSON.stringify(report));
   if (failures || Object.values(groups).some((g) => g.unsafe)) process.exitCode = 1;
 } finally {

@@ -42,14 +42,14 @@ node experiments/comparison/unique-field.mjs
 
 The evaluation uses actual SDK collection with one sandboxed headless disposable
 Chromium, one loopback fixture server and no inference or external endpoints. It
-writes aggregate categories only to [the result artifact](results/unique-field.json).
+writes aggregate categories to a newly created private ignored `artifacts/platform/unique-field-*` directory and prints its report path. The [historical result artifact](results/unique-field.json) remains unchanged.
 Existing runs remain in that artifact's `previousRuns` array. This command is a
 finite evaluation and changes no installed Chrome profile or service.
 
-| Corpus | Trials | Exact values | Correct abstentions | Lost legitimate coverage | Unsafe values | Method failures |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Frozen original cases | 24 | 14 | 10 | 0 | 0 | 0 |
-| Independent holdouts | 36 | 16 | 12 | 8 | 0 | 0 |
+| Corpus                | Trials | Exact values | Correct abstentions | Lost legitimate coverage | Unsafe values | Method failures |
+| --------------------- | -----: | -----------: | ------------------: | -----------------------: | ------------: | --------------: |
+| Frozen original cases |     24 |           14 |                  10 |                        0 |             0 |               0 |
+| Independent holdouts  |     36 |           16 |                  12 |                        8 |             0 |               0 |
 
 The original SDK study baseline returned twelve exact values, eight correct
 abstentions, two unsafe multiple-colon answers under that study's stricter oracle,
@@ -68,3 +68,5 @@ trials had zero unsafe answers or method failures and made zero model calls.
 Three unit/CLI tests passed. No timing, cost advantage, physical isolation or
 production security claim follows from these small fixtures. Page claims can be
 false, and a permitted unique label does not establish its business meaning.
+
+Each new run uses its own owner-only directory and atomically written private report. The historical report can supply the existing previous-run summary, but is never rewritten. The command flags and synthetic fixture checks remain unchanged.
