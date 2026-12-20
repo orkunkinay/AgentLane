@@ -122,3 +122,16 @@ not establish that a given test used the packaged Chrome extension.
 
 These were local runs. Hosted CI, public destinations, paid inference, physical
 desktop input and real credentials are outside these results.
+
+## File fixture disclosure
+
+At `525363b` the clean checkout passed all 754 Node tests. The [first
+31-case run](results/qualification-31-files-disclosure.json) passed 30.
+The transfer fixture stopped before its first file check because the
+extension refused an operation without accepted disclosure. The fixture
+had assigned a test variable during asynchronous settings restoration.
+At `191233e` the fixture instead loads an untouched copy of the ZIP and
+uses the same popup consent and permission changes as a person. The first
+targeted repeat on the same extension passed, including five synthetic
+uploads and seven download requests. Test code no longer overrides the
+worker's consent or access state in that fixture.
