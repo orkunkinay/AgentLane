@@ -6,7 +6,6 @@ import { createConnection } from 'node:net';
 import { createSocket } from 'node:dgram';
 import { networkInterfaces, tmpdir } from 'node:os';
 import {
-  existsSync,
   readFileSync,
   writeFileSync,
   readdirSync,
@@ -268,6 +267,7 @@ async function orchestrate(gatewayImage, toolsImage) {
     dir = mkdtempSync(join(tmpdir(), prefix));
   const names = [prefix + '-namespace', prefix + '-server', prefix + '-gateway'];
   const created = [];
+  let volume;
   const context = process.env.AGENTLANE_DOCKER_CONTEXT || 'desktop-linux';
   const docker = (args) =>
     execFileSync('docker', ['--context', context, ...args], {
@@ -286,7 +286,7 @@ async function orchestrate(gatewayImage, toolsImage) {
     for (const image of [gatewayImage, toolsImage])
       assert.equal(docker(['image', 'inspect', '--format', '{{.Architecture}}', image]), 'arm64');
     mkdirSync(join(dir, 'test'));
-    mkdirSync(join(dir, 'gateway'), { mode: 0o700 });
+
     execFileSync(
       'openssl',
       [
@@ -321,6 +321,16 @@ async function orchestrate(gatewayImage, toolsImage) {
         paths: ['/'],
       }),
     );
+    // Read-only public fixture inputs must work under a restrictive host
+    // umask. Their parent stays private. Only the DNS server needs its key.
+    chmodSync(join(dir, 'test'), 0o755);
+    for (const path of ['test/cert.pem', 'fleet.json', 'resolv.conf'])
+      chmodSync(join(dir, path), 0o444);
+    // Let the image's 0700 gateway directory seed a Linux volume exactly as
+    // in Compose. Never bind a socket directory from the host or chown it.
+    const id = docker(['volume', 'create', '--label', 'agentlane.resolver=' + prefix]);
+    assert.match(id, /^[0-9a-f]{64}$/);
+    volume = id;
     const run = (name, args) => {
       created.push(name);
       docker(['run', '--pull', 'never', '-d', '--name', name, ...args]);
@@ -391,7 +401,7 @@ async function orchestrate(gatewayImage, toolsImage) {
       '-v',
       join(dir, 'test') + ':/test:ro',
       '-v',
-      join(dir, 'gateway') + ':/run/agentlane',
+      volume + ':/run/agentlane:ro',
       gatewayImage,
       'node',
       '/probe.mjs',
@@ -402,28 +412,6 @@ async function orchestrate(gatewayImage, toolsImage) {
       await new Promise((r) => setTimeout(r, 100));
     }
     assert(docker(['logs', names[1]]).includes('resolver_fixture_ready'));
-    // Only this one-shot setup helper may change the disposable directory owner.
-    docker([
-      'run',
-      '--pull',
-      'never',
-      '--rm',
-      '--network',
-      'none',
-      '--cap-drop',
-      'ALL',
-      '--cap-add',
-      'CHOWN',
-      '--user',
-      '0:0',
-      '--read-only',
-      '-v',
-      join(dir, 'gateway') + ':/fixture',
-      toolsImage,
-      'chown',
-      '1000:1000',
-      '/fixture',
-    ]);
     report.stage = 'gateway-startup';
     run(names[2], [
       ...common,
@@ -434,7 +422,7 @@ async function orchestrate(gatewayImage, toolsImage) {
       '-v',
       join(dir, 'fleet.json') + ':/config/fleet.json:ro',
       '-v',
-      join(dir, 'gateway') + ':/run/agentlane',
+      volume + ':/run/agentlane',
       gatewayImage,
     ]);
     for (let i = 0; i < 100; i++) {
@@ -469,29 +457,17 @@ async function orchestrate(gatewayImage, toolsImage) {
         process.exitCode = 1;
       }
     }
+    if (volume) {
+      try {
+        docker(['volume', 'rm', volume]);
+        report.volumeRemoved = true;
+      } catch {
+        report.volumeRemoved = false;
+        report.success = false;
+        process.exitCode = 1;
+      }
+    }
     try {
-      if (existsSync(join(dir, 'gateway')))
-        docker([
-          'run',
-          '--pull',
-          'never',
-          '--rm',
-          '--network',
-          'none',
-          '--cap-drop',
-          'ALL',
-          '--cap-add',
-          'CHOWN',
-          '--user',
-          '0:0',
-          '--read-only',
-          '-v',
-          join(dir, 'gateway') + ':/fixture',
-          toolsImage,
-          'chown',
-          process.getuid() + ':' + process.getgid(),
-          '/fixture',
-        ]);
       rmSync(dir, { recursive: true, force: true });
       report.temporaryFilesRemoved = true;
     } catch {
