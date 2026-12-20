@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "at": "2026-12-20T00:54:58.970Z",
+  "revision": "85eb4512364f0834d7fe731dcb4572f39ae02a6b",
+  "harnessSha256": "b0aefe986a75f2a95d61c0de95c49bb3322f883a8fbea994e97f946fe9719265",
+  "browser": {
+    "serviceWorkerOutcome": "blocked",
+    "webSocketBlocked": true,
+    "workerSettled": true,
+    "redirectRefused": true,
+    "stats": {
+      "reads": 1,
+      "captures": 0,
+      "actions": 0,
+      "deniedRequests": 5,
+      "closed": false
+    }
+  },
+  "ledger": {
+    "entries": [
+      {
+        "path": "/",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/network",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/asset-redirect",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/worker.js",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/redirect",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      }
+    ],
+    "upgrades": 0
+  },
+  "sidecarImage": "sha256:47b9fd9383aa1bdbaa54e61292d516ec6390f5b14a46003e13741cd069ff0409",
+  "gatewayUnavailableRefused": true,
+  "workerImage": "sha256:6ae3bca463ab000698b52ef0f3a092fda788ada74ea17f9fbca42ff9520cc888",
+  "gatewayImage": "sha256:47b9fd9383aa1bdbaa54e61292d516ec6390f5b14a46003e13741cd069ff0409",
+  "helperImage": "sha256:ab419ccca90b776fbe32e7b1f76f9cc20e906a11a847032f0c9fb3e52962f080",
+  "offHostRoutes": 0,
+  "loopbackOnly": true,
+  "readOnlySocketMount": true,
+  "directTcp": "ENETUNREACH",
+  "metadataTcp": "ENETUNREACH",
+  "udp53": "ENETUNREACH",
+  "udp443": "ENETUNREACH",
+  "unlistedConnect": 403,
+  "verifiedExtractions": 1,
+  "mainDocumentRequests": 3,
+  "allFixtureHTTPRequests": 5,
+  "externalNetwork": false,
+  "cleanup": true
+}
