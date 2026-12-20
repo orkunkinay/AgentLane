@@ -223,13 +223,19 @@ export async function runTakeoverScope(virtualRig) {
     await callPeer('click', { frame: old.frame, x: 100, y: 140 }, 'OBSERVATION_REQUIRED');
     check(effects.peer === 0 && effects.owner === 0, 'STALE_INPUT_EFFECT');
     report.checks.stalePeerFrameRefused = true;
-    report.stage = 'fresh-input';
+    report.stage = 'peer-capture';
     const freshPeer = await callPeer('screenshot', { guardPoint: { x: 100, y: 140 } });
+    report.stage = 'peer-click';
     await callPeer('click', { frame: freshPeer.frame, x: 100, y: 140 });
+    report.stage = 'peer-marker';
     await peerTarget.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
+    report.stage = 'owner-capture';
     const freshOwner = await rig.call('screenshot', { guardPoint: { x: 100, y: 140 } });
+    report.stage = 'owner-click';
     await rig.call('click', { frame: freshOwner.frame, x: 100, y: 140 });
+    report.stage = 'owner-marker';
     await page.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
+    report.stage = 'confirm';
     check(
       effects.peer === 1 && effects.owner === 1 && effects.unexpected === 0,
       'EFFECT_COUNT_MISMATCH',
@@ -253,12 +259,28 @@ export async function runTakeoverScope(virtualRig) {
     report.checks.humanDraftUnchanged = true;
     report.stage = 'complete';
   } catch (error) {
-    // Only fixture-authored codes may leave this process.
+    // No exception strings, browser content, identifiers or unrecognized names.
     const code =
       typeof error.fixtureCode === 'string' && /^[A-Z_]+$/.test(error.fixtureCode)
         ? error.fixtureCode
         : 'FIXTURE_CHECK_FAILED';
-    report.failures.push({ stage: report.stage, code });
+    const broker = [
+      'OBSERVATION_REQUIRED',
+      'FOCUS_ISOLATION_UNSUPPORTED',
+      'RENDERER_TIMEOUT',
+      'OPERATION_OUTCOME_UNKNOWN',
+      'SESSION_RECOVERY_REQUIRED',
+      'HUMAN_CONTROL',
+      'RESOURCE_BUSY',
+      'CAPABILITY_DENIED',
+      'OPERATION_FAILED',
+    ].find((name) => name === error.name);
+    report.failures.push({
+      stage: report.stage,
+      code,
+      broker,
+      ...(broker ? { refusedBeforeDispatch: error.refusedBeforeDispatch === true } : {}),
+    });
   } finally {
     try {
       await peer?.close();
