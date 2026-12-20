@@ -13,6 +13,11 @@ On 2026-12-19, `node experiments/semantic-document.mjs` passed 28 fixture assert
 
 ## Shared Chrome decisions
 
+The owner can [stop browser access](STOP.md) from setup. Pending approvals
+and screenshot witnesses are discarded. Old SDK targets are available only
+for human release. A dispatched action whose reply was lost needs independent
+outcome verification.
+
 SDK access is a separate opt-in inside Browser settings. A private one-use ticket binds the personal browser environment, scope and exact operator rules at the broker. The SDK has no socket operation to approve an action. Chrome's packaged popup can grant or deny the displayed action for the exact target, request, surface and control epoch within 60 seconds. Navigating the tab, handing control back, reading a new observation or using another frame invalidates that approval. The broker stores no application input in the grant witness. A private digest remains in extension memory to compare the current frame. Reviews hold the proposed input in extension memory until invalidation, consumption or expiry. Identifiers and proposed actions are supplied by a local trusted application. They do not authenticate a separate human identity.
 
 `node experiments/scoped-chrome.mjs` exercises the real native host, extension and scripted operator in a disposable profile. It verifies one fixture receipt, denial, stale popup decisions, replacement of an identical node, takeover, handback, pixel suppression and revocation while waiting on the compositor. The broker confirms a grant again before the extension's final ownership and dispatch checks. A revocation after that point cannot recall input already entering Chrome. Reconcile interrupted actions before continuing. Arbitrary page event handlers and authenticated server effects remain outside the browser grant's guarantees.

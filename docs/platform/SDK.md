@@ -50,6 +50,12 @@ environment. Do not expose the SDK process, native socket or grant directory
 to untrusted code. A process with the same OS identity can have additional
 authority. See [trust boundaries](../../SECURITY.md).
 
+The person can [stop browser access](STOP.md) in setup at any time.
+Treat connection loss during dispatch as uncertain. Close the client,
+reconcile site effects and wait for the operator to authorize a new
+connection before creating a fresh session. Unused tickets belong to
+the previous broker and settings revision.
+
 The following module uses a placeholder address. Substitute the operator's
 exact HTTPS URL and the matching visible label and expected result. Run it
 from inside this package, after configuring the environment as above.

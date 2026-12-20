@@ -14,10 +14,18 @@ lifetimes. No persisted URL, title or disk tab ID grants control.
 | Actual Chrome SIGKILL and relaunch | Journal retained; no browser witness | Fail closed; unknown mutations never replayed |
 | Browser/OS update or machine restart | No validated browser witness | No automatic restoration; manually review retained/orphan resources |
 
+**Profile stop overrides recovery.** [Stop browser access](platform/STOP.md)
+revokes the bridge, records a random local stop marker and requires a new
+consent decision. Even an exact target can only be released to the person.
+An interrupted operation may finish. Inspect the site before repeating it.
+
 Worker snapshots contain opaque workspace, surface, session and target IDs, internal
 tab/window IDs, policy and approved origins, control/access metadata, fixed
 intervention metadata and failure state. They cover file-backed owners and
-extension-prepared staging tabs. After worker loss, a staged surface must be
+extension-prepared staging tabs. A stop or unfinished release can also keep
+temporary SDK or MCP targets solely for human cleanup. A session stop flag,
+release-only state and uncertainty indicators survive worker termination.
+After ordinary worker loss, a staged surface must be
 explicitly offered again. They are kept in
 Chrome's trusted extension-session memory, not local disk storage. No frames, typed
 text, page URLs, body data or pending commands are retained. Existing Chrome-local
@@ -27,8 +35,8 @@ Snapshots are serialized, written before the initial navigation and after handof
 release, close, disconnect and failure events. A missing/mismatched/failed witness
 cannot be manufactured by installing new rules on an arbitrary tab. Reconciliation
 requires the browser-held target identity and existing browser-held rules. Restored
-owners begin in HUMAN_CONTROL with invalid tokens; queued/in-flight work is not
-restored. Human handback is mandatory even if the page appears unchanged, covering
+owners begin in HUMAN_CONTROL with invalid tokens and no queued or in-flight
+work restored. For resumable owners, handback is mandatory even if the page appears unchanged, covering
 unobservable human interaction while the worker was absent.
 
 An extension's own debugger connection can survive worker-global termination. The

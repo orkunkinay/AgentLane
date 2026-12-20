@@ -29,6 +29,15 @@ Extension-popup decisions and operator configuration are authority channels sepa
 from webpage text. Browser authentication and server-side state remain shared within
 a personal profile.
 
+[Stop browser access](STOP.md) overrides per-tab handback. The worker
+retires the connection and pending decisions before waiting for cleanup.
+A stop that races startup or a settings write must survive worker loss.
+Local consent references the latest stop marker. A browser-session latch
+survives worker termination when only the local write fails. Review the
+[two-client failure drill](results/browser-stop.json) for the tested limits.
+Full restarts during storage failure, older builds that ignore these markers
+and compromised extension storage require operator intervention.
+
 An operator may delegate fixed templates to an untrusted child via
 [bounded pipes](PORT.md). Treat the child as able to use every granted alias
 in any order and to copy the returned data. Enforce prerequisites and finite

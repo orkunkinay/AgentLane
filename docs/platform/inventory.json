@@ -109,6 +109,34 @@
       "limitations": "Sandboxed Linux virtual desktop measurements cover synthetic keyboard, pointer, clipboard, focus and tab activity. Physical macOS controls and Spaces require controlled human participation."
     },
     {
+      "id": "OWN-03",
+      "scope": [
+        5,
+        12,
+        13,
+        14,
+        19
+      ],
+      "acceptance": "An operator can stop access to the personal profile from trusted setup, retain each target for human release and block stale settings, resumes, grant reuse, late results and replay through worker restarts.",
+      "dependencies": [
+        "OWN-01",
+        "SEC-002",
+        "SEC-011"
+      ],
+      "status": "verified",
+      "tests": [
+        "test/worker-stop.test.js",
+        "test/browser-stop.test.js",
+        "experiments/emergency-stop.mjs",
+        "experiments/setup.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/STOP.md",
+        "docs/platform/results/browser-stop.json"
+      ],
+      "limitations": "Current source and intact compatible storage only. Pending input or navigation can complete. Full restart during storage failure requires manual recovery. Other profiles, workers and retained external data are separate."
+    },
+    {
       "id": "SCH-01",
       "scope": [
         6,
@@ -323,7 +351,9 @@
         "docs/platform/results/local-models-initial.json",
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/model-comparison.json",
-        "docs/platform/results/port.json"
+        "docs/platform/results/port.json",
+        "docs/platform/results/extraction-study-real.json",
+        "docs/platform/EXTRACTION-STUDY.md"
       ],
       "limitations": "A literal match is necessary but insufficient for semantic truth. Small models misidentified venues."
     },
@@ -405,7 +435,8 @@
         "docs/platform/results/local-routing.json",
         "docs/platform/results/local-routing-interrupted.json",
         "docs/platform/results/model-comparison-first.json",
-        "docs/platform/results/model-comparison.json"
+        "docs/platform/results/model-comparison.json",
+        "docs/platform/results/extraction-study-real.json"
       ],
       "limitations": "Two real local models plus mocked hosted adapters. Offline calculator 1.3.1 uses explicit disjoint counts. No invoices or hosted inference. Extra examples did not improve either small model. Token admission uses estimates."
     },
@@ -446,7 +477,8 @@
         "test/fleet.test.js",
         "experiments/fleet-browser.mjs",
         "examples/try-objective.mjs",
-        "docs/platform/CHECKPOINTS.md"
+        "docs/platform/CHECKPOINTS.md",
+        "test/recurring-events.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md"
@@ -782,12 +814,16 @@
         "experiments/scoped-chrome.mjs",
         "test/browser-safety.test.js",
         "experiments/platform-safety.mjs",
-        "experiments/settings-authority.mjs"
+        "experiments/settings-authority.mjs",
+        "test/worker-stop.test.js",
+        "test/browser-stop.test.js",
+        "experiments/emergency-stop.mjs"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md",
         "docs/platform/results/platform-safety.json",
-        "docs/platform/SAFETY-TESTS.md"
+        "docs/platform/SAFETY-TESTS.md",
+        "docs/platform/results/browser-stop.json"
       ],
       "limitations": "An effect already entering Chrome cannot be recalled."
     },
@@ -996,10 +1032,13 @@
       "tests": [
         "experiments/scoped-chrome.mjs",
         "experiments/setup.mjs",
-        "test/lane.test.js"
+        "test/lane.test.js",
+        "test/browser-stop.test.js",
+        "experiments/emergency-stop.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/shared.json"
+        "docs/platform/results/shared.json",
+        "docs/platform/results/browser-stop.json"
       ],
       "limitations": "Explicit handback cannot verify human identity against a compromised browser or OS user."
     },

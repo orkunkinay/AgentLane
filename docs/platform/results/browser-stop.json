@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "dateUTC": "2026-12-20",
+  "fixture": "experiments/emergency-stop.mjs",
+  "host": "macOS arm64, Node 24.18.0, disposable headless Chrome for Testing 159.0.8154.6",
+  "method": "Copied each extracted extension into a private fixture. The benchmark adds test-only worker accessors. Setup runs from the extracted extension without those accessors. Human decisions are simulated by the setup page. Only a synthetic loopback origin and private host directory are used.",
+  "earlierChecks": [
+    {
+      "candidate": "bcafbea46e8d8b2d1d34e4188518727c9cf619941dec0244da9804ada89842ef",
+      "firstDrill": {
+        "browser": "Chrome/159.0.8154.6",
+        "held": 2,
+        "interruptedNavigationRequests": 1,
+        "outcomesUnknown": 1,
+        "workerRestarts": 3,
+        "expiredApproval": true,
+        "oldTicketDenied": true,
+        "staleSaveDenied": true,
+        "failedStopSaveRecovered": true,
+        "humanDraftPreserved": true,
+        "physicalInput": "not measured"
+      },
+      "setup": "The new 384 by 600 keyboard check timed out. A diagnostic measured the primary control bottom at 600.328125 CSS pixels before accounting for the focus ring."
+    },
+    {
+      "candidate": "a52e6c82daa4d9e490965bec367ebae6278a9456b146be44edecd96676eb4e87",
+      "focusCorrection": "Added 8px vertical scroll padding. Control bottom measured 592.328125 CSS pixels with the 6px outline and offset now visible. Setup, consent edits and scoped Chrome passed.",
+      "secondDrill": {
+        "browser": "Chrome/159.0.8154.6",
+        "held": 2,
+        "interruptedNavigationRequests": 1,
+        "outcomesUnknown": 1,
+        "workerRestarts": 3,
+        "expiredApproval": true,
+        "oldTicketDenied": true,
+        "staleSaveDenied": true,
+        "failedStopSaveRecovered": true,
+        "humanDraftPreserved": true,
+        "physicalInput": "not measured"
+      }
+    }
+  ],
+  "candidate": "77202686095fcab58667f6eaf4e887b38a66df10d158ef297f21016c61b80739",
+  "extensionSource": "ee4535e66ec00754ca2bb34c83e5636bcc85e309",
+  "changes": "Added failed cleanup with retry, early persistence failure notification, worker startup stop retention and a late reattachment guard.",
+  "checks": {
+    "emergency-stop": {
+      "browser": "Chrome/159.0.8154.6",
+      "held": 2,
+      "interruptedNavigationRequests": 1,
+      "outcomesUnknown": 1,
+      "workerRestarts": 3,
+      "expiredApproval": true,
+      "oldTicketDenied": true,
+      "staleSaveDenied": true,
+      "releaseRetried": true,
+      "failedStopSaveRecovered": true,
+      "humanDraftPreserved": true,
+      "physicalInput": "not measured"
+    },
+    "navigation-worker-recovery": {
+      "exactSurface": true,
+      "restarted": true,
+      "pendingAfterRestart": true,
+      "pendingAtAttempt": true,
+      "heldRequestClosed": false,
+      "recoveredAfterSettlement": true,
+      "staleFrameFenced": true,
+      "resumeAccepted": false,
+      "resumeCode": "OBSERVATION_REQUIRED",
+      "interruptedAcknowledgement": true,
+      "navigationRequests": 1
+    },
+    "settings-authority": {
+      "result": "passed",
+      "revocationPersisted": true,
+      "staleSettingsRefused": 3,
+      "failedWritePreservedPolicy": true,
+      "staleOpenRequests": 0,
+      "humanDraftPreserved": true
+    },
+    "scoped-chrome": {
+      "browser": "Chrome/159.0.8154.6",
+      "receipts": 1,
+      "unauthorizedEffects": 0,
+      "deniedReview": true,
+      "forgedApprovalDenied": true,
+      "identicalReplacementRefused": true,
+      "privateEntryFenced": true,
+      "grantRevoked": true,
+      "sameOriginPrivatePathDenied": true,
+      "interruptedReviewRemoved": true,
+      "revokedWhileWaiting": true,
+      "dynamicConditionRefused": true,
+      "changedApprovalConditionRefused": true,
+      "pixelsReturned": false,
+      "physicalInput": "not measured"
+    },
+    "setup": {
+      "browser": "159.0.8154.6",
+      "invalidInputRejected": true,
+      "affirmativeDisclosureRequiredAndPersisted": true,
+      "missingBridgeReported": true,
+      "damagedJournalPreserved": true,
+      "journalFailureSurvivesPopupReopen": true,
+      "localJournalDoctorIdentifiedDamage": true,
+      "otherBrokerReportedWithoutOpeningSocket": true,
+      "readyAfterHandshakeOnly": true,
+      "retryAndSaveReuseWindow": true,
+      "freshInstallGoogleDefault": true,
+      "operatorSignInHasRealOpener": true,
+      "disposableWebAuthnSignatureVerified": true,
+      "nativeRadioKeyboardSupport": true,
+      "settingsSurvivePopupReopen": true,
+      "bothModesSurviveBrowserRestart": true,
+      "legacyWebsitesPreserved": true,
+      "legacyEmptyFailsClosed": true,
+      "activeSessionChangesRejected": true,
+      "focusedWindowShowsPaused": true,
+      "closedWindowRecreated": true,
+      "sameMcpSurvivesThreeWindowRecreations": true,
+      "staleFramesRejectedAfterRecreation": true,
+      "sameMcpSurvivesAutomaticNativeHostRestart": true,
+      "initialPanelHeight": 596.640625,
+      "readyPanelHeight": 575.90625
+    }
+  },
+  "unitSuites": [
+    "test/lane.test.js",
+    "test/browser-safety.test.js",
+    "test/browser-stop.test.js",
+    "test/personal-privacy.test.js",
+    "test/worker-stop.test.js"
+  ],
+  "unitPassed": 102,
+  "limits": "No physical desktop sensor, arbitrary site testing, full Chrome crash during disk write or live client profile. A stop does not undo sent operations or delete copies already released."
+}

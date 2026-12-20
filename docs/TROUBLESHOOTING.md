@@ -4,6 +4,13 @@ Run `npm run doctor` first. It changes nothing and checks Node.js, the native ho
 manifest (including the pinned extension ID), the launcher, the state directory
 permissions and the socket, and prints a fix for each failure.
 
+**Browser access stopped** means the profile owner revoked the connection.
+Do not retry a mutation or reconnect on the owner's behalf. Open setup,
+review any action that might still finish and release each held tab to
+yourself. **Retry releasing tab** retries only cleanup. If Chrome could not
+save a stop, retry saving or disable the extension before restarting.
+Reconnecting requires new consent. See [profile stop](platform/STOP.md).
+
 **Node.js not found by Chrome:** Chrome starts the host without your shell profile, so
 nvm/asdf shims are not on its PATH. The installer records the exact Node that ran it;
 the launcher falls back to Homebrew locations and then PATH if that file is gone, and

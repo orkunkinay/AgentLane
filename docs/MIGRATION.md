@@ -40,6 +40,15 @@ preserved. Existing grants without `maxScrolls` or `records` cannot use those
 operations. The [record collector](platform/RECORDS.md) requires a matching
 extension and native broker with `scopedRecords: 1`. Flat collection is unchanged.
 
+Newer setup builds provide [Stop browser access](platform/STOP.md).
+A local stop marker prevents older pending saves from reviving consent on
+stop-aware builds. Earlier versions may ignore that marker. Before a
+downgrade, stop the clients, inspect uncertain actions, release held tabs
+and disable the extension. Resolve any failed save first. Keep earlier
+builds disconnected until a trusted operator has checked their website
+policy and disclosure decisions. Never rely on an older build to honor
+a newer stop or reconstruct held tabs after an extension reload.
+
 In earlier development builds an omitted `readRoles` field allowed a broad
 observation. It now means no label access. Declare the minimum roles for
 each rule, condition, goal and data field. Give each model its own nonempty

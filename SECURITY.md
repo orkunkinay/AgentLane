@@ -109,6 +109,14 @@ by verified handback. Cooperating sign-in completion documents have the narrower
 Native prompts, closed-shadow controls, security interstitials, notifications and
 OS authentication sheets remain finite compatibility boundaries.
 
+In source setup, [Stop browser access](docs/platform/STOP.md) disconnects
+all AgentLane clients for this profile and invalidates both disclosures,
+offers, automatic return and in-memory decisions. Old targets remain for
+human release only. A sent request may still finish. If saving fails,
+retry the stop or disable the extension before restarting Chrome.
+Earlier builds may ignore the stop marker. Keep them disconnected during
+[rollback](docs/MIGRATION.md#source-upgrade-and-rollback).
+
 ## Operator models and information disclosure
 
 Model adapters run in the trusted operator process. The SDK filters authorized
@@ -134,6 +142,7 @@ retention policy independently of these adapters.
 
 | Store | Actual contents and retention limits |
 | --- | --- |
+| Extension | Website policy, consent versions, interaction restrictions, random environment and stop/acceptance markers stay in local settings. Trusted session memory retains an exact-target witness, control and handoff metadata. A stopped tab can retain opaque release and uncertainty state even for a temporary client. No saved screenshot or grant. |
 | Browser broker journal | Bounded opaque operation/session metadata, names, times and outcomes. No browser arguments, URLs, screenshots or typed text. Interrupted mutation dispatch becomes unknown. Duplicate suppression lasts only within retained history. |
 | Scoped grant files | Digests and spent-ticket markers. The token and policy remain in the operator process. Disconnect cleanup removes tickets. Abandoned old records are swept on later issuance, subject to capacity limits. This is not scheduled deletion. |
 | SDK memory | Observations, screenshots and proposals while needed. Observation cursors retain bounded fingerprints. Session close clears references, without a secure-memory-erasure guarantee. |

@@ -3,6 +3,15 @@
 Unreleased source. The Chrome Web Store 0.1.1 release uses the earlier eight-tool
 contract and does not provide these controls.
 
+## Pause one tab or stop this profile
+
+Use **Take control** for a temporary handoff. Only the chosen session pauses.
+Use **Stop browser access** in setup to disconnect all AgentLane clients
+in this profile. Old owners lose the right to observe, resume and share.
+Review incomplete actions before releasing each tab to yourself. Reconnect
+only after a fresh decision. [Stop and recovery drill](platform/STOP.md)
+covers release retries, worker loss and interrupted navigation.
+
 ## Amble Out incident
 
 The reported sequence began at `https://ambleout.com/admin/review`. The human
