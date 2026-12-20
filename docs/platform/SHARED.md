@@ -31,3 +31,8 @@ The checked run used Chrome 159.0.8154.6 on 19 December 2026. All sixteen mutati
 | Scoped SDK | 5 | 8,020 | 109 / 373 | 200 |
 
 Synthetic human edit latency reached 535 milliseconds. The run sets no acceptance ceiling and establishes no improvement against a prior revision. A controlled idle reference, repeated counterbalanced trials and real headed acceptance are required before claiming improved human responsiveness.
+
+The [virtual desktop follow-up](VIRTUAL-DESKTOP.md#mixed-workloads-and-capture-admission)
+pairs MCP and scoped clients on an isolated Linux desktop and measures
+simulated input and clipboard activity during repeated submissions.
+Its results apply only to that display and the stated synthetic inputs.

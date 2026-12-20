@@ -16,6 +16,13 @@ applicable grant and current rate. No reservation is held while waiting.
 An operation can still expire, lose approval or be refused after a wait.
 Ordinary MCP clicks and typing are never held in the capture queue.
 
+For an ordinary visual screenshot, admission waits for three rate units
+and charges two. The extra unit leaves room for a likely click or keystroke
+without holding it for that client. Another request can still spend it.
+The next input has to pass its own rate, ownership and single-use frame
+checks. A read-only burst may wait longer before a frame is taken.
+Scoped SDK captures and document or structure reads use their original costs.
+
 Only a trusted pre-dispatch rate refusal can trigger this wait. The broker
 does not retry a journal write or a forwarded command. Frame lifetime and
 application verification rules still apply. The rate allowance is unchanged.

@@ -2,6 +2,10 @@
 
 ## 0.2.0 — unreleased source
 
+- [Browser admission](docs/platform/ADMISSION.md) now waits briefly for
+  rate capacity before capture. A ready peer can pass an owner waiting for
+  its own refill. Scoped sessions report their own admission waits.
+  The broker never replays dispatched input.
 - A [scoped JavaScript SDK](docs/platform/SDK.md) with TypeScript declarations,
   grant schemas and a local capability catalog. It combines deterministic
   controls, semantic and image observations, single-use proposals, outcome

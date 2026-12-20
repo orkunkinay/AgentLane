@@ -1,0 +1,1206 @@
+{
+  "schema": 1,
+  "fixture": "deploy/attention-test/run.mjs",
+  "baseImage": "sha256:85ef1710e2120dee7e71f30e99a503fb8888f7de574f5d593ac8a63154181f35",
+  "runtime": {
+    "platform": "linux/arm64",
+    "node": "v24.24.0",
+    "playwright": "1.65.1",
+    "chromium": "159.0.8154.6",
+    "network": "none",
+    "cpus": 2,
+    "memoryMiB": 1280,
+    "pids": 512,
+    "hostMounts": 0,
+    "sandboxRequired": true,
+    "physicalMacOS": false,
+    "seccompSha256": "90d54fbe382dc4067eebe106cfffaccf3d799e53d5e2bf043c0c74a66176a522"
+  },
+  "roundsPerOwner": 20,
+  "setupFailures": [
+    {
+      "image": "sha256:bb1364512317fd34bc9627d9009fef3a1bc22806da07d60ba3c3a9acdcf42d8b",
+      "revision": "46ed8265008a7e82455867701ccc5bd237c0fbcf",
+      "reason": "Fixture archive modes prevented uid 1000 from reading copied files. Source comparison stopped before workload."
+    }
+  ],
+  "builds": [
+    {
+      "image": "sha256:d69d29f7af003e225ca8bc548d941fc9e99b566e1f7a593546da0ee5bd1810bf",
+      "revision": "46ed8265008a7e82455867701ccc5bd237c0fbcf",
+      "matchedFiles": 124,
+      "manifestSha256": "f183d8f8e8dd5168592d7ad541a06ffef924e42b88ab88cd7e77bec1bcffb221"
+    },
+    {
+      "image": "sha256:2e26d46e5d372ccc200a169e3bda87b318e9beb71862911e67cab4dc93447297",
+      "revision": "8690206ec711ce12235a6dde8e6b322b2682e388",
+      "matchedFiles": 124,
+      "manifestSha256": "046da38c6805533b69234a5c90b9f1e97bf01b2bd5c93ceab873afb35a55b749"
+    },
+    {
+      "image": "sha256:917e631f6b8edcb8c2a7dfcc05275e6e2fb58b7f3b21b01df69030180a8718d3",
+      "revision": "0232a9fd8f5dfb790e9424ebcecb27377c55aac0",
+      "matchedFiles": 124,
+      "manifestSha256": "dfaba682d725ae87de92798203c7308c0b20b3580fce4f8c759eef2099724bdb"
+    },
+    {
+      "image": "sha256:a801438600a697157c25781ee78c97f4bf3f9e05811e9a7450284706705403f1",
+      "revision": "81b16358f844e69cbdc19628a45906cbed9fee6b",
+      "matchedFiles": 124,
+      "manifestSha256": "733f12602b1de2a6438cc74275cabc1740756d125c77f5bff5ebcbeeda8e1de9"
+    },
+    {
+      "image": "sha256:91b70a7228bdcd172d7edd24a5cbd25c9dca55c0b79cc1172bc2a1048f8655b1",
+      "revision": "07455d38a904af32d865f3e5a5f9ff307075ca17",
+      "matchedFiles": 124,
+      "manifestSha256": "2ec502cb7e0251bd5de414382516e4c4e220a81061a732e485a63484aed24953"
+    },
+    {
+      "image": "sha256:f04502a6bdbe52bd953912433b37a6b4f5d83205cb1d4093029b9e0db085fbec",
+      "revision": "a69d6d1a825e5c202bccc67c4817d8e1de90b069",
+      "matchedFiles": 124,
+      "manifestSha256": "f340225f6253564aa73fae461b8ee43d0961f3858d69b116170f82507e15dee5"
+    }
+  ],
+  "summary": {
+    "attempts": 23,
+    "failedWorkloads": 4,
+    "prespecifiedSeries": [
+      {
+        "revision": "0232a9f",
+        "requestedPolicy": "automatic",
+        "n": 6,
+        "effects": 240,
+        "keys": 951,
+        "samples": 9173,
+        "clipboard": 489,
+        "largestGapMs": 45,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "humanTabActivations": 0,
+        "foregroundChanges": 0,
+        "mixedMedianMs": 18933.76,
+        "baselineMedianMs": 14633.04
+      },
+      {
+        "revision": "a69d6d1",
+        "requestedPolicy": "conserve",
+        "n": 6,
+        "effects": 240,
+        "keys": 2722,
+        "samples": 25679,
+        "clipboard": 1402,
+        "largestGapMs": 68,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "humanTabActivations": 0,
+        "foregroundChanges": 0,
+        "mixedMedianMs": 63022.94,
+        "baselineMedianMs": 33051.78
+      },
+      {
+        "revision": "a69d6d1",
+        "requestedPolicy": "automatic",
+        "n": 6,
+        "effects": 240,
+        "keys": 2247,
+        "samples": 21334,
+        "clipboard": 1156,
+        "largestGapMs": 71,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0,
+        "humanTabActivations": 0,
+        "foregroundChanges": 0,
+        "mixedMedianMs": 51552.67,
+        "baselineMedianMs": 33067.87
+      }
+    ]
+  },
+  "trials": [
+    {
+      "id": "baseline-1",
+      "revision": "46ed826",
+      "started": "2026-12-20T07:05:34.429Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1422,
+        "durationMs": 15369,
+        "keysSent": 144,
+        "maxSampleGapMs": 33,
+        "clipboardChecks": 75,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 8,
+        "maxMiB": 792.2,
+        "maxCpuPercent": 166.67,
+        "maxPids": 266
+      },
+      "workloadMs": 15339.99,
+      "keysReceived": 144,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-1",
+      "revision": "46ed826",
+      "started": "2026-12-20T07:05:59.687Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": false,
+      "exit": 1,
+      "removed": true,
+      "observer": {
+        "samples": 84,
+        "durationMs": 917,
+        "keysSent": 8,
+        "maxSampleGapMs": 22,
+        "clipboardChecks": 4,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 2,
+        "maxMiB": 460.2,
+        "maxCpuPercent": 136.04,
+        "maxPids": 239
+      },
+      "failure": "SDK verification failed before ledger and human input checks.",
+      "effects": null,
+      "keysReceived": null,
+      "chromeEvents": null
+    },
+    {
+      "id": "mixed-2",
+      "revision": "8690206",
+      "started": "2026-12-20T07:08:03.156Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": false,
+      "exit": 1,
+      "removed": true,
+      "observer": {
+        "samples": 1341,
+        "durationMs": 14865,
+        "keysSent": 140,
+        "maxSampleGapMs": 19,
+        "clipboardChecks": 72,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 7,
+        "maxMiB": 549.1,
+        "maxCpuPercent": 152.42,
+        "maxPids": 240
+      },
+      "workloadMs": 14850.22,
+      "keysReceived": 140,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 2,
+        "clicks": 2,
+        "markerChecks": 4,
+        "models": 0,
+        "pixelGrant": false
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 2
+      },
+      "failure": "SDK fill refused with RESOURCE_BUSY."
+    },
+    {
+      "id": "mixed-3",
+      "revision": "0232a9f",
+      "started": "2026-12-20T07:12:17.912Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1712,
+        "durationMs": 18937,
+        "keysSent": 179,
+        "maxSampleGapMs": 17,
+        "clipboardChecks": 92,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 9,
+        "maxMiB": 521.6,
+        "maxCpuPercent": 163.82,
+        "maxPids": 236
+      },
+      "workloadMs": 18923.88,
+      "keysReceived": 179,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-2",
+      "revision": "0232a9f",
+      "started": "2026-12-20T07:12:44.414Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1336,
+        "durationMs": 14621,
+        "keysSent": 138,
+        "maxSampleGapMs": 22,
+        "clipboardChecks": 71,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 7,
+        "maxMiB": 494.3,
+        "maxCpuPercent": 185.47,
+        "maxPids": 265
+      },
+      "workloadMs": 14602.58,
+      "keysReceived": 138,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-4",
+      "revision": "0232a9f",
+      "started": "2026-12-20T07:13:04.715Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1733,
+        "durationMs": 18953,
+        "keysSent": 179,
+        "maxSampleGapMs": 43,
+        "clipboardChecks": 92,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 9,
+        "maxMiB": 480.0,
+        "maxCpuPercent": 184.09,
+        "maxPids": 241
+      },
+      "workloadMs": 18933.76,
+      "keysReceived": 179,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-3",
+      "revision": "0232a9f",
+      "started": "2026-12-20T07:13:30.260Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1335,
+        "durationMs": 14673,
+        "keysSent": 138,
+        "maxSampleGapMs": 29,
+        "clipboardChecks": 71,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 7,
+        "maxMiB": 491.0,
+        "maxCpuPercent": 76.5,
+        "maxPids": 267
+      },
+      "workloadMs": 14653.83,
+      "keysReceived": 138,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-5",
+      "revision": "0232a9f",
+      "started": "2026-12-20T07:13:50.104Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1728,
+        "durationMs": 18981,
+        "keysSent": 179,
+        "maxSampleGapMs": 18,
+        "clipboardChecks": 92,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 9,
+        "maxMiB": 505.2,
+        "maxCpuPercent": 98.02,
+        "maxPids": 239
+      },
+      "workloadMs": 18961.49,
+      "keysReceived": 179,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-4",
+      "revision": "0232a9f",
+      "started": "2026-12-20T07:14:14.509Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 1329,
+        "durationMs": 14651,
+        "keysSent": 138,
+        "maxSampleGapMs": 45,
+        "clipboardChecks": 71,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 7,
+        "maxMiB": 494.1,
+        "maxCpuPercent": 189.28,
+        "maxPids": 264
+      },
+      "workloadMs": 14633.04,
+      "keysReceived": 138,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-6",
+      "revision": "81b1635",
+      "started": "2026-12-20T07:16:21.993Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": false,
+      "exit": 1,
+      "removed": true,
+      "observer": {
+        "samples": 5582,
+        "durationMs": 63049,
+        "keysSent": 595,
+        "maxSampleGapMs": 183,
+        "clipboardChecks": 306,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 26,
+        "maxMiB": 470.0,
+        "maxCpuPercent": 175.45,
+        "maxPids": 281
+      },
+      "workloadMs": 63028.47,
+      "keysReceived": 595,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 201,
+          "rateLimited": 184,
+          "rateDeferrals": 184,
+          "queueMs": 53272,
+          "maxQueueMs": 331
+        }
+      },
+      "effects": {
+        "mcp": 12,
+        "sdk": 20
+      },
+      "failure": "MCP tool failure. No operation or refusal code recorded."
+    },
+    {
+      "id": "mixed-7",
+      "revision": "07455d3",
+      "started": "2026-12-20T07:18:55.433Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": false,
+      "exit": 1,
+      "removed": true,
+      "observer": {
+        "samples": 5618,
+        "durationMs": 63041,
+        "keysSent": 596,
+        "maxSampleGapMs": 89,
+        "clipboardChecks": 307,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 26,
+        "maxMiB": 518.6,
+        "maxCpuPercent": 122.21,
+        "maxPids": 280
+      },
+      "workloadMs": 63025.74,
+      "keysReceived": 596,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 201,
+          "rateLimited": 185,
+          "rateDeferrals": 185,
+          "queueMs": 53321,
+          "maxQueueMs": 335
+        }
+      },
+      "effects": {
+        "mcp": 8,
+        "sdk": 20
+      },
+      "failure": "MCP typing refused before dispatch with owner RESOURCE_BUSY."
+    },
+    {
+      "id": "mixed-8",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:21:27.418Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 5560,
+        "durationMs": 62731,
+        "keysSent": 593,
+        "maxSampleGapMs": 68,
+        "clipboardChecks": 305,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 26,
+        "maxMiB": 670.5,
+        "maxCpuPercent": 187.36,
+        "maxPids": 278
+      },
+      "workloadMs": 62697.18,
+      "keysReceived": 593,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 200,
+          "rateLimited": 175,
+          "rateDeferrals": 175,
+          "queueMs": 52124,
+          "maxQueueMs": 333
+        }
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-7",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:22:38.412Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 2956,
+        "durationMs": 33067,
+        "keysSent": 313,
+        "maxSampleGapMs": 29,
+        "clipboardChecks": 161,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 14,
+        "maxMiB": 491.2,
+        "maxCpuPercent": 77.57,
+        "maxPids": 309
+      },
+      "workloadMs": 33050.29,
+      "keysReceived": 313,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-9",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:23:19.303Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 5651,
+        "durationMs": 63040,
+        "keysSent": 595,
+        "maxSampleGapMs": 23,
+        "clipboardChecks": 307,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 26,
+        "maxMiB": 505.9,
+        "maxCpuPercent": 157.5,
+        "maxPids": 284
+      },
+      "workloadMs": 63022.94,
+      "keysReceived": 595,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 201,
+          "rateLimited": 183,
+          "rateDeferrals": 184,
+          "queueMs": 53338,
+          "maxQueueMs": 425
+        }
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-8",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:24:28.931Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 2941,
+        "durationMs": 33074,
+        "keysSent": 313,
+        "maxSampleGapMs": 16,
+        "clipboardChecks": 161,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 14,
+        "maxMiB": 486.3,
+        "maxCpuPercent": 142.64,
+        "maxPids": 312
+      },
+      "workloadMs": 33051.78,
+      "keysReceived": 313,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-10",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:25:09.881Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 5642,
+        "durationMs": 63049,
+        "keysSent": 595,
+        "maxSampleGapMs": 39,
+        "clipboardChecks": 307,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 26,
+        "maxMiB": 471.1,
+        "maxCpuPercent": 130.73,
+        "maxPids": 282
+      },
+      "workloadMs": 63031.33,
+      "keysReceived": 595,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 201,
+          "rateLimited": 182,
+          "rateDeferrals": 182,
+          "queueMs": 52561,
+          "maxQueueMs": 410
+        }
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-9",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:26:21.914Z",
+      "requestedPolicy": "conserve",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 2929,
+        "durationMs": 33070,
+        "keysSent": 313,
+        "maxSampleGapMs": 26,
+        "clipboardChecks": 161,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 14,
+        "maxMiB": 637.8,
+        "maxCpuPercent": 85.58,
+        "maxPids": 311
+      },
+      "workloadMs": 33052.41,
+      "keysReceived": 313,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-11",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:27:13.686Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 5059,
+        "durationMs": 55764,
+        "keysSent": 527,
+        "maxSampleGapMs": 63,
+        "clipboardChecks": 271,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 22,
+        "maxMiB": 477.5,
+        "maxCpuPercent": 169.22,
+        "maxPids": 278
+      },
+      "workloadMs": 55741.0,
+      "keysReceived": 527,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 200,
+          "rateLimited": 172,
+          "rateDeferrals": 172,
+          "queueMs": 44635,
+          "maxQueueMs": 390
+        }
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-10",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:28:20.164Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 2987,
+        "durationMs": 33105,
+        "keysSent": 313,
+        "maxSampleGapMs": 59,
+        "clipboardChecks": 161,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 15,
+        "maxMiB": 524.7,
+        "maxCpuPercent": 98.61,
+        "maxPids": 310
+      },
+      "workloadMs": 33093.48,
+      "keysReceived": 313,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-12",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:29:02.233Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 3545,
+        "durationMs": 39858,
+        "keysSent": 377,
+        "maxSampleGapMs": 19,
+        "clipboardChecks": 194,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 17,
+        "maxMiB": 494.8,
+        "maxCpuPercent": 100.46,
+        "maxPids": 279
+      },
+      "workloadMs": 39844.49,
+      "keysReceived": 377,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 202,
+          "rateLimited": 148,
+          "rateDeferrals": 149,
+          "queueMs": 30388,
+          "maxQueueMs": 333
+        }
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-11",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:29:49.169Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 2167,
+        "durationMs": 24500,
+        "keysSent": 231,
+        "maxSampleGapMs": 37,
+        "clipboardChecks": 119,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 11,
+        "maxMiB": 507.8,
+        "maxCpuPercent": 147.5,
+        "maxPids": 279
+      },
+      "workloadMs": 24481.79,
+      "keysReceived": 231,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    },
+    {
+      "id": "mixed-13",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:30:21.533Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "scoped-sdk"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 4587,
+        "durationMs": 51564,
+        "keysSent": 487,
+        "maxSampleGapMs": 71,
+        "clipboardChecks": 250,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 21,
+        "maxMiB": 483.0,
+        "maxCpuPercent": 156.73,
+        "maxPids": 275
+      },
+      "workloadMs": 51552.67,
+      "keysReceived": 487,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "sdk": {
+        "fills": 20,
+        "clicks": 20,
+        "markerChecks": 40,
+        "models": 0,
+        "pixelGrant": false,
+        "captureAdmission": {
+          "admitted": 200,
+          "rateLimited": 162,
+          "rateDeferrals": 162,
+          "queueMs": 41119,
+          "maxQueueMs": 333
+        }
+      },
+      "effects": {
+        "mcp": 20,
+        "sdk": 20
+      }
+    },
+    {
+      "id": "baseline-12",
+      "revision": "a69d6d1",
+      "started": "2026-12-20T07:31:19.300Z",
+      "requestedPolicy": "automatic",
+      "interfaces": [
+        "mcp",
+        "mcp"
+      ],
+      "passed": true,
+      "exit": 0,
+      "removed": true,
+      "observer": {
+        "samples": 2989,
+        "durationMs": 33089,
+        "keysSent": 312,
+        "maxSampleGapMs": 26,
+        "clipboardChecks": 161,
+        "focusChanges": 0,
+        "activeWindowChanges": 0,
+        "pointerChanges": 0,
+        "clipboardViolations": 0
+      },
+      "samples": {
+        "count": 14,
+        "maxMiB": 570.9,
+        "maxCpuPercent": 180.98,
+        "maxPids": 310
+      },
+      "workloadMs": 33067.87,
+      "keysReceived": 312,
+      "exactKeys": true,
+      "chromeEvents": {
+        "humanTabActivations": 0,
+        "foregroundChanges": 0
+      },
+      "effects": {
+        "mcp": 40,
+        "sdk": 0
+      }
+    }
+  ]
+}

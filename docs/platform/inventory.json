@@ -101,14 +101,16 @@
         "experiments/human-friction.mjs",
         "experiments/attention-latency.mjs",
         "deploy/attention-test/run.mjs",
-        "test/native-editor.test.js"
+        "test/native-editor.test.js",
+        "deploy/attention-test/scoped.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
         "docs/platform/results/virtual-desktop.json",
-        "docs/platform/APPKIT.md"
+        "docs/platform/APPKIT.md",
+        "docs/platform/results/virtual-desktop-mixed.json"
       ],
       "limitations": "Sandboxed Linux virtual desktop measurements cover synthetic keyboard, pointer, clipboard, focus and tab activity. Physical macOS controls and Spaces require controlled human participation."
     },
@@ -160,14 +162,16 @@
         "experiments/admission-refill.mjs",
         "test/lane.test.js",
         "experiments/personal-matrix.mjs",
-        "test/personal-matrix.test.js"
+        "test/personal-matrix.test.js",
+        "test/capture-admission.test.js"
       ],
       "benchmarks": [
         "docs/platform/ADMISSION.md",
         "docs/platform/results/responsiveness.json",
         "docs/platform/results/admission-refill.json",
         "docs/platform/PERSONAL-MATRIX.md",
-        "docs/platform/results/personal-matrix.json"
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/results/virtual-desktop-mixed.json"
       ],
       "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
@@ -810,7 +814,8 @@
         "docs/platform/OPERATIONS.md",
         "docs/platform/PRIVATE-ENDURANCE.md",
         "docs/platform/PRESSURE.md",
-        "docs/platform/results/pool-capacity.json"
+        "docs/platform/results/pool-capacity.json",
+        "docs/platform/results/virtual-desktop-mixed.json"
       ],
       "limitations": "Prometheus text is a local one-shot snapshot. Cgroup pressure metrics are advisory. One target per queue. Application-specific dashboards, actual provider billing and backup retention belong to trusted downstream operators."
     },
@@ -914,7 +919,8 @@
         "docs/platform/results/restart.json",
         "docs/platform/RESTART.md",
         "docs/platform/results/receipt-race.json",
-        "docs/platform/REVIEW-RECEIPTS.md"
+        "docs/platform/REVIEW-RECEIPTS.md",
+        "docs/platform/results/virtual-desktop-mixed.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -1285,14 +1291,16 @@
         "test/platform-port.test.js",
         "test/lane.test.js",
         "experiments/personal-matrix.mjs",
-        "test/personal-matrix.test.js"
+        "test/personal-matrix.test.js",
+        "test/capture-admission.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
         "docs/platform/results/admission-refill.json",
         "docs/platform/PERSONAL-MATRIX.md",
-        "docs/platform/results/personal-matrix.json"
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/results/virtual-desktop-mixed.json"
       ],
       "limitations": "Bounded admission and explicit observation limits. Renderer CPU, GPU and arbitrary site layout cost cannot be bounded in shared Chrome. Advisory resource samples can cause delays or abstention."
     },
