@@ -39,6 +39,22 @@ export function semanticDocument(request) {
       projection.some((role) => !allowedRoles.includes(role)))
   )
     return denied;
+  let work = 0,
+    exhausted = false;
+  const charge = () => {
+    if (++work > 32768) {
+      exhausted = true;
+      return false;
+    }
+    return true;
+  };
+  const nearestArticle = (element) => {
+    for (let node = element; node; node = node.parentElement) {
+      if (!charge()) return null;
+      if (node.tagName === 'ARTICLE') return node;
+    }
+    return null;
+  };
   const records = request.mode === 'read' ? request.records : undefined;
   const groupedEmpty = (truncated) => ({
     origin: location.origin,
@@ -64,8 +80,9 @@ export function semanticDocument(request) {
     const scan = document.createTreeWalker(document.body || document.documentElement, 1);
     let current = scan.currentNode,
       count = 0;
-    while (current && ++count <= 4096) {
+    while (current && ++count <= 4096 && charge()) {
       if (current instanceof HTMLElement && current.tagName === 'ARTICLE') {
+        if (nearestArticle(current.parentElement)) return groupedEmpty(true);
         const rect = current.getBoundingClientRect();
         if (
           rect.width > 0 &&
@@ -76,8 +93,7 @@ export function semanticDocument(request) {
           rect.left < 1100
         ) {
           if (
-            current.parentElement?.closest('article') ||
-            current.querySelector('article') ||
+            nearestArticle(current.parentElement) ||
             rect.top < 0 ||
             rect.left < 0 ||
             rect.bottom > Math.min(760, innerHeight) ||
@@ -85,6 +101,7 @@ export function semanticDocument(request) {
           )
             return groupedEmpty(true);
           for (let parent = current; parent; parent = parent.parentElement) {
+            if (!charge()) return groupedEmpty(true);
             const css = getComputedStyle(parent);
             if (
               parent.matches('[hidden],[inert],[aria-hidden=true]') ||
@@ -110,7 +127,7 @@ export function semanticDocument(request) {
       }
       current = scan.nextNode();
     }
-    if (current) return groupedEmpty(true);
+    if (current || exhausted) return groupedEmpty(true);
     if (!articles.length) return groupedEmpty(false);
   }
   const key = '__agentlaneSemanticReferences';
@@ -119,15 +136,6 @@ export function semanticDocument(request) {
   const refs = globalThis[key];
   const clean = (s) =>
     (typeof s === 'string' && s.length <= 4096 ? s : '').replace(/\s+/g, ' ').trim();
-  let work = 0,
-    exhausted = false;
-  const charge = () => {
-    if (++work > 32768) {
-      exhausted = true;
-      return false;
-    }
-    return true;
-  };
   const formValue = (form, property) =>
     form instanceof HTMLFormElement
       ? Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, property).get.call(form)
@@ -154,14 +162,74 @@ export function semanticDocument(request) {
           style.display === 'none' ||
           Number(style.opacity) === 0
         ) {
+          if (articles) exhausted = true;
           visible = false;
           break;
         }
       }
       if (visible) {
+        if (articles) {
+          const article = nearestArticle(root),
+            bounds = article?.getBoundingClientRect();
+          if (!bounds) {
+            exhausted = true;
+            return '';
+          }
+          for (let p = node.parentElement; p; p = p.parentElement) {
+            if (!charge()) return '';
+            const css = getComputedStyle(p);
+            if (
+              Number(css.opacity) !== 1 ||
+              css.clipPath !== 'none' ||
+              css.transform !== 'none' ||
+              parseFloat(css.fontSize) === 0 ||
+              css.color === 'rgba(0, 0, 0, 0)' ||
+              css.webkitTextFillColor === 'rgba(0, 0, 0, 0)' ||
+              ((css.overflowX === 'hidden' ||
+                css.overflowX === 'clip' ||
+                css.overflowY === 'hidden' ||
+                css.overflowY === 'clip') &&
+                (p.scrollWidth > p.clientWidth || p.scrollHeight > p.clientHeight))
+            ) {
+              exhausted = true;
+              return '';
+            }
+          }
+        }
         const range = document.createRange();
         range.selectNodeContents(node);
         const rect = range.getBoundingClientRect();
+        if (articles && node.textContent.trim()) {
+          const bounds = nearestArticle(root)?.getBoundingClientRect();
+          const rects = range.getClientRects();
+          if (rects.length > 128) {
+            exhausted = true;
+            return '';
+          }
+          for (const r of rects) {
+            if (!charge()) return '';
+            if (
+              !bounds ||
+              r.left < bounds.left ||
+              r.top < bounds.top ||
+              r.right > bounds.right ||
+              r.bottom > bounds.bottom
+            ) {
+              exhausted = true;
+              return '';
+            }
+            for (const [x, y] of [
+              [r.left + Math.min(1, r.width / 2), r.top + r.height / 2],
+              [r.right - Math.min(1, r.width / 2), r.top + r.height / 2],
+            ]) {
+              const hit = document.elementFromPoint(x, y);
+              if (!hit || !node.parentElement.contains(hit)) {
+                exhausted = true;
+                return '';
+              }
+            }
+          }
+        }
         if (
           rect.width > 0 &&
           rect.height > 0 &&
@@ -213,7 +281,7 @@ export function semanticDocument(request) {
       articles &&
       role &&
       projection.includes(role) &&
-      articles.includes(element.closest('article')) &&
+      articles.includes(nearestArticle(element)) &&
       (sensitive ||
         element.querySelector(
           'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
@@ -225,7 +293,7 @@ export function semanticDocument(request) {
       element instanceof HTMLElement &&
       role &&
       (!projection || projection.includes(role)) &&
-      (!articles || articles.includes(element.closest('article'))) &&
+      (!articles || articles.includes(nearestArticle(element))) &&
       !element.querySelector(
         'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
       )
@@ -233,11 +301,13 @@ export function semanticDocument(request) {
       let visible = true;
       for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
         if (!charge()) {
+          if (articles) exhausted = true;
           visible = false;
           break;
         }
         const css = getComputedStyle(ancestor);
         if (css.visibility !== 'visible' || css.display === 'none' || Number(css.opacity) === 0) {
+          if (articles) exhausted = true;
           visible = false;
           break;
         }
@@ -290,8 +360,18 @@ export function semanticDocument(request) {
                 )
                 .join(' ')
             : '');
+        const rendered = articles ? visibleText(element) : undefined;
+        if (
+          articles &&
+          element.hasAttribute('aria-label') &&
+          clean(element.getAttribute('aria-label')) !== clean(rendered)
+        )
+          return groupedEmpty(true);
         const name = clean(
-          label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : visibleText(element)),
+          articles
+            ? rendered
+            : label ||
+                (['textbox', 'select', 'checkbox'].includes(role) ? '' : visibleText(element)),
         );
         if (articles && (!name || name.length > 160 || /[\p{Cc}\p{Cf}]/u.test(name)))
           return groupedEmpty(true);
@@ -362,9 +442,9 @@ export function semanticDocument(request) {
   if (articles) {
     if (exhausted || element || candidates.length > 96) return groupedEmpty(true);
     const groups = articles.map((article) =>
-      candidates.filter((c) => c.element.closest('article') === article),
+      candidates.filter((c) => nearestArticle(c.element) === article),
     );
-    if (groups.some((group) => !group.length)) return groupedEmpty(true);
+    if (exhausted || groups.some((group) => !group.length)) return groupedEmpty(true);
     return {
       origin: location.origin,
       items: groups.flat().map(({ element, ...item }) => item),

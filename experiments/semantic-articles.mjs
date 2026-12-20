@@ -68,13 +68,61 @@ try {
     assert.deepEqual(result.groupSizes, []);
     assert.equal(result.truncated, true);
   }
+  const evidenceFailures = [
+    [
+      'aria heading',
+      card('Visible', 20).replace('<h2>Visible', '<h2 aria-label="Different">Visible'),
+    ],
+    ['aria venue', card('Visible', 20).replace('<p>Venue', '<p aria-label="Venue Borrowed">Venue')],
+    [
+      'outside field',
+      card('Visible', 20).replace('<p>', '<p style="position:absolute;top:180px">'),
+    ],
+    [
+      'outside descendant',
+      card('Visible', 20).replace(
+        'Venue Visible',
+        'Venue <span style="position:absolute;left:550px">Borrowed</span>',
+      ),
+    ],
+    [
+      'hidden suffix',
+      card('Visible', 20).replace(
+        'Venue Visible',
+        'Venue <span style="opacity:0">Hidden suffix</span>',
+      ),
+    ],
+    [
+      'clipped suffix',
+      card('Visible', 20).replace(
+        '<p>',
+        '<p style="width:20px;white-space:nowrap;overflow:hidden">',
+      ),
+    ],
+    [
+      'adjacent borrowing',
+      card('First', 20).replace('<p>', '<p style="position:absolute;top:180px">') +
+        card('Second', 200),
+    ],
+    [
+      'deep work bound',
+      '<div>'.repeat(500) + card('Deep', 20) + '</div>'.repeat(500) + '<div></div>'.repeat(4000),
+    ],
+  ];
+  for (const [name, html] of evidenceFailures) {
+    await set(html);
+    const result = await read();
+    assert.deepEqual(result.items, [], name);
+    assert.deepEqual(result.groupSizes, [], name);
+    assert.equal(result.truncated, true, name);
+  }
   await set(card('Valid', 20));
   assert.equal(await read({ container: 'section', limit: 2 }), null);
   console.log(
     JSON.stringify({
       result: 'passed',
       browser: browser.version(),
-      cases: 9,
+      cases: 17,
       order: 'DOM preorder',
       physicalInput: 'not measured',
     }),
