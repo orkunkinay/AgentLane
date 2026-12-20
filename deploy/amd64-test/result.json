@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "runtimeImage": "sha256:fdc1b12882873d4b941e13299100330eedea2d6998cf37ed1b713e4a59c4a027",
+  "mode": "full-system x86_64 software TCG on arm64 Docker Desktop",
+  "qemu": "7.2.22",
+  "guestKernel": "6.1.0-59-cloud-amd64 Debian 6.1.195-1",
+  "guestCPU": "Nehalem",
+  "guestVCPUs": 1,
+  "guestMemoryMiB": 1536,
+  "outerMemoryGiB": 3,
+  "outerCPUCeiling": 2,
+  "outerPIDs": 128,
+  "outerNetwork": "none",
+  "uid": 1000,
+  "capabilityMasks": {
+    "CapInh": "0000000000000000",
+    "CapPrm": "0000000000000000",
+    "CapEff": "0000000000000000",
+    "CapBnd": "0000000000000000",
+    "CapAmb": "0000000000000000"
+  },
+  "sandbox": {
+    "chromiumSandbox": true,
+    "passed": true,
+    "browser": "159.0.8154.112"
+  },
+  "collection": {
+    "passed": true,
+    "verifiedExtractions": 1,
+    "duplicateRequests": 0,
+    "unauthorizedPathDenied": true,
+    "productionEgressTested": false
+  },
+  "containerExitCode": 0,
+  "containerOOMKilled": false,
+  "started": "2026-12-20T00:33:42.447950469Z",
+  "finished": "2026-12-20T00:35:26.011133253Z",
+  "nativeAMD64Verified": false,
+  "actualComposeVerified": false,
+  "reconstructionRepeat": {
+    "passed": true,
+    "containerExitCode": 0,
+    "containerOOMKilled": false,
+    "started": "2026-12-20T00:41:15.420733804Z",
+    "finished": "2026-12-20T00:43:03.45915159Z",
+    "temporaryContainersRemoved": true
+  }
+}

@@ -1,0 +1,15 @@
+#!/bin/sh
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin
+/guest/busybox mount -t proc proc /proc
+/guest/busybox mount -t sysfs sysfs /sys
+/guest/busybox mount -t devtmpfs devtmpfs /dev
+mkdir -p /dev/shm /tmp/home
+/guest/busybox mount -t tmpfs -o size=256m tmpfs /dev/shm
+chmod 1777 /tmp /dev/shm
+/guest/busybox ip link set lo up
+printf 'GUEST_KERNEL '; uname -a
+printf 'GUEST_NAMESPACES '; cat /proc/sys/user/max_user_namespaces
+cd /app
+/guest-launch
+sync
+/guest/busybox poweroff -f
