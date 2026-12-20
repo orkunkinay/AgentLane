@@ -4,6 +4,7 @@ export const extensionFiles = Object.freeze(
     'manifest.json',
     'worker.js',
     'lane.js',
+    'selection.js',
     'errors.js',
     'browser-safety.js',
     'frame-witness.js',

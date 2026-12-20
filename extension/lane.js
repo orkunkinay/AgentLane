@@ -9,6 +9,7 @@ import {
   reviewState,
   performSemantic,
 } from './scoped.js';
+import { WorkspaceSelection, backgroundRequired } from './selection.js';
 import { BrowserSafety } from './browser-safety.js';
 import { frameWitness } from './frame-witness.js';
 import {
@@ -57,6 +58,7 @@ export class Lane {
     this.accessStopped = false;
     this.generation = 0;
     this.focusEpoch = 0;
+    this.selectionEpoch = 0;
     this.origins = [];
     this.mode = 'selected';
     this.sessions = new Map();
@@ -353,7 +355,7 @@ export class Lane {
         'Agent window is closed. Reopen it from the AgentLane extension, then call lane_open.',
       );
     }
-    if (w.focused)
+    if (w.id !== windowId || windowId !== this.windowId || w.focused !== false)
       throw Error('Lane is focused by a human; input is paused. Switch to your own window.');
     if (w.state === 'minimized')
       throw Error('Lane is minimized; restore it manually. No focus fallback.');
@@ -700,20 +702,16 @@ export class Lane {
   requireBackground(s, tab) {
     if (tab.active === false && !s.operation?.selectionChanged) return;
     clearObservation(s);
-    throw new CoordinationError(
-      'BACKGROUND_TAB_REQUIRED',
-      'Chrome did not confirm an unselected background tab. Further input was blocked.',
-      {
-        humanActionRequired: true,
-        recovery:
-          'Ask the browser owner to select the blank AgentLane tab in the lane window, return to their usual window, then take a fresh observation.',
-      },
-    );
+    throw backgroundRequired();
   }
   tabActivated(tabId, windowId) {
     if (windowId !== this.windowId) return;
+    this.selectionEpoch++;
+    this.selectedTab = tabId;
     for (const s of this.sessions.values()) {
       if (s.tabId !== tabId) continue;
+      s.activationEpoch = (s.activationEpoch || 0) + 1;
+      s.offered = false;
       clearObservation(s);
       s.frameInvalidation = 'Tab selected in the lane';
       if (s.operation?.active) s.operation.selectionChanged = true;
@@ -825,44 +823,62 @@ export class Lane {
         'Control changed since this view was refreshed. Review the tab before trying again.',
       );
   }
+  // Only the packaged popup (or the same sign-in proof it opened)
+  // permits leaving a selected, held surface for our own start document.
+  async prepareReturn(s, expected, { proof, origin, inStage = false } = {}) {
+    const validateTarget = (tab) => {
+      if (proof && (tab.pendingUrl || tab.status !== 'complete' || tab.url !== proof.url))
+        throw backgroundRequired();
+      if (origin && this.surface(s, tab).origin !== origin) throw backgroundRequired();
+    };
+    const selection = new WorkspaceSelection(this, s, () => {
+      if (s.control !== 'HUMAN_CONTROL' || (s.detached && !s.reconciled))
+        throw backgroundRequired();
+      if (
+        proof &&
+        (s.authReturn !== proof ||
+          !proof.opened ||
+          proof.epoch !== s.controlEpoch ||
+          s.suspended ||
+          s.detached ||
+          s.safetyBlock ||
+          proof.revision !== s.navigationRevision ||
+          !proof.accepted ||
+          !proof.committed ||
+          proof.committed !== proof.response)
+      )
+        throw backgroundRequired();
+    });
+    const tab = await selection.target();
+    selection.check();
+    validateTarget(tab);
+    if (tab.active) {
+      if (expected?.returnToStart !== true || proof?.attempted) throw backgroundRequired();
+      const select = () =>
+        selection.select(false, validateTarget, () => {
+          if (proof) proof.attempted = true;
+        });
+      if (inStage) await select();
+      else await this.stage(select);
+      selection.check();
+    }
+    return selection;
+  }
   async resume(session, expected, proof) {
     const s = await this.owned(session, true);
     if (this.accessStopped || s.releaseOnly) throw stopped();
     this.assertExpectedControl(s, expected);
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
-    if (s.staged || s.locating) throw Error('This tab cannot be handed back right now.');
-    const epoch = s.controlEpoch;
-    const focusEpoch = this.focusEpoch;
-    if (proof) {
-      // Chrome must report the same completed document after the network and
-      // commit witnesses. Never focus the lane or trust a page-provided signal.
-      const tab = await this.api.tabs.get(s.tabId);
-      if (
-        tab.windowId !== this.windowId ||
-        tab.pendingUrl ||
-        tab.status !== 'complete' ||
-        tab.url !== proof.url
-      )
-        return;
-    }
-    await this.assertLane();
-    if (this.sessions.get(session) !== s || s.controlEpoch !== epoch || s.locating)
-      throw Error('Ownership changed during handback');
+    if (s.staged || s.locating || s.returning)
+      throw Error('This tab cannot be handed back right now.');
     if (s.failed) throw Error(s.failed);
-    if (
-      proof &&
-      (s.authReturn !== proof ||
-        s.suspended ||
-        s.detached ||
-        s.safetyBlock ||
-        this.cancelled.has(session) ||
-        this.failed ||
-        this.focusEpoch !== focusEpoch ||
-        proof.revision !== s.navigationRevision ||
-        !proof.accepted ||
-        proof.committed !== proof.response)
-    )
-      return;
+    s.returning = true;
+    try {
+      const selection = await this.prepareReturn(s, expected, { proof });
+      selection.check();
+    } finally {
+      s.returning = false;
+    }
     s.controlEpoch++;
     s.control = s.suspended ? 'DISCONNECTED' : 'AGENT_CONTROL';
     clearObservation(s);
@@ -882,6 +898,7 @@ export class Lane {
       proof.committed !== proof.response ||
       proof.epoch !== s.controlEpoch ||
       proof.revision !== s.navigationRevision ||
+      proof.attempted ||
       proof.checking ||
       s.locating ||
       s.suspended ||
@@ -898,11 +915,13 @@ export class Lane {
           {
             surfaceId: s.surfaceId,
             controlEpoch: proof.epoch,
+            returnToStart: proof.returnToStart,
           },
           proof,
         ),
       );
     } finally {
+      if (proof.attempted && s.authReturn === proof) s.authReturn = undefined;
       proof.checking = false;
     }
   }
@@ -1048,6 +1067,7 @@ export class Lane {
       this.sessions.get(s.session) === s &&
       s.generation === this.generation &&
       tab?.windowId === this.windowId &&
+      tab.active === false &&
       !tab.pendingUrl &&
       tab.status === 'complete' &&
       !s.failed &&
@@ -1061,13 +1081,24 @@ export class Lane {
       const s = this.sessions.get(session);
       if (this.accessStopped || s?.releaseOnly) throw stopped();
       this.assertExpectedControl(s, expectedControl);
-      if (!s || s.control !== 'HUMAN_CONTROL' || s.locating || !(s.staged || s.suspended))
+      if (
+        !s ||
+        s.control !== 'HUMAN_CONTROL' ||
+        s.locating ||
+        s.returning ||
+        !(s.staged || s.suspended)
+      )
         throw Error('Take control of a prepared or disconnected tab before offering it.');
       const origin = s.staged ? s.stagedOrigin : new URL(this.url(expectedOrigin)).origin;
-      const epoch = s.controlEpoch;
-      await this.assertLane();
-      if (!(await this.shareable(s, origin)) || s.controlEpoch !== epoch || s.locating)
-        throw Error('Wait for the shared tab to load at the displayed website.');
+      s.returning = true;
+      try {
+        const selection = await this.prepareReturn(s, expectedControl, { origin, inStage: true });
+        if (!(await this.shareable(s, origin)))
+          throw Error('Wait for the shared tab to load at the displayed website.');
+        selection.check();
+      } finally {
+        s.returning = false;
+      }
       if (!s.staged) {
         if ([...this.sessions.values()].filter((s) => s.staged).length >= 8)
           throw Error('Finish or release an existing shared tab first.');
@@ -1083,8 +1114,18 @@ export class Lane {
         s.controlEpoch++;
         this.sessions.set(s.session, s);
         const stagedEpoch = s.controlEpoch;
+        const activation = s.activationEpoch;
         await this.checkpoint();
-        if (this.sessions.get(s.session) !== s || s.controlEpoch !== stagedEpoch || s.locating)
+        if (
+          this.sessions.get(s.session) !== s ||
+          s.controlEpoch !== stagedEpoch ||
+          s.locating ||
+          activation !== s.activationEpoch ||
+          !(await this.shareable(s, origin)) ||
+          s.controlEpoch !== stagedEpoch ||
+          s.locating ||
+          activation !== s.activationEpoch
+        )
           throw Error('Control changed before the tab offer could be published.');
       }
       if (!s.offered) s.offerId = crypto.randomUUID();

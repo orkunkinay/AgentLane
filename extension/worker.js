@@ -124,7 +124,9 @@ function checkSignInReturn(session) {
     (returned) => {
       if (returned) notifySetup();
     },
-    () => {},
+    () => {
+      if (!session.authReturn) notifySetup();
+    },
   );
 }
 function onOwnedTabUpdated(tabId, change) {
@@ -414,8 +416,9 @@ async function openSignIn(m) {
 async function showTab(message) {
   const s = await lane.owned(message.session, true);
   requireSetupControl(message);
-  if (s.control !== 'HUMAN_CONTROL' || s.locating || s.releasing)
+  if (s.control !== 'HUMAN_CONTROL' || s.locating || s.returning || s.releasing)
     throw Error('Take control before opening this tab.');
+  const proof = s.authReturn;
   s.locating = true;
   s.offered = false;
   const windowId = lane.windowId;
@@ -425,7 +428,11 @@ async function showTab(message) {
     await lane.owned(message.session, true);
     requireSetupControl(message);
     await chrome.tabs.update(s.tabId, { active: true });
-    if (s.authReturn?.epoch === s.controlEpoch) s.authReturn.opened = true;
+    requireSetupControl(message);
+    if (s.authReturn === proof && proof?.epoch === s.controlEpoch) {
+      proof.opened = true;
+      proof.returnToStart = message.returnToStart === true;
+    }
   } finally {
     s.locating = false;
   }
@@ -613,7 +620,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           args: { url: m.url },
         });
       } else if (m.op === 'resume') {
-        await lane.resume(m.session, { surfaceId: m.surfaceId, controlEpoch: m.controlEpoch });
+        await lane.resume(m.session, {
+          surfaceId: m.surfaceId,
+          controlEpoch: m.controlEpoch,
+          returnToStart: m.returnToStart === true,
+        });
       } else if (m.op === 'access') {
         lane.setAccess(m.session, m.access);
         await lane.saveAccessPolicies();
@@ -622,6 +633,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       else if (m.op === 'showTab') await showTab(m);
       else if (m.op === 'offer')
         await lane.offer(m.session, m.origin, {
+          returnToStart: m.returnToStart === true,
           surfaceId: m.surfaceId,
           controlEpoch: m.controlEpoch,
         });
@@ -822,6 +834,7 @@ chrome.windows.onBoundsChanged.addListener(() => {
 });
 chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
   lane.tabActivated(tabId, windowId);
+  if (windowId === lane.windowId) notifySetup();
 });
 chrome.tabs.onDetached.addListener((tabId) => {
   lane.tabDetached(tabId);

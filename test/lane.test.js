@@ -1825,3 +1825,227 @@ test('selection after a press does not permit a compensating release or a second
     ['mouseMoved', 'mousePressed'],
   );
 });
+
+function workspaceStart(f, active = false) {
+  const anchor = {
+    id: 77,
+    url: 'chrome-extension://fixture/anchor.html',
+    active,
+    status: 'complete',
+    windowId: 7,
+  };
+  f.tabs.set(anchor.id, anchor);
+  const start = {
+    documentUrl: anchor.url,
+    documentId: 'live-document',
+    contextType: 'TAB',
+    frameId: 0,
+    tabId: anchor.id,
+    windowId: 7,
+    incognito: false,
+  };
+  const contexts = [start];
+  f.lane.api.runtime = {
+    getURL: (path) => 'chrome-extension://fixture/' + path,
+    getContexts: async (filter) => {
+      assert.deepEqual(filter, {
+        contextTypes: ['TAB'],
+        documentUrls: ['chrome-extension://fixture/anchor.html'],
+        windowIds: [7],
+      });
+      return structuredClone(contexts);
+    },
+  };
+  const switched = [];
+  f.lane.api.tabs.update = async (id, options) => {
+    assert.deepEqual(options, { active: true });
+    switched.push(id);
+    for (const tab of f.tabs.values()) tab.active = tab.id === id;
+    f.lane.tabActivated(id, 7);
+    return { ...f.tabs.get(id) };
+  };
+  return { anchor, start, contexts, switched };
+}
+async function heldSelection(staged = false) {
+  const f = fixture();
+  await f.lane.run({ session: 'a', op: 'open', args: { url: 'https://example.com/' }, staged });
+  if (!staged) await f.lane.pause('a');
+  const s = f.lane.sessions.get('a');
+  const tab = f.tabs.get(s.tabId);
+  tab.active = true;
+  f.lane.tabActivated(s.tabId, 7);
+  const expected = { surfaceId: s.surfaceId, controlEpoch: s.controlEpoch, returnToStart: true };
+  return { ...f, s, tab, expected, ...workspaceStart(f) };
+}
+
+test('only a disclosed handback can select the live start page while the tab is held', async () => {
+  const f = await heldSelection();
+  for (const returnToStart of [false, undefined, 'true']) {
+    await assert.rejects(
+      f.lane.resume('a', { ...f.expected, returnToStart }),
+      (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED',
+    );
+    assert.equal(f.s.control, 'HUMAN_CONTROL');
+  }
+  assert.deepEqual(f.switched, []);
+  const update = f.lane.api.tabs.update;
+  f.lane.api.tabs.update = async (...args) => {
+    assert.equal(f.s.control, 'HUMAN_CONTROL');
+    assert.equal(f.s.returning, true);
+    await assert.rejects(f.lane.resume('a', f.expected), /cannot be handed back/);
+    await assert.rejects(f.run('a', 'screenshot'), (e) => e.details.code === 'HUMAN_CONTROL');
+    return update(...args);
+  };
+  const result = await f.lane.resume('a', f.expected);
+  assert.deepEqual(result, { control: 'AGENT_CONTROL', observationRequired: true });
+  assert.deepEqual(f.switched, [77]);
+  assert.equal(f.tab.active, false);
+  assert.equal(f.s.frame, null);
+  const { frame } = await f.run('a', 'screenshot');
+  await f.run('a', 'type', { frame, text: 'ok' });
+});
+
+test('absent, ambiguous, moved or navigating start pages never trigger selection', async () => {
+  for (const change of [
+    (f) => f.contexts.pop(),
+    (f) => f.contexts.push({ ...f.start, tabId: 78 }),
+    (f) => (f.start.tabId = 1),
+    (f) => (f.start.frameId = 1),
+    (f) => (f.start.documentUrl += '?foreign'),
+    (f) => (f.start.contextType = 'POPUP'),
+    (f) => (f.start.windowId = 8),
+    (f) => (f.start.incognito = true),
+    (f) => (f.start.documentId = ''),
+    (f) => (f.anchor.windowId = 8),
+    (f) => (f.anchor.active = true),
+    (f) => (f.anchor.pendingUrl = 'https://example.com/'),
+    (f) => (f.anchor.status = 'loading'),
+    (f) => (f.anchor.url = 'https://example.com/'),
+    (f) => (f.tab.pendingUrl = 'https://example.com/next'),
+    (f) => (f.tab.active = undefined),
+    (f) => (f.window.state = 'minimized'),
+    (f) => (f.window.focused = true),
+    (f) =>
+      (f.lane.api.runtime.getContexts = async () => {
+        throw Error('missing');
+      }),
+  ]) {
+    const f = await heldSelection();
+    change(f);
+    await assert.rejects(f.lane.resume('a', f.expected), String(change));
+    assert.equal(f.s.control, 'HUMAN_CONTROL');
+    assert.deepEqual(f.switched, []);
+  }
+});
+
+test('a selection or authority change before dispatch cannot be hidden by older tab reads', async () => {
+  for (const change of [
+    (f) => f.lane.tabActivated(99, 7),
+    (f) => f.lane.focusChanged(7),
+    (f) => f.lane.setAccess('a', 'observe'),
+    (f) => f.lane.invalidate(1),
+    (f) => f.lane.suspend('a'),
+    (f) => f.lane.tabDetached(1),
+    (f) => f.lane.windowRemoved(7),
+    (f) => f.lane.release('a'),
+    (f) => f.lane.stopAccess(),
+    (f) => (f.start.documentId = 'reloaded'),
+  ]) {
+    const f = await heldSelection();
+    const get = f.lane.api.runtime.getContexts;
+    let count = 0;
+    f.lane.api.runtime.getContexts = async (filter) => {
+      if (++count === 2) await change(f);
+      return get(filter);
+    };
+    await assert.rejects(f.lane.resume('a', f.expected), String(change));
+    assert.deepEqual(f.switched, []);
+    assert.notEqual(f.s.control, 'AGENT_CONTROL');
+  }
+});
+
+test('handback verifies selection and control again after the one allowed update', async () => {
+  for (const change of [
+    (f) => f.lane.focusChanged(7),
+    (f) => (f.window.focused = true),
+    (f) => f.lane.setAccess('a', 'observe'),
+    (f) => f.lane.stopAccess(),
+    (f) => f.lane.release('a'),
+    (f) => (f.tab.windowId = 9),
+    (f) => (f.tab.active = true),
+    (f) => (f.anchor.active = false),
+    (f) => (f.anchor.pendingUrl = 'https://example.com/'),
+    (f) => (f.start.documentId = 'reloaded'),
+    (f) => f.lane.tabActivated(77, 7),
+    () => {
+      throw Error('ambiguous update');
+    },
+  ]) {
+    const f = await heldSelection();
+    const update = f.lane.api.tabs.update;
+    f.lane.api.tabs.update = async (...args) => {
+      const result = await update(...args);
+      await change(f);
+      return result;
+    };
+    await assert.rejects(
+      f.lane.resume('a', f.expected),
+      (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED',
+    );
+    assert.deepEqual(f.switched, [77]);
+    assert.notEqual(f.s.control, 'AGENT_CONTROL');
+  }
+});
+
+test('a sign-in return proof permits at most one confirmed switch, bound to its document', async () => {
+  for (const failure of ['none', 'commit', 'navigation', 'lost reply', 'proof replaced']) {
+    const f = await heldSelection();
+    const response = { loader: 'one' };
+    const proof = {
+      url: f.tab.url,
+      opened: true,
+      accepted: true,
+      returnToStart: true,
+      response,
+      committed: response,
+      revision: f.s.navigationRevision,
+      epoch: f.s.controlEpoch,
+    };
+    f.s.authReturn = proof;
+    const update = f.lane.api.tabs.update;
+    f.lane.api.tabs.update = async (...args) => {
+      const result = await update(...args);
+      if (failure === 'commit') proof.committed = { loader: 'another' };
+      if (failure === 'navigation') f.lane.invalidate(1);
+      if (failure === 'lost reply') throw Error('discarded reply');
+      if (failure === 'proof replaced') f.s.authReturn = undefined;
+      return result;
+    };
+    if (failure === 'none') {
+      assert.equal(await f.lane.maybeReturnAfterSignIn(f.s), true);
+      assert.equal(f.s.control, 'AGENT_CONTROL');
+    } else {
+      await assert.rejects(f.lane.maybeReturnAfterSignIn(f.s));
+      assert.equal(f.s.control, 'HUMAN_CONTROL');
+    }
+    assert.equal(await f.lane.maybeReturnAfterSignIn(f.s), false);
+    assert.deepEqual(f.switched, [77]);
+  }
+});
+
+test('a staged offer becomes claimable only in the background and expires on reselection', async () => {
+  const f = await heldSelection(true);
+  await assert.rejects(f.lane.offer('a'), (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED');
+  await f.lane.offer('a', undefined, f.expected);
+  assert.deepEqual(f.switched, [77]);
+  const [offer] = (await f.run('receiver', 'status')).offers;
+  assert.equal(offer.surfaceId, f.s.surfaceId);
+  f.tab.active = true;
+  assert.deepEqual((await f.run('receiver', 'status')).offers, []);
+  f.lane.tabActivated(1, 7);
+  f.tab.active = false;
+  await assert.rejects(
+    f.run('receiver', 'adopt', { offerId: offer.id, url: offer.origin }),
+    (e) => e.details.code === 'TAB_OFFER_UNAVAILABLE',
+  );
+});

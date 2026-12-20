@@ -438,16 +438,39 @@ function renderSessions() {
       row.append(prompt, instructions);
     }
     const setupInstance = state.setupVersion.instance;
+    let returnWarning;
+    const returnText =
+      'If this tab is selected, handing it back switches the agent window to the AgentLane start page.';
     const add = (label, op, extra = {}) => {
       const button = document.createElement('button');
+      const returnToStart =
+        op === 'resume' ||
+        op === 'offer' ||
+        (op === 'showTab' &&
+          session.automaticReturn &&
+          !session.releaseOnly &&
+          !state.accessStopped);
       if (op === 'showTab') {
         const warning = document.createElement('p');
         warning.id = 'window-focus-' + list.childElementCount;
         warning.className = 'focus-warning';
         warning.textContent =
           'Opening this tab brings the shared window forward. Agent input in that window pauses until you switch back.';
+        if (returnToStart) {
+          warning.textContent += ' ' + returnText;
+          returnWarning = warning;
+        }
         button.setAttribute('aria-describedby', warning.id);
         row.append(warning);
+      } else if (returnToStart) {
+        if (!returnWarning) {
+          returnWarning = document.createElement('p');
+          returnWarning.id = 'return-start-' + list.childElementCount;
+          returnWarning.className = 'return-warning';
+          returnWarning.textContent = returnText;
+          row.append(returnWarning);
+        }
+        button.setAttribute('aria-describedby', returnWarning.id);
       }
       button.type = 'button';
       button.textContent = label;
@@ -463,6 +486,7 @@ function renderSessions() {
           setupInstance,
           surfaceId: session.surfaceId,
           controlEpoch: session.controlEpoch,
+          ...(returnToStart ? { returnToStart: true } : {}),
           ...extra,
         });
       });
