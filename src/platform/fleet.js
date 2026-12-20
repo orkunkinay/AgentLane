@@ -13,6 +13,7 @@ const fail = (code) => {
   throw new FleetError(code);
 };
 const identifier = (s) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
+const priorityStepMs = 30000;
 // An accidental filter on a queue-wide command must not be silently dropped.
 // Copy only own data properties. Inherited flags cannot request private data.
 function operatorOptions(input, keys, code) {
@@ -315,22 +316,52 @@ export class Fleet {
       const grant = this.grant();
       if (grant.paused || grant.revoked) return null;
       const active = this.db
-        .prepare("SELECT cost,resources FROM jobs WHERE state IN ('running','unknown')")
+        .prepare("SELECT cost,resources,state FROM jobs WHERE state IN ('running','unknown')")
         .all();
-      const available = Math.min(capacity, grant.capacity) - active.reduce((n, r) => n + r.cost, 0);
+      const total = Math.min(capacity, grant.capacity);
+      let available = total;
+      for (const job of active) available -= job.cost;
       if (available <= 0) return null;
-      const held = new Set(active.flatMap((r) => JSON.parse(r.resources)));
-      // Waiting time eventually dominates the bounded priority offset.
-      const row = this.db
-        .prepare(
-          `SELECT j.id,j.timeout,j.deadline FROM jobs j
+      // Unknown attempts may never release their reservations. Work that
+      // requires one of those resources cannot block independent admission.
+      let feasible = total;
+      const fixed = new Set(),
+        held = new Set();
+      for (const job of active) {
+        job.resources = JSON.parse(job.resources);
+        if (job.state === 'unknown') feasible -= job.cost;
+        for (const name of job.resources) {
+          held.add(name);
+          if (job.state === 'unknown') fixed.add(name);
+        }
+      }
+      const next = this.db.prepare(
+        `SELECT j.id,j.timeout,j.deadline,j.cost,j.resources,j.created FROM jobs j
         WHERE j.state='queued' AND j.cost<=?
         AND NOT EXISTS(SELECT 1 FROM json_each(j.resources) r WHERE r.value IN (SELECT value FROM json_each(?)))
         AND NOT EXISTS(SELECT 1 FROM json_each(j.dependencies) d LEFT JOIN jobs dependency ON dependency.id=d.value
           WHERE dependency.id IS NULL OR dependency.state<>'succeeded')
-        ORDER BY j.created-j.priority*30000,j.rowid LIMIT 1`,
-        )
-        .get(available, JSON.stringify([...held]));
+        ORDER BY j.created-j.priority*?,j.rowid LIMIT 1`,
+      );
+      // Rank before filtering on transient occupancy. Otherwise staggered
+      // cost-one jobs can keep a feasible older job out of the ranking forever.
+      let row = next.get(feasible, JSON.stringify([...fixed]), priorityStepMs);
+      if (!row) return null;
+      const needed = new Set(JSON.parse(row.resources));
+      if (row.cost > available || [...needed].some((name) => held.has(name))) {
+        if (Date.now() - row.created >= priorityStepMs) {
+          // After one priority interval, stop assigning its required locks.
+          // Conflicting holders must finish before this job can start, so
+          // their cost will also be released. Count each holder only once.
+          let reserve = row.cost;
+          for (const job of active)
+            if (job.resources.some((name) => needed.has(name))) reserve -= job.cost;
+          available -= Math.max(0, reserve);
+          if (available <= 0) return null;
+          for (const name of needed) held.add(name);
+        }
+        row = next.get(available, JSON.stringify([...held]), priorityStepMs);
+      }
       if (!row) return null;
       const attempt = randomUUID(),
         token = randomUUID(),
