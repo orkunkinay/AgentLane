@@ -1,7 +1,7 @@
 # Split worker endurance results
 
 Three completed synthetic HTTPS trials passed with the real pooled CLI worker and
-separate gateway on arm64 Docker Desktop. Each used one browser slot, a two-CPU,
+separate gateway on Linux arm64 under Docker Desktop. Each used one browser slot, a two-CPU,
 2 GiB worker ceiling, 256 PIDs and `network_mode: none`. Their isolated fixture
 used only namespace-local synthetic TLS, with no off-host route. Exact images,
 revisions, source report/log hashes and resource counters are in the receipts.
@@ -42,11 +42,13 @@ excluded. Cycle p95 elapsed times were 5,659, 5,491 and 3,490 ms; maxima were
 performance benchmarks.
 
 The locked-image trial used the arm64 runtime/gateway pair built from `720cead`;
-its harness revision was `c2e4289`. Review confirmed all 240 cycle/metrics checks
+its harness revision was `c2e4289`. The coordinator independently verified that
+all application Dockerfile COPY inputs were unchanged between `720cead` and
+`f876f9c`; the receipt remains bound to the exact locked image IDs. Review confirmed all 240 cycle/metrics checks
 and 241 ledger requests. The coordinator additionally verified that no project
 containers (including stopped ones), volumes or networks remained.
 
-These results qualify only the recorded older images under a synthetic low-duty
+These results qualify only the recorded images under a synthetic low-duty
 collection workload. They do not qualify current source, article-record collection,
 native amd64, arbitrary Internet availability, model inference, hostile tenants or
 physical human noninterruption. No recorded host gaps establishes only the

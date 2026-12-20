@@ -99,7 +99,7 @@
     "logSha256": "3cbb3a2caf26c2deffe413f97de320fa3dd7aed938031eea1f88f6061a4b69d0"
   },
   "limitations": [
-    "Synthetic low-duty arm64 Docker Desktop qualification of these exact older images; not latest source or native Linux/amd64 qualification.",
+    "Synthetic low-duty Linux arm64 qualification under Docker Desktop of these exact locked images; not native Linux host or amd64 qualification.",
     "Independent HTTPS truth and controlled worker termination cover collection/reconciliation, not arbitrary Internet availability or mutation safety.",
     "No model inference, article-record extraction, hostile-tenant isolation or physical human noninterruption was measured.",
     "No recorded host gaps does not establish continuous service availability."
