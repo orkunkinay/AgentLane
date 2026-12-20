@@ -118,6 +118,104 @@ function store(t) {
   });
   return checkpoints;
 }
+const priceField = { role: 'heading', type: 'number', prefix: 'Price', name: 'price' };
+test('returned fields come from the verifying read without broadening action preparation', async (t) => {
+  const h = harness(t);
+  const roles = [];
+  h.backend.read = async (ctx) => {
+    roles.push(ctx.readRoles);
+    return h.state;
+  };
+  await h.session.open();
+  const [proposal] = await h.session.observe();
+  roles.length = 0;
+  const returning = [{ ...priceField }];
+  const run = h.session.execute(proposal, { returning, expect: done });
+  returning[0].role = 'text';
+  const receipt = await run;
+  assert.equal(receipt.status, 'verified');
+  assert.deepEqual({ ...receipt.returned }, { price: 42 });
+  assert(Object.isFrozen(receipt.returned));
+  assert.deepEqual(roles, [
+    ['button', 'status'],
+    ['status', 'heading'],
+  ]);
+  assert.equal(h.actions.length, 1);
+  assert.equal(h.calls.length, 0);
+  assert.doesNotMatch(
+    JSON.stringify([h.events, h.session.stats(), h.actions]),
+    /Price|private text|returning|price/,
+  );
+  const existing = await h.session.execute('show', { returning: [priceField], expect: done });
+  assert.equal(existing.status, 'already_satisfied');
+  assert(!('returned' in existing));
+  assert.equal(h.actions.length, 1);
+});
+test('invalid authorization, fields or missing postcondition fail before reading and input', async (t) => {
+  const h = harness(t);
+  await h.session.open();
+  for (const [options, code] of [
+    [{ returning: [priceField] }, 'INVALID_CONDITION'],
+    [{ expect: done, returning: [] }, 'INVALID_REQUEST'],
+    [{ expect: done, returning: [priceField, priceField] }, 'INVALID_REQUEST'],
+    [{ expect: done, returning: [{ ...priceField, selector: 'p' }] }, 'INVALID_REQUEST'],
+    [{ expect: done, returning: [{ ...priceField, role: 'link' }] }, 'CAPABILITY_DENIED'],
+  ])
+    await assert.rejects(h.session.execute('show', options), cause(code));
+  assert.equal(h.session.stats().reads, 0);
+  assert.equal(h.actions.length + h.captures() + h.calls.length, 0);
+});
+test('missing, ambiguous and truncated field evidence cannot undo a verified action', async (t) => {
+  for (const condition of ['missing', 'ambiguous', 'truncated', 'narrowed']) {
+    const h = harness(t, { policy: { actions: [{ ...button, expect: done }] } });
+    await h.session.open();
+    let reads = 0;
+    h.backend.read = async (ctx) => {
+      if (!h.actions.length) return h.state;
+      reads++;
+      if (condition === 'narrowed' && ctx.readRoles.length > 1)
+        return { ...h.state, truncated: true, items: [item('heading', 'Price 2')] };
+      return { ...h.state, truncated: condition === 'truncated' };
+    };
+    if (condition === 'missing') h.state.items = h.state.items.filter((x) => x.role !== 'heading');
+    if (condition === 'ambiguous') h.state.items.push(item('heading', 'Price 35'));
+    const receipt = await h.session.execute('show', { returning: [priceField] });
+    assert.equal(receipt.status, 'verified', condition);
+    assert.equal(
+      receipt.returnError,
+      ['missing', 'ambiguous'].includes(condition) ? 'FIELD_NOT_READY' : 'OBSERVATION_INCOMPLETE',
+    );
+    assert(!('returned' in receipt));
+    assert.equal(reads, condition === 'narrowed' ? 2 : 1);
+    assert.equal(h.actions.length, 1);
+    assert(!h.session.stats().pendingVerification);
+  }
+});
+test('an absent marker, explicit refusal or late revocation withholds all field data', async (t) => {
+  for (const phase of ['unverified', 'refused', 'action.verified', 'operation.end']) {
+    const controller = new AbortController();
+    const h = harness(t, {
+      signal: controller.signal,
+      onEvent(e) {
+        if (e.event === phase && (!e.operation || e.operation === 'execute')) controller.abort();
+      },
+    });
+    await h.session.open();
+    if (['unverified', 'refused'].includes(phase))
+      h.backend.perform = async () => ({ performed: phase === 'unverified' });
+    const receipt = await h.session.execute('show', {
+      expect: done,
+      timeoutMs: 0,
+      returning: [priceField],
+    });
+    assert(!('returned' in receipt));
+    if (controller.signal.aborted) {
+      assert.equal(receipt.returnError, 'ACCESS_ENDED');
+      assert.equal(receipt.status, 'verified');
+      assert.equal(h.actions.length, 1);
+    } else assert.equal(receipt.status, phase);
+  }
+});
 test(
   'automatic close reports one safe cleanup failure before anyone joins it',
   { timeout: 5000 },

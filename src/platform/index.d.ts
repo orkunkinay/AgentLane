@@ -224,6 +224,12 @@ export interface ActionReceipt {
   evidence?: 'application';
   verificationError?: string;
 }
+export type ActionWithFields<T extends readonly Field[]> = ActionReceipt & {
+  /** Present only for a new, verified input with complete evidence and current authority. */
+  returned?: Readonly<Collection<T>>;
+  /** Collection failed independently of a verified effect. Never repeat input to recover fields. */
+  returnError?: 'FIELD_NOT_READY' | 'OBSERVATION_INCOMPLETE' | 'ACCESS_ENDED';
+};
 export interface ObjectiveReceipt {
   status: 'verified' | 'unknown' | 'blocked' | 'refused' | 'unverified' | 'budget_exhausted';
   verified: boolean;
@@ -293,6 +299,10 @@ export interface BrowserSession extends AsyncDisposable {
   screenshot(): Promise<{ mimeType: 'image/png'; data: string }>;
   waitFor(expected: Marker, timeoutMs?: number): Promise<boolean>;
   observe(instruction?: string, options?: ObserveOptions): Promise<ActionProposal[]>;
+  execute<const T extends readonly Field[]>(
+    id: string | ActionProposal,
+    options: VerifyOptions & { returning: T },
+  ): Promise<ActionWithFields<T>>;
   execute(id: string | ActionProposal, options?: VerifyOptions): Promise<ActionReceipt>;
   act(
     instruction: string,

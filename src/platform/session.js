@@ -246,25 +246,33 @@ export function executionSession({
     return shot;
   }
   const reasoning = inference({ policy, models, check, signal, emit, capture, onUsage, sessionId });
-  async function waitFor(expected, timeoutMs) {
+  async function waitForEvidence(expected, timeoutMs, returning) {
     const stop = performance.now() + duration(timeoutMs);
-    let interval = 60;
+    let interval = 60,
+      narrowed = false;
+    let roles = [...new Set([expected.role, ...(returning ?? []).map((field) => field.role)])];
     do {
       let state;
       try {
-        state = await read([expected.role], undefined, false);
+        state = await read(roles, undefined, false);
       } catch (e) {
         if (!refusedRead(e)) throw e;
       }
       if (state && observed(state, expected)) {
         await confirmMarker(expected);
-        return true;
+        return { state, narrowed };
       }
-      if (performance.now() >= stop) return false;
+      if (performance.now() >= stop) return;
+      // Prioritize confirmation if the additional roles crowd out the
+      // marker. Never splice values from an earlier read into a later one.
+      if (state?.truncated && roles.length > 1) {
+        narrowed = true;
+        roles = [expected.role];
+        emit('observation.narrowed');
+      }
       await sleep(Math.min(interval, Math.max(1, stop - performance.now())), undefined, { signal });
       interval = Math.min(500, interval * 2);
     } while (performance.now() <= stop + 5);
-    return false;
   }
   function candidates(state, used, rules = policy.actions) {
     const choices = [];
@@ -458,7 +466,7 @@ export function executionSession({
     }
     return { state, incomplete };
   }
-  async function dispatch(choice, options = {}, checkpoint, current) {
+  async function dispatch(choice, options = {}, checkpoint, current, returning) {
     allowMutation();
     const { rule } = choice;
     const expected = expectation(rule, options);
@@ -528,10 +536,25 @@ export function executionSession({
     if (!expected) return outcome(rule, 'dispatched');
     let verificationError;
     try {
-      if (await waitFor(expected, options.timeoutMs)) {
+      const evidence = await waitForEvidence(expected, options.timeoutMs, returning);
+      if (evidence) {
+        const receipt = outcome(rule, 'verified');
+        if (returning) {
+          if (evidence.narrowed || evidence.state.truncated)
+            receipt.returnError = 'OBSERVATION_INCOMPLETE';
+          else {
+            try {
+              receipt.returned = Object.freeze(
+                collectionResult(evidence.state, returning, policy.origin),
+              );
+            } catch {
+              receipt.returnError = 'FIELD_NOT_READY';
+            }
+          }
+        }
         totals.verified++;
         emit('action.verified');
-        return outcome(rule, 'verified');
+        return receipt;
       }
       verificationError = 'TIMEOUT';
     } catch (error) {
@@ -553,6 +576,18 @@ export function executionSession({
     requireCurrent(prior);
     const rule = prior?.rule ?? ruleFor(policy, id);
     const expected = expectation(rule, options);
+    const timeoutMs = duration(options.timeoutMs);
+    const recipe = options.returning;
+    let returning;
+    if (recipe !== undefined) {
+      if (!expected) throw denied('INVALID_CONDITION');
+      try {
+        returning = validateFields(recipe);
+      } catch {
+        throw denied('INVALID_REQUEST');
+      }
+      if (returning.some((field) => !policy.readRoles.includes(field.role))) throw denied();
+    }
     const state = await read(actionRoles(rule, expected));
     const target = resolve(state, rule);
     requireCurrent(prior);
@@ -561,9 +596,10 @@ export function executionSession({
     if (!target) throw denied('NO_ELIGIBLE_ACTION');
     return dispatch(
       { rule, target, revision: state.revision, proposal: prior },
-      options,
+      { expect: expected, timeoutMs },
       undefined,
       state,
+      returning,
     );
   }
   async function act(instruction, options = {}) {
@@ -769,7 +805,8 @@ export function executionSession({
       if (!data) throw denied('OBSERVATION_INVALID');
       return { mimeType: 'image/png', data };
     },
-    waitFor: (expected, timeoutMs) => waitFor(condition(policy, expected), timeoutMs),
+    waitFor: async (expected, timeoutMs) =>
+      !!(await waitForEvidence(condition(policy, expected), timeoutMs)),
     observe: async (instruction, options = {}) => {
       proposals.clear();
       if (instruction !== undefined) instructionText(instruction);
@@ -932,6 +969,16 @@ export function executionSession({
         if (!receipt) check();
         emit('operation.end', { operation, ms: elapsed() - began });
         if (!receipt) check();
+        if (operation === 'execute' && result.returned) {
+          // An event handler can withdraw the session even after verification.
+          // Keep the acknowledgement and withhold every page field together.
+          try {
+            check();
+          } catch {
+            delete result.returned;
+            result.returnError = 'ACCESS_ENDED';
+          }
+        }
         return result;
       } catch (error) {
         const failure = safeError(error, { cancelled: terminal === 'OPERATION_CANCELLED' });

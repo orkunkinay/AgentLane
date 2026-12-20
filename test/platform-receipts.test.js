@@ -109,6 +109,27 @@ async function fixture(t, options = {}) {
   await session.open();
   return { session, state, inputs, events, ledger, reviews, inferences, challenges, backend };
 }
+test('requesting fields never substitutes a visible marker for an application receipt', async (t) => {
+  for (const committed of [false, true]) {
+    const h = await fixture(t);
+    h.state.items.push(item(goal));
+    if (committed) h.ledger.verify = 'committed';
+    const receipt = await h.session.execute('save', {
+      returning: [{ name: 'report', role: 'heading', type: 'string' }],
+    });
+    assert.deepEqual(h.inputs, ['save']);
+    assert.equal(h.reviews.length, 1);
+    assert.equal(h.challenges.length, 2);
+    if (committed) {
+      assert.equal(receipt.evidence, 'application');
+      assert.equal(receipt.returned.report, goal.name);
+    } else {
+      assert.equal(receipt.status, 'unverified');
+      assert(!('returned' in receipt));
+      await assert.rejects(h.session.execute('next'), matches('VERIFICATION_REQUIRED'));
+    }
+  }
+});
 test('factories refuse a missing application verifier before starting or connecting to a browser', async () => {
   for (const start of [connectChrome, createIsolatedSession])
     await assert.rejects(start({ policy: policy() }), matches('RECEIPT_REQUIRED'));

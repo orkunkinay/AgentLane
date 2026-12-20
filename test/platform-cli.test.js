@@ -8,12 +8,19 @@ test('operator calls use the discovery schemas and reject substituted parameters
   const validated = operationInput('execute', input);
   assert.deepEqual(validated, input);
   assert.notEqual(validated.expect, marker);
+  const returning = [{ name: 'venue', role: 'text', type: 'string', prefix: 'Venue' }];
+  const entry = operationInput('execute', { ...input, returning });
+  assert.deepEqual(entry.returning, returning);
+  assert.notEqual(entry.returning[0], returning[0]);
   for (const [name, data] of [
     ['__proto__', {}],
     ['readFile', { path: 'private' }],
     ['open', { tabId: 32 }],
     ['inspect', { roles: [] }],
     ['execute', { ...input, value: 'substitute' }],
+    ['execute', { ...input, returning: [] }],
+    ['execute', { ...input, returning: [{ ...returning[0], selector: 'span' }] }],
+    ['act', { instruction: 'view', returning }],
     ['agent', { instruction: 'continue' }],
     ['act', { instruction: 'view', expect: { ...marker, selector: 'div' } }],
   ]) {

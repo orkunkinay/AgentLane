@@ -39,7 +39,10 @@ export type PortTemplate =
     }
   | {
       readonly method: 'execute';
-      readonly input: VerifyOptions & { readonly id: string };
+      readonly input: VerifyOptions & {
+        readonly id: string;
+        readonly returning?: readonly Field[];
+      };
       readonly uses: number;
     }
   | {

@@ -185,6 +185,7 @@ export function createPort({ session, child, capabilities, limits = {}, signal }
     );
     if (template.method === 'execute' && typeof input.id !== 'string')
       throw TypeError('INVALID_TEMPLATE');
+    if (template.method === 'execute' && input.returning) validateFields(input.returning);
     if (template.method === 'extract') compileExtraction(input.schema);
     if (template.method === 'collect') validateFields(input.fields);
     if (template.method === 'collectRecords') validateRecordFields(input.fields);

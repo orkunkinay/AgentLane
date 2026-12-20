@@ -86,8 +86,8 @@ const methods = [
   ],
   [
     'execute',
-    'Use a one-time observed proposal or resolve a fresh operator rule by ID.',
-    { id: z.union([id, proposalSchema]), ...verification },
+    'Use a one-time proposal or a fresh operator rule. Optional returning fields require a postcondition and use only the observation verifying new input.',
+    { id: z.union([id, proposalSchema]), ...verification, returning: fields.optional() },
   ],
   [
     'act',

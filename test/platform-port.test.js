@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { createPort } from '../src/platform/port.js';
 function peer(t, code) {
   const child = spawn(process.execPath, ['--input-type=module', '-e', code], {
@@ -80,6 +81,53 @@ test('duplicates out of order and client parameters never execute', async (t) =>
     assert(['invalid-request', 'pipelining-denied'].includes(report.reason));
   }
 });
+test(
+  'a returning field requires an explicit fixed operator template',
+  { timeout: 10000 },
+  async (t) => {
+    const child = peer(
+      t,
+      `
+    import readline from 'node:readline';
+    console.log(JSON.stringify({n:1,action:'show'}));
+    readline.createInterface({input:process.stdin}).once('line',line=>{
+      const reply=JSON.parse(line);
+      process.exit(reply.ok && reply.result.returned.price===42 ? 0 : 1);
+    });
+  `,
+    );
+    const price = { name: 'price', role: 'heading', type: 'number', prefix: 'Price' };
+    const s = session();
+    const template = {
+      method: 'execute',
+      uses: 1,
+      input: { id: 'fixed-action', returning: [price] },
+    };
+    assert.throws(() =>
+      createPort({
+        session: s,
+        child,
+        capabilities: {
+          show: { ...template, input: { ...template.input, returning: [price, price] } },
+        },
+      }),
+    );
+    let projection;
+    s.execute = async (id, options) => {
+      projection = options.returning;
+      return { status: 'verified', returned: { price: 42 } };
+    };
+    // The pipe can reach EOF before the child's exit status is available.
+    const exit = once(child, 'exit');
+    const port = createPort({ session: s, child, capabilities: { show: template } });
+    price.prefix = 'Other';
+    const report = await port.closed;
+    assert.equal(report.successful, 1);
+    assert.equal(projection[0].prefix, 'Price');
+    assert.deepEqual(await exit, [0, null]);
+    assert.doesNotMatch(JSON.stringify(report), /price|Price|returned/);
+  },
+);
 test('timeout masks errors and reports uncertain effects without repeating', async (t) => {
   const child = peer(t, `console.log('{"n":1,"action":"send"}');setInterval(()=>{},1000);`);
   const s = session();
