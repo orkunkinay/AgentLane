@@ -6,33 +6,38 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 06:15 UTC
+## Current checkpoint · 20 December 2026, 07:00 UTC
 
 [Earlier checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
-retain previous failures. Qualification remains open.
+retain earlier failures. Qualification remains open.
 
-1. The clean `e4e87b4` checkout passed all 647 Node tests and all 28 cases
-   after a prior raw projection refusal. `3d18fa5` adds both application
-   verification paths to [the 30-case rehearsal](QUALIFICATION.md).
-   A new private clean build is in progress.
-2. [Receipt rules](REVIEW-RECEIPTS.md#application-verification) require a
-   scoped operator callback, a trusted review and the exact visible marker.
-   Both browsers passed three independent trials at `7e8ca41`. Chrome also
-   passed after broker negotiation at `3c15521`. The [snapshot procedure](BACKUPS.md)
-   and [real Linux resolver fixture](RESOLVER.md) have focused results.
-3. The latest [worker image inputs](results/storage-images.json) are at
-   `720cead`. Repeat scans near release. Preserve pinned packages, sandbox,
-   private tmpfs and tenant isolation. The [amd64 guest memory failure](AMD64.md)
-   remains open. Only run a smaller offline guest if resource headroom permits.
-4. At 06:14 UTC three [endurance trials](PRIVATE-ENDURANCE.md) had completed
-   197/240, 120/300 and 52/240 cycles. Keep `results/private-endurance.json`
-   unstaged until the first finishes near 07:42 UTC. The others write private
-   `al-private-*-endurance.json` files under `artifacts/platform`. Verify
-   ledger totals, gaps, exits and cleanup. Qualify the current image separately.
-5. Verify source and extension archives outside Git, minimum Node, website,
-   examples, upgrade and rollback, notices, SBOM, signatures and scans.
-   Update the [inventory](inventory.json), run an independent audit and
-   address actionable findings. Physical Mac validation requires controlled
+1. The clean `3d18fa5` checkout passed 675 Node tests and 29 of 30 cases
+   in [the rehearsal](QUALIFICATION.md). The outstanding setup race was
+   corrected at `4c1969c`. The packaged extension passed three focused popup
+   series. Update qualification to include the concurrent receipt test.
+2. Both Chrome runs at `53606f5` with the `ec11afb` race fixture produced two
+   POSTs for a single protected key. The broker reservation at `4267ff5`
+   reduced this to one while allowing both independent operations in two
+   runs. `164926d` retains the conflicting step across objective restarts.
+   `46ed826` renews optional consent and requires the matching extension.
+   Verify the candidate in fresh private builds, record outcomes and update
+   the privacy and setup captures.
+3. [Three bounded restart trials](RESTART.md) each produced two automatic
+   restarts and one request per job. One unknown reservation stayed held.
+   The [image inputs](results/storage-images.json) are at `720cead`. Repeat
+   scans near release. Preserve sandbox, private tmpfs and tenant isolation.
+   The [amd64 guest failure](AMD64.md) needs a smaller offline test if host
+   resource headroom permits.
+4. At 07:00 UTC three [endurance trials](PRIVATE-ENDURANCE.md) had reached
+   219/240, 135/300 and 68/240 cycles. Keep `results/private-endurance.json`
+   unstaged until the first finishes near 07:42 UTC. Later trials write to
+   `artifacts/platform/al-private-*-endurance.json`. Verify ledger totals,
+   gaps, exits and cleanup. Qualify the current image separately.
+5. Run the mixed SDK and MCP private [virtual desktop](VIRTUAL-DESKTOP.md)
+   fixture. Verify source and extension archives outside Git, minimum Node,
+   website, examples, upgrade and rollback, notices, SBOM, signatures and
+   scans. Update the [inventory](inventory.json), run an independent audit
+   and address actionable findings. Physical Mac validation requires controlled
    participation. Public release and installation remain separate decisions.
 
 ## Baseline
