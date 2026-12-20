@@ -11,9 +11,10 @@ host pressure and concurrent workloads.
 | --- | ---: | ---: | --- |
 | `1e48902` | 445/446 | 19/20 | A synthetic syntax fixture lacked a website asset. The jobs workflow read during a document transition. |
 | `7f60e0d` | 511/514 | 22/24 | Three workspace tests failed during resource admission. The second projection browser timed out. Scroll planning saw a late navigation invalidation. |
+| `d2a74c5` | 567/568 | 24/24 | A fixture released its writer before staging human takeover. The next write hit a SQLite lock. |
 
 The second suite added settings authority, emergency stop, article semantics
-and grouped data collection. Both sequences included setup, MCP navigation,
+and grouped data collection. All sequences included setup, MCP navigation,
 dropdowns, boundaries, recovery, lifecycle, durable browser jobs, human
 handoff, 1/2/5-owner reliability, file transfer, simple and objective examples,
 semantic observation, projection, scoped Chrome, policy enforcement, scrolling,
@@ -48,6 +49,12 @@ not establish that a given test used the packaged Chrome extension.
   waiting for unread output to close. A synthetic unread tail reproduced the
   unresolved await. `eb9e0b3` closes the pipe on failure or cancellation.
   Three targeted rounds passed 21/21 tests, including a 4 MiB unread tail.
+- `c6fd43e` keeps the peer edit and takeover in the same retried
+  transaction. The targeted regression observed a busy writer, one peer
+  commit and two authority transitions. A separate stalled pipe test
+  sometimes sent a second request during a blocked write. `f90c058`
+  uses one request and explicitly blocks the fixture's write. The port
+  tests passed 12/12 plus ten targeted repeats.
 
 These were local runs. Hosted CI, public destinations, paid inference, physical
 desktop input and real credentials are outside these results.

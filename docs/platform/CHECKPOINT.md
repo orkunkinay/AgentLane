@@ -16,8 +16,8 @@ and [profile lifetime](TEARDOWN.md). Production qualification remains open.
 1. The `d2a74c5` rehearsal passed 567/568 Node tests. A parent fixture
    hit a SQLite writer between the peer edit and its takeover. `c6fd43e`
    groups both writes under the existing bounded admission and injects
-   actual contention. Targeted tests passed. Record all 24 browser cases
-   when complete and run the full integrated suite again on fresh archives.
+   actual contention. Targeted tests and all 24 browser cases passed.
+   Run the expanded [26-case suite](QUALIFICATION.md) again on fresh archives.
 2. Three private synthetic [endurance](PRIVATE-ENDURANCE.md) runs started
    at 23:41, 00:14 and 03:38 UTC. At this checkpoint they had completed
    130/240, 76/300 and 8/240 cycles. Verify progress from the running

@@ -281,6 +281,153 @@
         ],
         "passed": 22
       }
+    },
+    {
+      "sourceCommit": "d2a74c500bc241d929096073f80abb26f194cf9b",
+      "sourceArchiveSha256": "6fc8b29a343d63a6e5ff85b84cb83427af82b3bc3bb2d1fcae6e4cd00d8a15c4",
+      "sourceArchiveFiles": 909,
+      "extensionSha256": "04feb8c33cd774c63fbedf41f1e658d8d2c0cb9b0a4afd0153de3fc8d4a00c31",
+      "extensionBytes": 183863,
+      "extensionFiles": 22,
+      "node": {
+        "tests": 568,
+        "suites": 0,
+        "pass": 567,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 89505.84775,
+        "failedCases": [
+          "a staged edit retries brief commit-fence contention within its original authority"
+        ]
+      },
+      "browser": {
+        "start": "2026-12-20T03:54:44.906354+00:00",
+        "runs": [
+          {
+            "name": "setup",
+            "exitCode": 0,
+            "durationSec": 64.24
+          },
+          {
+            "name": "settings-authority",
+            "exitCode": 0,
+            "durationSec": 11.52
+          },
+          {
+            "name": "emergency-stop",
+            "exitCode": 0,
+            "durationSec": 27.56
+          },
+          {
+            "name": "browser",
+            "exitCode": 0,
+            "durationSec": 52.85
+          },
+          {
+            "name": "dropdown",
+            "exitCode": 0,
+            "durationSec": 23.17
+          },
+          {
+            "name": "boundaries",
+            "exitCode": 0,
+            "durationSec": 17.78
+          },
+          {
+            "name": "recovery",
+            "exitCode": 0,
+            "durationSec": 55.33
+          },
+          {
+            "name": "lifecycle",
+            "exitCode": 0,
+            "durationSec": 63.4
+          },
+          {
+            "name": "browser-jobs",
+            "exitCode": 0,
+            "durationSec": 44.02
+          },
+          {
+            "name": "human-friction",
+            "exitCode": 0,
+            "durationSec": 28.85
+          },
+          {
+            "name": "reliability",
+            "exitCode": 0,
+            "durationSec": 60.7
+          },
+          {
+            "name": "files",
+            "exitCode": 0,
+            "durationSec": 33.26
+          },
+          {
+            "name": "demo",
+            "exitCode": 0,
+            "durationSec": 12.61
+          },
+          {
+            "name": "objective",
+            "exitCode": 0,
+            "durationSec": 11.29
+          },
+          {
+            "name": "semantic",
+            "exitCode": 0,
+            "durationSec": 4.39
+          },
+          {
+            "name": "semantic-articles",
+            "exitCode": 0,
+            "durationSec": 1.13
+          },
+          {
+            "name": "projection",
+            "exitCode": 0,
+            "durationSec": 6.91
+          },
+          {
+            "name": "platform-records",
+            "exitCode": 0,
+            "durationSec": 7.53
+          },
+          {
+            "name": "scoped",
+            "exitCode": 0,
+            "durationSec": 10.24
+          },
+          {
+            "name": "safety",
+            "exitCode": 0,
+            "durationSec": 7.47
+          },
+          {
+            "name": "scroll",
+            "exitCode": 0,
+            "durationSec": 8.51
+          },
+          {
+            "name": "isolated",
+            "exitCode": 0,
+            "durationSec": 3.75
+          },
+          {
+            "name": "fleet",
+            "exitCode": 0,
+            "durationSec": 2.87
+          },
+          {
+            "name": "site",
+            "exitCode": 0,
+            "durationSec": 29.71
+          }
+        ],
+        "passed": 24
+      }
     }
   ]
 }
