@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { archiveReaderAvailable } from '../scripts/archive-reader.mjs';
 import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm, mkdir, copyFile, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -42,27 +43,31 @@ test('offline scanner recognizes credentials and encoded forms without returning
   );
 });
 
-test('archive scan examines member bytes and compressed evidence without extracting files', async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'al-secret-zip-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  await writeFile(join(root, 'fixture.txt'), 'Safe synthetic fixture');
-  const zip = join(root, 'fixture.zip');
-  const build = () => {
-    execFileSync('zip', ['-q', zip, 'fixture.txt'], { cwd: root });
-  };
-  build();
-  assert.equal(scanArchive(zip).filesScanned, 1);
-  await writeFile(join(root, 'fixture.txt'), synthetic());
-  build();
-  assert.throws(
-    () => scanArchive(zip),
-    (error) => !error.message.includes(synthetic()),
-  );
-  await writeFile(join(root, 'fixture.txt'), 'Safe fixture');
-  await writeFile(join(root, 'evidence.gz'), gzipSync(synthetic()));
-  execFileSync('zip', ['-q', zip, 'fixture.txt', 'evidence.gz'], { cwd: root });
-  assert.throws(() => scanArchive(zip));
-});
+test(
+  'archive scan examines member bytes and compressed evidence without extracting files',
+  { skip: !archiveReaderAvailable() },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), 'al-secret-zip-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await writeFile(join(root, 'fixture.txt'), 'Safe synthetic fixture');
+    const zip = join(root, 'fixture.zip');
+    const build = () => {
+      execFileSync('zip', ['-q', zip, 'fixture.txt'], { cwd: root });
+    };
+    build();
+    assert.equal((await scanArchive(zip)).filesScanned, 1);
+    await writeFile(join(root, 'fixture.txt'), synthetic());
+    build();
+    await assert.rejects(
+      () => scanArchive(zip),
+      (error) => !error.message.includes(synthetic()),
+    );
+    await writeFile(join(root, 'fixture.txt'), 'Safe fixture');
+    await writeFile(join(root, 'evidence.gz'), gzipSync(synthetic()));
+    execFileSync('zip', ['-q', zip, 'fixture.txt', 'evidence.gz'], { cwd: root });
+    await assert.rejects(() => scanArchive(zip));
+  },
+);
 
 test('source gate checks documentation and workflow data outside runtime source', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'al-secret-source-'));
@@ -78,17 +83,21 @@ test('source gate checks documentation and workflow data outside runtime source'
   await assert.rejects(releaseCheck(root));
 });
 
-test('archive bounds fail without echoing member contents', async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'al-secret-bounds-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  await writeFile(join(root, 'oversized.txt'), Buffer.alloc(17 * 1024 * 1024, 120));
-  const archive = join(root, 'fixture.zip');
-  execFileSync('zip', ['-q', archive, 'oversized.txt'], { cwd: root });
-  assert.throws(
-    () => scanArchive(archive),
-    (error) =>
-      error.message === 'Cannot read archive member within scan bounds' &&
-      !error.stdout &&
-      !error.output,
-  );
-});
+test(
+  'archive bounds fail without echoing member contents',
+  { skip: !archiveReaderAvailable() },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), 'al-secret-bounds-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await writeFile(join(root, 'oversized.txt'), Buffer.alloc(17 * 1024 * 1024, 120));
+    const archive = join(root, 'fixture.zip');
+    execFileSync('zip', ['-q', archive, 'oversized.txt'], { cwd: root });
+    await assert.rejects(
+      () => scanArchive(archive),
+      (error) =>
+        error.message === 'Cannot read archive member within scan bounds' &&
+        !error.stdout &&
+        !error.output,
+    );
+  },
+);

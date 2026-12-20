@@ -18,6 +18,7 @@ import { realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { releaseCheck, scanSecret } from './release-check.mjs';
+import { verifyArchive } from './archive-reader.mjs';
 export function releasePath(path) {
   return (
     /^(?:src|extension|scripts|native|integrations|skills|docs|deploy|examples|test|experiments|assets|privacy|\.github)\//.test(
@@ -200,18 +201,11 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
       cwd: staging,
       env: { ...process.env, TZ: 'UTC' },
     });
-    const actual = execFileSync('unzip', ['-Z1', pendingArchive], { encoding: 'utf8' })
-      .trim()
-      .split('\n');
-    if (JSON.stringify(actual) !== JSON.stringify(members))
-      throw Error('Source archive members differ');
-    for (const item of inventory)
-      if (
-        digest(
-          execFileSync('unzip', ['-p', pendingArchive, item.path], { maxBuffer: 16 * 1024 * 1024 }),
-        ) !== item.sha256
-      )
-        throw Error('Archive digest differs');
+    const expected = new Map(inventory.map((item) => [item.path, item]));
+    await verifyArchive(
+      pendingArchive,
+      members.map((name) => expected.get(name)),
+    );
     await rename(pendingArchive, archive);
     const report = {
       version: lock.version,

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { archiveReaderAvailable } from '../scripts/archive-reader.mjs';
 import assert from 'node:assert/strict';
 import {
   mkdtemp,
@@ -24,7 +25,13 @@ test('extracted extension uses its own provenance inside another repository and 
   await mkdir(join(root, 'scripts'), { recursive: true });
   await cp('extension', join(root, 'extension'), { recursive: true });
   for (const file of ['package.json', 'package-lock.json']) await copyFile(file, join(root, file));
-  for (const file of ['package-extension.mjs', 'release-artifacts.mjs', 'release-check.mjs'])
+  for (const file of [
+    'package-extension.mjs',
+    'release-artifacts.mjs',
+    'release-check.mjs',
+    'archive-reader.mjs',
+    'archive-reader.py',
+  ])
     await copyFile(join('scripts', file), join(root, 'scripts', file));
   const files = [];
   for (const file of [
@@ -46,7 +53,12 @@ test('extracted extension uses its own provenance inside another repository and 
   const build = (name, tz = 'UTC') =>
     execFileSync(process.execPath, ['scripts/package-extension.mjs'], {
       cwd: root,
-      env: { ...process.env, TZ: tz, AGENTLANE_PACKAGE_OUTPUT: join(parent, name) },
+      env: {
+        ...process.env,
+        TZ: tz,
+        AGENTLANE_ARCHIVE_PYTHON: '/nonexistent-agentlane-python',
+        AGENTLANE_PACKAGE_OUTPUT: join(parent, name),
+      },
       stdio: 'pipe',
     });
   build('first');
@@ -99,88 +111,95 @@ test('extracted extension uses its own provenance inside another repository and 
   );
 });
 
-test('clean source archives reproduce notices and member order and preserve a prior archive on failure', async (t) => {
-  const { buildRelease, regularReleaseFile } = await import('../scripts/release-artifacts.mjs');
-  const parent = await mkdtemp(join(tmpdir(), 'al-source-fixture-'));
-  t.after(() => rm(parent, { recursive: true, force: true }));
-  const root = join(parent, 'repo');
-  await mkdir(root);
-  const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
-  git('init', '-q');
-  git('config', 'user.name', 'Fixture');
-  git('config', 'user.email', 'fixture@example.invalid');
-  for (const dir of ['src', 'extension', 'scripts', 'node_modules/fixture'])
-    await mkdir(join(root, dir), { recursive: true });
-  const pkg = { name: 'fixture', version: '0.2.0', dependencies: { fixture: '1.0.0' } };
-  const lock = {
-    name: 'fixture',
-    version: '0.2.0',
-    packages: {
-      '': pkg,
-      'node_modules/fixture': {
-        version: '1.0.0',
-        resolved: 'https://registry.npmjs.org/fixture/-/fixture-1.0.0.tgz',
-        integrity: 'sha512-' + Buffer.alloc(64).toString('base64'),
-        license: 'MIT',
+test(
+  'clean source archives reproduce notices and member order and preserve a prior archive on failure',
+  { skip: !archiveReaderAvailable() },
+  async (t) => {
+    const { buildRelease, regularReleaseFile } = await import('../scripts/release-artifacts.mjs');
+    const parent = await mkdtemp(join(tmpdir(), 'al-source-fixture-'));
+    t.after(() => rm(parent, { recursive: true, force: true }));
+    const root = join(parent, 'repo');
+    await mkdir(root);
+    const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' });
+    git('init', '-q');
+    git('config', 'user.name', 'Fixture');
+    git('config', 'user.email', 'fixture@example.invalid');
+    for (const dir of ['src', 'extension', 'scripts', 'node_modules/fixture'])
+      await mkdir(join(root, dir), { recursive: true });
+    const pkg = { name: 'fixture', version: '0.2.0', dependencies: { fixture: '1.0.0' } };
+    const lock = {
+      name: 'fixture',
+      version: '0.2.0',
+      packages: {
+        '': pkg,
+        'node_modules/fixture': {
+          version: '1.0.0',
+          resolved: 'https://registry.npmjs.org/fixture/-/fixture-1.0.0.tgz',
+          integrity: 'sha512-' + Buffer.alloc(64).toString('base64'),
+          license: 'MIT',
+        },
       },
-    },
-  };
-  for (const [file, value] of [
-    ['package.json', pkg],
-    ['package-lock.json', lock],
-    ['extension/manifest.json', { version: '0.2.0' }],
-    ['node_modules/fixture/package.json', { name: 'fixture', version: '1.0.0' }],
-  ])
-    await writeFile(join(root, file), JSON.stringify(value));
-  await writeFile(join(root, '.gitignore'), 'node_modules/\n');
-  await writeFile(join(root, 'node_modules/fixture/LICENSE'), 'MIT fixture notice');
-  await writeFile(join(root, 'extension/scoped.js'), 'export const fixture = true;');
-  git('add', '.');
-  git('commit', '-qm', 'Fixture');
-  const a = await buildRelease(root, join(parent, 'first'));
-  await writeFile(join(root, 'unrelated.txt'), 'Preserved human scratch file');
-  const b = await buildRelease(root, join(parent, 'second'));
-  assert.equal(b.checkoutDirty, true);
-  assert.equal(a.sha256, b.sha256);
-  assert.equal(a.sourceDirty, false);
-  assert.equal(
-    await readFile(join(parent, 'first/THIRD-PARTY-NOTICES.txt'), 'utf8'),
-    await readFile(join(parent, 'second/THIRD-PARTY-NOTICES.txt'), 'utf8'),
-  );
-  const archive = join(parent, 'first', a.archive);
-  const names = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' }).trim().split('\n');
-  assert.deepEqual(names, [...names].sort());
-  const privateFixture = 'SYNTHETIC_PRIVATE_SYMLINK_CONTENT';
-  const outside = join(parent, 'outside-source.txt');
-  await writeFile(outside, privateFixture);
-  await symlink(outside, join(root, 'src/linked.js'));
-  git('add', '.');
-  git('commit', '-qm', 'Linked fixture');
-  await assert.rejects(regularReleaseFile(root, 'src/linked.js'), /regular files and directories/);
-  await assert.rejects(
-    buildRelease(root, join(parent, 'first')),
-    /regular files and directories|Unsupported filesystem entry in release scan/,
-  );
-  assert(!execFileSync('unzip', ['-p', archive]).includes(Buffer.from(privateFixture)));
-  assert(
-    !execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' })
-      .split('\n')
-      .includes('src/linked.js'),
-  );
-  assert.equal(
-    createHash('sha256')
-      .update(await readFile(archive))
-      .digest('hex'),
-    a.sha256,
-  );
-  assert(!(await readdir(join(parent, 'first'))).some((name) => name.startsWith('.agentlane-')));
-  git('rm', 'src/linked.js');
-  git('commit', '-qm', 'Remove linked fixture');
-  await mkdir(join(root, 'src'), { recursive: true });
-  await rm(join(root, 'node_modules/fixture/LICENSE'));
-  await mkdir(join(root, 'node_modules/fixture/LICENSE'));
-  await assert.rejects(buildRelease(root, join(parent, 'first')), /notice missing/);
-  await rm(join(root, 'node_modules/fixture/LICENSE'), { recursive: true });
-  await symlink(join(root, 'extension/scoped.js'), join(root, 'node_modules/fixture/LICENSE'));
-  await assert.rejects(buildRelease(root, join(parent, 'first')), /notice must be a regular/);
-});
+    };
+    for (const [file, value] of [
+      ['package.json', pkg],
+      ['package-lock.json', lock],
+      ['extension/manifest.json', { version: '0.2.0' }],
+      ['node_modules/fixture/package.json', { name: 'fixture', version: '1.0.0' }],
+    ])
+      await writeFile(join(root, file), JSON.stringify(value));
+    await writeFile(join(root, '.gitignore'), 'node_modules/\n');
+    await writeFile(join(root, 'node_modules/fixture/LICENSE'), 'MIT fixture notice');
+    await writeFile(join(root, 'extension/scoped.js'), 'export const fixture = true;');
+    git('add', '.');
+    git('commit', '-qm', 'Fixture');
+    const a = await buildRelease(root, join(parent, 'first'));
+    await writeFile(join(root, 'unrelated.txt'), 'Preserved human scratch file');
+    const b = await buildRelease(root, join(parent, 'second'));
+    assert.equal(b.checkoutDirty, true);
+    assert.equal(a.sha256, b.sha256);
+    assert.equal(a.sourceDirty, false);
+    assert.equal(
+      await readFile(join(parent, 'first/THIRD-PARTY-NOTICES.txt'), 'utf8'),
+      await readFile(join(parent, 'second/THIRD-PARTY-NOTICES.txt'), 'utf8'),
+    );
+    const archive = join(parent, 'first', a.archive);
+    const names = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' }).trim().split('\n');
+    assert.deepEqual(names, [...names].sort());
+    const privateFixture = 'SYNTHETIC_PRIVATE_SYMLINK_CONTENT';
+    const outside = join(parent, 'outside-source.txt');
+    await writeFile(outside, privateFixture);
+    await symlink(outside, join(root, 'src/linked.js'));
+    git('add', '.');
+    git('commit', '-qm', 'Linked fixture');
+    await assert.rejects(
+      regularReleaseFile(root, 'src/linked.js'),
+      /regular files and directories/,
+    );
+    await assert.rejects(
+      buildRelease(root, join(parent, 'first')),
+      /regular files and directories|Unsupported filesystem entry in release scan/,
+    );
+    assert(!execFileSync('unzip', ['-p', archive]).includes(Buffer.from(privateFixture)));
+    assert(
+      !execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' })
+        .split('\n')
+        .includes('src/linked.js'),
+    );
+    assert.equal(
+      createHash('sha256')
+        .update(await readFile(archive))
+        .digest('hex'),
+      a.sha256,
+    );
+    assert(!(await readdir(join(parent, 'first'))).some((name) => name.startsWith('.agentlane-')));
+    git('rm', 'src/linked.js');
+    git('commit', '-qm', 'Remove linked fixture');
+    await mkdir(join(root, 'src'), { recursive: true });
+    await rm(join(root, 'node_modules/fixture/LICENSE'));
+    await mkdir(join(root, 'node_modules/fixture/LICENSE'));
+    await assert.rejects(buildRelease(root, join(parent, 'first')), /notice missing/);
+    await rm(join(root, 'node_modules/fixture/LICENSE'), { recursive: true });
+    await symlink(join(root, 'extension/scoped.js'), join(root, 'node_modules/fixture/LICENSE'));
+    await assert.rejects(buildRelease(root, join(parent, 'first')), /notice must be a regular/);
+  },
+);

@@ -1,0 +1,88 @@
+# Offline archive verification
+
+Source release preparation (`npm run package:source`) and explicit ZIP scanning
+(`node scripts/release-check.mjs --archive FILE.zip`) use one isolated Python 3
+standard-library `zipfile` reader. Python is an operator-tool requirement for these
+two commands only. Installation, SDK operation, extension packaging and module
+imports do not start Python. No dependency was added to the production Node
+runtime. The default executable is `/usr/bin/python3`; an operator may select an
+absolute trusted executable with `AGENTLANE_ARCHIVE_PYTHON`.
+
+The child runs with `-I -S -B`, without site customization, user Python imports or
+bytecode writes. It never extracts files or invokes a shell. The Node parent
+receives bounded binary frames and independently checks names, counts and sizes.
+Source preparation additionally verifies exact sorted inventory order, byte counts
+and SHA-256 digests before publishing its temporary ZIP. ZIP creation is unchanged.
+Python's standard library checks CRCs and rejects overlapping ZIP members. This
+avoids maintaining a ZIP parser in AgentLane. See the primary
+[Python zipfile documentation](https://docs.python.org/3/library/zipfile.html).
+
+The reader rejects duplicate or unsafe paths, symlinks, directories and special
+members, encrypted members, unsupported compression, truncated/corrupt content and
+changed source-file metadata. It opens a regular archive without following its
+final symlink. Names cannot contain traversal, control characters, backslashes,
+Windows drive prefixes or wildcard characters. Limits are 4,096 members, 4 KiB
+per UTF-8 name, 1 MiB of names, 16 MiB per uncompressed member, and 128 MiB total
+uncompressed content. Existing gzip expansion and secret checks remain in place.
+
+A new **16 MiB compressed archive limit** bounds standard-library metadata parsing
+before the member-count checks. Larger operator archives now fail closed and need
+an explicit reviewed limit change. The measured source ZIP is 3,976,260 bytes.
+The reader has a 15-second child CPU budget and 60-second parent wall budget.
+Linux additionally limits child address space to 384 MiB. macOS system Python
+rejects setting finite data/address-space limits in this environment; it retains
+the input/content/metadata bounds and CPU/wall limits. An initial candidate using a
+macOS data limit failed the valid-ZIP fixture and was corrected, without changing
+host security settings. Errors omit ZIP contents and parser diagnostics.
+
+## Repeated local measurement
+
+Measured on macOS ARM on 2026-12-20 using Node 24.18.0 and system Python 3.9.6.
+A private detached checkout at `1e48902d4b7bd7fb16079b7caf55987811723890`
+received separate `npm ci --ignore-scripts` dependencies. Candidate verifier modules
+ran outside that checkout, so both implementations packaged exactly the same clean
+reviewed source. No active QA reports, personal settings or installed artifacts
+were modified. All six preparation runs and six scan runs below succeeded.
+
+| Trial | Baseline preparation ms | Candidate preparation ms | Baseline scan ms | Candidate scan ms |
+| ----- | ----------------------: | -----------------------: | ---------------: | ----------------: |
+| 1     |               26716.644 |                32605.705 |         7595.358 |          1282.760 |
+| 2     |               26937.255 |                32354.176 |        14052.995 |          1873.041 |
+| 3     |               21266.348 |                38285.372 |        10319.965 |          1356.104 |
+
+Every scan visited 848 members and 15,149,964 expanded bytes. All six generated
+ZIPs were byte-identical, SHA-256
+`816da322c77c50438dec283ad5bf408878558751f23009c04ecdaf5de8353795`.
+Preparation process counts changed from 11 git + 1 zip + 849 unzip to
+11 git + 1 zip + 1 Python. Each standalone scan changed from 849 unzip to 1 Python.
+No failed or slower timed trial was omitted.
+
+The scan and process-count improvement is demonstrated. End-to-end preparation
+was slower in these trials and no preparation speedup is claimed. Host load
+averages were 20.47–26.85 during baseline and 23.40–26.48 during candidate runs;
+other local work and concurrent negative-fixture execution prevent attributing the
+preparation difference to the reader alone. Raw logs, counts and summaries are
+retained locally under the ignored `artifacts/archive-verify-amYdcn` directory.
+These are local results, not hosted CI results.
+
+## Regression checks
+
+Run `node --test test/release-reader.test.js test/release-secrets.test.js
+test/release-packaging.test.js`. Fixtures cover exact bytes/order/digests,
+traversal and control names, duplicate members, symlink/special metadata, member,
+count and aggregate bounds, damaged CRCs, truncation, encryption and oversized
+compressed input. Existing source provenance, dirty-source, notice reproducibility
+and immutable extension ZIP checks remain exercised.
+
+With `AGENTLANE_ARCHIVE_PYTHON=/nonexistent-agentlane-python`, reader-dependent
+fixtures explicitly skip. Source scanning, module-import isolation and real
+extension packaging still run; explicit archive verification fails closed.
+This permits ordinary Node tests on machines without Python while release
+operators must provision it to execute the complete archive gate. Release CI must
+run the non-skipped gate. Extension fixture subprocesses always use a nonexistent
+Python path to guard against accidental coupling.
+
+The focused reader/secret/packaging run passed 10/10 tests with no skips; existing
+release tests passed another 6/6. The absent-interpreter run passed four applicable
+tests with six explicit skips. Formatting, JavaScript syntax and diff whitespace
+checks passed. These checks did not start a browser.

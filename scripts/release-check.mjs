@@ -2,7 +2,7 @@ import { readFile, readdir, mkdir, writeFile, lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import { archiveMembers } from './archive-reader.mjs';
 import { gunzipSync } from 'node:zlib';
 const secretRules = [
   ['private-key', /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/],
@@ -54,40 +54,15 @@ export function scanReleaseBytes(bytes, name = '') {
     throw Error('Potential credential detected by release scan (' + rules.join(', ') + ')');
   return expanded.length;
 }
-export function scanArchive(path) {
-  const members = execFileSync('unzip', ['-Z1', path], {
-    encoding: 'utf8',
-    maxBuffer: 1024 * 1024,
-    timeout: 10000,
-  })
-    .trim()
-    .split('\n');
-  if (!members.length || members.length > 4096 || new Set(members).size !== members.length)
-    throw Error('Invalid archive scan members');
-  let bytes = 0;
-  for (const name of members) {
-    if (
-      name.startsWith('-') ||
-      /[?*\[\]]/.test(name) ||
-      name.startsWith('/') ||
-      name.split('/').some((part) => !part || part === '..' || part === '.') ||
-      /[\\\r\n\0]/.test(name)
-    )
-      throw Error('Invalid archive member');
-    let content;
-    try {
-      content = execFileSync('unzip', ['-p', path, name], {
-        maxBuffer: 16 * 1024 * 1024,
-        timeout: 10000,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-    } catch {
-      throw Error('Cannot read archive member within scan bounds');
-    }
-    bytes += scanReleaseBytes(content, name);
+export async function scanArchive(path) {
+  let files = 0,
+    bytes = 0;
+  for await (const member of archiveMembers(path)) {
+    bytes += scanReleaseBytes(member.bytes, member.name);
     if (bytes > 128 * 1024 * 1024) throw Error('Archive scan exceeds total bound');
+    files++;
   }
-  return { filesScanned: members.length, bytesScanned: bytes };
+  return { filesScanned: files, bytesScanned: bytes };
 }
 export async function releaseCheck(root = '.') {
   const metadata = async (path) => {
@@ -187,7 +162,7 @@ export async function releaseCheck(root = '.') {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv[2] === '--archive') {
     if (process.argv.length !== 4) throw Error('Supply exactly one archive path');
-    const result = scanArchive(resolve(process.argv[3]));
+    const result = await scanArchive(resolve(process.argv[3]));
     console.log(`Offline archive scan passed for ${result.filesScanned} members.`);
   } else {
     const report = await releaseCheck();
