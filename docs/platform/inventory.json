@@ -82,7 +82,8 @@
         "docs/platform/results/responsiveness.json",
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
-        "docs/platform/results/takeover-scope.json"
+        "docs/platform/results/takeover-scope.json",
+        "docs/platform/results/offer-readiness.json"
       ],
       "limitations": "The selected-tab handback issue was corrected and verified on private Xvfb. Focus events can race the final browser call. Separate tabs still share application effects."
     },
@@ -1353,7 +1354,9 @@
         "docs/platform/results/browser-stop.json",
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
-        "docs/platform/results/takeover-scope.json"
+        "docs/platform/results/takeover-scope.json",
+        "docs/platform/results/offer-readiness.json",
+        "docs/platform/results/selected-observation.json"
       ],
       "limitations": "One explicitly opened tab pauses the whole shared window. Return requires trusted control and fresh observation. Chrome flags and synthetic fixtures do not establish physical isolation."
     },

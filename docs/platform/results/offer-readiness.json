@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "comparison": "e99812285dad2747a3b3eca681729b53532ced35",
+  "comparisonResult": "premature offer enabled while main document loading",
+  "candidate": "a0cce1446e720b4d77163d415d94b7b3f89696ce",
+  "extensionSHA256": "15301b94c647fb1714607435bae63f24a1ee2685dfdf0644cbc9bb2b6be2dbbc",
+  "runs": [
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "beforeOffer": "CAPABILITY_DENIED",
+      "afterAdoption": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "afterRestart": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "freshOpen": "CAPABILITY_DENIED",
+      "freshOpenRequests": 0,
+      "operatorPreparedSurfaceAdopted": true,
+      "heldLoadChecked": true,
+      "afterReopen": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "afterExplicitGrant": "accepted",
+      "exactAdoptedSurface": true,
+      "adoptedDraftPreserved": true,
+      "humanFieldPreserved": true
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "beforeOffer": "CAPABILITY_DENIED",
+      "afterAdoption": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "afterRestart": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "freshOpen": "CAPABILITY_DENIED",
+      "freshOpenRequests": 0,
+      "operatorPreparedSurfaceAdopted": true,
+      "heldLoadChecked": false,
+      "afterReopen": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "afterExplicitGrant": "accepted",
+      "exactAdoptedSurface": true,
+      "adoptedDraftPreserved": true,
+      "humanFieldPreserved": true
+    },
+    {
+      "browser": "Chrome/159.0.8154.6",
+      "beforeOffer": "CAPABILITY_DENIED",
+      "afterAdoption": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "afterRestart": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "freshOpen": "CAPABILITY_DENIED",
+      "freshOpenRequests": 0,
+      "operatorPreparedSurfaceAdopted": true,
+      "heldLoadChecked": true,
+      "afterReopen": {
+        "access": "observe",
+        "input": "CAPABILITY_DENIED"
+      },
+      "afterExplicitGrant": "accepted",
+      "exactAdoptedSurface": true,
+      "adoptedDraftPreserved": true,
+      "humanFieldPreserved": true
+    }
+  ]
+}

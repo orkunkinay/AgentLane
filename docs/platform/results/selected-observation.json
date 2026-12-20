@@ -647,5 +647,487 @@
         ]
       }
     }
+  ],
+  "afterOfferReadiness": [
+    {
+      "commit": "a0cce1446e720b4d77163d415d94b7b3f89696ce",
+      "sourceListSha256": "2877e2df8b79d3e20c4d6aa68b2247447542f9dbc566f914fb0cd70874007ae7",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "2f4d4d9d91592c5e5ab131d65e75f60bd8bbd3b14c74a82df1fafe939817c537",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-1",
+      "image": "sha256:d80291ae502fd01953ce1b8e752d0021e5a45598dc28080ab8bc9cc031967df9",
+      "network": "none",
+      "headroomKiB": 2405216,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          2.122,
+          "368.6MiB / 1GiB 73.46% 35"
+        ],
+        [
+          4.276,
+          "726.7MiB / 1GiB 193.80% 220"
+        ],
+        [
+          6.413,
+          "848.2MiB / 1GiB 131.98% 247"
+        ],
+        [
+          8.606,
+          "0B / 0B 0.00% 0"
+        ]
+      ],
+      "elapsedSeconds": 10.003,
+      "exit": 0,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": true,
+        "stage": "complete",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "handed-back",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "settled",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-start",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-end",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-interrupted",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 2
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "returnSelectionDisclosed": true,
+          "verifiedBackgroundHandback": true,
+          "stalePeerFrameRefused": true,
+          "explicitHandbackAndFreshObservationRecovered": true,
+          "ownershipPreserved": true,
+          "humanDraftUnchanged": true,
+          "passiveReadKeptFocus": true,
+          "passiveInputDenied": true,
+          "pendingReadRefusedOnFocus": true
+        },
+        "effects": {
+          "owner": 1,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6",
+        "input": [
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          },
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          }
+        ]
+      }
+    },
+    {
+      "commit": "a0cce1446e720b4d77163d415d94b7b3f89696ce",
+      "sourceListSha256": "2877e2df8b79d3e20c4d6aa68b2247447542f9dbc566f914fb0cd70874007ae7",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "2f4d4d9d91592c5e5ab131d65e75f60bd8bbd3b14c74a82df1fafe939817c537",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-2",
+      "image": "sha256:d80291ae502fd01953ce1b8e752d0021e5a45598dc28080ab8bc9cc031967df9",
+      "network": "none",
+      "headroomKiB": 2435176,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          2.168,
+          "243.9MiB / 1GiB 153.97% 164"
+        ],
+        [
+          4.324,
+          "496.9MiB / 1GiB 99.92% 250"
+        ]
+      ],
+      "elapsedSeconds": 5.456,
+      "exit": 0,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": true,
+        "stage": "complete",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "handed-back",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "settled",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-start",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-end",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-interrupted",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 2
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "returnSelectionDisclosed": true,
+          "verifiedBackgroundHandback": true,
+          "stalePeerFrameRefused": true,
+          "explicitHandbackAndFreshObservationRecovered": true,
+          "ownershipPreserved": true,
+          "humanDraftUnchanged": true,
+          "passiveReadKeptFocus": true,
+          "passiveInputDenied": true,
+          "pendingReadRefusedOnFocus": true
+        },
+        "effects": {
+          "owner": 1,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6",
+        "input": [
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          },
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          }
+        ]
+      }
+    },
+    {
+      "commit": "a0cce1446e720b4d77163d415d94b7b3f89696ce",
+      "sourceListSha256": "2877e2df8b79d3e20c4d6aa68b2247447542f9dbc566f914fb0cd70874007ae7",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "2f4d4d9d91592c5e5ab131d65e75f60bd8bbd3b14c74a82df1fafe939817c537",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-3",
+      "image": "sha256:d80291ae502fd01953ce1b8e752d0021e5a45598dc28080ab8bc9cc031967df9",
+      "network": "none",
+      "headroomKiB": 2405168,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          1.196,
+          "147.8MiB / 1GiB 85.72% 21"
+        ],
+        [
+          3.396,
+          "478.9MiB / 1GiB 124.07% 256"
+        ],
+        [
+          6.626,
+          "0B / 0B 0.00% 0"
+        ]
+      ],
+      "elapsedSeconds": 7.797,
+      "exit": 0,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": true,
+        "stage": "complete",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "handed-back",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "settled",
+            "workspaceStartSelected": true,
+            "ownedTabSelected": false,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-start",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-end",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "passive-interrupted",
+            "workspaceStartSelected": false,
+            "ownedTabSelected": true,
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 2
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "returnSelectionDisclosed": true,
+          "verifiedBackgroundHandback": true,
+          "stalePeerFrameRefused": true,
+          "explicitHandbackAndFreshObservationRecovered": true,
+          "ownershipPreserved": true,
+          "humanDraftUnchanged": true,
+          "passiveReadKeptFocus": true,
+          "passiveInputDenied": true,
+          "pendingReadRefusedOnFocus": true
+        },
+        "effects": {
+          "owner": 1,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6",
+        "input": [
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          },
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          }
+        ]
+      }
+    }
   ]
 }

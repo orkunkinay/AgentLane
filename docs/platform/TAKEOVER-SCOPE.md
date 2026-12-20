@@ -115,3 +115,22 @@ of an image. One preflight and all three repeated trials passed. The
 deliberate final focus change is recorded separately. This series tested
 the popup's read-only permission. The journal-unavailable inspection path
 has [fixture coverage](../../test/lane.test.js) only.
+
+## Offering a prepared tab
+
+One personal-matrix run timed out waiting for the popup to publish an
+offer. That receipt does not identify the precise timing. The
+[controlled regression](results/offer-readiness.json) kept the main
+document loading after its first bytes. At `e998122` the popup enabled
+the offer too early. The broker still required a completed document.
+At `a0cce14` both check the displayed origin, tab membership and completed
+state. The popup disables the action while loading. The broker still
+rechecks the tab and requires it to be unselected before publication
+and adoption. The same extension passed two delayed trials and one
+ordinary trial with restart. Each kept read-only access until a fresh
+explicit grant and preserved both drafts. Three additional [private
+display runs](results/selected-observation.json) passed handback,
+observation-only and focus revocation after this change.
+
+Use `node experiments/browser-adoption-access.mjs --require-preserved-access --restart --hold-offer-document` in the disposable test environment
+to hold the document. Omit the last flag for normal loading.
