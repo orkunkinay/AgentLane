@@ -36,7 +36,54 @@ try {
     await page.locator('#button-label').getByText('Websites saved', { exact: true }).waitFor();
   };
   const sdk = (page) => page.locator('#semantic-consent');
+  // Hold the initial response until a synthetic failure. Neither a draft
+  // nor an approval should be possible before the actual policy arrives.
+  await a.addInitScript(() => {
+    if (location.protocol !== 'chrome-extension:' || !chrome.runtime) return;
+    const send = chrome.runtime.sendMessage;
+    globalThis.setupOperations = [];
+    const wait = new Promise((resolve) => {
+      globalThis.failFirstRead = resolve;
+    });
+    chrome.runtime.sendMessage = async function (message, ...args) {
+      globalThis.setupOperations.push(message.op);
+      if (message.op === 'status' && !globalThis.retryReady) {
+        await wait;
+        return { error: 'Synthetic startup failure' };
+      }
+      return send.call(this, message, ...args);
+    };
+  });
   await a.goto(url);
+  await a.waitForFunction(() => globalThis.setupOperations?.includes('status'));
+  const locked = async () => {
+    for (const selector of [
+      '#origins',
+      '#consent',
+      '#semantic-consent',
+      '[value="selected"]',
+      '[value="any"]',
+    ])
+      assert(await a.locator(selector).isDisabled());
+    assert(!(await a.locator('#consent').isChecked()));
+    assert(!(await sdk(a).isChecked()));
+  };
+  await locked();
+  assert(await a.locator('#prepare').isDisabled());
+  await a.evaluate(() => globalThis.failFirstRead());
+  const retry = a.getByRole('button', { name: 'Retry loading settings', exact: true });
+  await retry.waitFor();
+  await locked();
+  assert.equal(await a.locator('#form-error').textContent(), 'Synthetic startup failure');
+  await a.evaluate(() => {
+    globalThis.retryReady = true;
+  });
+  await retry.click();
+  await a.waitForFunction(() => !document.querySelector('#origins').disabled);
+  assert(await a.locator('#form-error').isHidden());
+  assert(!(await sdk(a).isChecked()));
+  assert(!(await a.locator('#consent').isChecked()));
+  assert.deepEqual(await a.evaluate(() => [...new Set(globalThis.setupOperations)]), ['status']);
   await a.locator('#origins').fill(origin);
   await a.locator('#consent').check();
   await a.locator('#sdk-access > summary').click();
@@ -52,6 +99,7 @@ try {
     };
   });
   await b.goto(url);
+  await b.locator('#connection-label').getByText('Connected', { exact: true }).waitFor();
   await b.locator('#browser-settings > summary').click();
   const previous = await status(a);
   assert.equal(previous.semanticConsent, true);
@@ -144,6 +192,8 @@ try {
   console.log(
     JSON.stringify({
       result: 'passed',
+      initialControlsLocked: true,
+      loadingRetryReadOnly: true,
       revocationPersisted: true,
       staleSettingsRefused: 3,
       failedWritePreservedPolicy: true,

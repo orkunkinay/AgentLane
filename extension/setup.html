@@ -64,10 +64,12 @@
           <fieldset class="website-mode" aria-describedby="policy-help">
             <legend class="sr-only">Starting website policy</legend>
             <label
-              ><input type="radio" name="website-mode" value="selected" checked />Selected
+              ><input type="radio" name="website-mode" value="selected" checked disabled />Selected
               websites</label
             >
-            <label><input type="radio" name="website-mode" value="any" />Any website</label>
+            <label
+              ><input type="radio" name="website-mode" value="any" disabled />Any website</label
+            >
           </fieldset>
           <div id="selected-websites">
             <div class="field-heading">
@@ -76,6 +78,7 @@
             </div>
             <textarea
               id="origins"
+              disabled
               rows="2"
               spellcheck="false"
               autocapitalize="off"
@@ -96,7 +99,7 @@
             Finish or release the AgentLane tabs to edit these settings.
           </p>
           <label id="access-consent" class="access-consent">
-            <input id="consent" type="checkbox" aria-describedby="form-error" />
+            <input id="consent" type="checkbox" aria-describedby="form-error" disabled />
             <span
               >I allow AgentLane to send page screenshots, accessibility roles, text and binary file
               transfers and input through my MCP client to my configured AI provider. This covers
@@ -107,7 +110,7 @@
           <details id="sdk-access">
             <summary>Optional SDK access <span id="sdk-state"></span></summary>
             <label class="access-consent">
-              <input id="semantic-consent" type="checkbox" />
+              <input id="semantic-consent" type="checkbox" disabled />
               <span
                 >Allow the local SDK to read text and control labels in its own tabs, group visible
                 fields by article, take screenshots, scroll and use named controls. Models may
@@ -116,8 +119,8 @@
               >
             </label>
           </details>
-          <button id="prepare" class="primary-button" type="submit" disabled>
-            <span id="button-label">Create agent window</span
+          <button id="prepare" class="primary-button" type="submit" disabled aria-busy="true">
+            <span id="button-label">Loading settings…</span
             ><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M4 10h12m-5-5 5 5-5 5" />
             </svg>

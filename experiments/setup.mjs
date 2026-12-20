@@ -386,6 +386,7 @@ try {
     worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
     page = await context.newPage();
     await page.goto(url);
+    await page.locator('#prepare[aria-busy="false"]:enabled').waitFor();
     await page.getByRole('button', { name: 'Create agent window', exact: true }).waitFor();
   };
   // Neither earlier local SDK consent disclosed article grouping.

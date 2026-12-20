@@ -209,7 +209,27 @@ function updateState(next, resetSettings = !state) {
 function showError(message) {
   error.textContent = message;
   error.hidden = false;
-  if (!state) button.disabled = false;
+  if (!state) {
+    document.querySelector('#connection-label').textContent = 'Settings unavailable';
+    buttonLabel.textContent = 'Retry loading settings';
+    button.setAttribute('aria-busy', 'false');
+    button.disabled = false;
+  }
+}
+async function readStatus() {
+  const status = chrome.runtime.sendMessage({ op: 'status' });
+  if (state) return status;
+  let timer;
+  try {
+    return await Promise.race([
+      status,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Browser settings took too long to load.')), 10000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 async function drainRefreshes() {
   while (refreshRequested && !activeActions.size) {
@@ -217,11 +237,15 @@ async function drainRefreshes() {
     const revision = actionRevision;
     const startedAt = newestSetupVersion;
     try {
-      const next = await chrome.runtime.sendMessage({ op: 'status' });
+      const next = await readStatus();
       if (revision !== actionRevision) continue;
       if (!next || next.error)
         throw Error(next?.error || 'AgentLane could not check the browser connection.');
-      if (!acceptSnapshot(next, startedAt)) continue;
+      if (!acceptSnapshot(next, startedAt)) {
+        if (!state && !refreshRequested) showError('Could not load current browser settings.');
+        continue;
+      }
+      if (!state) error.hidden = true;
       updateState(next);
       render();
     } catch (e) {
@@ -294,9 +318,19 @@ stopAccess.addEventListener('click', () => runAction({ op: 'stopAccess' }));
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (preparing || settingsConflict || !state || button.disabled) return;
+  if (preparing || settingsConflict || button.disabled) return;
   error.hidden = true;
   feedback.hidden = true;
+  // A retry during startup is a read. The operator has not seen the stored
+  // policy or disclosure yet, so it must never save or create a lane.
+  if (!state) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    document.querySelector('#connection-label').textContent = 'Checking…';
+    buttonLabel.textContent = 'Loading settings…';
+    refresh();
+    return;
+  }
   let policy;
   try {
     policy = state?.activeSessions
