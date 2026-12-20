@@ -123,3 +123,16 @@ Browserbase cache and Model Gateway require Browserbase session configuration in
 The SDK exposes broad browser context and raw evaluation capabilities to its trusted caller. AgentLane grants read roles and model roles explicitly, and uses fixed action rules, one-use proposals and execution-boundary checks. Stagehand's domain rules cannot substitute for AgentLane human-owned resource fencing because their scope includes the shared browser session. Conversely AgentLane intentionally does not provide Stagehand's arbitrary locators, evaluation, cookie APIs, broad file APIs, general multi-frame locator chaining, Python SDK or Go SDK. Those are documented alternatives or gaps, not completed parity.
 
 Browser resident computation is an architectural opportunity, with workload dependent latency. The public source alone does not establish a speedup for AgentLane's bounded operations. The [real model benchmark](MODEL-COMPARISON.md) includes all failures and resource measurements. It does not verify managed Browserbase latency, cache matching, data retention, remote isolation or production availability. Those require their own provider evidence and operational evaluation.
+
+## Additional upstream review on 20 December 2026
+
+The stable npm version, peeled tag and main HEAD still matched the source
+pins above at 07:39 UTC. Three open proposals warrant separate tracking.
+[PR 3701](https://github.com/browserbase/stagehand/pull/3701) proposes
+returning page context alongside an MCP action. The
+[paired field experiment](VERIFY-FIELDS.md) tests a narrower use case.
+[PR 3700](https://github.com/browserbase/stagehand/pull/3700) explores
+declining ambiguous targets. [Our experiments](OBSERVE-STUDY.md) retain
+incorrect choices and abstentions. [PR 3715](https://github.com/browserbase/stagehand/pull/3715)
+proposes a client cache. Treat all three as development work, with no
+change to the stable release claims above.

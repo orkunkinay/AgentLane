@@ -1481,6 +1481,55 @@
       "limitations": "No new remote browser relay or exposed CDP listener. Use private queues inside isolated worker boundaries."
     },
     {
+      "id": "DATA-03",
+      "scope": [
+        4,
+        8,
+        9,
+        12,
+        17,
+        22
+      ],
+      "acceptance": "Pair exact postcondition and requested fields in one authorized observation. Withhold data on revocation and preserve the original effect when fields are missing. Compare separate reads and drift on both transports.",
+      "dependencies": [
+        "OBS-01",
+        "DATA-01",
+        "PLAN-01",
+        "SEC-006"
+      ],
+      "status": "planned",
+      "tests": [
+        "docs/platform/VERIFY-FIELDS.md"
+      ],
+      "benchmarks": [],
+      "limitations": "Predeclared acceptance only. Requires passing scoped Chrome, isolated and defensive tests."
+    },
+    {
+      "id": "CACHE-02",
+      "scope": [
+        9,
+        10,
+        11,
+        17,
+        22
+      ],
+      "acceptance": "Test explicit operator phrases across fresh sessions against a scripted baseline. Reject changed scope, unknown phrases, unauthored mappings and unverified effects.",
+      "dependencies": [
+        "CACHE-01",
+        "PLAN-01",
+        "SEC-007"
+      ],
+      "status": "partial",
+      "tests": [
+        "test/verified-phrases.test.js",
+        "experiments/verified-phrases-fixture.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/PHRASES.md"
+      ],
+      "limitations": "Trusted application experiment only. Browser runs pending."
+    },
+    {
       "id": "AUDIT-01",
       "scope": [
         23,
@@ -1527,7 +1576,9 @@
         "SEC-012",
         "SEC-013",
         "SEC-014",
-        "SEC-015"
+        "SEC-015",
+        "DATA-03",
+        "CACHE-02"
       ],
       "status": "planned",
       "tests": [],
