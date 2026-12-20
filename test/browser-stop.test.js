@@ -1,0 +1,394 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Lane } from '../extension/lane.js';
+import { Continuity } from '../extension/continuity.js';
+const origin = 'https://safe.test';
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+function fixture() {
+  let serial = 0,
+    rules = [],
+    saved;
+  const tabs = new Map(),
+    calls = [];
+  const window = { id: 7, focused: false, state: 'normal' };
+  const api = {
+    runtime: { getURL: (p) => 'chrome-extension://fixture/' + p },
+    windows: { get: async () => window },
+    storage: {
+      session: {
+        get: async () => structuredClone(saved ?? {}),
+        set: async (value) => {
+          saved = structuredClone(value);
+        },
+      },
+    },
+    declarativeNetRequest: {
+      getSessionRules: async () => structuredClone(rules),
+      updateSessionRules: async ({ addRules = [], removeRuleIds = [] }) => {
+        rules = rules
+          .filter((r) => !removeRuleIds.includes(r.id))
+          .concat(structuredClone(addRules));
+      },
+    },
+    tabs: {
+      create: async () => {
+        const tab = { id: ++serial, windowId: 7 };
+        tabs.set(tab.id, tab);
+        calls.push(['create', tab.id]);
+        return tab;
+      },
+      get: async (id) => {
+        if (!tabs.has(id)) throw Error('No fixture tab');
+        return tabs.get(id);
+      },
+      query: async () => [...tabs.values()],
+      update: async (id, p) => {
+        Object.assign(tabs.get(id), p);
+        calls.push(['update', id, p]);
+      },
+      remove: async (id) => {
+        calls.push(['remove', id]);
+        tabs.delete(id);
+      },
+    },
+    debugger: {
+      attach: async () => {},
+      detach: async (target) => {
+        calls.push(['detach', target.tabId]);
+      },
+      getTargets: async () =>
+        [...tabs.values()].map((t) => ({ id: 'target-' + t.id, tabId: t.id, type: 'page' })),
+      sendCommand: async (target, method, params) => {
+        calls.push([method, target.tabId, params]);
+        if (method === 'Page.navigate')
+          Object.assign(tabs.get(target.tabId), { url: params.url, status: 'complete' });
+        if (method === 'Runtime.evaluate') return { result: { value: true } };
+        return method === 'Page.captureScreenshot' ? { data: 'cG5n' } : {};
+      },
+    },
+  };
+  const lane = new Lane(api);
+  lane.captureSettleMs = 0;
+  lane.confirmScope = async () => true;
+  lane.documentConsent = true;
+  lane.semanticConsent = true;
+  lane.configure(7, [origin]);
+  const run = (session, op, args = {}, extra = {}) => lane.run({ session, op, args, ...extra });
+  const open = (session, extra = {}) => run(session, 'open', { url: origin + '/start' }, extra);
+  return {
+    api,
+    lane,
+    tabs,
+    calls,
+    run,
+    open,
+    get saved() {
+      return saved;
+    },
+    get rules() {
+      return rules;
+    },
+  };
+}
+const refused = (error) => {
+  assert.equal(error.details?.mayHaveExecuted, false);
+  return true;
+};
+
+test('stop latches synchronously and retires legacy, scoped and staged authority without releasing browser guards', async () => {
+  const f = fixture();
+  await f.open('legacy', { persistent: true });
+  await f.open('scoped', {
+    scope: {
+      id: 'a'.repeat(64),
+      origin,
+      urls: [origin + '/start'],
+      expiresAt: Date.now() + 60000,
+      settingsVersion: f.lane.settingsVersion,
+    },
+  });
+  await f.open('staged', { staged: true });
+  const before = new Map([...f.lane.sessions].map(([id, s]) => [id, s.controlEpoch]));
+  for (const s of f.lane.sessions.values()) {
+    s.frame = 'old-frame';
+    s.review = { request: 'private synthetic review' };
+    s.authReturn = { url: origin + '/private' };
+    s.offered = true;
+    s.offerId = 'old-offer';
+  }
+  const generation = f.lane.generation,
+    settings = f.lane.settingsVersion,
+    guardCount = f.rules.length;
+  const stopped = f.lane.stopAccess();
+  assert.equal(f.lane.accessStopped, true);
+  assert(f.lane.generation > generation);
+  assert.notEqual(f.lane.settingsVersion, settings);
+  for (const [id, s] of f.lane.sessions) {
+    assert.equal(s.releaseOnly, true);
+    assert(s.controlEpoch > before.get(id));
+    assert.equal(s.frame, null);
+    assert.equal(s.review, undefined);
+    assert.equal(s.authReturn, undefined);
+    assert(!s.offered);
+    assert(!s.offerId);
+  }
+  await stopped;
+  assert(f.rules.length === guardCount && guardCount > 0);
+  assert(!f.calls.some(([m]) => ['detach', 'remove'].includes(m)));
+  for (const s of f.lane.sessions.values()) assert.equal(s.control, 'HUMAN_CONTROL');
+  await f.lane.cancel('legacy');
+  assert.equal(f.lane.sessions.has('legacy'), true);
+  for (const op of [
+    'open',
+    'status',
+    'screenshot',
+    'semantic',
+    'click',
+    'navigate',
+    'adopt',
+    'close',
+  ])
+    await assert.rejects(
+      f.run('legacy', op, { url: origin + '/start', frame: 'old-frame', x: 5, y: 5 }),
+      refused,
+    );
+});
+
+test('a late screenshot cannot publish pixels or an input frame after stop', async () => {
+  const f = fixture();
+  await f.open('a');
+  const entered = deferred(),
+    release = deferred();
+  const command = f.api.debugger.sendCommand;
+  f.api.debugger.sendCommand = async (t, m, p) => {
+    if (m === 'Page.captureScreenshot') {
+      entered.resolve();
+      await release.promise;
+    }
+    return command(t, m, p);
+  };
+  const capture = f.run('a', 'screenshot');
+  const rejected = assert.rejects(capture, refused);
+  await entered.promise;
+  const stopped = f.lane.stopAccess();
+  assert.equal(f.lane.sessions.get('a').frame, null);
+  release.resolve();
+  await rejected;
+  await stopped;
+  assert.equal(f.lane.sessions.get('a').frame, null);
+  assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');
+});
+
+test('stop between pointer down and up preserves uncertainty and never compensates input', async () => {
+  const f = fixture();
+  await f.open('a');
+  const shot = await f.run('a', 'screenshot');
+  const entered = deferred(),
+    release = deferred();
+  const command = f.api.debugger.sendCommand;
+  f.api.debugger.sendCommand = async (t, m, p) => {
+    const result = await command(t, m, p);
+    if (m === 'Input.dispatchMouseEvent' && p.type === 'mousePressed') {
+      entered.resolve();
+      await release.promise;
+    }
+    return result;
+  };
+  const input = f.run('a', 'click', { frame: shot.frame, x: 30, y: 30 });
+  const rejected = assert.rejects(
+    input,
+    (e) => e.details?.mayHaveExecuted === true && e.details.retrySafe === false,
+  );
+  await entered.promise;
+  const stopped = f.lane.stopAccess();
+  const owner = f.lane.sessions.get('a');
+  assert.equal(owner.releaseOnly, true);
+  assert.equal(owner.releasePending, true);
+  assert.equal(owner.control, 'HANDOFF_PENDING');
+  release.resolve();
+  await rejected;
+  await stopped;
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  assert.equal(owner.releasePending, true);
+  assert.equal(owner.uncertain, true);
+  assert.deepEqual(
+    f.calls.filter(([m]) => m === 'Input.dispatchMouseEvent').map(([, , p]) => p.type),
+    ['mouseMoved', 'mousePressed'],
+  );
+  await assert.rejects(f.lane.resume('a'), refused);
+  await f.lane.release('a');
+  assert.equal(f.lane.sessions.has('a'), false);
+  assert.equal(f.tabs.size, 1);
+  assert(!f.calls.some(([m]) => m === 'Input.dispatchKeyEvent'));
+});
+
+test('queued input from an old observation cannot begin after stop', async () => {
+  const f = fixture();
+  await f.open('a');
+  const shot = await f.run('a', 'screenshot');
+  const entered = deferred(),
+    release = deferred();
+  const command = f.api.debugger.sendCommand;
+  f.api.debugger.sendCommand = async (t, m, p) => {
+    if (m === 'Page.captureScreenshot') {
+      entered.resolve();
+      await release.promise;
+    }
+    return command(t, m, p);
+  };
+  const capture = f.run('a', 'screenshot');
+  const readRejected = assert.rejects(capture, refused);
+  await entered.promise;
+  const input = f.run('a', 'type', { frame: shot.frame, text: 'synthetic' });
+  const inputRejected = assert.rejects(input, refused);
+  const stopped = f.lane.stopAccess();
+  release.resolve();
+  await Promise.all([readRejected, inputRejected, stopped]);
+  assert(!f.calls.some(([m]) => m.startsWith('Input.')));
+});
+
+test('pending tab creation cannot navigate after stop and a moved new target survives', async () => {
+  const f = fixture();
+  const created = deferred(),
+    release = deferred();
+  const create = f.api.tabs.create;
+  f.api.tabs.create = async (...args) => {
+    const tab = await create(...args);
+    created.resolve(tab);
+    await release.promise;
+    return tab;
+  };
+  const opening = f.open('late');
+  const rejected = assert.rejects(opening);
+  const tab = await created.promise;
+  await f.lane.stopAccess();
+  tab.windowId = 99;
+  release.resolve();
+  await rejected;
+  assert.equal(f.tabs.has(tab.id), true);
+  assert(!f.calls.some(([m]) => m === 'Page.navigate'));
+  assert(!f.calls.some(([m, id]) => m === 'remove' && id === tab.id));
+});
+
+test('stale offers, handback and access changes cannot revive a stopped owner', async () => {
+  const f = fixture();
+  await f.open('prepared', { staged: true });
+  await f.lane.offer('prepared');
+  const owner = f.lane.sessions.get('prepared'),
+    expected = { surfaceId: owner.surfaceId, controlEpoch: owner.controlEpoch };
+  const offer = owner.offerId;
+  await f.lane.stopAccess();
+  await assert.rejects(f.lane.offer('prepared', origin, expected), refused);
+  await assert.rejects(f.lane.resume('prepared', expected), refused);
+  assert.throws(() => f.lane.setAccess('prepared', 'interact'), refused);
+  await assert.rejects(f.run('other', 'adopt', { offerId: offer, url: origin }), refused);
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  assert.equal(owner.releaseOnly, true);
+});
+
+test('stopped targets keep browser safety interception until explicit human release', async () => {
+  const f = fixture();
+  await f.open('a');
+  const owner = f.lane.sessions.get('a');
+  await f.lane.stopAccess();
+  await f.lane.safety.event({ tabId: owner.tabId }, 'Fetch.authRequired', {
+    requestId: 'challenge',
+  });
+  assert(
+    f.calls.some(
+      ([m, , p]) =>
+        m === 'Fetch.continueWithAuth' && p.authChallengeResponse.response === 'CancelAuth',
+    ),
+  );
+  await f.lane.safety.event({ tabId: owner.tabId }, 'Fetch.requestPaused', {
+    requestId: 'forbidden',
+    resourceType: 'Document',
+    request: { url: 'https://forbidden.test/' },
+  });
+  assert(f.calls.some(([m, , p]) => m === 'Fetch.failRequest' && p.requestId === 'forbidden'));
+  assert(f.rules.length > 0);
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  await f.lane.release('a');
+  assert.equal(f.rules.length, 0);
+  assert(f.tabs.has(owner.tabId));
+});
+
+test('continuity retains exact release-only targets including ephemeral owners without private authority', async () => {
+  const f = fixture();
+  await f.open('persistent', { persistent: true });
+  await f.open('ephemeral');
+  await f.open('moved');
+  const marker = 'PRIVATE-SYNTHETIC-STOP-CONTENT';
+  for (const s of f.lane.sessions.values()) {
+    s.frame = marker;
+    s.review = { value: marker };
+    s.authReturn = { url: origin + '/' + marker };
+    s.scope = { objective: marker };
+  }
+  f.lane.sessions.get('ephemeral').releasePending = true;
+  const moved = f.lane.sessions.get('moved');
+  f.tabs.get(moved.tabId).windowId = 99;
+  await f.lane.stopAccess();
+  const continuity = new Continuity(f.lane, f.api, 'fixture');
+  await continuity.save();
+  assert.equal(f.saved.continuity.owners.length, 3);
+  assert(!JSON.stringify(f.saved).includes(marker));
+  for (const s of f.saved.continuity.owners) {
+    assert.equal(s.releaseOnly, true);
+    for (const key of ['frame', 'review', 'scope', 'authReturn', 'scopedShot'])
+      assert(!Object.hasOwn(s, key));
+  }
+  const restored = new Lane(f.api);
+  const receipt = await new Continuity(restored, f.api, 'fixture').restore();
+  assert.equal(receipt.restored, 2);
+  for (const [id, s] of restored.sessions) {
+    assert.equal(s.releaseOnly, true);
+    assert.equal(s.control, 'HUMAN_CONTROL');
+    assert.equal(s.frame, null);
+    assert(!s.persistent);
+    assert(!s.scope);
+    assert(!s.review);
+    assert(!s.authReturn);
+    await assert.rejects(restored.resume(id), refused);
+    await assert.rejects(restored.run({ session: id, op: 'screenshot' }), refused);
+  }
+  assert.equal(restored.sessions.get('ephemeral').releasePending, true);
+  assert.equal(restored.sessions.has('moved'), false);
+  assert(f.tabs.has(moved.tabId));
+  await restored.release('ephemeral');
+  assert.equal(restored.sessions.has('ephemeral'), false);
+});
+
+test('release-only continuity cannot adopt a replaced or unguarded target by persisted tab ID', async () => {
+  const f = fixture();
+  for (const id of ['exact', 'replaced', 'unguarded']) await f.open(id);
+  await f.lane.stopAccess();
+  await new Continuity(f.lane, f.api, 'fixture').save();
+  const replaced = f.lane.sessions.get('replaced'),
+    unguarded = f.lane.sessions.get('unguarded');
+  const targets = f.api.debugger.getTargets;
+  f.api.debugger.getTargets = async () =>
+    (await targets()).map((t) =>
+      t.tabId === replaced.tabId ? { ...t, id: 'replacement-target' } : t,
+    );
+  await f.api.declarativeNetRequest.updateSessionRules({
+    removeRuleIds: f.rules
+      .filter(
+        (r) => r.condition.tabIds?.includes(unguarded.tabId) && r.action.type === 'modifyHeaders',
+      )
+      .map((r) => r.id),
+  });
+  const restored = new Lane(f.api);
+  const result = await new Continuity(restored, f.api, 'fixture').restore();
+  assert.equal(result.restored, 1);
+  assert.deepEqual([...restored.sessions.keys()], ['exact']);
+  assert.equal(restored.sessions.get('exact').releaseOnly, true);
+  assert.equal(f.tabs.size, 3);
+  assert(!f.calls.some(([m]) => m === 'remove'));
+});
