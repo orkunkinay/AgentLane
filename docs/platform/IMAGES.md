@@ -50,6 +50,15 @@ and [Node security advisories](https://nodejs.org/en/blog/vulnerability/).
 
 ## Measured results
 
+A [refreshed scan](results/current-images.json) on 20 December 2026
+checked the identical four images again. Trivy 0.77.0 used the advisory
+database updated at 13:09 UTC that day. The scanner found zero high
+or critical package matches. Both architectures used [Node 24.24.0](https://nodejs.org/en/blog/release/v24.24.0)
+and the [17 December Chrome stable build for Linux](https://chromereleases.googleblog.com/2026/12/stable-channel-update-for-desktop_01147941507.html).
+The [locked-image AMD64 smoke](AMD64.md) ran under full-system emulation.
+The [split and protected trials](SPLIT-ENDURANCE.md) were Linux arm64.
+Recheck the deployed bytes and current advisories before production use.
+
 The [storage and gateway correction](results/storage-images.json) at `720cead`
 passed fresh arm64 and amd64 image scans against the same advisory snapshot.
 Both platforms had zero high and critical package matches on both images.

@@ -720,9 +720,11 @@
         "docs/platform/results/restart.json",
         "docs/platform/RESTART.md",
         "docs/platform/results/private-endurance-split.json",
-        "docs/platform/results/private-endurance-protected.json"
+        "docs/platform/results/private-endurance-protected.json",
+        "docs/platform/results/amd64-locks.json",
+        "docs/platform/results/current-images.json"
       ],
-      "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
+      "limitations": "The locked AMD64 smoke passed under full-system emulation. Native AMD64, real off-host egress and hostile tenant isolation remain unqualified. Linux arm64 protected worker endurance verified in a synthetic network."
     },
     {
       "id": "DX-01",
@@ -1476,9 +1478,10 @@
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
         "docs/platform/results/deadline-images.json",
-        "docs/platform/results/storage-images.json"
+        "docs/platform/results/storage-images.json",
+        "docs/platform/results/current-images.json"
       ],
-      "limitations": "Arm64 and amd64 image package scans passed the recorded snapshot. The superseded combined worker is not suitable for deployment. New advisories and external components require ongoing review. Final source, extension, and migration checks pending."
+      "limitations": "All four image package inventories passed the 20 December snapshot. Scanning cannot cover every vendor binary or new advisory. Verify release files and operator changes independently."
     },
     {
       "id": "SEC-015",
