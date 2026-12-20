@@ -42,7 +42,7 @@ jobs:
         if: runner.os == 'macOS'
       - run: npm test
       - run: npm run format:check
-      - run: npm run check:site
+      - run: npm run package:site
       - run: npm run package:extension
       - run: npm run package:source
       - name: Scan the exact generated release archives offline
@@ -50,11 +50,13 @@ jobs:
           version=$(node -p 'require("./package.json").version')
           node scripts/release-check.mjs --archive "artifacts/chrome-store/agentlane-$version.zip"
           node scripts/release-check.mjs --archive "artifacts/release/agentlane-source-$version.zip"
+          node scripts/release-check.mjs --archive "artifacts/public-site/agentlane-site-$version.zip"
       - name: Load the packaged extension for disposable browser checks
         run: |
           unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
           echo "AGENTLANE_TEST_EXTENSION=$RUNNER_TEMP/agentlane-extension" >> "$GITHUB_ENV"
       - run: node node_modules/playwright/cli.js install --with-deps chromium
+      - run: npm run test:site
       - run: node scripts/prepare-isolated.mjs
       - run: node deploy/worker/sandbox-smoke.mjs
       - run: node deploy/worker/collection-smoke.mjs

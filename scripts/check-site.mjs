@@ -2,6 +2,7 @@
 // and that documented tool names match the MCP server.
 import { readFile, access } from 'node:fs/promises';
 import { dirname, join, normalize } from 'node:path';
+import { sitePaths } from './site.mjs';
 
 const GH = 'https://github.com/orkunkinay/AgentLane/';
 const PAGES = 'https://orkunkinay.github.io/AgentLane/';
@@ -41,9 +42,8 @@ for (const page of pages) {
     const [pathWithQuery, hash] = ref.split('#');
     const path = pathWithQuery.split('?')[0];
     const target = path ? normalize(join(dirname(page), path)) : page;
-    const file = (await exists(target)) && target.endsWith('/') ? target : target;
-    const resolved = /\.[a-z0-9]+$/i.test(file) ? file : join(file, 'index.html');
-    if (!(await exists(resolved))) {
+    const resolved = /\.[a-z0-9]+$/i.test(target) ? target : join(target, 'index.html');
+    if (!sitePaths.includes(resolved) || !(await exists(resolved))) {
       problems.push(`${page}: missing ${ref} (${resolved})`);
       continue;
     }
@@ -57,6 +57,20 @@ for (const page of pages) {
   for (const tag of html[page].matchAll(/<img\b[^>]*>/g))
     if (!/\salt="/.test(tag[0])) problems.push(`${page}: image without alt ${tag[0].slice(0, 60)}`);
 }
+for (const path of sitePaths)
+  if (!(await exists(path))) problems.push('Missing public site file ' + path);
+const guide = await readFile('llms.txt', 'utf8');
+for (const [, url] of guide.matchAll(/\]\(([^)]+)\)/g)) {
+  if (url.startsWith(GH + 'blob/main/')) {
+    const path = url.slice((GH + 'blob/main/').length);
+    if (!(await exists(path))) problems.push('Missing local guide link ' + path);
+  } else if (!url.startsWith(PAGES) || !sitePaths.includes(url.slice(PAGES.length))) {
+    problems.push('Unknown guide link ' + url);
+  }
+}
+const css = await readFile('assets/style.css', 'utf8');
+for (const [, url] of css.matchAll(/url\(['"]?([^)'"]+)/g))
+  if (!sitePaths.includes(join('assets', url))) problems.push('Undeclared stylesheet asset ' + url);
 
 // User setup retains the recommended store route and an explicit manual alternative.
 const storeId = 'mpiigaljakpfmmihkahppdaaccmpgmmk';
@@ -84,14 +98,15 @@ const viewport = lane.match(/width: (\d+),\s*height: (\d+),\s*deviceScaleFactor:
 if (!viewport) problems.push('extension/lane.js: viewport override not found');
 else if (!html['docs/index.html'].includes(`${viewport[1]}×${viewport[2]}`))
   problems.push(`docs: viewport ${viewport[1]}×${viewport[2]} not documented`);
-const nodeMajor = pkg.engines.node.match(/\d+/)[0];
+const nodeMinimum = pkg.engines.node.replace(/^>=/, '').replace(/\.0$/, '');
+const nodeVersion = nodeMinimum.replaceAll('.', '\\.');
 for (const page of ['index.html', 'docs/index.html'])
   if (
-    !new RegExp(
-      `Node(?:\\.js)?\\s*${nodeMajor}(?:\\.13)?\\+|Node(?:\\.js)? ${nodeMajor}(?:\\.13)? or newer`,
-    ).test(html[page])
+    !new RegExp(`Node(?:\\.js)?\\s*${nodeVersion}\\+|Node(?:\\.js)? ${nodeVersion} or newer`).test(
+      html[page],
+    )
   )
-    problems.push(`${page}: Node ${nodeMajor} requirement missing or outdated`);
+    problems.push(`${page}: Node ${nodeMinimum} requirement missing or outdated`);
 const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'));
 for (const perm of manifest.permissions)
   if (!html['docs/index.html'].includes(`<code>${perm}</code>`))

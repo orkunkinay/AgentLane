@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-const paths = [];
+const paths = ['assets/app.js'];
 async function collect(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
