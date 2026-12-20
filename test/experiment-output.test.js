@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  lstatSync,
+  writeFileSync,
+  symlinkSync,
+  linkSync,
+  unlinkSync,
+  rmSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { createReportOutput, writePrivateReport, gitText } from '../experiments/report-output.mjs';
+const moduleUrl = pathToFileURL(join(process.cwd(), 'experiments/report-output.mjs')).href;
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'report-contract-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
+test('helper import has no output or filesystem effects outside Git', (t) => {
+  const root = fixture(t);
+  const result = spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', `await import(${JSON.stringify(moduleUrl)});`],
+    { cwd: root, encoding: 'utf8' },
+  );
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, '');
+  assert.equal(result.stderr, '');
+  assert.deepEqual(readdirSync(root), []);
+  assert.equal(gitText(['rev-parse', 'HEAD'], { cwd: root }), null);
+});
+test('unique private reports preserve archived evidence and atomic checkpoint updates', (t) => {
+  const root = fixture(t);
+  mkdirSync(join(root, 'docs/platform/results'), { recursive: true });
+  const historical = join(root, 'docs/platform/results/sentinel.json');
+  writeFileSync(historical, 'historical evidence\n');
+  let notices = '';
+  const previous = process.stderr.write;
+  process.stderr.write = function (chunk) {
+    notices += chunk;
+    return true;
+  };
+  let first, second;
+  try {
+    first = createReportOutput('fixture', { root });
+    second = createReportOutput('fixture', { root });
+  } finally {
+    process.stderr.write = previous;
+  }
+  assert.notEqual(first.path, second.path);
+  assert.equal(lstatSync(first.directory).mode & 0o777, 0o700);
+  first.write({ state: 'checkpoint' });
+  first.write({ state: 'final' });
+  assert.equal(lstatSync(first.path).mode & 0o777, 0o600);
+  assert.deepEqual(JSON.parse(readFileSync(first.path, 'utf8')), { state: 'final' });
+  assert.deepEqual(readdirSync(first.directory), ['report.json']);
+  assert.equal(readFileSync(historical, 'utf8'), 'historical evidence\n');
+  assert.equal(notices.trim().split('\n').length, 2);
+  assert.equal(JSON.parse(notices.split('\n')[0]).reportPath, first.path);
+});
+test('report writes reject links and unsafe target directories', (t) => {
+  const root = fixture(t),
+    outside = join(root, 'outside');
+  writeFileSync(outside, 'unchanged', { mode: 0o600 });
+  const linked = join(root, 'linked.json');
+  symlinkSync(outside, linked);
+  assert.throws(() => writePrivateReport(linked, { x: 1 }));
+  unlinkSync(linked);
+  linkSync(outside, linked);
+  assert.throws(() => writePrivateReport(linked, { x: 1 }));
+  assert.equal(readFileSync(outside, 'utf8'), 'unchanged');
+  mkdirSync(join(root, 'public'), { mode: 0o755 });
+  assert.throws(() => writePrivateReport(join(root, 'public/report.json'), {}));
+  assert.throws(() => createReportOutput('../escape', { root }));
+});
+test('missing Git binaries and archive HEAD produce no fatal diagnostics', (t) => {
+  const root = fixture(t);
+  const code = `const {gitText}=await import(${JSON.stringify(moduleUrl)});process.stdout.write(JSON.stringify(gitText(['rev-parse','HEAD'])));`;
+  for (const env of [process.env, { ...process.env, PATH: root }]) {
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
+      cwd: root,
+      env,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, 'null');
+    assert.equal(result.stderr, '');
+  }
+});
