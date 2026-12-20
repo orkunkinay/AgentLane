@@ -35,7 +35,7 @@ try {
   if (mode === 'TAKEOVER') {
     const { createRig } = await import('./rig.mjs');
     const { runTakeoverScope } = await import('../../experiments/takeover-scope.mjs');
-    await runTakeoverScope(createRig);
+    await runTakeoverScope(createRig, process.env.AGENTLANE_ATTENTION_OBSERVE === '1');
   } else await import(mode === 'EDITING' ? './editing.mjs' : './run.mjs');
 } finally {
   wm?.kill();

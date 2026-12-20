@@ -19,7 +19,61 @@ async function until(predicate) {
   } while (performance.now() < deadline);
   throw Error('FIXTURE_CONDITION_TIMEOUT');
 }
-export async function runTakeoverScope(virtualRig) {
+// This optional phase is limited to the private display with its two
+// synthetic owners. No service-worker method or timing is replaced.
+async function selectedObservation(rig, flags, surface, report) {
+  const row = rig.human2.locator('.session-row').filter({ hasText: 'Takeover owner' });
+  await row.getByRole('button', { name: 'Observe only', exact: true }).click();
+  await row.getByRole('button', { name: 'Allow interaction', exact: true }).waitFor();
+  const result = await rig.worker.evaluate(async (id) => {
+    const lane = globalThis.benchLane;
+    const s = [...lane.sessions.values()].find((x) => x.surfaceId === id);
+    if (!s || s.access !== 'observe' || (await chrome.windows.get(lane.windowId)).focused)
+      return false;
+    const tab = await chrome.tabs.get(s.tabId);
+    if (tab.windowId !== lane.windowId || tab.active !== false) return false;
+    return (await chrome.tabs.update(s.tabId, { active: true })).active;
+  }, surface);
+  check(result, 'PASSIVE_SELECTION_UNCONFIRMED');
+  const start = await flags('passive-start');
+  check(start.ownedTabSelected && !start.agent && start.usual, 'PASSIVE_FOCUS_UNCONFIRMED');
+  const shot = await rig.call('screenshot');
+  check(Boolean(shot.data), 'PASSIVE_READ_MISSING');
+  await delay(150);
+  const end = await flags('passive-end');
+  check(
+    end.epoch === start.epoch && end.ownedTabSelected && !end.agent && end.usual,
+    'PASSIVE_READ_RAISED_WINDOW',
+  );
+  report.checks.passiveReadKeptFocus = true;
+  const denial = await rig.call('click', { frame: shot.frame, x: 100, y: 140 }).then(
+    () => false,
+    (e) => e.name === 'CAPABILITY_DENIED' && e.refusedBeforeDispatch === true,
+  );
+  check(denial, 'PASSIVE_INPUT_NOT_DENIED');
+  report.checks.passiveInputDenied = true;
+  // A second read must not release an image if the simulated human
+  // brings this window forward while observation is still in flight.
+  const read = rig.call('screenshot').then(
+    () => false,
+    (e) => e.name === 'FOCUS_ISOLATION_UNSUPPORTED',
+  );
+  await until(() =>
+    rig.worker.evaluate(async (id) => {
+      const lane = globalThis.benchLane;
+      const s = [...lane.sessions.values()].find((x) => x.surfaceId === id);
+      if (!s || s.access !== 'observe' || s.operation?.op !== 'screenshot' || !s.operation.active)
+        return false;
+      await chrome.windows.update(lane.windowId, { focused: true });
+      return true;
+    }, surface),
+  );
+  check(await read, 'PASSIVE_READ_NOT_FENCED');
+  const focused = await flags('passive-interrupted');
+  check(focused.agent && !focused.usual && focused.focused === 1, 'PASSIVE_INTERRUPTION_UNPROVEN');
+  report.checks.pendingReadRefusedOnFocus = true;
+}
+export async function runTakeoverScope(virtualRig, checkSelectedReads = false) {
   const createRig = virtualRig ?? (await import('./benchmark/rig.mjs')).createRig;
   const output = createReportOutput('takeover-scope', virtualRig ? { root: '/tmp' } : undefined);
   const effects = { owner: 0, peer: 0, unexpected: 0 };
@@ -42,7 +96,7 @@ export async function runTakeoverScope(virtualRig) {
       'Deliberate Chrome focus changes occur only inside the rig-owned disposable profile.',
     ],
   };
-  let rig, peer, flags, ownerPage, peerTarget, responseWindow;
+  let rig, peer, flags, ownerPage, peerTarget, responseWindow, heldSurface;
   const server = createServer((request, response) => {
     const path = new URL(request.url, 'http://fixture').pathname;
     response.setHeader('Cache-Control', 'no-store');
@@ -152,6 +206,7 @@ export async function runTakeoverScope(virtualRig) {
       before.surface?.id && peerBefore.surface?.id && before.surface.id !== peerBefore.surface.id,
       'OWNERS_NOT_INDEPENDENT',
     );
+    heldSurface = before.surface.id;
     report.checks.independentOwners = true;
     report.stage = 'held';
     const row = popup.locator('.session-row').filter({ hasText: 'Takeover owner' });
@@ -338,6 +393,25 @@ export async function runTakeoverScope(virtualRig) {
           report.failures.push({ stage: 'confirm', code: 'UNPAIRED_OR_MISSING_INPUT' });
       } catch {
         report.failures.push({ stage: 'confirm', code: 'FINAL_STATE_UNAVAILABLE' });
+      }
+    }
+    if (
+      virtualRig &&
+      checkSelectedReads &&
+      report.checks.humanDraftUnchanged &&
+      !report.failures.length
+    ) {
+      report.stage = 'passive-read';
+      try {
+        await selectedObservation(rig, flags, heldSurface, report);
+        report.stage = 'complete';
+      } catch (error) {
+        report.failures.push({
+          stage: 'passive-read',
+          code: /^PASSIVE_[A-Z_]+$/.test(error.fixtureCode)
+            ? error.fixtureCode
+            : 'PASSIVE_CHECK_FAILED',
+        });
       }
     }
     try {
