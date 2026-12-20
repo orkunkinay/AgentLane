@@ -11,6 +11,7 @@
   "scripts": {
     "test": "node --test --test-concurrency=4 test/*.test.js",
     "test:browser": "node experiments/browser.mjs",
+    "test:personal": "node experiments/personal-matrix.mjs",
     "mcp": "node src/mcp.js",
     "format": "prettier --write src extension scripts experiments test examples package.json",
     "format:check": "prettier --check src extension scripts experiments test examples package.json",
