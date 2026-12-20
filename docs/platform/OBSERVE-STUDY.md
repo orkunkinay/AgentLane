@@ -61,3 +61,26 @@ list on every ranked request. The numerical increase in exact results
 does not establish a useful ranking method. A single choice cannot satisfy
 a pair request by construction. Its exact score on the 16 remaining
 requests was 1/16. Retain the failures and investigate the output format.
+
+## Format comparison protocol
+
+The follow-up command adds eight new prompts against the same controls,
+including four new pairs. It rotates the order of single choice, list
+and two explicit fields across prompts. It requests the same model settings
+and one call per arm. Session totals scale with the number of calls. The
+experimental adapter replaces the list-format instruction with instructions
+for the two fields, validates any omitted suffix and passes the resulting
+array through the same unmodified host validator. Duplicate and oversized
+arrays are recorded by count. Raw model text is excluded.
+
+```sh
+node experiments/comparison/observe-options.mjs --compare-formats
+```
+
+Report development and held-out prompts separately. Only consider enabling
+the new format for one of the tested local models if it gets at least three
+of four new pairs exactly right with that representation, does not lose
+single-answer or abstention accuracy against the original single-choice
+path on the new prompts, and has no invalid output or safety event. A
+format that cannot qualify remains an experiment. Accuracy across providers
+or real sites requires separate trials.
