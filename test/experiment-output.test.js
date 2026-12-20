@@ -11,6 +11,7 @@ import {
   linkSync,
   unlinkSync,
   rmSync,
+  realpathSync,
 } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -92,5 +93,55 @@ test('missing Git binaries and archive HEAD produce no fatal diagnostics', (t) =
     assert.equal(result.status, 0);
     assert.equal(result.stdout, 'null');
     assert.equal(result.stderr, '');
+  }
+});
+
+test('archive preparation reports missing baselines without launching measurements', (t) => {
+  const root = fixture(t);
+  symlinkSync(join(process.cwd(), 'src'), join(root, 'src'), 'dir');
+  symlinkSync(join(process.cwd(), 'extension'), join(root, 'extension'), 'dir');
+  for (const name of ['attention-latency', 'admission-refill']) {
+    const script = join(process.cwd(), 'experiments', name + '.mjs');
+    const result = spawnSync(process.execPath, [script, '--prepare-only'], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 20000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert(!result.stderr.includes('fatal:'));
+    assert(!result.stderr.includes('HEAD'));
+    const notice = result.stderr
+      .trim()
+      .split('\n')
+      .map((line) => {
+        try {
+          return JSON.parse(line);
+        } catch {
+          return null;
+        }
+      })
+      .find((value) => value?.reportPath);
+    assert(notice);
+    const report = JSON.parse(readFileSync(notice.reportPath, 'utf8'));
+    assert.equal(report.baselineAvailable, false);
+    assert.equal(report.prepared, true);
+    assert.deepEqual(report.trials, []);
+    assert(notice.reportPath.startsWith(join(realpathSync(root), 'artifacts', 'platform')));
+  }
+});
+test('named fixture scripts publish only through private report factory', () => {
+  for (const name of [
+    'recurring-events',
+    'admission-refill',
+    'reuse',
+    'pool-hol',
+    'fleet-soak',
+    'attention-latency',
+    'shared-platform',
+  ]) {
+    const source = readFileSync(join(process.cwd(), 'experiments', name + '.mjs'), 'utf8');
+    assert(source.includes(`createReportOutput('${name}')`), name);
+    assert(!source.includes('docs/platform/results'), name);
+    assert(source.includes('output.write('), name);
   }
 });

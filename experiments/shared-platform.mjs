@@ -1,11 +1,12 @@
+import { createReportOutput } from './report-output.mjs';
 // Disposable headless Chrome. Human activity is a renderer surrogate.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { writeFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './benchmark/rig.mjs';
+const output = createReportOutput('shared-platform');
 const effects = new Map();
 const server = createServer((req, res) => {
   const path = new URL(req.url, 'http://fixture').pathname;
@@ -294,8 +295,7 @@ try {
 } finally {
   await rig?.close();
   await new Promise((r) => server.close(r));
-  await mkdir('docs/platform/results', { recursive: true });
-  await writeFile('docs/platform/results/shared.json', JSON.stringify(results, null, 2) + '\n');
+  output.write(results);
 }
 console.log(JSON.stringify(results, null, 2));
 if (

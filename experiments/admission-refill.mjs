@@ -1,10 +1,12 @@
+import { createReportOutput, gitText } from './report-output.mjs';
 // Small controlled admission experiment. No browser, model or desktop activity.
-import { readFile, writeFile, mkdtemp, rm, mkdir } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
+import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { attentionControl } from '../src/attention-control.js';
+const output = createReportOutput('admission-refill');
+const prepareOnly = process.argv.includes('--prepare-only');
 const baseline = '473c8ac2e3b6df23bf2c408b5e3a1b320a1a47d8';
 const source = resolve('src/attention-firewall.js');
 const temporary = await mkdtemp(join(tmpdir(), 'al-admission-refill-'));
@@ -23,10 +25,14 @@ const result = {
   ],
 };
 try {
+  const historical = gitText(['show', baseline + ':src/attention-firewall.js']);
+  result.baselineAvailable = historical !== null;
+  if (!result.baselineAvailable)
+    result.limits.push(
+      'Historical baseline unavailable. Candidate-only trials establish no comparative improvement.',
+    );
   const sources = {
-    baseline: execFileSync('git', ['show', baseline + ':src/attention-firewall.js'], {
-      encoding: 'utf8',
-    }),
+    ...(historical === null ? {} : { baseline: historical }),
     candidate: await readFile(source, 'utf8'),
   };
   const { createHash } = await import('node:crypto');
@@ -42,8 +48,13 @@ try {
     );
     classes[label] = (await import(pathToFileURL(path).href)).AttentionFirewall;
   }
-  for (let rep = 0; rep < 5; rep++)
-    for (const label of rep % 2 ? ['candidate', 'baseline'] : ['baseline', 'candidate'])
+  result.prepared = prepareOnly;
+  for (let rep = 0; rep < (prepareOnly ? 0 : 5); rep++)
+    for (const label of historical === null
+      ? ['candidate']
+      : rep % 2
+        ? ['candidate', 'baseline']
+        : ['baseline', 'candidate'])
       for (const scenario of ['rate40', 'rate12', 'memory300', 'pause', 'cancel'])
         for (const callers of [1, 4]) {
           const directory = await mkdtemp(join(temporary, 'trial-'));
@@ -112,11 +123,7 @@ try {
           });
           await rm(directory, { recursive: true, force: true });
         }
-  await mkdir('docs/platform/results', { recursive: true });
-  await writeFile(
-    'docs/platform/results/admission-refill.json',
-    JSON.stringify(result, null, 2) + '\n',
-  );
+  output.write(result);
   console.log(
     JSON.stringify(
       { trials: result.trials.length, failed: result.trials.filter((t) => !t.passed) },

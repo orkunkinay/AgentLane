@@ -1,25 +1,19 @@
+import { createReportOutput, gitText } from './report-output.mjs';
 // Serial loopback qualification of the real isolated worker and operator ledger.
 // The production egress path is never configured to accept private addresses.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtemp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { openEventLedger } from '../examples/recurring-events.mjs';
 import { launchFixture } from '../src/platform/isolated.js';
 import { engineRelease, engineVersion } from '../src/platform/engine.js';
 import { openFleet, validateConfig, workOnce } from '../src/platform/worker.js';
 
-const resultPath = resolve('docs/platform/results/recurring-events.json');
-const previous = await readFile(resultPath, 'utf8')
-  .then(JSON.parse)
-  .catch((error) => {
-    if (error.code === 'ENOENT') return { trials: [] };
-    throw error;
-  });
-if (!Array.isArray(previous.trials)) throw Error('Existing evidence has an unknown format');
+const output = createReportOutput('recurring-events');
+const previous = { trials: [] };
 const root = await mkdtemp(join(tmpdir(), 'recurring-browser-'));
 let generation = 1,
   fleet,
@@ -105,18 +99,13 @@ const trial = {
   outcome: 'failed',
 };
 try {
-  try {
-    trial.source = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-    trial.sourceDirty = !!execFileSync('git', ['status', '--porcelain'], {
-      encoding: 'utf8',
-    }).trim();
-  } catch {
-    trial.source = null;
-  }
+  trial.source = gitText(['rev-parse', 'HEAD']);
+  trial.sourceDirty = trial.source ? !!gitText(['status', '--porcelain']) : null;
   trial.sourceHashes = Object.fromEntries(
     await Promise.all(
       [
         'experiments/recurring-events.mjs',
+        'experiments/report-output.mjs',
         'examples/recurring-events.mjs',
         'src/platform/worker.js',
         'src/platform/fleet.js',
@@ -283,7 +272,7 @@ try {
   await new Promise((resolve) => server.close(resolve));
   await rm(root, { recursive: true, force: true });
   previous.trials.push(trial);
-  await writeFile(resultPath, JSON.stringify(previous, null, 2) + '\n');
+  output.write(previous);
   console.log(
     JSON.stringify({
       outcome: trial.outcome,

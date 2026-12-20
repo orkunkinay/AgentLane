@@ -1,15 +1,17 @@
+import { createReportOutput, gitText } from './report-output.mjs';
 // Run only while the coordinator has reserved the machine for measurements.
 // Every profile, native registration and workload is disposable.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, symlink, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, symlink, rm } from 'node:fs/promises';
 import { tmpdir, loadavg, freemem, cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './benchmark/rig.mjs';
 
+const output = createReportOutput('attention-latency');
 const baseline = '853520d';
 const root = resolve('.');
 const prepareOnly = process.argv.includes('--prepare-only');
@@ -20,12 +22,12 @@ const repeats = 3,
 const temporary = await mkdtemp(join(tmpdir(), 'al-attention-'));
 const baselineRoot = join(temporary, 'baseline');
 const ledger = new Map();
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const results = {
   schema: 1,
-  baseline: git('rev-parse', baseline),
-  candidate: git('rev-parse', 'HEAD'),
-  candidateDirty: git('status', '--porcelain').length > 0,
+  baselineReference: baseline,
+  baseline: gitText(['rev-parse', baseline]),
+  candidate: gitText(['rev-parse', 'HEAD']),
+  candidateDirty: null,
   at: new Date().toISOString(),
   configuration: { repeats, owners, rounds, idleMs, headless: true },
   trials: [],
@@ -34,8 +36,7 @@ const results = {
   applicationFocus: null,
   contamination: {
     externalHostActivity: 'uncontrolled and unknown',
-    concurrentActivity:
-      'Coordinator reports small test-model download, no inference. Network/disk interference possible.',
+    concurrentActivity: 'Uncontrolled. Record concurrent activity separately for this run.',
     coordinatorExclusiveWindow: 'required by operator',
   },
   limitations: [
@@ -45,6 +46,12 @@ const results = {
     'Sequential opens precede pressure. Fresh profiles include cold telemetry differences.',
   ],
 };
+results.baselineAvailable = results.baseline !== null;
+if (!results.baselineAvailable)
+  results.limitations.push(
+    'Historical baseline unavailable. Candidate-only trials establish no comparative improvement.',
+  );
+results.candidateDirty = results.candidate ? !!gitText(['status', '--porcelain']) : null;
 function summary(values) {
   const a = values.slice().sort((x, y) => x - y);
   return {
@@ -68,12 +75,18 @@ const server = createServer((req, res) => {
 });
 let rig;
 try {
-  await mkdir(baselineRoot);
-  const archive = join(temporary, 'baseline.tar');
-  execFileSync('git', ['archive', '--format=tar', '-o', archive, baseline], { cwd: root });
-  execFileSync('tar', ['-xf', archive, '-C', baselineRoot]);
-  await symlink(join(root, 'node_modules'), join(baselineRoot, 'node_modules'), 'dir');
+  if (results.baselineAvailable) {
+    await mkdir(baselineRoot);
+    const archive = join(temporary, 'baseline.tar');
+    execFileSync('git', ['archive', '--format=tar', '-o', archive, baseline], {
+      cwd: root,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    execFileSync('tar', ['-xf', archive, '-C', baselineRoot]);
+    await symlink(join(root, 'node_modules'), join(baselineRoot, 'node_modules'), 'dir');
+  }
   if (prepareOnly) {
+    results.prepared = true;
     console.log(
       JSON.stringify({
         prepared: true,
@@ -84,7 +97,9 @@ try {
   } else {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const origin = 'http://127.0.0.1:' + server.address().port;
-    const order = ['baseline', 'candidate', 'candidate', 'baseline', 'baseline', 'candidate'];
+    const order = results.baselineAvailable
+      ? ['baseline', 'candidate', 'candidate', 'baseline', 'baseline', 'candidate']
+      : Array(repeats).fill('candidate');
     for (const [index, label] of order.entries()) {
       const sourceRoot = label === 'baseline' ? baselineRoot : root;
       const clients = [];
@@ -259,11 +274,7 @@ try {
       node: process.version,
       logicalCpus: cpus().length,
     };
-    await mkdir('docs/platform/results', { recursive: true });
-    await writeFile(
-      'docs/platform/results/responsiveness.json',
-      JSON.stringify(results, null, 2) + '\n',
-    );
+    output.write(results);
     if (
       results.trials.some(
         (t) => t.failures.length || t.activations || t.effects.some((n) => n !== rounds),
@@ -288,4 +299,5 @@ try {
   await rig?.close();
   if (server.listening) await new Promise((r) => server.close(r));
   await rm(temporary, { recursive: true, force: true });
+  output.write(results);
 }

@@ -1,12 +1,14 @@
+import { createReportOutput } from './report-output.mjs';
 import http from 'node:http';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { launchFixture } from '../src/platform/isolated.js';
 import { validateConfig, openFleet, submitCollection, workOnce } from '../src/platform/worker.js';
+const output = createReportOutput('fleet-soak');
 const root = mkdtempSync(join(tmpdir(), 'agentlane-fleet-soak-'));
 const requests = new Map();
 const server = http.createServer((req, res) => {
@@ -195,8 +197,7 @@ try {
       'physical human non-interruption not measured',
     ],
   };
-  mkdirSync('docs/platform/results', { recursive: true });
-  writeFileSync('docs/platform/results/fleet-soak.json', JSON.stringify(report, null, 2) + '\n');
+  output.write(report);
   console.log(JSON.stringify(report));
 } finally {
   clearInterval(sampling);

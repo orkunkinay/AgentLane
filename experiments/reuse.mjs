@@ -1,9 +1,10 @@
+import { createReportOutput } from './report-output.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { writeFile, mkdir } from 'node:fs/promises';
 import { launchFixture } from '../src/platform/isolated.js';
 import { executionSession } from '../src/platform/session.js';
 import { estimateCost } from '../src/platform/models.js';
+const output = createReportOutput('reuse');
 const ledger = [];
 let moved = false,
   changed = false;
@@ -177,7 +178,6 @@ try {
 } finally {
   await session?.close();
   await new Promise((r) => server.close(r));
-  await mkdir('docs/platform/results', { recursive: true });
-  await writeFile('docs/platform/results/reuse.json', JSON.stringify(report, null, 2) + '\n');
+  output.write(report);
   console.log(JSON.stringify(report, null, 2));
 }

@@ -1,9 +1,11 @@
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createReportOutput } from './report-output.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
 import { createPoolRunner } from '../src/platform/pool.js';
 import { openFleet, validateConfig } from '../src/platform/worker.js';
+const output = createReportOutput('pool-hol');
 const root = mkdtempSync(join(tmpdir(), 'pool-hol-'));
 const config = validateConfig({
   tenant: 'hol',
@@ -74,8 +76,7 @@ try {
       'no cost or browser performance claim',
     ],
   };
-  mkdirSync('docs/platform/results', { recursive: true });
-  writeFileSync('docs/platform/results/pool-hol.json', JSON.stringify(report, null, 2) + '\n');
+  output.write(report);
   console.log(JSON.stringify(report));
 } finally {
   fleet.close();
