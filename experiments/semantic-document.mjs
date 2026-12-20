@@ -186,10 +186,37 @@ try {
     }
     limits.push({ kind, elapsedMs: Math.round(elapsedMs), truncated: observed.truncated });
   }
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<div style="position:relative">' +
+      Array.from(
+        { length: 120 },
+        (_, i) =>
+          '<p style="margin:0;font:8px sans-serif;position:absolute;top:' +
+          Math.floor(i / 10) * 12 +
+          'px;left:' +
+          (i % 10) * 100 +
+          'px">UNRELATED_' +
+          i +
+          '</p>',
+      ).join('') +
+      '</div><h1 style="position:absolute;top:400px;margin:0">Projected heading</h1>';
+  });
+  const broad = await call({ mode: 'read' });
+  assert(broad.truncated);
+  assert(!broad.items.some((i) => i.name === 'Projected heading'));
+  const projected = await call({ mode: 'read', roles: ['heading'] });
+  assert.deepEqual(
+    projected.items.map((i) => i.name),
+    ['Projected heading'],
+  );
+  assert(!JSON.stringify(projected).includes('UNRELATED'));
+  assert.equal(await call({ mode: 'read', roles: [] }), null);
+  assert.equal(await call({ mode: 'read', roles: ['invalid'] }), null);
   console.log(
     JSON.stringify({
       browser: browser.version(),
-      assertions: 44,
+      assertions: 50,
       limits,
       isolatedWorld: true,
       result: 'passed',

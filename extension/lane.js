@@ -1310,7 +1310,12 @@ export class Lane {
     if (this.failed) throw Error(this.failed);
     if (op === 'semantic') {
       clearObservation(s);
-      return readSemantic(this, s, { mode: 'read' }, s.navigationRevision);
+      return readSemantic(
+        this,
+        s,
+        { mode: 'read', ...(args.roles === undefined ? {} : { roles: args.roles }) },
+        s.navigationRevision,
+      );
     }
     if (op === 'structure') {
       if (!this.documentConsent)

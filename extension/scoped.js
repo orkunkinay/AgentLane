@@ -141,6 +141,19 @@ export function decideReview(owner, id, decision) {
 }
 
 export async function readSemantic(lane, owner, request, navigationRevision) {
+  let roles;
+  if (request.mode === 'read') {
+    roles = request.roles ?? owner.scope.readRoles;
+    if (
+      !Array.isArray(roles) ||
+      !roles.length ||
+      roles.length > 10 ||
+      new Set(roles).size !== roles.length ||
+      roles.some((role) => !owner.scope.readRoles.includes(role))
+    )
+      fail();
+    request = { ...request, roles };
+  }
   const { frameTree } = await lane.command(owner, 'Page.getFrameTree', {}, navigationRevision);
   const url = frameTree.frame.url + (frameTree.frame.urlFragment || '');
   checkDocument(owner.scope, url);
@@ -176,7 +189,7 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
       fail('OBSERVATION_REQUIRED');
     return {
       ...result,
-      items: result.items.filter((item) => owner.scope.readRoles.includes(item.role)),
+      items: result.items.filter((item) => roles.includes(item.role)),
       revision: revision(owner),
     };
   }

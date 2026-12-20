@@ -17,6 +17,28 @@ export function semanticDocument(request) {
     scrollBy({ top: request.direction === 'down' ? distance : -distance, behavior: 'instant' });
     return { performed: true, moved: scrollY !== before };
   }
+  const allowedRoles = [
+    'button',
+    'checkbox',
+    'link',
+    'textbox',
+    'select',
+    'heading',
+    'text',
+    'status',
+    'listitem',
+    'cell',
+  ];
+  const projection = request.mode === 'read' ? request.roles : undefined;
+  if (
+    projection !== undefined &&
+    (!Array.isArray(projection) ||
+      !projection.length ||
+      projection.length > allowedRoles.length ||
+      new Set(projection).size !== projection.length ||
+      projection.some((role) => !allowedRoles.includes(role)))
+  )
+    return denied;
   const key = '__agentlaneSemanticReferences';
   if (!Object.hasOwn(globalThis, key))
     Object.defineProperty(globalThis, key, { value: new WeakMap() });
@@ -117,6 +139,7 @@ export function semanticDocument(request) {
       !sensitive &&
       element instanceof HTMLElement &&
       role &&
+      (!projection || projection.includes(role)) &&
       !element.querySelector(
         'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
       )

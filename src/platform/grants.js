@@ -23,6 +23,7 @@ import {
   ruleFor,
   targetSchema,
   conditionSchema,
+  roles,
 } from './policy.js';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -112,7 +113,17 @@ const scroll = z.strictObject({
 const schema = new Map([
   ['open', url],
   ['navigate', url],
-  ['semantic', none],
+  [
+    'semantic',
+    z.strictObject({
+      roles: z
+        .array(z.enum(roles))
+        .min(1)
+        .max(roles.length)
+        .refine((v) => new Set(v).size === v.length)
+        .optional(),
+    }),
+  ],
   ['screenshot', none],
   ['close', none],
   ['status', none],
@@ -178,6 +189,12 @@ export function claimGrant(dir, environment, request) {
         }
         if (op === 'screenshot' && !policy.pixels && !policy.actions.length && !scrolls)
           throw denied();
+        if (op === 'semantic') {
+          const requested = args.roles ?? policy.readRoles;
+          if (!requested.length || requested.some((role) => !policy.readRoles.includes(role)))
+            throw denied();
+          return { roles: [...requested] };
+        }
         if (op === 'semanticAction' && args.direction) {
           if (scrolls < 1) throw denied();
           if (steps < 1) throw denied('BUDGET_EXHAUSTED');

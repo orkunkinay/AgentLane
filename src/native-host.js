@@ -265,7 +265,7 @@ decoder.on('data', (m) => {
       if (p.op === 'screenshot' && !p.client.grant.scope.pixels) delete m.result.data;
       if (p.op === 'semantic')
         m.result.items = m.result.items.filter((item) =>
-          p.client.grant.scope.readRoles.includes(item.role),
+          (p.semanticRoles ?? p.client.grant.scope.readRoles).includes(item.role),
         );
       if (p.op === 'status') m.result.offers = [];
     } catch {
@@ -657,6 +657,9 @@ const server = net.createServer((socket) => {
             session,
             op: m.op,
             priorOpened,
+            ...(m.op === 'semantic' && client.grant
+              ? { semanticRoles: [...(m.args.roles ?? client.grant.scope.readRoles)] }
+              : {}),
             releaseRecovery: recoveryOnly ? endWithReply : undefined,
             journaled,
           });

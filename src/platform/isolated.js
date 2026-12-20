@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import { randomUUID, createHash } from 'node:crypto';
+import { roles as semanticRoles } from './policy.js';
 import { semanticDocument } from '../../extension/semantic.js';
 import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 import { isolatedEngine, engineVersion } from './engine.js';
@@ -269,10 +270,24 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
       read: (ctx) =>
         run(ctx, async () => {
           const before = revision;
-          const result = await semantic({ origin, mode: 'read' }, ctx);
+          const requested = ctx.readRoles;
+          const roles = Array.isArray(requested) ? [...requested] : requested;
+          if (
+            !Array.isArray(roles) ||
+            !roles.length ||
+            roles.length > semanticRoles.length ||
+            new Set(roles).size !== roles.length ||
+            roles.some((role) => !semanticRoles.includes(role))
+          )
+            throw Error('Semantic read scope required');
+          const result = await semantic({ origin, mode: 'read', roles }, ctx);
           if (!result || before !== revision) throw Error('Observation stale');
           counts.reads++;
-          return { ...result, revision };
+          return {
+            ...result,
+            items: result.items.filter((item) => roles.includes(item.role)),
+            revision,
+          };
         }),
       capture: (ctx) =>
         run(ctx, async () => {
