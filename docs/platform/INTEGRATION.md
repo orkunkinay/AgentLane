@@ -71,6 +71,31 @@ ran. The new test checks successful verification, the wrong revision and a
 modified member through a symlinked directory. The separate stopped-queue
 utility now also has a symlinked standalone command regression.
 
+## Reproducible release checks
+
+The [machine-readable results](results/release-checks.json) retain the last
+six full Node runs and their log digests. The corrected snapshot at `3373146`
+passed 757/757 on both runtimes. With the additional verifier regression,
+`f876f9c` passed 758/758 on Node 22.13.0 from a clean checkout and 758/758 on
+Node 24.18.0 from the unpacked ZIP. No tests were skipped or cancelled. The ten
+installation and migration tests also passed separately in the extracted tree.
+
+The two private builds of `f876f9c` produced identical source and extension
+ZIPs. Each external verifier reported 1,033 files, 11,635,760 bytes and the
+expected revision and lock digest through the previously failing path alias.
+The Node 24 extraction required that receipt before offline installation.
+The source ZIP had SHA-256
+`d512e35384d7c27c2781f96967047d58e3dc88f746a997404beb166e5cfc9721`.
+The extracted tree reproduced both the extension and 34-file website ZIPs.
+All three archives passed the offline scan. CycloneDX schema validation and
+comparison with the lock and notices covered all 102 packages. The unchanged
+lock had zero reported npm advisories, 102 verified registry signatures and
+17 verified attestations. Image checks have [separate coverage](IMAGES.md).
+
+The delivery adds evidence and documentation. Its manifest and external
+checksums identify that source ZIP. Do not use an older ZIP hash to approve
+a new one.
+
 ## Earlier rehearsals
 
 The eighth round added the [concurrent receipt test](results/receipt-race.json).

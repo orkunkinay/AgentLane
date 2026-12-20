@@ -765,7 +765,8 @@
         "docs/platform/results/integration.json",
         "docs/platform/QUALIFICATION.md",
         "docs/platform/results/qualification.json",
-        "docs/platform/results/qualification-31-release-source.json"
+        "docs/platform/results/qualification-31-release-source.json",
+        "docs/platform/results/release-checks.json"
       ],
       "limitations": "The extracted macOS arm64 source passed declared type, discovery and example checks. The eight MCP tools and 18 scoped SDK methods carry different authority. No registry release or remote general-purpose API."
     },
@@ -998,7 +999,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/release.test.js",
         "scripts/release-artifacts.mjs",
@@ -1017,7 +1018,9 @@
         "test/qualification.test.js",
         "experiments/qualification.mjs",
         "test/release-source.test.js",
-        "docs/platform/SOURCE-INTEGRITY.md"
+        "docs/platform/SOURCE-INTEGRITY.md",
+        "scripts/verify-source.mjs",
+        "scripts/entrypoint.mjs"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
@@ -1034,9 +1037,10 @@
         "docs/platform/results/qualification-31-files-disclosure.json",
         "docs/platform/results/qualification-31-release-source.json",
         "docs/platform/results/personal-matrix.json",
-        "docs/platform/results/current-images.json"
+        "docs/platform/results/current-images.json",
+        "docs/platform/results/release-checks.json"
       ],
-      "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
+      "limitations": "Private local qualification covers two Node runtimes on macOS arm64, fresh source builds, checked ZIP contents, dependency scans and migration fixtures. Hosted CI, native AMD64 testing, publisher identity, store review and publication are separate gates."
     },
     {
       "id": "SEC-001",
@@ -1500,7 +1504,8 @@
         "docs/platform/results/storage-images.json",
         "docs/platform/results/current-images.json",
         "docs/platform/SOURCE-INTEGRITY.md",
-        "docs/platform/results/qualification-31-release-source.json"
+        "docs/platform/results/qualification-31-release-source.json",
+        "docs/platform/results/release-checks.json"
       ],
       "limitations": "Local verification covers the tested release bytes, migration fixtures and the 20 December advisory snapshot. Source provenance needs independent authentication. Scans cannot cover every vendor binary, operator change or new advisory."
     },

@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "platform": "darwin-arm64",
+  "date": "2026-12-20",
+  "sourceCommit": "f876f9c1111c9fe0610f947e472a89ec7be63e2f",
+  "scope": "Local synthetic source qualification. No personal profile, external release or hosted CI.",
+  "archives": [
+    {
+      "name": "agentlane-source-0.2.0.zip",
+      "bytes": 4637176,
+      "members": 1033,
+      "sha256": "d512e35384d7c27c2781f96967047d58e3dc88f746a997404beb166e5cfc9721",
+      "scan": "passed"
+    },
+    {
+      "name": "agentlane-0.2.0.zip",
+      "bytes": 187071,
+      "members": 23,
+      "sha256": "15301b94c647fb1714607435bae63f24a1ee2685dfdf0644cbc9bb2b6be2dbbc",
+      "scan": "passed"
+    },
+    {
+      "name": "agentlane-site-0.2.0.zip",
+      "bytes": 1232537,
+      "members": 34,
+      "sha256": "bde006083d7d05cfe08749ad41e2350c7b4304e79f1023f84435093675991295",
+      "scan": "passed"
+    }
+  ],
+  "identicalBothNodes": [
+    "source",
+    "extension",
+    "provenance",
+    "notices",
+    "sbom"
+  ],
+  "matchedExternalReceipts": [
+    "22.13.0",
+    "24.18.0"
+  ],
+  "preInstallVerification": {
+    "sourceCommit": "f876f9c1111c9fe0610f947e472a89ec7be63e2f",
+    "files": 1033,
+    "bytes": 11635760,
+    "lockSha256": "e87c89db61d746514fab88673768335fac2cb0dc74760455904dc2fbceafc365",
+    "revisionMatched": true
+  },
+  "nodeTests": [
+    {
+      "commit": "9cd0f7b6c2baef524e2939916eea3fc61ce8d9e1",
+      "node": "24.18.0",
+      "source": "checkout",
+      "tests": 757,
+      "pass": 757,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 65752.579459,
+      "logSha256": "ac3347cc9dfa6b379262d2922085031e8aadbb42aaccbed17322405bfb3e88d5"
+    },
+    {
+      "commit": "9cd0f7b6c2baef524e2939916eea3fc61ce8d9e1",
+      "node": "22.13.0",
+      "source": "checkout",
+      "tests": 757,
+      "pass": 756,
+      "fail": 1,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 105563.07125,
+      "logSha256": "ca638e65b815def1d7fe6a02459612d09c710b204b9092d6956a468b76d8c658",
+      "failure": "Snapshot CLI refusal followed by the Node 22 SQLite experimental warning. Test fixed in 3373146."
+    },
+    {
+      "commit": "33731466c0cc2822007a0acea771b3fbb216f494",
+      "node": "22.13.0",
+      "source": "checkout",
+      "tests": 757,
+      "pass": 757,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 96060.366959,
+      "logSha256": "65a7d63a20752b71fbc62d304544821de869eba0a093b515eb35d77174dfdbc5"
+    },
+    {
+      "commit": "33731466c0cc2822007a0acea771b3fbb216f494",
+      "node": "24.18.0",
+      "source": "extracted",
+      "tests": 757,
+      "pass": 757,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 64425.17,
+      "logSha256": "1d0cf2fc1791eb130f0f1b42236427d36d6ef290c474ef6e4ecfc6c73a12f865"
+    },
+    {
+      "commit": "f876f9c1111c9fe0610f947e472a89ec7be63e2f",
+      "node": "22.13.0",
+      "source": "checkout",
+      "tests": 758,
+      "pass": 758,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 58252.637875,
+      "logSha256": "e135ef1189732bd0eb9dcb265daeabb68f8525607e3a24d066fccaf2a6485330"
+    },
+    {
+      "commit": "f876f9c1111c9fe0610f947e472a89ec7be63e2f",
+      "node": "24.18.0",
+      "source": "extracted",
+      "tests": 758,
+      "pass": 758,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 62145.0535,
+      "logSha256": "9ac88b1826384fc87ffa37667de16378c37ee177467ae9f12993e04b3b9d6b11"
+    }
+  ],
+  "extractedMigrationTests": {
+    "tests": 10,
+    "pass": 10,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 2702.308458,
+    "logSha256": "5ad6c3593bb9d6cded4b5105a05ff87d8aba055284737abd475bfab97ecfd58b"
+  },
+  "minimumNodeExamples": {
+    "platform": {
+      "listing": {
+        "title": "Community concert",
+        "venue": "North Hall",
+        "price": 42
+      },
+      "verified": 1,
+      "modelCalls": 0
+    },
+    "objective": {
+      "verifiedSteps": 2,
+      "scriptedCalls": 3,
+      "resumedCalls": 0,
+      "duplicateEffects": 0
+    }
+  },
+  "dependencies": {
+    "registryAudit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "verifiedSignatures": 102,
+    "verifiedAttestations": 17,
+    "lockSha256": "e87c89db61d746514fab88673768335fac2cb0dc74760455904dc2fbceafc365",
+    "cycloneDx16Components": 102,
+    "sbomSha256": "8b4846b73b664fd854e26f77f0b55a9c8d07bb98cfc9e427b066e7499cfb98ac",
+    "noticesSha256": "9a64352922cc3ec5cfe201d54d339cfc9a9a2970b29bcf7b81a2afe6871c3ecc"
+  },
+  "limits": [
+    "Earlier external CLI invocations at 9cd0f7b and 3373146 had no receipt. Both ZIPs independently rechecked after acb9dfc.",
+    "Later documentation-only changes alter the source archive. Use the delivery manifest to identify those bytes."
+  ]
+}

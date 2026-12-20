@@ -1,5 +1,23 @@
 # Minimum Node runtime qualification
 
+## Current source checks
+
+On 20 December 2026, `f876f9c` passed all 758 tests using the same verified
+Node 22.13.0 executable in a private directory outside Desktop. A fresh
+checkout passed native builds, declaration checks, platform, website and
+release checks. The external source verifier issued a matching receipt for
+1,033 files through the macOS path alias. Source and extension ZIPs matched
+the Node 24 builds byte for byte. The scoped example verified one effect
+without inference. The objective example verified two effects in three
+scripted calls and resumed with zero calls and zero duplicate effects.
+
+The [last six suite results](results/release-checks.json) include the
+earlier 756/757 run and [SQLite diagnostic correction](INTEGRATION.md).
+Minimum compatibility does not select the version to deploy. Use an updated,
+supported runtime and verify its security advisories before deployment.
+
+## Earlier minimum-version qualification
+
 On 2026-12-20 a private detached macOS arm64 checkout qualified Node 22.13.0 against
 `d6c4b0d38a5e698ce8e7059d1659ca53940f6712`, including the objective example from
 `4c9dab9`. The corrected snapshot was
@@ -20,7 +38,7 @@ were sequential, sandboxed Chrome 159.0.8154.6 with synthetic pages and profiles
 No existing account or external application was accessed. Package registry and
 vendor checksum downloads were the only required external services.
 
-## Results and retained failures
+### Results and retained failures
 
 | Check | Result |
 | --- | --- |
