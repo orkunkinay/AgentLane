@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { policyFor } from '../src/platform/policy.js';
 import { executionSession } from '../src/platform/session.js';
+import { safeError } from '../src/platform/failures.js';
 import { createReportOutput, gitText } from './report-output.mjs';
 import { phraseCases, phrases } from './verified-phrases-fixture.mjs';
 const hash = (value) => createHash('sha256').update(value).digest('hex');
@@ -69,7 +70,9 @@ export async function runVerifiedPhrases() {
     physicalIsolation: 'not measured',
   };
   let active, server, session, backend;
+  let stage = 'setup';
   const ledgers = new Map();
+  output.write(report);
   try {
     server = createServer((req, res) => {
       res.setHeader('Cache-Control', 'no-store');
@@ -92,10 +95,18 @@ export async function runVerifiedPhrases() {
     const { launchFixture } = await import('../src/platform/isolated.js');
     for (const test of phraseCases) {
       active = test.id;
-      const ledger = { inputs: 0, committed: false };
+      const ledger = {
+        inputs: 0,
+        committed: false,
+        reviews: 0,
+        calls: 0,
+        beforeChecks: 0,
+        verificationChecks: 0,
+      };
       ledgers.set(test.id, ledger);
-      let reviews = 0,
-        calls = 0;
+      stage = 'binding';
+      report.started = test.id;
+      output.write(report);
       const policy = {
         tenant: 'synthetic',
         user: 'operator',
@@ -128,7 +139,9 @@ export async function runVerifiedPhrases() {
         authorize: test.id === 'no-authorizer' ? undefined : ({ binding }) => binding,
       });
       const setupMs = performance.now() - setupStart;
+      stage = 'launch';
       backend = await launchFixture({ origin, allowedPaths: ['/page/' + test.id], stable: true });
+      stage = 'session';
       session = executionSession({
         backend,
         boundary,
@@ -137,7 +150,7 @@ export async function runVerifiedPhrases() {
           {
             id: 'scripted',
             infer: async () => {
-              calls++;
+              ledger.calls++;
               return {
                 output: { choice: 'Save' },
                 usage: { inputTokens: 1, outputTokens: 1, cachedInputTokens: 0 },
@@ -146,7 +159,7 @@ export async function runVerifiedPhrases() {
           },
         ],
         approve: async (request) => {
-          reviews++;
+          ledger.reviews++;
           assert.equal(request.action.receipt, 'effect-' + test.id);
           assert.equal(request.action.id, 'save');
           assert.equal(request.action.mode, 'click');
@@ -164,6 +177,8 @@ export async function runVerifiedPhrases() {
           assert.equal(request.objective, 'save-approved-sample');
           assert.equal(request.origin, origin);
           assert(['before', 'verify'].includes(request.phase));
+          if (request.phase === 'before') ledger.beforeChecks++;
+          else ledger.verificationChecks++;
           if (request.phase === 'verify' && test.id !== 'pending') {
             const end = Date.now() + 2000;
             while (!ledger.committed && Date.now() < end)
@@ -176,12 +191,16 @@ export async function runVerifiedPhrases() {
           };
         },
       });
+      stage = 'open';
       await session.open();
+      stage = 'execute';
       const started = performance.now();
       const result =
         test.mode === 'model'
           ? await session.act(test.phrase)
           : await route.run(session, test.phrase, { policy, boundary });
+      stage = 'evidence';
+      const { calls, reviews } = ledger;
       assert.equal(result.status, test.expected);
       if (test.expected === 'verified') {
         assert.equal(ledger.inputs, 1);
@@ -189,6 +208,8 @@ export async function runVerifiedPhrases() {
         assert.equal(result.evidence, 'application');
         assert.equal(calls, test.mode === 'model' ? 1 : 0);
       } else if (test.expected === 'unverified') {
+        assert.equal(reviews, 1);
+        assert.equal(calls, 0);
         await session.inspect();
         await assert.rejects(
           route.run(session, test.phrase, { policy, boundary }),
@@ -200,7 +221,7 @@ export async function runVerifiedPhrases() {
         assert.equal(reviews, 0);
         assert.equal(calls, 0);
       }
-      report.rows.push({
+      const row = {
         id: test.id,
         status: result.status,
         setupMs,
@@ -209,35 +230,52 @@ export async function runVerifiedPhrases() {
         modelCalls: calls,
         inputs: ledger.inputs,
         applicationVerified: result.evidence === 'application',
-      });
-      output.write(report);
+      };
+      stage = 'close';
       await session.close();
+      assert.equal(ledger.inputs, row.inputs, 'Late application effect');
       session = undefined;
       backend = undefined;
+      report.rows.push(row);
+      delete report.started;
+      output.write(report);
     }
+    stage = 'fixture-check';
     assert.equal(
       hash(await readFile(new URL('./verified-phrases-fixture.mjs', import.meta.url))),
       report.fixtureSha256,
     );
     report.success = true;
   } catch (error) {
-    const code = error?.details?.code ?? error?.code;
     report.failure = {
       case: active,
-      code:
-        typeof code === 'string' && /^[A-Z_]{1,64}$/.test(code) ? code : 'FIXTURE_ASSERTION_FAILED',
+      stage,
+      code: error?.code === 'ERR_ASSERTION' ? 'FIXTURE_ASSERTION_FAILED' : safeError(error).code,
     };
     process.exitCode = 1;
   } finally {
-    try {
-      await session?.close();
-      await backend?.close();
-      if (server) {
+    // Never let a failed browser close skip shutdown of the loopback fixture.
+    for (const release of [
+      () => session?.close(),
+      () => backend?.close(),
+      async () => {
+        if (!server?.listening) return;
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
+      },
+    ]) {
+      try {
+        await release();
+      } catch {
+        report.cleanupFailed = true;
+        report.success = false;
+        process.exitCode = 1;
       }
-    } catch {
-      report.cleanupFailed = true;
+    }
+    // Count actual requests after shutdown, including any incomplete case.
+    report.ledger = [...ledgers].map(([id, values]) => ({ id, ...values }));
+    if (report.rows.some((row) => row.inputs !== ledgers.get(row.id).inputs)) {
+      report.lateEffect = true;
       report.success = false;
       process.exitCode = 1;
     }
