@@ -1,0 +1,381 @@
+{
+  "format": 1,
+  "fixture": "experiments/receipt-race.mjs",
+  "fixtureRevision": "ec11afbe1138d56009b0175b98c3b436f4167a3d",
+  "fixtureSha256": "75e410fc1e8e877fac1071c781c0da25fcef6832b71f9b1d621668238fc06079",
+  "physicalInput": "not measured",
+  "realModelCalls": 0,
+  "groups": [
+    {
+      "revision": "53606f522e25f57cd7d015285d7664bc43821d32",
+      "extensionZipSha256": "884ed5bf94e219a0898845452ecea53494bc8857e0ca88c0d481905cfb682f99",
+      "runs": [
+        {
+          "recorded": "2026-12-20T06:51:06.932Z",
+          "success": false,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "failed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 4890.687,
+            "failure": {
+              "code": "ERR_ASSERTION",
+              "mayHaveExecuted": null
+            }
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 3007.6
+          }
+        },
+        {
+          "recorded": "2026-12-20T06:51:45.752Z",
+          "success": false,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "failed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 2550.422,
+            "failure": {
+              "code": "ERR_ASSERTION",
+              "mayHaveExecuted": null
+            }
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 2403.435
+          }
+        }
+      ]
+    },
+    {
+      "revision": "4267ff52e443cf263f51ee71129efe0d83447bf0",
+      "extensionZipSha256": "884ed5bf94e219a0898845452ecea53494bc8857e0ca88c0d481905cfb682f99",
+      "runs": [
+        {
+          "recorded": "2026-12-20T06:55:00.602Z",
+          "success": true,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 0
+            },
+            "visibleAndCommitted": [
+              "a"
+            ],
+            "conflictsBeforeDispatch": [
+              "b"
+            ],
+            "elapsedMs": 5538.725
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 3651.823
+          }
+        },
+        {
+          "recorded": "2026-12-20T06:55:43.500Z",
+          "success": true,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 0
+            },
+            "visibleAndCommitted": [
+              "a"
+            ],
+            "conflictsBeforeDispatch": [
+              "b"
+            ],
+            "elapsedMs": 4495.994
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 5326.349
+          }
+        }
+      ]
+    },
+    {
+      "revision": "46ed8265008a7e82455867701ccc5bd237c0fbcf",
+      "extensionZipSha256": "7a755137048849573b9409f50a37448e8ff93762a299a531099d207767a2c802",
+      "runs": [
+        {
+          "recorded": "2026-12-20T06:59:44.937Z",
+          "success": true,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 0
+            },
+            "visibleAndCommitted": [
+              "a"
+            ],
+            "conflictsBeforeDispatch": [
+              "b"
+            ],
+            "elapsedMs": 3778.007
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 2828.729
+          }
+        },
+        {
+          "recorded": "2026-12-20T07:00:08.978Z",
+          "success": true,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 0
+            },
+            "visibleAndCommitted": [
+              "a"
+            ],
+            "conflictsBeforeDispatch": [
+              "b"
+            ],
+            "elapsedMs": 2650.792
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 2281.62
+          }
+        },
+        {
+          "recorded": "2026-12-20T07:00:22.410Z",
+          "success": true,
+          "syntheticDraftPreserved": true,
+          "unexpectedPosts": 0,
+          "shared": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 0
+            },
+            "visibleAndCommitted": [
+              "a"
+            ],
+            "conflictsBeforeDispatch": [
+              "b"
+            ],
+            "elapsedMs": 3316.713
+          },
+          "distinct": {
+            "status": "passed",
+            "approved": 2,
+            "absentAtBarrier": 2,
+            "servicePosts": {
+              "a": 1,
+              "b": 1
+            },
+            "visibleAndCommitted": [
+              "a",
+              "b"
+            ],
+            "conflictsBeforeDispatch": [],
+            "elapsedMs": 3400.909
+          }
+        }
+      ]
+    }
+  ],
+  "limits": {
+    "reviewWaitMs": 4000,
+    "decisionMs": 1000,
+    "preflightBarrierMs": 1800,
+    "sdkReceiptTimeoutMs": 2500,
+    "sessionMs": 30000
+  },
+  "browser": "Chrome/159.0.8154.6",
+  "consentChecks": {
+    "revision": "46ed8265008a7e82455867701ccc5bd237c0fbcf",
+    "sdkVersionsRejected": [
+      1,
+      2,
+      3
+    ],
+    "sdkVersionAccepted": 4,
+    "visualVersionPreserved": 4,
+    "chrome-receipts": "passed",
+    "setup": {
+      "browser": "159.0.8154.6",
+      "invalidInputRejected": true,
+      "affirmativeDisclosureRequiredAndPersisted": true,
+      "missingBridgeReported": true,
+      "damagedJournalPreserved": true,
+      "journalFailureSurvivesPopupReopen": true,
+      "localJournalDoctorIdentifiedDamage": true,
+      "otherBrokerReportedWithoutOpeningSocket": true,
+      "readyAfterHandshakeOnly": true,
+      "retryAndSaveReuseWindow": true,
+      "freshInstallGoogleDefault": true,
+      "operatorSignInHasRealOpener": true,
+      "disposableWebAuthnSignatureVerified": true,
+      "nativeRadioKeyboardSupport": true,
+      "settingsSurvivePopupReopen": true,
+      "bothModesSurviveBrowserRestart": true,
+      "legacyWebsitesPreserved": true,
+      "legacyEmptyFailsClosed": true,
+      "activeSessionChangesRejected": true,
+      "focusedWindowShowsPaused": true,
+      "closedWindowRecreated": true,
+      "sameMcpSurvivesThreeWindowRecreations": true,
+      "staleFramesRejectedAfterRecreation": true,
+      "sameMcpSurvivesAutomaticNativeHostRestart": true,
+      "initialPanelHeight": 596.640625,
+      "readyPanelHeight": 575.90625
+    },
+    "settings-authority": {
+      "result": "passed",
+      "initialControlsLocked": true,
+      "loadingRetryReadOnly": true,
+      "revocationPersisted": true,
+      "staleSettingsRefused": 3,
+      "failedWritePreservedPolicy": true,
+      "staleOpenRequests": 0,
+      "humanDraftPreserved": true
+    },
+    "emergency-stop": {
+      "browser": "Chrome/159.0.8154.6",
+      "held": 2,
+      "interruptedNavigationRequests": 1,
+      "outcomesUnknown": 1,
+      "workerRestarts": 3,
+      "expiredApproval": true,
+      "oldTicketDenied": true,
+      "staleSaveDenied": true,
+      "releaseRetried": true,
+      "failedStopSaveRecovered": true,
+      "humanDraftPreserved": true,
+      "physicalInput": "not measured"
+    },
+    "scoped-chrome": {
+      "browser": "Chrome/159.0.8154.6",
+      "receipts": 1,
+      "unauthorizedEffects": 0,
+      "deniedReview": true,
+      "forgedApprovalDenied": true,
+      "identicalReplacementRefused": true,
+      "privateEntryFenced": true,
+      "grantRevoked": true,
+      "sameOriginPrivatePathDenied": true,
+      "interruptedReviewRemoved": true,
+      "revokedWhileWaiting": true,
+      "dynamicConditionRefused": true,
+      "changedApprovalConditionRefused": true,
+      "pixelsReturned": false,
+      "physicalInput": "not measured"
+    }
+  }
+}

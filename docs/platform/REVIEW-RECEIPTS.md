@@ -145,9 +145,39 @@ same OS authority can mint its own grant. Keep the operator, filesystem,
 native host and verifier outside untrusted agent processes.
 
 The challenge correlates answers. It cannot establish that an operator's
-service is honest or stop races between an absence check and the click.
-Enforce idempotency or exclusive operation reservations in the application.
-A compromised site can still perform unrelated effects from authorized input.
+service is honest. A compromised site can still perform unrelated effects
+from authorized input. Enforce idempotency or exclusive reservations in the
+application even when using the broker check below.
+
+### Shared Chrome reservations
+
+Two agents can get approval and read `absent` before either operation reaches
+the service. With separate SDK consent version 4 and `scopedReceipts: 2`,
+the broker reserves the protected operation during admission. In the same
+SQLite write transaction it checks the request ID, checks the reservation,
+records the operation and rechecks the pause fence. A failed transaction
+leaves no claim. Only after commit can the broker forward the input.
+
+The fingerprint combines the browser environment, tenant, user, origin and
+nonsecret receipt key. Assign the same key to the same business operation
+across grants, agents, objectives, tabs and rule IDs. Give independent
+operations different keys. No model, page or socket argument selects the
+reservation. The key remains in trusted SDK and broker memory. The journal
+retains only its scoped fingerprint. Do not put personal data in the key.
+
+The losing request gets `RECEIPT_CONFLICT` with `mayHaveExecuted: false` and
+`retrySafe: false`. These flags apply to that request alone. Another attempt
+might have reached the service. Check the application's record. The session
+holds subsequent input for the exact marker and a committed receipt. An
+[objective checkpoint](CHECKPOINTS.md) preserves that hold across restart
+without adding a local step. A refusal, cancellation or lost acknowledgement
+after admission does not return the reservation.
+
+The check lasts only as long as the operation remains in the 4,096-record
+local journal. A busy profile can evict a terminal record quickly. A different
+journal, another browser, an unprotected action or an independent service
+request lies outside this boundary. Restoring an older database can also
+lose reservations. No client-side check can promise exactly-once service effects.
 
 ### Browser evidence
 
@@ -166,3 +196,24 @@ No live business service, hosted model or physical desktop was measured.
 Run `node experiments/application-receipts.mjs` with the pinned test engine
 and `node experiments/chrome-receipts.mjs` with the disposable Chrome rig.
 Both run under [release qualification](QUALIFICATION.md).
+
+### Concurrent approval experiment
+
+Run `node experiments/receipt-race.mjs` with the disposable Chrome rig.
+Two separately granted owners of different tabs, with distinct rule IDs
+and objectives, both received real popup approvals. Each read an absent
+receipt and waited for the other to reach a barrier before returning.
+The loopback service counted every POST without deduplicating them.
+
+| Broker revision | Runs | Same key, requests per run | Different keys, requests per run |
+| --- | ---: | ---: | ---: |
+| `53606f5` plus the `ec11afb` fixture | 2 | 2, both failed | 2 |
+| `4267ff5` with admission reservation | 2 | 1 | 2 |
+| `46ed826` with renewed SDK consent and verification hold | 3 | 1 | 2 |
+
+In [all seven runs](results/receipt-race.json) the distinct-key controls both
+verified. Each patched shared-key pair had one verified winner and one refused
+input. The baseline showed two apparent successes. The fixture checked the
+actual visible markers and service counts again after execution, preserved the
+synthetic human draft and made no model calls. These instrumented Chrome
+runs do not measure physical input or effects beyond the fixture.

@@ -388,13 +388,16 @@
         "test/platform-host.test.js",
         "test/client.test.js",
         "experiments/application-receipts.mjs",
-        "experiments/chrome-receipts.mjs"
+        "experiments/chrome-receipts.mjs",
+        "test/broker-store.test.js",
+        "experiments/receipt-race.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/platform-safety.json",
         "docs/platform/REVIEW-RECEIPTS.md",
-        "docs/platform/results/application-receipts.json"
+        "docs/platform/results/application-receipts.json",
+        "docs/platform/results/receipt-race.json"
       ],
       "limitations": "Multi-step objectives can use each rule ID once. Recovery requires the original policy, fresh browser authority and application evidence. Uncertain outcomes cannot resume automatically. Retired IDs stay reserved."
     },
@@ -550,7 +553,9 @@
         "test/platform-host.test.js",
         "test/client.test.js",
         "experiments/application-receipts.mjs",
-        "experiments/chrome-receipts.mjs"
+        "experiments/chrome-receipts.mjs",
+        "test/broker-store.test.js",
+        "experiments/receipt-race.mjs"
       ],
       "benchmarks": [
         "docs/platform/DURABLE.md",
@@ -560,7 +565,8 @@
         "docs/platform/results/integration.json",
         "docs/platform/results/review-receipts.json",
         "docs/platform/REVIEW-RECEIPTS.md",
-        "docs/platform/results/application-receipts.json"
+        "docs/platform/results/application-receipts.json",
+        "docs/platform/results/receipt-race.json"
       ],
       "limitations": "Explicit reconciliation records operator evidence. A completed command alone cannot prove site success."
     },
@@ -873,7 +879,13 @@
         "test/restart-fixture.test.js",
         "test/deployment.test.js",
         "deploy/worker/restart-test.mjs",
-        "deploy/worker/restart-fixture.mjs"
+        "deploy/worker/restart-fixture.mjs",
+        "test/broker-store.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-host.test.js",
+        "test/client.test.js",
+        "experiments/receipt-race.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -900,7 +912,9 @@
         "docs/platform/QUALIFICATION.md",
         "docs/platform/results/qualification.json",
         "docs/platform/results/restart.json",
-        "docs/platform/RESTART.md"
+        "docs/platform/RESTART.md",
+        "docs/platform/results/receipt-race.json",
+        "docs/platform/REVIEW-RECEIPTS.md"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -929,9 +943,13 @@
         "scripts/site.mjs",
         "docs/MANUAL-SETUP.md",
         "docs/VALIDATION.md",
-        "CONTRIBUTING.md"
+        "CONTRIBUTING.md",
+        "test/store-copy.test.js",
+        "experiments/setup.mjs"
       ],
-      "benchmarks": [],
+      "benchmarks": [
+        "docs/platform/results/receipt-race.json"
+      ],
       "limitations": "The 12 local website preview combinations, command wrapping and clipboard stubs passed. Store captures remain historical. Check the final source, migration commands and archived examples against the packaged release."
     },
     {
@@ -1098,15 +1116,18 @@
         "test/platform-host.test.js",
         "test/client.test.js",
         "experiments/application-receipts.mjs",
-        "experiments/chrome-receipts.mjs"
+        "experiments/chrome-receipts.mjs",
+        "test/broker-store.test.js",
+        "experiments/receipt-race.mjs"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md",
         "docs/platform/REVIEW-RECEIPTS.md",
         "docs/platform/results/review-receipts.json",
-        "docs/platform/results/application-receipts.json"
+        "docs/platform/results/application-receipts.json",
+        "docs/platform/results/receipt-race.json"
       ],
-      "limitations": "Exact popup decisions, permits and application evidence cannot prevent unexpected site behavior or a race between the preflight and input. Trust the verifier and isolate its OS authority."
+      "limitations": "Scope-bound broker reservations suppress concurrent dispatch in one retained journal. Unexpected site behavior, alternative grants and other browser profiles require application idempotency. The operator and verifier are trusted."
     },
     {
       "id": "SEC-006",
@@ -1227,7 +1248,9 @@
         "test/restart-fixture.test.js",
         "test/deployment.test.js",
         "deploy/worker/restart-test.mjs",
-        "deploy/worker/restart-fixture.mjs"
+        "deploy/worker/restart-fixture.mjs",
+        "test/broker-store.test.js",
+        "experiments/receipt-race.mjs"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -1238,7 +1261,8 @@
         "docs/platform/REVIEW-RECEIPTS.md",
         "docs/platform/results/application-receipts.json",
         "docs/platform/results/restart.json",
-        "docs/platform/RESTART.md"
+        "docs/platform/RESTART.md",
+        "docs/platform/results/receipt-race.json"
       ],
       "limitations": "Unknown effects require operator evidence."
     },
@@ -1360,7 +1384,14 @@
         "test/runtime-control-cli.test.js",
         "test/sqlite-files.test.js",
         "scripts/fleet-snapshot.mjs",
-        "test/fleet-snapshot.test.js"
+        "test/fleet-snapshot.test.js",
+        "test/broker-store.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-receipts.test.js",
+        "test/client.test.js",
+        "experiments/receipt-race.mjs",
+        "test/store-copy.test.js",
+        "experiments/setup.mjs"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
@@ -1372,7 +1403,9 @@
         "docs/platform/OBSERVATION-PRIVACY.md",
         "docs/platform/BACKUPS.md",
         "docs/platform/results/container-privacy.json",
-        "docs/platform/results/container-privacy-storage.json"
+        "docs/platform/results/container-privacy-storage.json",
+        "docs/platform/results/receipt-race.json",
+        "docs/platform/REVIEW-RECEIPTS.md"
       ],
       "limitations": "Local canary, projection, crash, restore and purge checks cover the recorded cases. Request IDs remain operator metadata. Use opaque values. Old backups can restore private bytes. No client, provider, heap, snapshot or physical erasure guarantee."
     },
