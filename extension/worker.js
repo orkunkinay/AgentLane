@@ -42,6 +42,9 @@ lane.saveAccessPolicies = () => {
 };
 let settings = { mode: 'selected', websites: [] };
 let accessConsent = false;
+let lastBrowserStop;
+let stopTask;
+let stopSaveFailed = false;
 let environmentId;
 const settingsReady = chrome.storage.local
   .get([
@@ -50,13 +53,29 @@ const settingsReady = chrome.storage.local
     'origins',
     'accessConsentVersion',
     'semanticConsentVersion',
+    'lastBrowserStop',
+    'acceptedBrowserStop',
     'browserEnvironmentId',
     'accessPolicies',
   ])
   .then(async (saved) => {
     settings = restoreStartingPolicy(saved);
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
-    accessConsent = saved.accessConsentVersion === 4;
+    if (!lane.accessStopped) {
+      lastBrowserStop = saved.lastBrowserStop;
+      const hasStop = lastBrowserStop !== undefined;
+      const validId = (value) =>
+        typeof value === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+      stopSaveFailed =
+        (hasStop && !validId(lastBrowserStop)) ||
+        (!hasStop && saved.acceptedBrowserStop !== undefined);
+      lane.accessStopped =
+        stopSaveFailed ||
+        (hasStop &&
+          (saved.acceptedBrowserStop !== lastBrowserStop || saved.accessConsentVersion !== 4));
+    }
+    accessConsent = !lane.accessStopped && saved.accessConsentVersion === 4;
     lane.documentConsent = accessConsent;
     lane.semanticConsent = accessConsent && saved.semanticConsentVersion === semanticConsentVersion;
     environmentId = saved.browserEnvironmentId;
@@ -70,10 +89,21 @@ const runtimeReady = settingsReady.then(async () => {
   continuity = new Continuity(lane, chrome, environmentId, settings);
   await continuity.restore();
   lane.checkpoint = () => continuity.save();
+  if (lane.accessStopped) {
+    // A surviving release-only witness also fences an interrupted local write.
+    if (accessConsent) stopSaveFailed = true;
+    accessConsent = lane.documentConsent = lane.semanticConsent = false;
+    if ([...lane.sessions.values()].some((s) => !s.releaseOnly)) await lane.stopAccess();
+    // Stop may have run before this worker installed its checkpoint hook.
+    // Keep a session latch even when the local write failed and no owner
+    // remains. A worker restart must not revive the old consent.
+    else await lane.checkpoint();
+  }
   if (lane.sessions.size) notifySetup();
 });
 
 let port;
+let retirePort;
 let bridge = 'disconnected';
 let bridgeStartupError;
 let connectionAttempt;
@@ -148,11 +178,12 @@ async function reconnect(generation, epoch) {
   }
 }
 function connect() {
+  if (lane.accessStopped) return Promise.reject(Error('Browser access was stopped.'));
   if (bridge === 'connected') return Promise.resolve();
   if (connectionAttempt) return connectionAttempt;
   bridge = 'connecting';
   notifySetup();
-  connectionAttempt = new Promise((resolve, reject) => {
+  const attempt = new Promise((resolve, reject) => {
     const connection = chrome.runtime.connectNative('org.agentlane.browser');
     const opening = new Set();
     port = connection;
@@ -161,9 +192,10 @@ function connect() {
       if (port === connection) {
         const wasConnected = bridge === 'connected';
         port = null;
+        retirePort = undefined;
         bridge = 'disconnected';
         bridgeStartupError = startupError;
-        if (wasConnected) {
+        if (wasConnected && !lane.accessStopped) {
           // Fence old owners, including opens that have not created their tab yet.
           for (const session of new Set([...lane.sessions.keys(), ...opening])) {
             const owner = lane.sessions.get(session);
@@ -180,8 +212,16 @@ function connect() {
       fail('AgentLane did not hear back from Chrome. Check the setup guide, then try again.');
       connection.disconnect();
     }, 5000);
+    retirePort = () => {
+      fail('The browser owner stopped access.');
+      // Chrome may already have closed it. The port identity was retired
+      // above. Saving the stop must not depend on a usable native process.
+      try {
+        connection.disconnect();
+      } catch {}
+    };
     const ready = () => {
-      if (bridge === 'connected') return;
+      if (bridge === 'connected' || port !== connection || lane.accessStopped) return;
       clearTimeout(timer);
       bridge = 'connected';
       bridgeStartupError = undefined;
@@ -190,7 +230,7 @@ function connect() {
       resolve();
     };
     connection.onMessage.addListener(async (m) => {
-      if (port !== connection) return;
+      if (port !== connection || lane.accessStopped) return;
       if (m.event === 'scopeDecision') {
         confirmations.get(m.id)?.(m.allowed);
         return;
@@ -206,7 +246,7 @@ function connect() {
       if (m.event === 'ready') {
         try {
           await runtimeReady;
-          if (port !== connection) return;
+          if (port !== connection || lane.accessStopped) return;
           connection.postMessage({
             event: 'disclosure',
             version: 2,
@@ -261,6 +301,7 @@ function connect() {
       try {
         const priorReview = lane.sessions.get(m.session)?.review?.id;
         const result = await lane.run(m);
+        if (port !== connection || lane.accessStopped) return;
         if (m.op === 'semanticReview') {
           const owner = lane.sessions.get(m.session);
           const id = result.id;
@@ -285,6 +326,7 @@ function connect() {
         )
           notifySetup();
       } catch (e) {
+        if (port !== connection || lane.accessStopped) return;
         try {
           connection.postMessage({ id: m.id, error: e.message, details: describeFailure(e) });
         } catch {}
@@ -300,16 +342,17 @@ function connect() {
     });
   })
     .catch((error) => {
-      if (bridge === 'connecting') {
+      if (connectionAttempt === attempt && bridge === 'connecting') {
         bridge = 'disconnected';
         notifySetup();
       }
       throw error;
     })
     .finally(() => {
-      connectionAttempt = null;
+      if (connectionAttempt === attempt) connectionAttempt = null;
     });
-  return connectionAttempt;
+  connectionAttempt = attempt;
+  return attempt;
 }
 function signInOrigin(session, tab) {
   if (
@@ -369,7 +412,7 @@ async function openSignIn(m) {
 async function showTab(message) {
   const s = await lane.owned(message.session, true);
   requireSetupControl(message);
-  if (s.control !== 'HUMAN_CONTROL' || s.locating)
+  if (s.control !== 'HUMAN_CONTROL' || s.locating || s.releasing)
     throw Error('Take control before opening this tab.');
   s.locating = true;
   s.offered = false;
@@ -385,11 +428,64 @@ async function showTab(message) {
     s.locating = false;
   }
 }
+function stopBrowserAccess() {
+  if (stopTask) return Promise.resolve();
+  // Stop the current connection before awaiting storage, Chrome or a
+  // renderer. Ordinary disconnect cleanup can close ephemeral tabs.
+  accessConsent = false;
+  lastBrowserStop = crypto.randomUUID();
+  const held = lane.stopAccess();
+  bridgeEpoch++;
+  for (const finish of [...confirmations.values()]) finish(false);
+  retirePort?.();
+  bridgeStartupError = undefined;
+  // Every stop writes its own marker. No ordinary settings write can change
+  // that key. A delayed earlier acceptance can only acknowledge an older ID.
+  const persisted = Promise.resolve()
+    .then(() =>
+      chrome.storage.local.set({
+        lastBrowserStop,
+        accessConsentVersion: 0,
+        semanticConsentVersion: 0,
+      }),
+    )
+    .then(
+      () => {
+        stopSaveFailed = false;
+      },
+      () => {
+        // Show a known failure even when a renderer or startup is stalled.
+        stopSaveFailed = true;
+        notifySetup();
+      },
+    );
+  stopTask = Promise.allSettled([persisted, held, runtimeReady])
+    .then(([, hold, ready]) => {
+      if (hold.status === 'rejected' || ready.status === 'rejected')
+        lane.failed = 'Access stopped. Review tabs manually because the recovery record failed.';
+    })
+    .finally(() => {
+      stopTask = undefined;
+      notifySetup();
+    });
+  notifySetup();
+  return persisted.then(() => (stopSaveFailed ? undefined : stopTask));
+}
 async function setupState() {
-  await runtimeReady;
+  // A stopped worker may be waiting on a failed or delayed startup read.
+  // Its emergency status must remain visible without reading browser targets.
+  const stopping = Boolean(stopTask);
+  if (!stopping) {
+    try {
+      await runtimeReady;
+    } catch (error) {
+      if (!lane.accessStopped) throw error;
+      lane.failed = 'Access stopped. Review tabs manually because startup failed.';
+    }
+  }
   const version = setupVersion;
   let window;
-  if (lane.windowId !== null) {
+  if (!stopping && lane.windowId !== null) {
     try {
       window = await chrome.windows.get(lane.windowId);
     } catch {
@@ -407,11 +503,14 @@ async function setupState() {
     websites: settings.websites,
     mode: settings.mode,
     consentRequired: !accessConsent,
+    accessStopped: lane.accessStopped,
+    stopping: Boolean(stopTask),
+    stopSaveFailed,
     semanticConsent: lane.semanticConsent === true,
     activeSessions: lane.sessions.size,
     needsReload: Boolean(lane.failed),
     sessions: await Promise.all(
-      [...lane.sessions].map(async ([id, s]) => {
+      (stopping ? [] : [...lane.sessions]).map(async ([id, s]) => {
         const tab = await chrome.tabs.get(s.tabId).catch(() => null);
         const pending = activeReview(s);
         const review =
@@ -438,6 +537,10 @@ async function setupState() {
           control: s.control,
           controlEpoch: s.controlEpoch,
           navigationPending: Boolean(s.navigation || (s.reconciled && tab?.pendingUrl)),
+          releaseOnly: s.releaseOnly === true,
+          releasing: s.releasing === true,
+          releaseFailed: s.releaseFailed === true,
+          uncertain: Boolean(s.uncertain || s.releasePending),
           staged: s.staged,
           stagedOrigin: s.stagedOrigin,
           reofferOrigin: s.suspended && !s.staged ? lane.surface(s, tab).origin : null,
@@ -470,6 +573,12 @@ function requireSetupControl(message) {
 }
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('setup.html')) return;
+  if (m.op === 'stopAccess') {
+    stopBrowserAccess()
+      .then(setupState)
+      .then(respond, (e) => respond({ error: e.message }));
+    return true;
+  }
   if (
     [
       'pause',
@@ -486,6 +595,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
     (async () => {
       await runtimeReady;
       if (m.op !== 'stageTab') requireSetupControl(m);
+      if (
+        (lane.accessStopped || lane.sessions.get(m.session)?.releaseOnly) &&
+        !['release', 'showTab'].includes(m.op)
+      )
+        throw Error('Browser access stopped. Review and release the held tab.');
       if (m.op === 'decideReview') {
         decideReview(lane.sessions.get(m.session), m.reviewId, m.decision);
       } else if (m.op === 'stageTab') {
@@ -531,6 +645,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
     preparing = true;
     (async () => {
       await runtimeReady;
+      if (stopTask || stopSaveFailed) throw Error('Wait for the stop to be saved.');
       const policy = parseStartingPolicy(m.mode ?? 'selected', m.origins);
       const origins = policy.websites;
       if (!accessConsent && m.consent !== true)
@@ -556,6 +671,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           throw Error('Wait for the agent to finish before changing browser settings.');
         if (m.settingsVersion !== lane.settingsVersion)
           throw Error('Settings changed. Review the current settings before saving.');
+        if (
+          lane.accessStopped &&
+          (lane.sessions.size || m.consent !== true || stopTask || stopSaveFailed)
+        )
+          throw Error('Release held tabs and review the disclosure before reconnecting.');
         if (!current.windowOpen && lane.sessions.size)
           throw Error('The agent window closed. Finish existing sessions, then try again.');
         const windowId = lane.windowId;
@@ -568,7 +688,15 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           startingPolicy: policy,
           accessConsentVersion: 4,
           semanticConsentVersion: semanticConsent ? semanticConsentVersion : 0,
+          ...(lastBrowserStop ? { acceptedBrowserStop: lastBrowserStop } : {}),
         });
+        if (m.settingsVersion !== lane.settingsVersion) {
+          // A concurrent stop already invalidated this write independently.
+          // Also clear legacy consent fields for older, offline readers.
+          await chrome.storage.local.set({ accessConsentVersion: 0, semanticConsentVersion: 0 });
+          throw Error('Browser access was stopped while saving.');
+        }
+        lane.accessStopped = false;
         lane.semanticConsent = semanticConsent;
         accessConsent = true;
         lane.documentConsent = true;
@@ -593,10 +721,13 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
             height: 760,
           });
           lane.configure(w.id, origins, policy.mode);
+          if (lane.accessStopped)
+            throw Error('Browser access was stopped while creating the window.');
         } else if (changed) {
           lane.configure(windowId, origins, policy.mode);
         }
         await lane.checkpoint();
+        if (lane.accessStopped) throw Error('Browser access was stopped while saving.');
         // A dropped connection cannot prevent the saved restrictions from
         // taking effect. A new handshake carries the current revision.
         if (updated && port) {
@@ -609,6 +740,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       });
       // A failed bridge can be retried using the same window, without creating duplicates.
       await connect();
+      if (lane.accessStopped) throw Error('Browser access was stopped while connecting.');
       notifySetup();
       return { prepared: true, ...(await setupState()) };
     })()

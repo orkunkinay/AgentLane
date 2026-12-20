@@ -392,3 +392,112 @@ test('release-only continuity cannot adopt a replaced or unguarded target by per
   assert.equal(f.tabs.size, 3);
   assert(!f.calls.some(([m]) => m === 'remove'));
 });
+
+for (const failure of ['initial record', 'debugger', 'browser rules', 'final record']) {
+  test('retry release after failed ' + failure + ' retains a human-only handle', async () => {
+    const f = fixture();
+    await f.open('held');
+    await f.open('peer');
+    await f.lane.pause('held');
+    const owner = f.lane.sessions.get('held');
+    const peer = f.lane.sessions.get('peer');
+    const peerRules = () => f.rules.filter((r) => r.condition.tabIds?.includes(peer.tabId));
+    const originals = peerRules();
+    assert(originals.length);
+    const save = new Continuity(f.lane, f.api, 'fixture');
+    let checkpoints = 0,
+      fail = true;
+    f.lane.checkpoint = async () => {
+      checkpoints++;
+      if (
+        fail &&
+        ((failure === 'initial record' && checkpoints === 1) ||
+          (failure === 'final record' && checkpoints === 2))
+      )
+        throw Error('Synthetic failure');
+      await save.save();
+    };
+    const detach = f.api.debugger.detach;
+    f.api.debugger.detach = async (t) => {
+      if (fail && failure === 'debugger') throw Error('Controlled debugger failure');
+      await detach(t);
+    };
+    const update = f.api.declarativeNetRequest.updateSessionRules;
+    f.api.declarativeNetRequest.updateSessionRules = async (r) => {
+      if (fail && failure === 'browser rules') throw Error('Controlled rule failure');
+      await update(r);
+    };
+    await assert.rejects(f.lane.release('held'), /Retry releasing/);
+    const held = f.lane.sessions.get('held');
+    assert(held.releaseOnly && held.releaseFailed && !held.releasing);
+    assert.equal(held.tabId, owner.tabId);
+    assert.notEqual(held, owner);
+    await assert.rejects(f.lane.resume('held'), refused);
+    await assert.rejects(f.lane.offer('held', origin), refused);
+    await assert.rejects(f.run('held', 'screenshot'), refused);
+    assert.equal(f.lane.accessStopped, false);
+    assert.equal(f.lane.sessions.get('peer'), peer);
+    assert.deepEqual(peerRules(), originals);
+    if (failure === 'debugger') {
+      const next = new Lane(f.api);
+      await new Continuity(next, f.api, 'fixture').restore();
+      assert(!next.accessStopped);
+      assert(next.sessions.get('held').releaseOnly);
+      await assert.rejects(next.resume('held'), refused);
+    }
+    fail = false;
+    assert.deepEqual(await f.lane.release('held'), { released: true });
+    assert(!f.lane.sessions.has('held'));
+    assert.equal(f.tabs.size, 2);
+    assert.deepEqual(f.rules, originals);
+    assert.equal(f.calls.filter(([m]) => m === 'detach').length, 1);
+    assert.equal(f.saved.continuity.owners.length, 0);
+  });
+}
+test('release accepts verified prior debugger detach, never a concurrent release', async () => {
+  const f = fixture();
+  await f.open('held');
+  await f.lane.stopAccess();
+  const started = deferred(),
+    clear = deferred();
+  f.api.debugger.detach = async () => {
+    started.resolve();
+    await clear.promise;
+    throw Error('Debugger already disconnected');
+  };
+  const targets = f.api.debugger.getTargets;
+  f.api.debugger.getTargets = async () => (await targets()).map((t) => ({ ...t, attached: false }));
+  const release = f.lane.release('held');
+  await started.promise;
+  await assert.rejects(f.lane.release('held'), /current release/);
+  clear.resolve();
+  assert.deepEqual(await release, { released: true });
+  assert.equal(f.rules.length, 0);
+  assert.equal(f.tabs.size, 1);
+});
+
+test('a stop during a detached-target check prevents a late debugger reattach', async () => {
+  const f = fixture();
+  await f.open('held');
+  const owner = f.lane.sessions.get('held');
+  owner.detached = true;
+  owner.detachReason = 'target_closed';
+  const entered = deferred(),
+    ready = deferred();
+  const get = f.api.tabs.get;
+  f.api.tabs.get = async (id) => {
+    entered.resolve();
+    await ready.promise;
+    return get(id);
+  };
+  let attempts = 0;
+  f.api.debugger.attach = async () => {
+    attempts++;
+  };
+  const check = assert.rejects(f.lane.owned('held'), refused);
+  await entered.promise;
+  await f.lane.stopAccess();
+  ready.resolve();
+  await check;
+  assert.equal(attempts, 0);
+});

@@ -32,6 +32,12 @@ function clearObservation(owner) {
 }
 
 const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
+function stopped() {
+  return new CoordinationError('GRANT_REVOKED', 'The browser owner stopped access.', {
+    humanActionRequired: true,
+    recovery: 'Ask the owner to review held tabs and decide whether to reconnect.',
+  });
+}
 
 // Only this module holds real Chrome tab IDs. Never accept one from an agent.
 export class Lane {
@@ -46,6 +52,7 @@ export class Lane {
     this.windowId = null;
     this.workspaceId = null;
     this.settingsVersion = crypto.randomUUID();
+    this.accessStopped = false;
     this.generation = 0;
     this.focusEpoch = 0;
     this.origins = [];
@@ -101,6 +108,7 @@ export class Lane {
       this.captureFences.set(owner, { id, epoch: owner.controlEpoch, generation: this.generation });
   }
   run(message) {
+    if (this.accessStopped) return Promise.reject(stopped());
     if (this.queued >= this.maxQueued)
       return Promise.reject(
         new CoordinationError(
@@ -232,6 +240,7 @@ export class Lane {
   }
   assertOwner(s) {
     const owner = s.owner || s;
+    if (this.accessStopped || owner.releaseOnly) throw stopped();
     if (owner.generation !== this.generation || this.sessions.get(owner.session) !== owner)
       throw Error(
         'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
@@ -331,6 +340,7 @@ export class Lane {
       this.assertDocumentSettled(tab);
     if (frameReady && s.scope) checkDocument(s.scope, tab.url);
     if (s.detached && !allowDetached) {
+      this.assertOwner(s);
       if (s.detachReason !== 'target_closed')
         throw Error(
           'Debugger detached (' +
@@ -344,6 +354,7 @@ export class Lane {
           await this.command(s, 'Page.enable');
         } catch (error) {
           if (!/not attached/i.test(error.message)) throw error;
+          this.assertOwner(s);
           await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
         }
       } else await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
@@ -429,6 +440,7 @@ export class Lane {
     const entry = [...this.sessions].find(([, session]) => session.tabId === source.tabId);
     if (!entry) return;
     const [id, owner] = entry;
+    if (this.accessStopped || owner.releaseOnly) return;
     const generation = owner.generation;
     const preparation = (async () => {
       await this.owned(id);
@@ -663,6 +675,57 @@ export class Lane {
     if (s.control === 'AGENT_CONTROL') s.control = 'DISCONNECTED';
     this.checkpoint().catch(() => {});
   }
+  // An emergency stop is not a handoff. Keep the exact targets and the
+  // browser's safety rules for human release, never for renewed dispatch.
+  // Latch every owner synchronously before waiting for any one renderer.
+  async stopAccess() {
+    this.accessStopped = true;
+    this.documentConsent = false;
+    this.semanticConsent = false;
+    this.settingsVersion = crypto.randomUUID();
+    this.generation++;
+    this.framePreparations.clear();
+    const settling = [];
+    for (const s of this.sessions.values()) {
+      s.generation = this.generation;
+      s.controlEpoch++;
+      s.releaseOnly = true;
+      if (s.scope) s.scope = { origin: s.scope.origin, urls: s.scope.urls };
+      s.offered = false;
+      s.offerId = undefined;
+      s.staged = false;
+      s.stagedOrigin = undefined;
+      s.authReturn = undefined;
+      s.intervention = undefined;
+      s.suspended = true;
+      clearObservation(s);
+      this.captureFences.delete(s);
+      const active = s.operation?.active ? s.operation : undefined;
+      s.uncertain = Boolean(s.uncertain || s.releasePending || s.navigation || active?.dispatched);
+      // A navigation can continue in Chrome. No more input will be sent.
+      if (active?.dispatched && active !== s.navigation && active.settled) {
+        s.control = 'HANDOFF_PENDING';
+        settling.push([s, active.settled]);
+      } else s.control = 'HUMAN_CONTROL';
+    }
+    if (settling.length) {
+      let timer;
+      try {
+        await Promise.race([
+          Promise.allSettled(settling.map(([, done]) => done)),
+          new Promise((resolve) => {
+            timer = setTimeout(resolve, 2000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+        for (const [s] of settling) {
+          if (this.sessions.get(s.session) === s) s.control = 'HUMAN_CONTROL';
+        }
+      }
+    }
+    await this.checkpoint();
+  }
   async pause(session, reason) {
     const s = this.sessions.get(session);
     if (!s) throw Error('No owned tab');
@@ -695,6 +758,7 @@ export class Lane {
   }
   async resume(session, expected, proof) {
     const s = await this.owned(session, true);
+    if (this.accessStopped || s.releaseOnly) throw stopped();
     this.assertExpectedControl(s, expected);
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
     if (s.staged || s.locating) throw Error('This tab cannot be handed back right now.');
@@ -777,6 +841,7 @@ export class Lane {
     if (!['observe', 'interact'].includes(access)) throw Error('Unknown access policy');
     const s = this.sessions.get(session);
     if (!s) throw Error('No owned tab');
+    if (this.accessStopped || s.releaseOnly) throw stopped();
     this.recordAccessPolicy(session, access);
     s.authReturn = undefined;
     s.controlEpoch++;
@@ -794,14 +859,62 @@ export class Lane {
     const s = this.sessions.get(session);
     if (!s || s.control !== 'HUMAN_CONTROL') throw Error('Take human control before releasing');
     if (s.locating) throw Error('Wait for Chrome to show the tab before releasing it.');
+    if (s.releasing) throw Error('Wait for the current release to finish.');
     s.controlEpoch++;
     clearObservation(s);
-    this.sessions.delete(session);
-    await this.checkpoint();
-    await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
-    await this.safety.removeRules(s.tabId);
-    await this.checkpoint();
-    return { released: true };
+    this.captureFences.delete(s);
+    // Retire the old identity before any await. Keep a human-only cleanup
+    // handle until both Chrome and session storage acknowledge the release.
+    // A failure cannot publish an offer, renew a grant or lose the retry.
+    const held = {
+      session,
+      tabId: s.tabId,
+      generation: this.generation,
+      surfaceId: s.surfaceId,
+      controlEpoch: s.controlEpoch,
+      control: 'HUMAN_CONTROL',
+      access: s.access,
+      scope: s.scope && { origin: s.scope.origin, urls: s.scope.urls },
+      navigationRevision: s.navigationRevision,
+      suspended: true,
+      releaseOnly: true,
+      releasing: true,
+      releasePending: s.releasePending,
+      uncertain: Boolean(s.uncertain || s.releasePending || s.navigation),
+      debuggerReleased: s.debuggerReleased,
+      releaseComplete: s.releaseComplete,
+    };
+    this.sessions.set(session, held);
+    try {
+      if (!held.releaseComplete) {
+        await this.checkpoint();
+        if (this.sessions.get(session) !== held) return { released: true };
+        if (!held.debuggerReleased) {
+          try {
+            await this.api.debugger.detach({ tabId: held.tabId });
+          } catch {
+            // Chrome may have detached before a worker restart. A transient
+            // error alone cannot prove that browser interception has ended.
+            const targets = await this.api.debugger.getTargets();
+            const target = targets.find((t) => t.type === 'page' && t.tabId === held.tabId);
+            if (target?.attached !== false && this.sessions.get(session) === held)
+              throw Error('Chrome could not confirm debugger detachment.');
+          }
+          held.debuggerReleased = true;
+        }
+        if (this.sessions.get(session) !== held) return { released: true };
+        await this.safety.removeRules(held.tabId);
+        held.releaseComplete = true;
+      }
+      await this.checkpoint();
+      if (this.sessions.get(session) === held) this.sessions.delete(session);
+      return { released: true };
+    } catch {
+      held.releaseFailed = true;
+      throw Error('Chrome could not confirm release. Retry releasing the tab from setup.');
+    } finally {
+      held.releasing = false;
+    }
   }
   tabDetached(tabId) {
     for (const [session, s] of this.sessions) {
@@ -816,6 +929,7 @@ export class Lane {
     return false;
   }
   cancel(session) {
+    if (this.accessStopped || this.sessions.get(session)?.releaseOnly) return Promise.resolve();
     this.cancelled.add(session);
     const owner = this.sessions.get(session);
     if (owner) {
@@ -876,6 +990,7 @@ export class Lane {
   offer(session, expectedOrigin, expectedControl) {
     return this.stage(async () => {
       const s = this.sessions.get(session);
+      if (this.accessStopped || s?.releaseOnly) throw stopped();
       this.assertExpectedControl(s, expectedControl);
       if (!s || s.control !== 'HUMAN_CONTROL' || s.locating || !(s.staged || s.suspended))
         throw Error('Take control of a prepared or disconnected tab before offering it.');
@@ -965,6 +1080,7 @@ export class Lane {
     },
     generation = this.generation,
   ) {
+    if (this.accessStopped || this.sessions.get(session)?.releaseOnly) throw stopped();
     if (generation !== this.generation)
       throw Error('Lane was recreated; action was not dispatched.');
     if (this.cancelled.has(session) && op !== 'close') throw Error('Session disconnected');
@@ -1193,6 +1309,7 @@ export class Lane {
       try {
         this.assertOwner(s);
         await this.safety.installRules(tab.id, scope?.origin, scope?.urls);
+        this.assertOwner(s);
         await this.api.debugger.attach({ tabId: tab.id }, '1.3');
         await this.prepareTarget(s);
         await this.tabEdit(

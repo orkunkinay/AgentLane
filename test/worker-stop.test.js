@@ -1,0 +1,195 @@
+// Exercise the actual message listener while both extension stores are controlled.
+// No Chrome profile, native messaging connection or network is used.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+
+function fixture(t) {
+  const local = {
+    browserEnvironmentId: randomUUID(),
+    startingPolicy: { mode: 'selected', websites: ['https://fixture.test'] },
+    accessConsentVersion: 4,
+    semanticConsentVersion: 3,
+  };
+  const session = {};
+  const setup = { id: 'fixture', url: 'chrome-extension://fixture/setup.html' };
+  const ignore = { addListener() {}, removeListener() {} };
+  let received,
+    gate,
+    refuseLocal = true,
+    connections = 0;
+  globalThis.chrome = {
+    storage: {
+      local: {
+        async get() {
+          const before = structuredClone(local);
+          await gate?.promise;
+          return before;
+        },
+        async set(data) {
+          if (refuseLocal && data.lastBrowserStop) throw Error('Controlled local failure');
+          Object.assign(local, structuredClone(data));
+        },
+      },
+      session: {
+        async get() {
+          return structuredClone(session);
+        },
+        async set(data) {
+          Object.assign(session, structuredClone(data));
+        },
+      },
+    },
+    action: { async setBadgeText() {} },
+    runtime: {
+      id: setup.id,
+      getURL: (path) => 'chrome-extension://fixture/' + path,
+      async sendMessage() {},
+      onMessage: {
+        addListener(cb) {
+          received = cb;
+        },
+      },
+      connectNative() {
+        connections++;
+        throw Error('Unexpected native connection');
+      },
+    },
+    debugger: { onEvent: ignore, onDetach: ignore },
+    tabs: { onDetached: ignore, onRemoved: ignore, onUpdated: ignore },
+    windows: { onRemoved: ignore, onFocusChanged: ignore, onBoundsChanged: ignore },
+  };
+  t.after(() => {
+    delete globalThis.chrome;
+  });
+  return {
+    get connections() {
+      return connections;
+    },
+    get listener() {
+      return received;
+    },
+    local,
+    session,
+    setup,
+    allowSave() {
+      refuseLocal = false;
+    },
+    blockStartup() {
+      gate = Promise.withResolvers();
+      return gate.resolve;
+    },
+    async boot() {
+      return (await import('../extension/worker.js?worker=' + randomUUID())).lane;
+    },
+    send(op, extra = {}) {
+      return new Promise((resolve) =>
+        assert.equal(received({ op, ...extra }, setup, resolve), true),
+      );
+    },
+    async settled() {
+      for (let i = 0; i < 50; i++) {
+        const state = await this.send('status');
+        if (!state.stopping) return state;
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      throw Error('Stop never completed');
+    },
+  };
+}
+test(
+  'a failed stop before startup is visible immediately and survives repeated worker loss',
+  { timeout: 3000 },
+  async (t) => {
+    const f = fixture(t);
+    const unblock = f.blockStartup();
+    const lane = await f.boot();
+    const pending = f.send('stopAccess');
+    assert(lane.accessStopped);
+    const partial = await pending;
+    assert(partial.accessStopped && partial.stopSaveFailed && partial.stopping);
+    assert.equal(partial.bridge, 'disconnected');
+    assert((await f.send('status')).stopSaveFailed);
+    unblock();
+    const after = await f.settled();
+    assert(after.accessStopped && after.stopSaveFailed && after.consentRequired);
+    assert.equal(f.local.accessConsentVersion, 4);
+    assert(f.session.continuity.stopped);
+    assert.deepEqual(f.session.continuity.owners, []);
+    for (let i = 0; i < 2; i++) {
+      const next = await f.boot();
+      const state = await f.settled();
+      assert(state.stopSaveFailed && state.accessStopped && state.consentRequired);
+      assert(!state.semanticConsent && !next.documentConsent);
+      const reply = await f.send('prepare', {
+        mode: 'selected',
+        origins: state.websites,
+        consent: true,
+        settingsVersion: state.settingsVersion,
+      });
+      assert.match(reply.error, /stop to be saved/);
+      await assert.rejects(
+        next.run({ op: 'status', session: 'a' }),
+        (e) => e.details?.code === 'GRANT_REVOKED',
+      );
+    }
+    f.allowSave();
+    const retry = await f.send('stopAccess');
+    assert(retry.accessStopped && !retry.stopSaveFailed);
+    assert.equal(f.local.accessConsentVersion, 0);
+    assert.equal(f.local.semanticConsentVersion, 0);
+    assert(f.local.lastBrowserStop);
+    await f.boot();
+    const restored = await f.settled();
+    assert(restored.accessStopped && restored.consentRequired && !restored.stopSaveFailed);
+    assert.equal(f.connections, 0);
+  },
+);
+
+test('only the packaged setup origin may stop or modify consent', async (t) => {
+  const f = fixture(t);
+  const lane = await f.boot();
+  await f.settled();
+  for (const sender of [
+    { ...f.setup, id: 'other' },
+    { ...f.setup, url: 'https://fixture.test/setup.html' },
+    { ...f.setup, url: f.setup.url + '?action=stop' },
+    { ...f.setup, url: 'chrome-extension://fixture/anchor.html' },
+  ])
+    for (const op of ['stopAccess', 'prepare', 'status', 'release']) {
+      assert.equal(
+        f.listener({ op }, sender, () => assert.fail('Unexpected response')),
+        undefined,
+      );
+    }
+  assert(!lane.accessStopped);
+  assert(lane.semanticConsent && lane.documentConsent);
+  assert.equal(f.local.lastBrowserStop, undefined);
+  assert.equal(f.connections, 0);
+});
+
+test('ambiguous or malformed consent markers cannot enable the broker', async (t) => {
+  const f = fixture(t);
+  const a = randomUUID(),
+    b = randomUUID();
+  for (const [last, accepted, failed] of [
+    [null, null, true],
+    ['broken', 'broken', true],
+    [undefined, a, true],
+    [a, b, false],
+    [a, undefined, false],
+  ]) {
+    Object.assign(f.local, { lastBrowserStop: last, acceptedBrowserStop: accepted });
+    delete f.session.continuity;
+    const lane = await f.boot();
+    const state = await f.settled();
+    assert(state.accessStopped && state.consentRequired && !lane.semanticConsent);
+    assert.equal(state.stopSaveFailed, failed);
+  }
+  Object.assign(f.local, { lastBrowserStop: a, acceptedBrowserStop: a });
+  delete f.session.continuity;
+  await f.boot();
+  const state = await f.settled();
+  assert(!state.accessStopped && !state.stopSaveFailed && state.semanticConsent);
+  assert.equal(f.connections, 0);
+});

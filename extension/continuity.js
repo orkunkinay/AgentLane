@@ -15,12 +15,13 @@ export class Continuity {
     const snapshot = {
       schema: 1,
       environment: this.environment,
+      ...(lane.accessStopped ? { stopped: true } : {}),
       windowId: lane.windowId,
       workspaceId: lane.workspaceId,
       mode: lane.mode,
       origins: [...lane.origins],
       owners: [...lane.sessions]
-        .filter(([, s]) => s.persistent || s.staged)
+        .filter(([, s]) => !s.releaseComplete && (s.persistent || s.staged || s.releaseOnly))
         .map(([session, s]) => ({
           session,
           tabId: s.tabId,
@@ -29,12 +30,15 @@ export class Continuity {
           intervention: s.intervention,
           access: s.access,
           controlEpoch: s.controlEpoch,
-          failed: Boolean(s.failed),
+          // Older readers skip failed owners. They must never turn a
+          // stopped target into a resumable session after a downgrade.
+          failed: Boolean(s.failed || s.releaseOnly),
+          ...(s.releaseOnly ? { releaseOnly: true, uncertain: Boolean(s.uncertain) } : {}),
           releasePending: Boolean(s.releasePending),
         })),
     };
     const next = this.tail.then(async () => {
-      const targets = await this.api.debugger.getTargets();
+      const targets = snapshot.owners.length ? await this.api.debugger.getTargets() : [];
       snapshot.owners = snapshot.owners
         .map((s) => ({
           ...s,
@@ -56,9 +60,13 @@ export class Continuity {
       snapshot.schema !== 1 ||
       snapshot.environment !== this.environment ||
       !Array.isArray(snapshot.owners) ||
-      snapshot.owners.length > 64
+      snapshot.owners.length > 64 ||
+      (snapshot.stopped !== undefined && snapshot.stopped !== true)
     )
       throw Error('Invalid browser-session continuity state');
+    // A local settings write may have failed. A global stop also applies
+    // when the workspace disappeared or had no tabs to recover.
+    if (snapshot.stopped) this.lane.accessStopped = true;
     if (
       this.policy &&
       (snapshot.mode !== this.policy.mode ||
@@ -81,6 +89,8 @@ export class Continuity {
         !Number.isSafeInteger(owner.controlEpoch) ||
         owner.controlEpoch < 0 ||
         typeof owner.failed !== 'boolean' ||
+        (owner.releaseOnly !== undefined && (owner.releaseOnly !== true || !owner.failed)) ||
+        (owner.uncertain !== undefined && typeof owner.uncertain !== 'boolean') ||
         (owner.releasePending !== undefined && typeof owner.releasePending !== 'boolean') ||
         sessions.has(owner.session) ||
         tabs.has(owner.tabId)
@@ -89,6 +99,8 @@ export class Continuity {
       sessions.add(owner.session);
       tabs.add(owner.tabId);
     }
+    if (!Number.isInteger(snapshot.windowId) || snapshot.windowId < 0)
+      return { level: 'SAFE_FAILURE', restored: 0 };
     const w = await this.api.windows.get(snapshot.windowId).catch(() => null);
     if (!w) return { level: 'SAFE_FAILURE', restored: 0 };
     const targets = await this.api.debugger.getTargets();
@@ -112,24 +124,30 @@ export class Continuity {
         !witness ||
         !guarded ||
         typeof s.session !== 'string' ||
-        s.failed
+        (s.failed && !s.releaseOnly)
       )
         continue;
+      const releaseOnly = this.lane.accessStopped || s.releaseOnly === true;
       this.lane.sessions.set(s.session, {
         session: s.session,
         tabId: s.tabId,
-        persistent: !s.stagedOrigin,
+        persistent: !releaseOnly && !s.stagedOrigin,
         surfaceId: typeof s.surfaceId === 'string' ? s.surfaceId : crypto.randomUUID(),
-        staged: Boolean(s.stagedOrigin),
-        stagedOrigin: s.stagedOrigin,
+        staged: !releaseOnly && Boolean(s.stagedOrigin),
+        stagedOrigin: releaseOnly ? undefined : s.stagedOrigin,
         intervention:
-          s.intervention && Object.hasOwn(interventionReasons, s.intervention.reason)
+          !releaseOnly &&
+          s.intervention &&
+          Object.hasOwn(interventionReasons, s.intervention.reason)
             ? { id: s.intervention.id, reason: s.intervention.reason, state: 'REQUESTED' }
             : undefined,
         access: this.lane.policies.get(s.session) || s.access,
         control: 'HUMAN_CONTROL',
         controlEpoch: s.controlEpoch + 1,
-        suspended: !s.stagedOrigin,
+        suspended: releaseOnly || !s.stagedOrigin,
+        ...(releaseOnly
+          ? { releaseOnly: true, uncertain: s.uncertain !== false || s.releasePending === true }
+          : {}),
         frame: null,
         detached: true,
         reconciled: true,
@@ -137,10 +155,13 @@ export class Continuity {
         navigationRevision: 0,
         releasePending: s.releasePending === true,
         generation: this.lane.generation,
-        recoveryLevel: 'EXACT_TARGET_REQUIRES_HANDBACK',
+        recoveryLevel: releaseOnly ? 'RELEASE_ONLY' : 'EXACT_TARGET_REQUIRES_HANDBACK',
       });
       restored++;
     }
-    return { level: 'EXACT_TARGET_REQUIRES_HANDBACK', restored };
+    return {
+      level: this.lane.accessStopped ? 'RELEASE_ONLY' : 'EXACT_TARGET_REQUIRES_HANDBACK',
+      restored,
+    };
   }
 }
