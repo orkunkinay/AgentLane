@@ -13,6 +13,7 @@ import { Workspace, sqliteBusy } from '../src/workspace.js';
 
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const requireRetry = process.argv.includes('--require-retry');
+const injectParentContention = process.argv.includes('--inject-parent-contention');
 const root = await mkdtemp(join(tmpdir(), 'al-workspace-commit-retry-'));
 
 async function waitFor(check) {
@@ -41,7 +42,16 @@ async function exercise(mode) {
     { name: 'peer', body: 'original' },
   ]);
   const client = new Client({ name: 'staged-commit-fence-fixture', version: '1' });
-  let locked = false;
+  let locked = false,
+    parentTransaction = false,
+    parentBusyRefusals = 0,
+    blocker,
+    releaseBlocker;
+  const originalHold = workspace.hold.bind(workspace);
+  workspace.hold = (...args) => {
+    assert(parentTransaction, 'Fixture takeover must share the peer commit transaction.');
+    return originalHold(...args);
+  };
   try {
     await writeFile(config, JSON.stringify({ control, workspace: documents }), { mode: 0o600 });
     await writeFile(
@@ -141,26 +151,52 @@ async function exercise(mode) {
     await writeFile(attempt, '');
     await waitFor(() => existsSync(busy));
     workspace.db.exec('PRAGMA busy_timeout=0');
+    if (mode === 'workspace-takeover' && injectParentContention) {
+      blocker = new Workspace(documents);
+      blocker.db.exec('PRAGMA busy_timeout=0');
+      await waitFor(() => {
+        try {
+          blocker.db.exec('BEGIN IMMEDIATE');
+          return true;
+        } catch (error) {
+          if (!sqliteBusy(error)) throw error;
+          return false;
+        }
+      });
+      releaseBlocker = setTimeout(() => blocker.db.exec('ROLLBACK'), 10);
+    }
     await waitFor(() => {
       try {
-        workspace.transaction(() => workspace.edit('peer', 1, 'peer committed'));
+        // Own one writer transaction for all parent-side mutations. Releasing
+        // the peer commit before hold() let the child reacquire the writer and
+        // turn this fixture's zero-timeout takeover into an unhandled BUSY.
+        workspace.transaction(() => {
+          parentTransaction = true;
+          try {
+            assert.equal(workspace.read('target').version, 1);
+            workspace.edit('peer', 1, 'peer committed');
+            if (mode === 'workspace-takeover') {
+              workspace.hold(true);
+              workspace.hold(false);
+            }
+            if (mode === 'version-changed') workspace.edit('target', 1, 'newer author');
+          } finally {
+            parentTransaction = false;
+          }
+        });
         return true;
       } catch (error) {
         if (!sqliteBusy(error)) throw error;
+        parentBusyRefusals++;
         return false;
       }
     });
-    assert.equal(workspace.read('target').version, 1);
+    assert.equal(workspace.read('target').version, mode === 'version-changed' ? 2 : 1);
     if (mode === 'global-pause') {
       assert.equal(attentionControl('pause', directory), true);
       assert.equal(attentionControl('resume', directory), false);
       await writeFile(pauseCycleDone, '');
     }
-    if (mode === 'workspace-takeover') {
-      workspace.hold(true);
-      workspace.hold(false);
-    }
-    if (mode === 'version-changed') workspace.edit('target', 1, 'newer author');
     if (mode === 'sustained' && requireRetry)
       await waitFor(() => Number(readFileSync(busy, 'utf8')) === 4);
     registry.db.exec('ROLLBACK');
@@ -198,8 +234,12 @@ async function exercise(mode) {
       code: answer.structuredContent?.code ?? (answer.isError ? 'REFUSED' : 'OK'),
       outcome: history[0].outcome,
       lateFenceRefusals: Number(readFileSync(busy, 'utf8')),
+      parentBusyRefusals,
+      ownershipEpoch: workspace.ownershipEpoch(),
     };
   } finally {
+    if (releaseBlocker) clearTimeout(releaseBlocker);
+    blocker?.close();
     if (locked) registry.db.exec('ROLLBACK');
     await client.close();
     registry.close();

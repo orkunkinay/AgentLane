@@ -12,13 +12,20 @@ import { Workspace } from '../src/workspace.js';
 test('a staged edit retries brief commit-fence contention within its original authority', () => {
   const output = execFileSync(
     process.execPath,
-    ['experiments/workspace-commit-fence-retry.mjs', '--require-retry'],
+    [
+      'experiments/workspace-commit-fence-retry.mjs',
+      '--require-retry',
+      '--inject-parent-contention',
+    ],
     { encoding: 'utf8', timeout: 15000 },
   );
   const { cases } = JSON.parse(output);
   assert.equal(cases.filter(({ originalEditCommitted }) => originalEditCommitted).length, 1);
   assert.equal(cases.find(({ mode }) => mode === 'sustained').lateFenceRefusals, 4);
   assert(cases.every(({ peerCommitted }) => peerCommitted));
+  const takeover = cases.find(({ mode }) => mode === 'workspace-takeover');
+  assert(takeover.parentBusyRefusals > 0);
+  assert.equal(takeover.ownershipEpoch, 2);
 });
 
 test('a saturated runtime returns a capacity receipt and releases slots after results settle', () => {
