@@ -88,8 +88,9 @@ long-lived worker. These measurements establish only this small read fixture's
 capacity envelope under the recorded limits. They establish no arbitrary-site
 throughput, human-input latency, managed-service comparison or model-cost claim.
 Physical human non-interruption and the production HTTPS gateway remain separate
-qualifications. No real container run has been performed as part of implementing
-this harness. `test/platform-capacity.test.js` checks report classification only.
+qualifications. Implementation checks cover syntax and report classification.
+Operator probes are recorded separately below. No paired capacity result is claimed
+here. `test/platform-capacity.test.js` checks report classification only.
 
 An initial operator probe of the unfinished harness refused browser launch because
 it selected the uninstalled default Playwright executable. The harness now explicitly
