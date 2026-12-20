@@ -84,7 +84,13 @@ export async function runTakeoverScope(virtualRig) {
       const value = await rig.worker.evaluate(async (human) => {
         const lane = globalThis.benchLane;
         const windows = await chrome.windows.getAll();
+        const active = await chrome.tabs.query({ active: true, windowId: lane.windowId });
         return {
+          workspaceStartSelected:
+            active.length === 1 && active[0].url === chrome.runtime.getURL('anchor.html'),
+          ownedTabSelected:
+            active.length === 1 &&
+            [...lane.sessions.values()].some((s) => s.tabId === active[0].id),
           agent: windows.find((w) => w.id === lane.windowId)?.focused,
           usual: windows.find((w) => w.id === human)?.focused,
           focused: windows.filter((w) => w.focused).length,
@@ -213,11 +219,38 @@ export async function runTakeoverScope(virtualRig) {
     }
     responseWindow = await flags('returned');
     report.stage = 'handback';
-    await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+    check(
+      responseWindow.ownedTabSelected && !responseWindow.workspaceStartSelected,
+      'HELD_SELECTION_UNPROVEN',
+    );
+    const handback = row.getByRole('button', { name: 'Hand back to agent', exact: true });
+    check(
+      await handback.evaluate((button) => {
+        const warning = document.getElementById(button.getAttribute('aria-describedby'));
+        return (
+          warning?.classList.contains('return-warning') &&
+          warning.textContent.includes('AgentLane start page') &&
+          warning.getClientRects().length > 0
+        );
+      }),
+      'SELECTION_DISCLOSURE_MISSING',
+    );
+    report.checks.returnSelectionDisclosed = true;
+    await handback.click();
     await until(
       async () =>
         (await rig.call('open', { action: 'status' })).surface.control === 'AGENT_CONTROL',
     );
+    const handed = await flags('handed-back');
+    check(
+      handed.workspaceStartSelected &&
+        !handed.ownedTabSelected &&
+        handed.usual &&
+        !handed.agent &&
+        responseWindow.epoch === handed.epoch,
+      'RETURN_NOT_IN_BACKGROUND',
+    );
+    report.checks.verifiedBackgroundHandback = true;
     report.stage = 'stale-frame';
     await callPeer('click', { frame: old.frame, x: 100, y: 140 }, 'OBSERVATION_REQUIRED');
     check(effects.peer === 0 && effects.owner === 0, 'STALE_INPUT_EFFECT');
@@ -297,6 +330,8 @@ export async function runTakeoverScope(virtualRig) {
             })),
           ),
         );
+        if (report.checks.verifiedBackgroundHandback && !end.workspaceStartSelected)
+          report.failures.push({ stage: 'confirm', code: 'WORKSPACE_SELECTION_CHANGED' });
         if (end.epoch !== responseWindow.epoch || end.agent || !end.usual)
           report.failures.push({ stage: 'confirm', code: 'UNEXPECTED_FOCUS' });
         if (report.input.some((v) => v.press !== 1 || v.release !== 1 || v.click !== 1))
