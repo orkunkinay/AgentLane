@@ -70,8 +70,15 @@ and compares a fresh image before execution. Navigation, control changes, expiry
 or changed content invalidate the action. A final browser race remains possible.
 A page can assign unexpected JavaScript behavior to an otherwise approved control.
 
-Visible postconditions provide application evidence. They do not prove that a
-server transaction is correct or that page-supplied success text is truthful.
+Visible postconditions alone cannot prove that a server transaction succeeded.
+For consequential actions use [application receipts](docs/platform/REVIEW-RECEIPTS.md#application-verification)
+and enforce idempotency at the service. A receipt rule requires one reviewed attempt,
+an independent absence check before input and a committed receipt with its visible
+marker afterward. The trusted application supplies the read-only verifier.
+The broker requires a fresh exact permit on every open, navigation, review and
+input for this grant. It consumes the permit before admission. A serialized
+ticket cannot manufacture it. The trusted same-user operator still controls
+grant issuance, approval integration, receipt accuracy and data retention.
 Unknown effects require reconciliation. Never infer retry safety from a timeout.
 
 ## Legacy MCP and human ownership

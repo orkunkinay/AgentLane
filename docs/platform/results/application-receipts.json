@@ -1,0 +1,262 @@
+{
+  "format": 1,
+  "description": "Identical per-case results grouped by fixture. Each timestamp is a separate run.",
+  "baseline": {
+    "runs": [
+      "2026-12-20T06:08:04.238Z"
+    ],
+    "results": {
+      "version": 1,
+      "revision": "7e8ca41b8d0dfa4113e8ac5410eb9895259d00a0",
+      "engine": "159.0.8154.112",
+      "success": true,
+      "cases": [
+        {
+          "mode": "marker",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 0,
+            "updates": 0
+          },
+          "ledgerAfter": {
+            "accepted": 0,
+            "updates": 0
+          }
+        },
+        {
+          "mode": "async",
+          "reviews": 1,
+          "dispatched": true,
+          "uiVerified": true,
+          "ledgerBeforeRelease": {
+            "accepted": 1,
+            "updates": 0
+          },
+          "acceptedBeforeRevocation": 1,
+          "revocationDeniedFurtherReads": true,
+          "ledgerAfter": {
+            "accepted": 1,
+            "updates": 1
+          }
+        }
+      ],
+      "hostedModelCalls": 0,
+      "physicalIsolation": "not measured",
+      "boundary": "pinned isolated synthetic loopback fixture",
+      "currentMode": "async",
+      "ledgerBeforeCleanup": {
+        "accepted": 1,
+        "updates": 1
+      },
+      "ledgerAfterCleanup": {
+        "accepted": 1,
+        "updates": 1
+      }
+    }
+  },
+  "isolated": {
+    "runs": [
+      "2026-12-20T06:08:10.338Z",
+      "2026-12-20T06:09:04.152Z",
+      "2026-12-20T06:09:59.196Z"
+    ],
+    "results": {
+      "version": 1,
+      "revision": "7e8ca41b8d0dfa4113e8ac5410eb9895259d00a0",
+      "engine": "159.0.8154.112",
+      "success": true,
+      "cases": [
+        {
+          "mode": "honest",
+          "reviews": 1,
+          "phases": [
+            "before",
+            "verify"
+          ],
+          "status": "verified",
+          "verified": true,
+          "inputs": 1,
+          "committed": 1,
+          "delayedReceiptVerified": false
+        },
+        {
+          "mode": "marker",
+          "reviews": 1,
+          "phases": [
+            "before",
+            "verify"
+          ],
+          "status": "unverified",
+          "verified": false,
+          "inputs": 1,
+          "committed": 0,
+          "delayedReceiptVerified": false
+        },
+        {
+          "mode": "delayed",
+          "reviews": 1,
+          "phases": [
+            "before",
+            "verify",
+            "verify"
+          ],
+          "status": "unverified",
+          "verified": false,
+          "inputs": 1,
+          "committed": 1,
+          "delayedReceiptVerified": true
+        },
+        {
+          "mode": "pending-before",
+          "refused": true,
+          "inputs": 0,
+          "reviews": 1,
+          "phases": [
+            "before"
+          ]
+        },
+        {
+          "mode": "committed-before",
+          "refused": true,
+          "inputs": 0,
+          "reviews": 1,
+          "phases": [
+            "before"
+          ]
+        },
+        {
+          "mode": "preexisting-marker",
+          "refused": true,
+          "inputs": 0,
+          "reviews": 0,
+          "phases": [
+            "verify"
+          ]
+        }
+      ],
+      "hostedModelCalls": 0,
+      "physicalIsolation": "not measured",
+      "boundary": "pinned isolated synthetic loopback fixture",
+      "currentMode": "preexisting-marker"
+    }
+  },
+  "chrome": {
+    "runs": [
+      "2026-12-20T06:08:22.312Z",
+      "2026-12-20T06:09:21.727Z",
+      "2026-12-20T06:10:12.608Z"
+    ],
+    "results": {
+      "format": 1,
+      "revision": "7e8ca41b8d0dfa4113e8ac5410eb9895259d00a0",
+      "success": true,
+      "cases": [
+        {
+          "mode": "committed",
+          "status": "passed",
+          "receiptCalls": [
+            {
+              "phase": "before",
+              "state": "absent"
+            },
+            {
+              "phase": "verify",
+              "state": "committed"
+            }
+          ],
+          "serverEffects": 1,
+          "result": {
+            "id": "save",
+            "status": "verified",
+            "performed": true,
+            "verified": true,
+            "evidence": "application"
+          },
+          "otherEffects": 0
+        },
+        {
+          "mode": "pending",
+          "status": "passed",
+          "receiptCalls": [
+            {
+              "phase": "before",
+              "state": "absent"
+            },
+            {
+              "phase": "verify",
+              "state": "pending"
+            },
+            {
+              "phase": "verify",
+              "state": "committed"
+            }
+          ],
+          "serverEffects": 1,
+          "result": {
+            "id": "save",
+            "status": "unverified",
+            "performed": true,
+            "verified": false,
+            "verificationError": "RECEIPT_REQUIRED"
+          },
+          "mutationBlockedAfterInspect": true,
+          "reconciledWithoutReplay": true,
+          "otherEffects": 0
+        },
+        {
+          "mode": "denied",
+          "status": "passed",
+          "receiptCalls": [],
+          "serverEffects": 0,
+          "refusal": "APPROVAL_DENIED",
+          "otherEffects": 0
+        },
+        {
+          "mode": "outstanding",
+          "status": "passed",
+          "receiptCalls": [
+            {
+              "phase": "before",
+              "state": "pending"
+            }
+          ],
+          "serverEffects": 0,
+          "refusal": "RECEIPT_REQUIRED",
+          "otherEffects": 0
+        }
+      ],
+      "realModelCalls": 0,
+      "physicalInput": "not measured",
+      "browser": "Chrome/159.0.8154.6",
+      "syntheticDraftPreserved": true,
+      "effects": {
+        "committed": {
+          "save": 1,
+          "other": 0
+        },
+        "pending": {
+          "save": 1,
+          "other": 0
+        },
+        "denied": {
+          "save": 0,
+          "other": 0
+        },
+        "outstanding": {
+          "save": 0,
+          "other": 0
+        }
+      },
+      "unexpectedPosts": 0
+    }
+  },
+  "handshake": {
+    "runs": [
+      "2026-12-20T06:11:50.053Z"
+    ],
+    "revision": "3c155213e203a2720543d6e2dd75726aa2c0aced",
+    "sameCaseResultsAs": "chrome"
+  }
+}

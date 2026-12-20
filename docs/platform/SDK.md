@@ -125,6 +125,10 @@ The [worker queue](FLEET.md) offers collection only.
   explicitly. Keep sensitive input out of grants. One attempt per rule is
   allowed by default. `approval: 'routine'` is explicit preauthorization.
   Risky labels can still trigger review. Never derive permission from a page.
+- For a consequential action, bind a unique `receipt` key, exact `expect`
+  marker and trusted factory-level `verifyReceipt` callback. Protected rules
+  always need approval and allow one attempt. See the
+  [application ledger example](REVIEW-RECEIPTS.md#application-verification).
 - `pixels` defaults to false. Trusted executors still take internal single-use
   frames before input. Returning a PNG requires explicit permission. Sending
   pixels to a model also requires its `vision` grant and `visual: true` on the
@@ -135,7 +139,7 @@ The [worker queue](FLEET.md) offers collection only.
   eligible control or abstain. The executor supplies operator values.
 - Defaults are 120 seconds, 120 operations, 12 input steps, 8 model calls,
   24,000 tokens total and 1,024 output tokens per call. Reads, rechecks and
-  reviews consume operations. Token reservations are estimates. Missing usage
+  reviews and application receipt checks consume operations. Token reservations are estimates. Missing usage
   stops further inference. A session and a durable objective have separate
   counters. The tighter remaining limit wins.
 - Chrome can acknowledge a navigation while document events are still arriving.
@@ -177,8 +181,11 @@ if it rejects.
 
 ## Interpret outcomes
 
-`verified` means the requested marker was observed. `already_satisfied` means
-it was already present and no input was sent. `dispatched` confirms input
+`verified` means the requested evidence was observed. A protected rule needs
+both the exact marker and a trusted committed receipt and reports
+`evidence: 'application'`. Other rules check the marker alone.
+`already_satisfied` means the evidence was already present and no input was sent.
+`dispatched` confirms input
 without a requested marker. `unverified` means acknowledged input with no
 verified result. Wait for the expected marker or reconcile independently
 before further input. A `refused` attempt consumed no confirmed effect.

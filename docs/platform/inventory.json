@@ -336,7 +336,14 @@
         "test/semantic-projection.test.js",
         "examples/try-objective.mjs",
         "test/types/observe.ts",
-        "experiments/action-scope.mjs"
+        "experiments/action-scope.mjs",
+        "test/receipt-channel.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-host.test.js",
+        "test/client.test.js",
+        "experiments/application-receipts.mjs",
+        "experiments/chrome-receipts.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/paired-fast.json",
@@ -347,9 +354,11 @@
         "docs/platform/results/observe-options.json",
         "docs/platform/results/observe-formats.json",
         "docs/platform/ACTION-SCOPE.md",
-        "docs/platform/results/action-scope.json"
+        "docs/platform/results/action-scope.json",
+        "docs/platform/REVIEW-RECEIPTS.md",
+        "docs/platform/results/application-receipts.json"
       ],
-      "limitations": "A permitted action can be wrong. Ambiguous, missing and truncated targets can abstain. Marker observations are application evidence. Consequential effects require independent receipts."
+      "limitations": "Marker-only checks cannot establish a service commit. Receipt rules need an operator-controlled ledger and server-side idempotency. Ambiguous or incomplete targets can abstain."
     },
     {
       "id": "PLAN-02",
@@ -371,11 +380,20 @@
         "test/platform-session.test.js",
         "experiments/platform-safety.mjs",
         "docs/platform/CHECKPOINTS.md",
-        "examples/try-objective.mjs"
+        "examples/try-objective.mjs",
+        "test/receipt-channel.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-host.test.js",
+        "test/client.test.js",
+        "experiments/application-receipts.mjs",
+        "experiments/chrome-receipts.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/local-models-choice.json",
-        "docs/platform/results/platform-safety.json"
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/REVIEW-RECEIPTS.md",
+        "docs/platform/results/application-receipts.json"
       ],
       "limitations": "Multi-step objectives can use each rule ID once. Recovery requires the original policy, fresh browser authority and application evidence. Uncertain outcomes cannot resume automatically. Retired IDs stay reserved."
     },
@@ -524,7 +542,14 @@
         "test/browser-teardown.test.js",
         "test/platform-session.test.js",
         "experiments/platform-scroll.mjs",
-        "experiments/review-receipts.mjs"
+        "experiments/review-receipts.mjs",
+        "test/receipt-channel.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-host.test.js",
+        "test/client.test.js",
+        "experiments/application-receipts.mjs",
+        "experiments/chrome-receipts.mjs"
       ],
       "benchmarks": [
         "docs/platform/DURABLE.md",
@@ -532,7 +557,9 @@
         "docs/platform/results/profile-retention.json",
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
-        "docs/platform/results/review-receipts.json"
+        "docs/platform/results/review-receipts.json",
+        "docs/platform/REVIEW-RECEIPTS.md",
+        "docs/platform/results/application-receipts.json"
       ],
       "limitations": "Explicit reconciliation records operator evidence. A completed command alone cannot prove site success."
     },
@@ -689,7 +716,8 @@
         "examples/unique-field.mjs",
         "examples/recurring-events.mjs",
         "test/qualification.test.js",
-        "experiments/qualification.mjs"
+        "experiments/qualification.mjs",
+        "test/types/receipts.ts"
       ],
       "benchmarks": [
         "docs/platform/capabilities.json",
@@ -1040,14 +1068,22 @@
         "test/platform-session.test.js",
         "test/semantic-projection.test.js",
         "test/review-receipts.test.js",
-        "experiments/review-receipts.mjs"
+        "experiments/review-receipts.mjs",
+        "test/receipt-channel.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-host.test.js",
+        "test/client.test.js",
+        "experiments/application-receipts.mjs",
+        "experiments/chrome-receipts.mjs"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md",
         "docs/platform/REVIEW-RECEIPTS.md",
-        "docs/platform/results/review-receipts.json"
+        "docs/platform/results/review-receipts.json",
+        "docs/platform/results/application-receipts.json"
       ],
-      "limitations": "Exact request, state and review checks constrain the proposed operation. Site handlers can cause unexpected authenticated effects after an authorized click. Confirm consequential outcomes independently."
+      "limitations": "Exact popup decisions, permits and application evidence cannot prevent unexpected site behavior or a race between the preflight and input. Trust the verifier and isolate its OS authority."
     },
     {
       "id": "SEC-006",
@@ -1157,14 +1193,23 @@
         "test/lane.test.js",
         "experiments/personal-matrix.mjs",
         "test/personal-matrix.test.js",
-        "test/fleet-deadline.test.js"
+        "test/fleet-deadline.test.js",
+        "test/receipt-channel.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-grants.test.js",
+        "test/platform-host.test.js",
+        "test/client.test.js",
+        "experiments/application-receipts.mjs",
+        "experiments/chrome-receipts.mjs"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
         "docs/platform/results/fleet-soak.json",
         "docs/platform/results/platform-safety.json",
         "docs/platform/PERSONAL-MATRIX.md",
-        "docs/platform/results/personal-matrix.json"
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/REVIEW-RECEIPTS.md",
+        "docs/platform/results/application-receipts.json"
       ],
       "limitations": "Unknown effects require operator evidence."
     },

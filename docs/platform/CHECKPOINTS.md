@@ -21,7 +21,12 @@ expiry or a failed read. If a required follow-up observation fails, the session
 returns `performed: true`, `verified: false`, `status: "unverified"` and a safe
 `verificationError`. A timeout has code `TIMEOUT`. The session blocks another
 mutation with `VERIFICATION_REQUIRED`. Use `waitFor` on the exact expected marker
-or inspect the page. A matching observation lifts that fence. A session with
+or inspect the page. For ordinary rules a matching observation lifts the fence.
+A [protected rule](REVIEW-RECEIPTS.md#application-verification) also needs a
+trusted committed receipt. Use `waitFor` or resume the same objective for
+that check. Passive reads and other visible goals cannot clear the hold.
+The policy fingerprint binds the receipt key. Each application check also
+consumes an operation from the active objective. A session with
 a lost acknowledgement instead reports an unknown outcome and stays fenced.
 Check the application directly before starting any new work.
 
@@ -33,11 +38,13 @@ same UI repeatedly need individually verifiable operations or explicit control
 by an application. Use a different run ID only for a new authorized objective.
 
 A verified objective receipt identifies its evidence. `"observation"` means the
-goal was seen in this invocation. `"checkpoint"` returns an earlier completion
+goal was seen in this invocation. `"application"` means that the goal's marker
+and its independent application receipt matched. `"checkpoint"` returns an earlier completion
 or an operator reconciliation and makes no assertion about a replacement page.
 Use `inspect` or `waitFor` for fresh evidence. Operators building an independent
 executor can use `awaiting` and `stepVerified(id)` to record intermediate evidence.
-Only record this after a matching fresh observation. Existing stores migrate in
+Only record this after the required fresh observation and any independent
+application checks. Existing stores migrate in
 a transaction and require the latest relevant acknowledgement to be checked
 again. SQLite retains the action fingerprint and no marker text.
 

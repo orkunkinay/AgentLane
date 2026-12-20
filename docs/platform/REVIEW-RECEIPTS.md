@@ -72,3 +72,97 @@ universal prompt-injection containment, physical desktop non-interruption, provi
 privacy or cross-tenant isolation. Production workflows need independently trusted
 application receipts and reconciliation for uncertain effects. Never repeat a
 mutation merely because the success label or connection is missing.
+
+## Application verification
+
+Use a protected action when a trusted service can identify one intended
+operation independently of the page. Choose one opaque, nonsecret `receipt`
+key per operation. Before issuing the grant, bind the key in your service to
+the exact account, parameters, destination and expected business outcome.
+Never accept a key, verifier address or scope from a model or page.
+
+```js
+const rule = {
+  id: 'save',
+  mode: 'click',
+  role: 'button',
+  name: 'Save',
+  expect: { role: 'status', name: 'Saved' },
+  receipt: 'reservation-41',
+  approval: 'required',
+  limit: 1,
+};
+
+async function verifyReceipt(request, signal) {
+  // Application-owned read. Validate all grant identities and the exact
+  // approved intent against the server's independently authenticated record.
+  const state = await ledger.lookupExactIntent(request, { signal });
+  return { id: request.id, key: request.key, state };
+}
+```
+
+Include `rule` in `policy.actions` and pass `verifyReceipt` to `connectChrome`
+or `createIsolatedSession` in the trusted operator process. `ledger` is your
+read-only application integration. Reject ambiguous evidence or return
+`pending`. Return `absent` only if the service definitively excludes a prior
+commit and outstanding attempt. Missing data, errors or lagging replicas
+cannot establish absence. The isolated production network policy still permits
+only GET and HEAD. The writable synthetic fixture runs under a separate test
+transport.
+
+| Moment | Required evidence | If unavailable |
+| --- | --- | --- |
+| Before input | Exact operator approval and fresh `absent` for phase `before` | No input. Inspect the independent operation. |
+| Exact marker visible, even before the first action | `committed` for phase `verify` | `RECEIPT_REQUIRED`. A marker cannot establish success. |
+| After acknowledged input | Visible marker and matching `committed` | `unverified` with a verification error. Further input, scrolling and navigation stay blocked. |
+| After restart | Same grant fingerprint and fresh evidence for the held step | No alternative action or later visible goal can skip the held step. |
+
+`waitFor(rule.expect, 0)` performs a fresh marker read and, when it matches,
+one application check. It never repeats input. Ordinary reads alone cannot
+clear a protected hold. Explicitly check again after the application settles.
+If a browser acknowledgement was lost, reconcile the unknown attempt using
+[operator evidence](CHECKPOINTS.md). Never infer that a missing label permits
+a second click.
+
+The frozen request identifies `tenant`, `user`, `agent`, `objective`, `origin`,
+`actionId`, `key`, `phase`, a fresh `id` and `expiresAt`. The response must
+contain exactly the matching `id`, `key` and `state`. No page labels, images,
+values, cookies or model instructions are sent through this channel. Each
+check costs one operation and has at most 2.5 seconds within the remaining
+grant and objective budgets. Marker polling and verifier timeouts are
+separate. Observe `AbortSignal` and bound all service reads. A late answer
+cannot authorize input. `receipt.checked` events contain the phase and a
+confirmation flag alongside ordinary timing and session metadata.
+
+Each protected control and marker is unique within the grant. Routine review
+and repeat attempts are invalid. In Chrome, a receipt-enabled grant requires
+a matching broker. The SDK creates a short-lived, one-use, owner-only digest
+for each exact open, navigation, review or input request. The broker consumes
+it before queue admission and still checks revocation, ownership and budgets.
+The browser independently checks the action, approval and current frame.
+A serialized grant alone cannot make the next mutation. A process with the
+same OS authority can mint its own grant. Keep the operator, filesystem,
+native host and verifier outside untrusted agent processes.
+
+The challenge correlates answers. It cannot establish that an operator's
+service is honest or stop races between an absence check and the click.
+Enforce idempotency or exclusive operation reservations in the application.
+A compromised site can still perform unrelated effects from authorized input.
+
+### Browser evidence
+
+[All recorded cases](results/application-receipts.json) use synthetic
+loopback services. The review-only comparison at `7e8ca41` again showed a
+success label with zero commits. Three independent runs at that revision
+passed the six isolated and four Chrome cases each time. A fourth Chrome
+run at `3c15521` passed after capability negotiation was added.
+
+| Fixture | What the service and browser observed |
+| --- | --- |
+| `experiments/application-receipts.mjs` | A committed save verified. A forged marker stayed unverified. A delayed receipt released the hold without a second input. A pending or already committed operation with no label and a preexisting label with no receipt all sent zero inputs. |
+| `experiments/chrome-receipts.mjs` | Each reviewed commit and pending case received one POST. The pending case blocked a second rule until independent confirmation. Denial and an outstanding attempt produced zero POSTs. The synthetic human draft survived. |
+
+No live business service, hosted model or physical desktop was measured.
+Run `node experiments/application-receipts.mjs` with the pinned test engine
+and `node experiments/chrome-receipts.mjs` with the disposable Chrome rig.
+Both run under [release qualification](QUALIFICATION.md).

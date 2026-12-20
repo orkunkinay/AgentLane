@@ -130,13 +130,16 @@ security assumptions cannot be met.
 - **Network completeness.** The [controlled network trial](NETWORK-TESTS.md) verified
   private CONNECT denial, redirects, frames, workers and WebSockets against a
   separate TLS ledger. Kernel no-route checks covered direct TCP, metadata and
-  UDP on ports 53 and 443. Resolver changes used mocks. Test an authorized
+  UDP on ports 53 and 443. Resolver tests include mocks and an [offline
+  system resolver](RESOLVER.md) in an isolated network namespace. Test an authorized
   deployment's DNS, host firewall, gateway access and network policies separately.
   An unreachable UDP socket is limited evidence for QUIC containment.
 - **Sensitive-site behavior.** [Reviewed synthetic controls](REVIEW-RECEIPTS.md)
   demonstrated a misleading success label and a delayed effect after revocation.
-  Frame transitions and site-specific behavior need dedicated checks. Require
-  independent server receipts for consequential outcomes. Avoid hostile sites
+  [Protected rules](REVIEW-RECEIPTS.md#application-verification) require fresh
+  independent service evidence alongside the browser marker. Approval, absence
+  checks and external commits are separate events. The service must handle
+  races and enforce idempotency. Avoid hostile sites
   with personal accounts.
 - **Retention and operator extensions.** [Synthetic marker tests](OBSERVATION-PRIVACY.md)
   cover callbacks, logs, built-in request shaping, control projections and stopped

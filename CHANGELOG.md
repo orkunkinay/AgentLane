@@ -4,8 +4,11 @@
 
 - A [scoped JavaScript SDK](docs/platform/SDK.md) with TypeScript declarations,
   grant schemas and a local capability catalog. It combines deterministic
-  controls, semantic and image observations, single-use proposals, verified
-  application outcomes, structured extraction and bounded objectives.
+  controls, semantic and image observations, single-use proposals, outcome
+  checks, structured extraction and bounded objectives.
+- [Application receipt rules](docs/platform/REVIEW-RECEIPTS.md#application-verification)
+  require a trusted service check before and after reviewed input. The SDK
+  holds subsequent input while verification is outstanding, including on resume.
 - Named model permissions, usage and cost accounting, validated routine reuse
   and [operator checkpoints](docs/platform/CHECKPOINTS.md). Unknown operations
   require reconciliation. The [fixed-call pipe](docs/platform/PORT.md) can
@@ -19,6 +22,9 @@
   completes. Launch and cleanup failures stop admission. The
   [queue API](docs/platform/FLEET.md) and CLI require an explicit cutoff to
   remove job history and reject unexpected control arguments.
+- The [stopped queue snapshot utility](docs/platform/BACKUPS.md) consolidates
+  committed WAL data and restores with an independent manifest digest.
+  The restored queue stays paused for operator review.
 - [Stop browser access](docs/platform/STOP.md) revokes the personal profile's
   bridge. Old tabs remain for human release. A fresh connection requires
   renewed consent. Review [upgrade and rollback](docs/MIGRATION.md).
