@@ -562,7 +562,9 @@
         "test/fleet-deadline.test.js",
         "test/backup-recovery.test.js",
         "test/sqlite-files.test.js",
-        "test/private-egress.test.js"
+        "test/private-egress.test.js",
+        "scripts/fleet-snapshot.mjs",
+        "test/fleet-snapshot.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -1282,7 +1284,9 @@
         "deploy/worker/private-network-test.mjs",
         "test/control-registry.test.js",
         "test/runtime-control-cli.test.js",
-        "test/sqlite-files.test.js"
+        "test/sqlite-files.test.js",
+        "scripts/fleet-snapshot.mjs",
+        "test/fleet-snapshot.test.js"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
