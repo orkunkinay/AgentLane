@@ -271,3 +271,126 @@ test('navigation alone grants no labels and each model needs explicit nonempty r
   assert.deepEqual(normalized.models[0].roles, ['textbox']);
   assert(Object.isFrozen(normalized.models[0].roles));
 });
+
+function protectedGrant(t) {
+  const f = fixture(t);
+  f.ticket.revoke();
+  const rule = {
+    ...f.policy.actions[0],
+    approval: 'required',
+    expect: { role: 'text', name: 'Complete' },
+    receipt: 'private-receipt-key',
+  };
+  const policy = { ...f.policy, maxScrolls: 1, actions: [rule] };
+  const ticket = issueGrant(f.dir, f.environment, policy);
+  const serialized = JSON.parse(JSON.stringify(ticket));
+  const broker = claimGrant(f.dir, f.environment, serialized);
+  const folder = join(f.dir, 'platform-grants');
+  const permit = () =>
+    join(
+      folder,
+      readdirSync(folder).find((x) => x.endsWith('.permit')),
+    );
+  return { ...f, rule, policy, ticket, broker, serialized, folder, permit };
+}
+test('a protected rule needs an unambiguous marker, one attempt and explicit review', (t) => {
+  const { rule, policy } = protectedGrant(t);
+  assert.equal(needsReview(rule), true);
+  for (const change of [
+    { receipt: '' },
+    { receipt: 'https://untrusted.invalid' },
+    { receipt: 123 },
+    { expect: undefined },
+    { limit: 2 },
+    { approval: 'routine' },
+  ])
+    assert.throws(
+      () => policyFor({ ...policy, actions: [{ ...rule, ...change }] }),
+      (e) => e.details?.code === 'INVALID_GRANT',
+    );
+  const other = {
+    ...rule,
+    name: 'Query Two',
+    id: 'other',
+    receipt: 'different',
+    expect: { role: 'text', name: 'Other' },
+  };
+  policyFor({ ...policy, actions: [rule, other] });
+  for (const change of [
+    { expect: rule.expect, receipt: undefined },
+    { receipt: rule.receipt },
+    { name: rule.name, value: 'other', receipt: undefined },
+  ])
+    assert.throws(() => policyFor({ ...policy, actions: [rule, { ...other, ...change }] }));
+});
+test('a serialized client cannot mint, replay or redirect a protected input authorization', (t) => {
+  const { ticket, serialized, broker, action, url, permit, rule } = protectedGrant(t);
+  assert.equal(serialized.permit, undefined);
+  assert(!JSON.stringify(broker.scope).includes(rule.receipt));
+  assert.throws(() => broker.allow('open', { url }), denied);
+  const withdraw = ticket.permit('open', { url });
+  assert.match(readFileSync(permit(), 'utf8'), /^[a-f0-9]{64}$/);
+  broker.allow('open', { url });
+  withdraw();
+  assert.throws(() => broker.allow('navigate', { url }), denied);
+  assert.throws(() => broker.allow('semanticReview', action), denied);
+  assert.throws(() => broker.allow('semanticAction', action), denied);
+  assert.throws(
+    () =>
+      broker.allow('semanticAction', {
+        direction: 'down',
+        frame: action.frame,
+        revision: action.revision,
+      }),
+    denied,
+  );
+  broker.allow('semantic', { roles: ['text'] });
+  ticket.permit('semanticReview', action);
+  assert.throws(() => broker.allow('semanticAction', action), denied);
+  const review = broker.allow('semanticReview', action);
+  assert.equal(review.review, true);
+  assert(!Object.hasOwn(review, 'receipt'));
+  assert.throws(() => broker.allow('semanticReview', action), denied);
+  ticket.permit('semanticAction', action);
+  assert.throws(() => ticket.permit('semanticAction', action), denied);
+  for (const altered of [
+    { frame: randomUUID() },
+    { revision: '2' },
+    { target: { ...action.target, x: 13 } },
+    { target: { ...action.target, ref: 'b'.repeat(32) } },
+    { expect: rule.expect },
+    { review: false },
+  ])
+    assert.throws(() => broker.allow('semanticAction', { ...action, ...altered }), denied);
+  const result = broker.allow('semanticAction', action);
+  assert.equal(result.review, true);
+  assert.equal(result.value, rule.value);
+  assert.deepEqual(result.expect, rule.expect);
+  assert(!Object.hasOwn(result, 'receipt'));
+  assert.throws(() => broker.allow('semanticAction', action), denied);
+  assert.throws(() => broker.allow('navigate', { url }), denied);
+  assert.throws(() => broker.allow('semanticReview', action), denied);
+});
+test('protected permits are fresh, private and invalid after withdrawal or revocation', (t) => {
+  const { ticket, broker, folder, permit, url } = protectedGrant(t);
+  for (const change of [
+    (path) => utimesSync(path, new Date(0), new Date(0)),
+    (path) => utimesSync(path, new Date(Date.now() + 30000), new Date(Date.now() + 30000)),
+    (path) => chmodSync(path, 0o644),
+  ]) {
+    const withdraw = ticket.permit('open', { url });
+    change(permit());
+    assert.throws(() => broker.allow('open', { url }), denied);
+    withdraw();
+    assert.throws(() => broker.allow('open', { url }), denied);
+  }
+  ticket.permit('open', { url });
+  ticket.revoke();
+  assert.throws(() => ticket.permit('open', { url }), denied);
+  assert.throws(
+    () => broker.allow('open', { url }),
+    (e) => e.details?.code === 'GRANT_REVOKED',
+  );
+  broker.cleanup();
+  assert.deepEqual(readdirSync(folder), []);
+});

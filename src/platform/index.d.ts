@@ -15,11 +15,12 @@ export type PageItem = Marker & Readonly<{ ref: string; x: number; y: number; en
 type RuleBase = Readonly<{
   id: string;
   name: string;
-  approval?: 'required' | 'routine';
-  limit?: number;
   when?: Marker;
-  expect?: Marker;
-}>;
+}> &
+  Readonly<
+    | { receipt?: never; expect?: Marker; approval?: 'required' | 'routine'; limit?: number }
+    | { receipt: string; expect: Marker; approval?: 'required'; limit?: 1 }
+  >;
 export type ActionRule = RuleBase &
   (
     | { mode: 'click'; role: 'link'; destination: string; value?: never }
@@ -220,6 +221,7 @@ export interface ActionReceipt {
   status: 'already_satisfied' | 'dispatched' | 'verified' | 'unverified' | 'refused';
   performed: boolean;
   verified: boolean;
+  evidence?: 'application';
   verificationError?: string;
 }
 export interface ObjectiveReceipt {
@@ -227,7 +229,7 @@ export interface ObjectiveReceipt {
   verified: boolean;
   steps: number;
   attempt?: string;
-  evidence?: 'checkpoint' | 'observation';
+  evidence?: 'checkpoint' | 'observation' | 'application';
   verificationError?: string;
   stopReason?: string;
   budget?: ObjectiveBudget;
@@ -260,6 +262,8 @@ export interface ExecutionEvent {
   readonly operation?: string;
   readonly ms?: number;
   readonly code?: string;
+  readonly phase?: 'before' | 'verify';
+  readonly confirmed?: boolean;
   readonly inputTokens?: number;
   readonly outputTokens?: number;
   readonly cachedInputTokens?: number;
@@ -374,6 +378,24 @@ export interface Checkpoints {
   close(): void;
 }
 export function openCheckpoints(options: { directory: string; secret: Buffer }): Checkpoints;
+export interface ReceiptRequest {
+  readonly id: string;
+  readonly key: string;
+  readonly phase: 'before' | 'verify';
+  readonly actionId: string;
+  readonly tenant: string;
+  readonly user: string;
+  readonly agent: string;
+  readonly objective: string;
+  readonly origin: string;
+  readonly expiresAt: number;
+}
+export type ReceiptState = 'absent' | 'pending' | 'committed';
+export type ReceiptAnswer = Readonly<{ id: string; key: string; state: ReceiptState }>;
+export type ReceiptVerifier = (
+  request: ReceiptRequest,
+  signal: AbortSignal,
+) => Promise<ReceiptAnswer> | ReceiptAnswer;
 export interface SessionOptions {
   policy: Policy;
   models?: readonly ModelAdapter[];
@@ -381,6 +403,8 @@ export interface SessionOptions {
   onEvent?: (event: ExecutionEvent) => void;
   onUsage?: (event: ModelUsageEvent) => void;
   checkpoints?: Checkpoints;
+  /** Required when any action declares an application receipt key. */
+  verifyReceipt?: ReceiptVerifier;
 }
 export function chromeEnvironment(options?: { signal?: AbortSignal }): Promise<string>;
 export function connectChrome(

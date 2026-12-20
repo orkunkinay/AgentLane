@@ -1,5 +1,6 @@
 import { policyFor, denied } from './policy.js';
 import { executionSession } from './session.js';
+import { requireVerifier } from './receipts.js';
 import { safeError } from './failures.js';
 export { capabilities, grantSchema } from './catalog.js';
 export { openAI, anthropic, estimateCost } from './models.js';
@@ -20,6 +21,8 @@ async function start(mode, config) {
   try {
     const { environment, models, approve, onEvent, onUsage, checkpoints, signal, proxy } = config;
     const policy = policyFor(config.policy);
+    const { verifyReceipt } = config;
+    requireVerifier(policy, verifyReceipt);
     if (signal?.aborted) throw denied('OPERATION_CANCELLED');
     if (mode === 'chrome') {
       if (approve !== undefined || proxy !== undefined) throw denied();
@@ -42,6 +45,7 @@ async function start(mode, config) {
       policy,
       models,
       approve,
+      verifyReceipt,
       onEvent,
       onUsage,
       signal,

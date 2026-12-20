@@ -19,6 +19,7 @@ import {
   fingerprint,
 } from './observation.js';
 import { safeError } from './failures.js';
+import { applicationReceipts, sameMarker } from './receipts.js';
 import { observeOptions } from './catalog.js';
 
 function duration(value = 2000) {
@@ -30,6 +31,9 @@ const outcome = (rule, status) => ({
   status,
   performed: ['dispatched', 'verified', 'unverified'].includes(status),
   verified: status === 'verified' || status === 'already_satisfied',
+  ...(rule.receipt && ['verified', 'already_satisfied'].includes(status)
+    ? { evidence: 'application' }
+    : {}),
 });
 const normalize = (value) => value.toLowerCase().replace(/\s+/gu, ' ').trim();
 const exact = (instruction, rule) =>
@@ -45,6 +49,7 @@ export function executionSession({
   boundary,
   models,
   approve,
+  verifyReceipt,
   onEvent,
   onUsage,
   checkpoints,
@@ -108,6 +113,32 @@ export function executionSession({
     activeCheckpoint?.chargeOperation();
     operations++;
   };
+  const receipts = applicationReceipts({
+    policy,
+    verifyReceipt,
+    check,
+    charge,
+    signal,
+    emit,
+    remaining: () =>
+      Math.min(
+        policy.budgets.ms - (performance.now() - start),
+        policy.expiresAt - Date.now(),
+        (objectiveDeadline ?? Infinity) - Date.now(),
+      ),
+  });
+  async function confirmMarker(expected) {
+    const rule = receipts.forMarker(expected);
+    if (!rule) return 'observation';
+    await receipts.requireState(rule, 'verify');
+    check();
+    if (sameMarker(expected, pendingVerification)) pendingVerification = undefined;
+    return 'application';
+  }
+  async function satisfied(rule, expected) {
+    await confirmMarker(expected);
+    return outcome(rule, 'already_satisfied');
+  }
   const requireOpen = () => {
     if (!opened) throw denied('SESSION_NOT_OPEN');
   };
@@ -190,7 +221,7 @@ export function executionSession({
       if (state.items.length !== raw.items.length) throw denied('OBSERVATION_INVALID');
       return { ...state, groupSizes: raw.groupSizes };
     }
-    if (observed(state, pendingVerification)) {
+    if (observed(state, pendingVerification) && !receipts.forMarker(pendingVerification)) {
       pendingVerification = undefined;
     }
     return state;
@@ -225,7 +256,10 @@ export function executionSession({
       } catch (e) {
         if (!refusedRead(e)) throw e;
       }
-      if (state && observed(state, expected)) return true;
+      if (state && observed(state, expected)) {
+        await confirmMarker(expected);
+        return true;
+      }
       if (performance.now() >= stop) return false;
       await sleep(Math.min(interval, Math.max(1, stop - performance.now())), undefined, { signal });
       interval = Math.min(500, interval * 2);
@@ -283,12 +317,13 @@ export function executionSession({
     totals.reviewRequests++;
     emit('approval.requested');
     charge();
-    let accepted;
+    let accepted, approvalExpires;
     if (backend.review) accepted = await backend.review(request, ctx);
     else {
       if (typeof approve !== 'function') throw denied('APPROVAL_REQUIRED');
       const id = randomUUID();
       const expiresAt = Math.min(Date.now() + 5000, policy.expiresAt);
+      approvalExpires = () => Date.now() >= expiresAt;
       const { tenant, user, agent, origin, objective } = policy;
       const approval = new AbortController();
       const cancel = () => approval.abort();
@@ -341,6 +376,7 @@ export function executionSession({
     check();
     emit(accepted === true ? 'approval.granted' : 'approval.denied');
     if (accepted !== true) throw denied('APPROVAL_DENIED');
+    return approvalExpires;
   }
   async function sendInput(request, checkpoint) {
     // Charge before dispatch. Unknown input can never be retried automatically.
@@ -390,7 +426,11 @@ export function executionSession({
       (options.expect.name !== rule.expect.name || options.expect.role !== rule.expect.role)
     )
       throw denied();
-    return rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+    const expected =
+      rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+    const owner = receipts.forMarker(expected);
+    if (owner && owner !== rule) throw denied();
+    return expected;
   }
   const actionRoles = (rule, expected) => [
     ...new Set([rule.role, rule.when?.role, expected?.role].filter(Boolean)),
@@ -419,7 +459,7 @@ export function executionSession({
     if ((counts.get(rule.id) ?? 0) >= rule.limit) throw denied();
     if (steps >= policy.budgets.steps) throw denied('BUDGET_EXHAUSTED');
     const state = current ?? (await read(actionRoles(rule, expected)));
-    if (observed(state, expected)) return outcome(rule, 'already_satisfied');
+    if (observed(state, expected)) return satisfied(rule, expected);
     const target = resolve(state, rule);
     if (!target || choice.revision !== state.revision || target.ref !== choice.target.ref)
       throw denied('TARGET_CHANGED');
@@ -442,7 +482,7 @@ export function executionSession({
       when: rule.when,
       expect: expected,
     });
-    await review(request, rule);
+    const approvalExpired = await review(request, rule);
     if (needsReview(rule) && !backend.review) {
       // An operator may finish reviewing after the application changes. Recheck
       // semantic identity before handing the existing frame to the executor.
@@ -455,6 +495,13 @@ export function executionSession({
         observed(latest, request.expect)
       )
         throw denied('TARGET_CHANGED');
+    }
+    // Never dispatch a protected action on silence, on an outstanding
+    // application attempt, or on an earlier commit with a missing UI marker.
+    if (rule.receipt) {
+      await receipts.requireState(rule, 'before');
+      requireCurrent(choice.proposal);
+      if (approvalExpired?.()) throw denied('APPROVAL_EXPIRED');
     }
     charge();
     checkpoint?.before(rule.id);
@@ -501,7 +548,7 @@ export function executionSession({
     const target = resolve(state, rule);
     requireCurrent(prior);
     if (prior && prior.target !== binding(state.revision, target)) throw denied('TARGET_CHANGED');
-    if (observed(state, expected)) return outcome(rule, 'already_satisfied');
+    if (observed(state, expected)) return satisfied(rule, expected);
     if (!target) throw denied('NO_ELIGIBLE_ACTION');
     return dispatch(
       { rule, target, revision: state.revision, proposal: prior },
@@ -523,7 +570,7 @@ export function executionSession({
     const { state, incomplete } = await planningView(exactRoles || choiceRoles, context);
     if (matches.length === 1 && observed(state, expected)) {
       const rule = matches[0];
-      return { ...outcome(rule, 'already_satisfied'), reused: false };
+      return { ...(await satisfied(rule, expected)), reused: false };
     }
     if (state.truncated && !matches.length) throw denied('OBSERVATION_INCOMPLETE');
     const choices = candidates(state);
@@ -575,6 +622,14 @@ export function executionSession({
       if (checkpoint?.state === 'verified') return finish('verified', { evidence: 'checkpoint' });
       if (uncertain) throw denied('OPERATION_OUTCOME_UNKNOWN');
       if (checkpoint) {
+        // Rebuild the hold from the authenticated attempt before any new
+        // observation. A different visible goal cannot settle this step.
+        const awaiting = checkpoint.awaiting && ruleFor(policy, checkpoint.awaiting);
+        if (awaiting?.receipt) {
+          if (pendingVerification && !sameMarker(pendingVerification, awaiting.expect))
+            throw denied('VERIFICATION_REQUIRED');
+          pendingVerification = awaiting.expect;
+        }
         activeCheckpoint = checkpoint;
         objectiveDeadline = checkpoint.budget.deadline;
         const remaining = objectiveDeadline - Date.now();
@@ -589,9 +644,21 @@ export function executionSession({
         : essential;
       for (;;) {
         const { state } = await planningView(essential, context, goal);
+        let confirmed;
+        if (receipts.forMarker(pendingVerification)) {
+          confirmed = pendingVerification;
+          if (!observed(state, confirmed))
+            return finish('unverified', { verificationError: 'VERIFICATION_REQUIRED' });
+          await confirmMarker(confirmed);
+          const prior = checkpoint?.awaiting;
+          if (prior && sameMarker(ruleFor(policy, prior).expect, confirmed))
+            checkpoint.stepVerified(prior);
+        }
         if (observed(state, goal)) {
+          const evidence = sameMarker(goal, confirmed) ? 'application' : await confirmMarker(goal);
+          check();
           checkpoint?.verified();
-          return finish('verified', { evidence: 'observation' });
+          return finish('verified', { evidence });
         }
         // A missing goal or alternative cannot be inferred from a partial
         // list. The caller can inspect a narrower scope before continuing.
@@ -624,12 +691,14 @@ export function executionSession({
           return finish('unverified', { verificationError: receipt.verificationError });
         if (receipt.verified && expect?.role === goal.role && expect.name === goal.name) {
           checkpoint?.verified();
-          return finish('verified', { evidence: 'observation' });
+          return finish('verified', { evidence: receipt.evidence ?? 'observation' });
         }
         if (receipt.status === 'verified') checkpoint?.stepVerified(rule.id);
       }
     } catch (e) {
       if (e?.details?.mayHaveExecuted) return finish('unknown');
+      if (e?.details?.code === 'RECEIPT_REQUIRED')
+        return finish('unverified', { verificationError: 'RECEIPT_REQUIRED' });
       if (e?.details?.code === 'BUDGET_EXHAUSTED' || terminal === 'BUDGET_EXHAUSTED')
         return finish('budget_exhausted');
       if (local.size) return finish('blocked', { stopReason: safeError(e).code });

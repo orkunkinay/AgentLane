@@ -45,9 +45,11 @@ const rule = z
     destination: z.string().max(2048).optional(),
     when: conditionSchema.optional(),
     expect: conditionSchema.optional(),
+    receipt: identifier.optional(),
     approval: z.enum(['required', 'routine']).default('required'),
     limit: bounded(100, 1),
   })
+  .refine((a) => !a.receipt || (!!a.expect && a.approval === 'required' && a.limit === 1))
   .refine((a) => (a.role === 'link' ? !!a.destination : a.role === 'button' || !a.destination))
   .refine((a) =>
     a.mode === 'click'
@@ -62,7 +64,11 @@ const rule = z
 const reviewWords =
   /\b(send|submit|pay|purchase|buy|transfer|delete|destroy|share|invite|export|upload|grant|install|authorize|password|remove|publish|confirm|approve|sign[ -]?in|log[ -]?in|place order|subscribe|unsubscribe)\b/i;
 export function needsReview(action) {
-  return action.approval !== 'routine' || reviewWords.test(action.name.normalize('NFKC'));
+  return (
+    !!action.receipt ||
+    action.approval !== 'routine' ||
+    reviewWords.test(action.name.normalize('NFKC'))
+  );
 }
 export const policySchema = z.strictObject({
   tenant: identifier,
@@ -118,6 +124,9 @@ export function policyFor(input, now = Date.now()) {
   if (!parsed.success) throw denied('INVALID_GRANT');
   const p = parsed.data;
   const distinct = (a) => new Set(a).size === a.length;
+  // A receipt identifies one preauthorized application operation. Neither
+  // its control nor its completion marker can also describe a weaker rule.
+  const protectedRules = p.actions.filter((a) => a.receipt);
   try {
     const site = new URL(p.origin);
     if (
@@ -152,6 +161,15 @@ export function policyFor(input, now = Date.now()) {
       ) ||
       p.models.some((m) => m.roles.some((role) => !p.readRoles.includes(role))) ||
       !distinct(p.actions.map((a) => a.id)) ||
+      !distinct(protectedRules.map((a) => a.receipt)) ||
+      protectedRules.some((rule) =>
+        p.actions.some(
+          (other) =>
+            other !== rule &&
+            ((other.role === rule.role && other.name === rule.name) ||
+              (other.expect?.role === rule.expect.role && other.expect.name === rule.expect.name)),
+        ),
+      ) ||
       !distinct(p.actions.map((a) => JSON.stringify([a.mode, a.role, a.name, a.value]))) ||
       !distinct(p.models.map((m) => m.id)) ||
       (!p.pixels && p.models.some((m) => m.vision)) ||

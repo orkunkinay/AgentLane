@@ -133,6 +133,10 @@
             ],
             "additionalProperties": false
           },
+          "receipt": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_.-]{1,100}$"
+          },
           "approval": {
             "default": "required",
             "type": "string",
