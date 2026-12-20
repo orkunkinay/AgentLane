@@ -79,7 +79,9 @@ qualification or general eight-hour service availability.
 The split worker and gateway pilot also passed a controlled termination and
 recovery, three verified collections, three duplicate suppressions and three
 metrics checks. The [completed split-image checks](SPLIT-ENDURANCE.md)
-verified 300 objectives over 15 hours and 240 over 12 hours on separate
-builds. Both reconciled the controlled worker loss without duplicate requests.
+verified 300 objectives over 15 hours, 240 over 12 hours and another
+240 over 10 hours on separate builds. The last run used the
+[scanned locked arm64 pair](results/current-images.json). All three
+reconciled the controlled worker loss without duplicate requests.
 Keep the results separate from the superseded combined image and from
 production availability measurements.

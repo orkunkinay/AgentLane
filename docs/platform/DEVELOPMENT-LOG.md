@@ -411,3 +411,11 @@ The fixed handback passed [three private trials](TAKEOVER-SCOPE.md), including t
 The [15h and 12h runs](SPLIT-ENDURANCE.md) and the [bounded AMD64 emulation](AMD64.md) passed. All four [image inventories](results/current-images.json) were rescanned. The locked arm64 run started at 07:45:35 UTC and needs its final 240-cycle ledger, exit and cleanup check around 17:46. Do not restart it. Native AMD64 and live public networking remain unqualified.
 
 Finish [inventory](inventory.json) review, record independent review findings and verify the delivery bundle. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).
+
+## Integration checkpoint · 20 December 2026, 17:39 UTC
+
+The [independent review](FINAL-AUDIT.md) covers all 48 inventory records and the follow-up on aliased CLI paths. `f876f9c` passed 758 tests on both Node 22.13 and Node 24.18. Both external verifier receipts matched 1,033 files. The [earlier CLI evidence was corrected](INTEGRATION.md#verifier-invocation). No runtime changes since that build.
+
+The [personal matrix](PERSONAL-MATRIX.md) passed 40/40 on identical extension bytes. The extracted 31-case run at `9cd0f7b` passed. A repeat on `f876f9c` is underway. Preserve its complete result. The [15h and 12h worker ledgers](SPLIT-ENDURANCE.md) passed. Do not restart the locked 10h run. Collect its final 240-cycle ledger and clean exit around 17:46 UTC.
+
+Next, link both results and verify the final source delivery against `f876f9c`. [Remaining limits](FINAL-AUDIT.md#remaining-limits-and-release-decisions) include physical macOS participation, hosted CI, native AMD64, live egress, hostile tenants and real provider billing. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).

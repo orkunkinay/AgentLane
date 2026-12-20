@@ -627,7 +627,8 @@
         "docs/platform/EXECUTION-RETENTION.md",
         "docs/platform/BACKUPS.md",
         "docs/platform/results/restart.json",
-        "docs/platform/RESTART.md"
+        "docs/platform/RESTART.md",
+        "docs/platform/results/private-endurance-locks.json"
       ],
       "limitations": "Surviving metadata cannot restore a login or tab. A supervisor must replace failed processes. Bounded Docker restarts are opt-in and do not cover host or daemon loss."
     },
@@ -726,9 +727,11 @@
         "docs/platform/results/private-endurance-split.json",
         "docs/platform/results/private-endurance-protected.json",
         "docs/platform/results/amd64-locks.json",
-        "docs/platform/results/current-images.json"
+        "docs/platform/results/current-images.json",
+        "docs/platform/results/private-endurance-locks.json",
+        "docs/platform/SPLIT-ENDURANCE.md"
       ],
-      "limitations": "The locked AMD64 smoke passed under full-system emulation. Native AMD64, real off-host egress and hostile tenant isolation remain unqualified. Linux arm64 protected worker endurance verified in a synthetic network."
+      "limitations": "The locked arm64 worker completed its synthetic ten-hour run and the locked AMD64 smoke passed under full-system emulation. Native AMD64, real off-host egress, production scaling and hostile tenant isolation remain unqualified."
     },
     {
       "id": "DX-01",
@@ -834,7 +837,8 @@
         "docs/platform/PRIVATE-ENDURANCE.md",
         "docs/platform/PRESSURE.md",
         "docs/platform/results/pool-capacity.json",
-        "docs/platform/results/virtual-desktop-mixed.json"
+        "docs/platform/results/virtual-desktop-mixed.json",
+        "docs/platform/results/private-endurance-locks.json"
       ],
       "limitations": "Prometheus text is a local one-shot snapshot. Cgroup pressure metrics are advisory. One target per queue. Application-specific dashboards, actual provider billing and backup retention belong to trusted downstream operators."
     },
@@ -948,9 +952,11 @@
         "docs/platform/results/virtual-editing.json",
         "docs/platform/results/qualification-31-release-source.json",
         "docs/platform/results/selected-observation.json",
-        "docs/platform/results/qualification-31-final.json"
+        "docs/platform/results/qualification-31-final.json",
+        "docs/platform/results/private-endurance-locks.json",
+        "docs/platform/SPLIT-ENDURANCE.md"
       ],
-      "limitations": "Virtual desktop, private network denial, scripted cost, local models, browser soak and two completed 12h and 15h split-worker trials recorded. Physical macOS interaction and real provider charges remain unmeasured."
+      "limitations": "Virtual desktop, private network denial, scripted costs, local models, browser soak and separate 15h, 12h and 10h split-worker trials recorded. Physical macOS interaction and real provider charges remain unmeasured."
     },
     {
       "id": "DOC-01",
@@ -1267,7 +1273,8 @@
         "docs/platform/results/container-privacy-storage.json",
         "docs/platform/NETWORK-TESTS.md",
         "docs/platform/RESOLVER.md",
-        "docs/platform/results/resolver.json"
+        "docs/platform/results/resolver.json",
+        "docs/platform/results/private-endurance-locks.json"
       ],
       "limitations": "Worker network_mode none and a read-only Unix socket were tested on Linux arm64. Direct TCP, metadata and UDP failed with no route. The egress process still requires a trusted resolver, host firewall and tenant isolation. Live DNS, arbitrary deployments and hostile tenants remain unqualified."
     },
@@ -1731,7 +1738,8 @@
         "docs/platform/results/current-images.json",
         "docs/platform/results/virtual-editing.json",
         "docs/platform/results/amd64-locks.json",
-        "docs/platform/results/qualification-31-final.json"
+        "docs/platform/results/qualification-31-final.json",
+        "docs/platform/results/private-endurance-locks.json"
       ],
       "limitations": "Independent source review within this project. The review closes identified defects within the tested scope and records outstanding deployment and measurement limits. It confers no third-party certification."
     }

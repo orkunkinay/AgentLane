@@ -6,13 +6,15 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 17:39 UTC
+## Current checkpoint · 20 December 2026, 17:46 UTC
 
-The [independent review](FINAL-AUDIT.md) covers all 48 inventory records and the follow-up on aliased CLI paths. `f876f9c` passed 758 tests on both Node 22.13 and Node 24.18. Both external verifier receipts matched 1,033 files. The [earlier CLI evidence was corrected](INTEGRATION.md#verifier-invocation). No runtime changes since that build.
+[Independent review](FINAL-AUDIT.md) and [inventory](inventory.json) cover all 48 records. There are 43 verified within their stated limits, four partial and one architectural alternative. No ongoing qualification or pending browser action remains. The [development log](DEVELOPMENT-LOG.md) retains superseded checkpoints.
 
-The [personal matrix](PERSONAL-MATRIX.md) passed 40/40 on identical extension bytes. The extracted 31-case run at `9cd0f7b` passed. A repeat on `f876f9c` is underway. Preserve its complete result. The [15h and 12h worker ledgers](SPLIT-ENDURANCE.md) passed. Do not restart the locked 10h run. Collect its final 240-cycle ledger and clean exit around 17:46 UTC.
+Runtime and tests are pinned at `f876f9c`. [Both Node versions](results/release-checks.json) passed 758/758. Both external verifier receipts matched. The Node 24 extraction required the receipt before installation. The [extracted browser and example suite](results/qualification-31-final.json) passed 31/31. The [personal matrix](PERSONAL-MATRIX.md) passed 40/40 on identical extension bytes. See [integration evidence](INTEGRATION.md) for failures and corrections.
 
-Next, link both results and verify the final source delivery against `f876f9c`. [Remaining limits](FINAL-AUDIT.md#remaining-limits-and-release-decisions) include physical macOS participation, hosted CI, native AMD64, live egress, hostile tenants and real provider billing. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).
+The [three split-worker trials](SPLIT-ENDURANCE.md) completed 300, 240 and 240 objectives respectively. The locked arm64 run completed ten hours. Each controlled worker loss retained the unknown outcome until reconciliation. Cleanup and independent request counts passed.
+
+Build delivery files from committed sources following the [release procedure](RELEASE.md). The local bundle contains its own checksum list and a receipt comparing delivered files with the tested revision. No push, installation, store submission, hosted CI or deployment occurred. The open qualification boundaries are [listed in the audit](FINAL-AUDIT.md#remaining-limits-and-release-decisions). Do not infer physical macOS isolation, provider billing, native AMD64 or live production networking from these checks.
 
 ## Baseline
 
