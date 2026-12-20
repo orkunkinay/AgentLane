@@ -42,7 +42,7 @@ export async function runTakeoverScope(virtualRig) {
       'Deliberate Chrome focus changes occur only inside the rig-owned disposable profile.',
     ],
   };
-  let rig, peer;
+  let rig, peer, flags, ownerPage, peerTarget, responseWindow;
   const server = createServer((request, response) => {
     const path = new URL(request.url, 'http://fixture').pathname;
     response.setHeader('Cache-Control', 'no-store');
@@ -62,7 +62,7 @@ export async function runTakeoverScope(virtualRig) {
         (owner ? 'Takeover owner' : agent ? 'Independent peer' : 'Human draft') +
         '</title>' +
         (agent
-          ? '<h1>Synthetic sample</h1><button style="position:absolute;left:40px;top:120px;width:180px;height:50px">Record sample</button><p role="status"></p><script>document.querySelector("button").onclick=async()=>{await fetch("/record-' +
+          ? '<h1>Synthetic sample</h1><button style="position:absolute;left:40px;top:120px;width:180px;height:50px">Record sample</button><p role="status"></p><script>globalThis.received={mousedown:0,mouseup:0,click:0}; for (const event of Object.keys(received))document.addEventListener(event,()=>received[event]++);document.querySelector("button").onclick=async()=>{await fetch("/record-' +
             (owner ? 'owner' : 'peer') +
             '",{method:"POST"});document.querySelector("[role=status]").textContent="Sample recorded"}</script>'
           : '<h1>Synthetic human activity</h1><input aria-label="Draft" value="unchanged synthetic draft">'),
@@ -80,7 +80,7 @@ export async function runTakeoverScope(virtualRig) {
       resourceMode: 'conserve',
     });
     report.browser = rig.metadata.browserVersion.product;
-    const flags = async (phase) => {
+    flags = async (phase) => {
       const value = await rig.worker.evaluate(async (human) => {
         const lane = globalThis.benchLane;
         const windows = await chrome.windows.getAll();
@@ -103,7 +103,7 @@ export async function runTakeoverScope(virtualRig) {
     await popup.locator('#access-consent').waitFor({ state: 'hidden' });
     report.stage = 'open-owners';
     await rig.call('open', { url: origin + '/agent' });
-    const page = await rig.ready();
+    ownerPage = await rig.ready();
     await rig.call('screenshot');
     peer = new Client({ name: 'takeover-scope-peer', version: '1' });
     await peer.connect(
@@ -135,7 +135,6 @@ export async function runTakeoverScope(virtualRig) {
     };
     await callPeer('open', { url: origin + '/peer' });
     // Select only the private fixture's exact loopback URL.
-    let peerTarget;
     await until(() => {
       peerTarget = rig.context.pages().find((p) => p.url() === origin + '/peer');
       return Boolean(peerTarget);
@@ -212,7 +211,7 @@ export async function runTakeoverScope(virtualRig) {
       check(final.focused !== 2, 'SIMULTANEOUS_FOCUS_REPORTED');
       throw Error('Focus did not return');
     }
-    await flags('returned');
+    responseWindow = await flags('returned');
     report.stage = 'handback';
     await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
     await until(
@@ -234,7 +233,7 @@ export async function runTakeoverScope(virtualRig) {
     report.stage = 'owner-click';
     await rig.call('click', { frame: freshOwner.frame, x: 100, y: 140 });
     report.stage = 'owner-marker';
-    await page.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
+    await ownerPage.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
     report.stage = 'confirm';
     check(
       effects.peer === 1 && effects.owner === 1 && effects.unexpected === 0,
@@ -279,9 +278,32 @@ export async function runTakeoverScope(virtualRig) {
       stage: report.stage,
       code,
       broker,
+      ...(error.interruptedFocus ? { interruptedFocus: true } : {}),
       ...(broker ? { refusedBeforeDispatch: error.refusedBeforeDispatch === true } : {}),
     });
   } finally {
+    if (responseWindow) {
+      try {
+        await delay(120);
+        const end = await flags('settled');
+        report.input = await Promise.all(
+          [ownerPage, peerTarget].map((page) =>
+            page.evaluate(() => ({
+              active: document.visibilityState === 'visible',
+              press: globalThis.received.mousedown,
+              release: globalThis.received.mouseup,
+              click: globalThis.received.click,
+            })),
+          ),
+        );
+        if (end.epoch !== responseWindow.epoch || end.agent || !end.usual)
+          report.failures.push({ stage: 'confirm', code: 'UNEXPECTED_FOCUS' });
+        if (report.input.some((v) => v.press !== 1 || v.release !== 1 || v.click !== 1))
+          report.failures.push({ stage: 'confirm', code: 'UNPAIRED_OR_MISSING_INPUT' });
+      } catch {
+        report.failures.push({ stage: 'confirm', code: 'FINAL_STATE_UNAVAILABLE' });
+      }
+    }
     try {
       await peer?.close();
     } catch {

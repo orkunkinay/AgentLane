@@ -158,6 +158,7 @@ export async function createRig(origin, options) {
           const code = r.structuredContent?.code;
           if (typeof code === 'string' && /^[A-Z][A-Z_]{1,63}$/.test(code)) error.name = code;
           const details = r.structuredContent;
+          error.interruptedFocus = details?.reasonCode === 'FOCUS_ISOLATION_UNSUPPORTED';
           if (details?.mayHaveExecuted === false) error.refusedBeforeDispatch = true;
           const scope = details?.resource?.scope;
           if (['owner', 'shared'].includes(scope)) error.resourceScope = scope;
