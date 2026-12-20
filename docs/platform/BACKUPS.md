@@ -6,6 +6,15 @@ Treat restoration as an operator-controlled recovery procedure. Keep workers and
 their supervisors stopped throughout inspection. Opening a queue does not start
 a worker, but a service restarted against an unpaused snapshot can claim stale jobs.
 
+The [file checks](../../src/platform/sqlite-files.js) reject paths with broad
+permission bits, links, wrong owners or nonregular files at the database or
+its recovery files. Stores that can initialize themselves refuse an absent
+main file beside an orphaned recovery file. These checks do not establish
+that a set of files belongs to one snapshot. Use the recorded archive
+digests. Protect the parent directory against concurrent changes.
+See [SQLite's WAL guidance](https://sqlite.org/wal.html) and the
+[stopped-store checks](../../test/sqlite-files.test.js).
+
 Use this sequence for a stopped-queue drill with synthetic data before adopting
 it for a deployment.
 

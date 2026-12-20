@@ -313,7 +313,8 @@
         "docs/platform/results/model-comparison.json",
         "docs/platform/EXTRACT-ROLES.md",
         "docs/platform/ACTION-SCOPE.md",
-        "docs/platform/results/action-scope.json"
+        "docs/platform/results/action-scope.json",
+        "docs/platform/INTEGRATION.md"
       ],
       "limitations": "Role projections default to no labels and separately restrict model reads. Global traversal limits still apply. Authorized pixels may contain sensitive data. Hybrid tests use scripted vision and establish no accuracy advantage."
     },
@@ -559,7 +560,9 @@
         "test/execution-retention.test.js",
         "test/fleet-cli.test.js",
         "test/fleet-deadline.test.js",
-        "test/backup-recovery.test.js"
+        "test/backup-recovery.test.js",
+        "test/sqlite-files.test.js",
+        "test/private-egress.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -648,7 +651,9 @@
         "docs/platform/results/amd64-protected.json",
         "docs/platform/TEARDOWN.md",
         "docs/platform/CAPACITY.md",
-        "docs/platform/results/pool-capacity.json"
+        "docs/platform/results/pool-capacity.json",
+        "docs/platform/results/storage-images.json",
+        "docs/platform/results/container-privacy-storage.json"
       ],
       "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
     },
@@ -910,7 +915,8 @@
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
         "docs/platform/QUALIFICATION.md",
-        "docs/platform/results/qualification.json"
+        "docs/platform/results/qualification.json",
+        "docs/platform/results/qualification-28.json"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
@@ -1115,7 +1121,9 @@
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
         "docs/platform/results/private-gateway.json",
-        "docs/platform/results/private-network.json"
+        "docs/platform/results/private-network.json",
+        "docs/platform/results/container-privacy-storage.json",
+        "docs/platform/NETWORK-TESTS.md"
       ],
       "limitations": "Worker network_mode none and a read-only Unix socket were tested on Linux arm64. Direct TCP, metadata and UDP failed with no route. The egress process still requires a trusted resolver, host firewall and tenant isolation. Live DNS, arbitrary deployments and hostile tenants remain unqualified."
     },
@@ -1196,7 +1204,9 @@
         "test/browser-stop.test.js",
         "experiments/emergency-stop.mjs",
         "experiments/personal-matrix.mjs",
-        "test/personal-matrix.test.js"
+        "test/personal-matrix.test.js",
+        "test/runtime-control-cli.test.js",
+        "test/control-registry.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -1240,7 +1250,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/platform-checkpoints.test.js",
         "test/platform-host.test.js",
@@ -1260,7 +1270,10 @@
         "test/observation-privacy.test.js",
         "test/backup-recovery.test.js",
         "test/private-records-fixture.test.js",
-        "deploy/worker/private-network-test.mjs"
+        "deploy/worker/private-network-test.mjs",
+        "test/control-registry.test.js",
+        "test/runtime-control-cli.test.js",
+        "test/sqlite-files.test.js"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
@@ -1271,9 +1284,10 @@
         "docs/platform/EXECUTION-RETENTION.md",
         "docs/platform/OBSERVATION-PRIVACY.md",
         "docs/platform/BACKUPS.md",
-        "docs/platform/results/container-privacy.json"
+        "docs/platform/results/container-privacy.json",
+        "docs/platform/results/container-privacy-storage.json"
       ],
-      "limitations": "Fresh synthetic markers cover application output, callbacks, provider request shaping, the browser broker, Docker logs, stopped queue purge and restore. Control-store projections and external operator hooks need separate review. No provider, client, snapshot, RAM or physical erasure guarantee."
+      "limitations": "Local canary, projection, crash, restore and purge checks cover the recorded cases. Request IDs remain operator metadata. Use opaque values. Old backups can restore private bytes. No client, provider, heap, snapshot or physical erasure guarantee."
     },
     {
       "id": "SEC-014",
@@ -1309,7 +1323,8 @@
         "docs/platform/results/port.json",
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
-        "docs/platform/results/deadline-images.json"
+        "docs/platform/results/deadline-images.json",
+        "docs/platform/results/storage-images.json"
       ],
       "limitations": "Arm64 and amd64 image package scans passed the recorded snapshot. The superseded combined worker is not suitable for deployment. New advisories and external components require ongoing review. Final source, extension, and migration checks pending."
     },

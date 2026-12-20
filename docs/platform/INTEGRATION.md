@@ -52,6 +52,13 @@ not establish that a given test used the packaged Chrome extension.
 
 ## Follow-up
 
+- `c7c8857` tests raw role projection inside the SDK's bounded read loop. A
+  normal run observed one heading read and a forced late invalidation took
+  two. Both opened once. The ungranted and empty raw requests each required
+  a pre-dispatch permission denial. The matching late-scroll trial recorded
+  one visit and one effect per browser. These focused reruns leave the fifth
+  rehearsal's failed result intact.
+
 - `8a94640` supplied the missing asset. `45b65ed` retries only a proved
   pre-dispatch navigation refusal. The targeted browser workflow passed twice.
 - `cccff19` made workspace admission deterministic in child fixtures and added

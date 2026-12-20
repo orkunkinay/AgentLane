@@ -50,6 +50,19 @@ and [Node security advisories](https://nodejs.org/en/blog/vulnerability/).
 
 ## Measured results
 
+The [storage and gateway correction](results/storage-images.json) at `720cead`
+passed fresh arm64 and amd64 image scans against the same advisory snapshot.
+Both platforms had zero high and critical package matches on both images.
+Use this correction or a reviewed successor. [Earlier gateways lost their
+interprocess lock](NETWORK-TESTS.md#concurrent-gateway-startup) after an
+attempted second start from the same process. The arm64 gateway passed the
+new lock check three times. The worker passed sandbox and collection checks.
+Both [network and privacy cases](results/container-privacy-storage.json)
+passed after the correction. The worker and gateway inputs were unchanged
+between their two fixture revisions. No native amd64 browser run is implied.
+
+### Deadline build before the lock correction
+
 On 20 December 2026 the [deadline-aware builds](results/deadline-images.json)
 from `a41c794` passed sequential local scans with Trivy 0.77.0 and the same
 19 December 19:08 UTC database. High and critical counts were zero for both

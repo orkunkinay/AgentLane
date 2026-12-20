@@ -71,3 +71,32 @@ service probing was deliberately avoided; absence of interfaces and routes is th
 verified boundary. The sidecar's real external egress bridge, live DNS changes,
 production public services, hostile tenants and arbitrary browser versions remain
 separate qualification work. No universal SSRF or isolation claim follows.
+
+## Concurrent gateway startup
+
+A duplicate start in the same process used to fail while quietly releasing
+the live gateway's interprocess lock. Checking the listener from that same
+process missed the failure. The [regression](../../test/private-egress.test.js)
+opens a disposable Unix gateway and asks a separate Node process to acquire
+and immediately roll back an exclusive SQLite transaction. It checks before
+and after a refused duplicate start and after explicit closure.
+
+| Environment | Source | Initial | After duplicate | After close | Runs |
+| --- | --- | --- | --- | --- | ---: |
+| Darwin arm64, Node 24.18.0 | `d8c9638` | held | **available** | stopped at failed assertion | 1 |
+| Linux arm64, Node 24.24.0 | [`a41c794` gateway](results/deadline-images.json) | held | **available** | stopped at failed assertion | 1 |
+| Darwin arm64, Node 24.18.0 | `720cead` | held | held | available | 3 |
+| Linux arm64, Node 24.24.0 | [`720cead` gateway](results/storage-images.json) | held | held | available | 3 |
+
+Run `node --test test/private-egress.test.js`. For the Linux check the same
+test file was mounted read-only under `/app/test` in each local gateway image,
+using `--test-name-pattern='duplicate local'`, no network, an owner-only tmpfs,
+no capabilities and a read-only root filesystem. No actual outside service
+was contacted. All three corrected Darwin rounds also exercised kill and
+stale-socket recovery alongside restore and file checks.
+
+The fix uses filesystem metadata and lets SQLite manage its own descriptors.
+Opening and closing a second descriptor to inspect a live database can drop
+POSIX locks elsewhere in that process. See [SQLite's locking guidance](https://www.sqlite.org/howtocorrupt.html#_posix_advisory_locks_canceled_by_a_separate_thread_doing_close_).
+This is a local lock for a single private directory. It does not arbitrate
+independent hosts or defend against a malicious process under the same UID.
