@@ -7,13 +7,11 @@ Only its short-lived setup helper gets NET_ADMIN. The browser uses the shipped
 sandbox/seccomp settings with one CPU, 2 GiB, 256 PIDs and a read-only root. No
 ports are published. Private host/browser data and external destinations are absent.
 
-Run the existing short smoke for normal development. To run the optional endurance
-fixture after building the test image described in DEPLOYMENT.md, use
-
-```sh
-AGENTLANE_ENDURANCE_CYCLES=60 AGENTLANE_ENDURANCE_INTERVAL_MS=46000 \
-  node deploy/worker/https-endurance.mjs orchestrate
-```
+These measurements are historical. The fixture used the earlier bridge
+topology. For the current worker and gateway, use the
+[private endurance procedure](PRIVATE-ENDURANCE.md). Do not deploy the
+superseded image. The earlier experiment ran 60 cycles at a nominal
+46-second interval.
 
 The expected duration is approximately 45 minutes plus setup. There is one active
 browser at a time. Each cycle reopens the persistent queue, submits the same job

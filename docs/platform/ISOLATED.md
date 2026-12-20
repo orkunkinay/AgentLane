@@ -1,5 +1,10 @@
 # Isolated browser backend
 
+Start with [the verified browser installer](ENGINE.md). The private
+`launchIsolated` production path requires the pinned stable executable.
+`launchFixture` may use the locked Playwright browser on synthetic loopback
+pages. A missing or damaged stable engine stops production startup.
+
 `src/platform/isolated.js` launches a new sandboxed Chromium process and a nonpersistent context for one task and one exact public HTTPS origin. Production launch requires an internal CONNECT proxy. The operator must provide process memory/CPU limits and deny direct egress through the deployment network. Browser request routing cannot enforce an OS network boundary. No real profile or authentication material is imported.
 
 The backend exports `launchIsolated({origin, proxy, signal})` and an explicitly separate synthetic `launchFixture({origin, signal})` limited to an exact loopback HTTP origin with a port. Each returns `open`, `navigate`, `read`, `capture`, `perform`, `close` and aggregate `stats`. Call context accepts a cancellation signal and synchronous authority fence. The controller must supply a fence for grants, expiry and revocation. A single operation runs at a time. Navigation and frame changes invalidate screenshots. Each action consumes its screenshot token and checks the requested revision. Semantic references belong to the current isolated world and are checked by the packaged semantic helper.

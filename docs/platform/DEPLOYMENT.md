@@ -23,8 +23,7 @@ Choose a public HTTPS origin that you are authorized to automate.
 }
 ```
 
-Do not put credentials, browser cookies or private profile paths in the build
-context. `deploy/worker/Dockerfile.dockerignore` allowlists package manifests,
+Build on a trusted Linux host. Keep browser profiles and all secrets out of the build context. `deploy/worker/Dockerfile.dockerignore` allowlists package manifests,
 source JavaScript and the required entry points. Configuration is mounted read-only
 and excluded from the image. Persistent queue records may contain private task data.
 The worker runs as UID 1000. Make the file readable by that UID without
@@ -80,21 +79,21 @@ and [scheduling](POOL.md). Increasing capacity creates independent slots in
 one process. For horizontal scale assign disjoint job IDs to independent queue
 shards. Never mount one live SQLite queue across hosts.
 
-The image pins official Node 24 Bookworm by multi-platform digest and checks exact
-Playwright 1.65.1 before installing its matching Chromium. `npm ci --ignore-scripts
---omit=dev` uses the committed lockfile. Browser system packages come from Debian's
-package repositories during the build, so the current Dockerfile does not provide
-byte-for-byte reproducible OS package installation. Record image digest, dependency
-inventory and scan results for each candidate release. Preserve third-party license
-files in `deploy/worker` when distributing this configuration.
+The build uses separate, locked worker and gateway targets. Read
+[image qualification](IMAGES.md) and [browser provisioning](ENGINE.md) before
+promoting either image. Only the test helper includes certificate and namespace
+utilities. Production uses only the worker and gateway. Retain the exact tested
+digest pair. The initial qualification covers Linux arm64. Native x64 sandbox
+and host-specific validation remain necessary.
 
 ### Operate and roll back
 
 Memory, CPU, process count, shared memory and temporary storage are bounded. The
 root filesystem is read-only, `/tmp` is ephemeral and `/state` is the only persistent
-writable mount. `init: true` reaps child processes. Queue health checks are local. The egress health check connects to the private
-socket. Neither contacts the destination. A lost socket stops new claims. A failed process stays stopped for
-operator review. External supervisors may restart the service only while respecting
+writable data mount on the worker. The gateway also has its own socket volume.
+`init: true` reaps child processes. Queue health checks are local. The gateway
+health check connects to the private socket. Neither contacts the destination.
+A lost socket stops new claims. A failed process stays stopped for operator review. External supervisors may restart the service only while respecting
 the queue's uncertain-outcome reconciliation contract.
 
 Use `docker compose ... stop` for a controlled stop. Inspect queue health and unknown
@@ -110,111 +109,6 @@ not hostile-tenant isolation or universal production suitability. Playwright's
 namespace seccomp profile for crawling. This deployment keeps those controls and
 adds restricted worker networking and resource limits.
 
-## Earlier bridge and sandbox evidence
-
-At the initial 2026-12-19 checkpoint, Compose configuration and assertions for
-non-root identity, read-only roots, internal worker networking and absence of
-published ports passed. The pinned seccomp profile parsed with a default-deny
-policy and namespace syscall allowances. Entry-point syntax and formatting passed.
-The Linux/arm64 image built successfully with Node 24.24.0, Playwright 1.65.1 and
-Chromium 159.0.8154.6 (build 1255). The first sandbox launch failed because upstream
-seccomp gated `chroot` on a dropped container capability. The local profile now
-permits that syscall while Linux still checks namespace capabilities. Container
-capabilities remain dropped, and no-new-privileges remains enabled. See the
-[Linux user namespace capability model](https://man7.org/linux/man-pages/man7/user_namespaces.7.html).
-The second synthetic sandbox launch passed with network disabled, a read-only root,
-UID 1000, the shipped seccomp profile and the documented resource ceilings. The
-original failed trial is retained in ignored local artifacts. Fleet init and local
-health also passed using a disposable named volume with networking disabled.
-
-The tested image digest was
-`sha256:ee651fdc44330130217a86739a55692dd470f1944641c2042cf3b81c5c6e16a5`.
-This is development validation, not a published release image. Synthetic collection also passed through the real Fleet queue, `workOnce` and
-`launchFixture`, with one fixture HTTP request, expected extracted heading, no
-request on a second empty-queue run and rejection of a disallowed task path.
-The test injects an adapter mapping the loopback fixture origin to its logical
-public-origin grant. It does not test production origin enforcement, public HTTPS,
-DNS egress, host gateway denial or a live proxy connection.
-
-The exact collection test used the following invocation from the repository root.
-The image tag is a disposable local development image, not a registry release.
-
-```sh
-docker --context desktop-linux run --rm \
-  --name agentlane-collection-fixture-20261219 --network none \
-  --user 1000:1000 --read-only --cap-drop ALL \
-  --security-opt no-new-privileges:true \
-  --security-opt seccomp=deploy/worker/seccomp.json --init \
-  --pids-limit 256 --memory 2g --cpus 2 --shm-size 256m \
-  --tmpfs /tmp:rw,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=1770 \
-  --mount type=bind,source="$PWD/deploy/worker/collection-smoke.mjs",target=/app/deploy/worker/collection-smoke.mjs,readonly \
-  agentlane-platform-worker-20261219:fixture \
-  node /app/deploy/worker/collection-smoke.mjs
-```
-
-The test returned `synthetic_collection_passed` and
-`productionEgressTested: false`. External egress enforcement needs separate
-integration evidence.
-
-A separate controlled Docker network trial passed using the real sidecar and
-sandboxed `launchIsolated` worker. The fixture TCP server lived on a second internal
-network. The sidecar first connected once to establish that the fixture was live.
-The worker could not connect directly across networks. Its explicit CONNECT request
-for a synthetic hostname mapped to that fixture's private address returned 403.
-Actual Chromium navigation through the proxy also failed. The fixture ledger stayed
-at exactly one baseline connection. The test created and removed only its own
-containers and networks and published no ports.
-
-```sh
-node deploy/worker/network-smoke.mjs orchestrate agentlane-platform-worker-20261219:fixture
-```
-
-The orchestrator defaults to Docker context `desktop-linux`. Set
-`AGENTLANE_DOCKER_CONTEXT` explicitly for an authorized Linux test daemon. The test
-uses two internal networks so it cannot make an external production request. It
-checks private-address denial and cross-network isolation. It does not establish
-successful public HTTPS tunneling, external DNS denial, host gateway isolation,
-Internet-facing firewall configuration or malicious-tenant containment. A positive
-public HTTPS test requires an authorized controlled public endpoint whose DNS and
-TLS configuration satisfy the unchanged production egress policy.
-
-## Positive HTTPS collection fixture
-
-The namespace-only HTTPS smoke executes the real production `launchIsolated`,
-`startEgress`, Fleet queue and `workOnce` against a synthetic heading. It creates
-one internal Docker network. A short-lived setup helper assigns `11.0.0.1/32` to
-loopback inside a dedicated container network namespace. No public subnet is routed
-through the Docker VM or host. The runtime proxy and browser retain all capability
-drops. Only the setup helper has NET_ADMIN. A synthetic self-signed certificate is
-trusted in the disposable browser container's NSS database. Host trust and personal
-browser profiles remain untouched. Production IP validation and TLS checking stay
-active. The certificate and key are removed with the fixture directory.
-
-```sh
-docker --context desktop-linux build -t agentlane-platform-https-fixture:20261219 -f deploy/worker/https-fixture.Dockerfile .
-node deploy/worker/https-smoke.mjs orchestrate agentlane-platform-https-fixture:20261219
-```
-
-The test-only Dockerfile derives from the existing local development image
-`agentlane-platform-worker-20261219:fixture` and adds `iproute2` and NSS tools.
-Build the normal worker image under that local tag first when reproducing it.
-These tools and setup capabilities are absent from the shipped runtime image.
-
-On 2026-12-19 the positive collection passed on Docker Desktop Linux/arm64 with
-sandboxed Chromium 159. The expected heading was returned, the HTTPS fixture saw
-exactly one request, and a second worker visit found an empty queue. Both fixture
-networks stayed internal. The negative network smoke also passed again with one
-baseline TCP connection and zero extra connections after direct, CONNECT and
-browser denials. A first positive-fixture orchestration attempt failed because
-Docker forbids `--add-host` with container network sharing. A dedicated read-only
-fixture hosts file resolved that harness configuration issue.
-
-This establishes a successful production code path in a controlled namespace.
-External DNS, production public TLS infrastructure, general host-gateway isolation,
-long-running workloads and hostile tenant containment still require their own
-qualification. The runtime Dockerfile now copies the project license and seccomp
-third-party notices into the image, and its context allowlist includes those files.
-
 ## Configuration parser consistency
 
 The worker and browser now share document-path and proxy parsing. Encoded paths,
@@ -224,8 +118,8 @@ configuration from accepting a job that the browser will later refuse. Proxy URL
 must be canonical HTTP origins with an explicit nondefault port and a valid DNS
 hostname or IP literal. Credentials, trailing-dot hostnames, paths and normalization
 are refused. The documented `http://egress:8080` configuration remains valid. Existing
-configurations that relied on normalized URLs require an explicit corrected grant;
-no running configuration is rewritten automatically.
+configurations that relied on normalized URLs require an explicit corrected grant. Existing queue identity remains bound to the original
+configuration.
 
 The proxy destination is operator configuration and must still point to the paired
 internal sidecar. URL syntax does not attest network placement. The CONNECT proxy
@@ -238,8 +132,8 @@ precedes the current loopback-only Compose topology.
 
 ## Loopback-only qualification
 
-[Two controlled Compose runs](results/private-gateway.json) on Linux arm64 used
-the production Dockerfile and the default service commands, identities, sandbox
+[Controlled Compose runs](results/private-gateway.json) on Linux arm64 used
+the worker and gateway images and the default service commands, identities, sandbox
 and security settings. The fixture isolated the egress process from the internet
 as well, mapped a synthetic hostname in its own namespace and added a temporary
 fixture certificate to worker tmpfs. The TLS private key stayed on the synthetic
@@ -258,20 +152,43 @@ The temporary projects and volumes were removed. A separate forced-exit
 [listener test](../../test/private-egress.test.js) verified recovery of a stale
 socket and refusal to replace live or unrelated paths.
 
-To reproduce on local Docker Desktop, use a dedicated Linux test engine with
-Compose support for `!reset`, OpenSSL and sufficient scratch space. The first
-build creates the production image. The second adds namespace and certificate
-utilities only to the synthetic fixture image. Use the fixture command in a
-disposable checkout and ensure these local test tags are unused.
+Reproduce on an authorized local Docker engine with Compose support for
+`!reset`, OpenSSL and sufficient scratch space. Choose the local context,
+using `default` on a standard Linux engine. The synthetic check creates its
+own project, installs the test certificate only in worker tmpfs and removes
+its own volumes. The TLS key stays in a private temporary directory.
 
 ```sh
 export AGENTLANE_DOCKER_CONTEXT=desktop-linux
-docker --context "$AGENTLANE_DOCKER_CONTEXT" build -t agentlane-platform-worker-20261219:fixture -f deploy/worker/Dockerfile .
-docker --context "$AGENTLANE_DOCKER_CONTEXT" build -t agentlane-platform-https-fixture:20261219 -f deploy/worker/https-fixture.Dockerfile deploy/worker
-node deploy/worker/private-smoke.mjs orchestrate agentlane-platform-worker-20261219:fixture
+run=$(node -p 'require("node:crypto").randomUUID()')
+worker="agentlane-qualification:worker-$run"
+gateway="agentlane-qualification:gateway-$run"
+fixture="agentlane-qualification:test-$run"
+docker --context "$AGENTLANE_DOCKER_CONTEXT" build -t "$worker" --target runtime -f deploy/worker/Dockerfile .
+docker --context "$AGENTLANE_DOCKER_CONTEXT" build -t "$gateway" --target egress -f deploy/worker/Dockerfile .
+docker --context "$AGENTLANE_DOCKER_CONTEXT" build -t "$fixture" --build-arg "WORKER_IMAGE=$worker" -f deploy/worker/https-fixture.Dockerfile deploy/worker
+node deploy/worker/private-smoke.mjs orchestrate "$worker" "$fixture" "$gateway"
 ```
+
+Run [both package scans](IMAGES.md#check-both-images) against these local
+image IDs. Confirm the [endurance test](PRIVATE-ENDURANCE.md) independently
+before sustained operation. Never deploy the synthetic helper.
 
 The worker checks a configured local proxy and loopback interfaces. A public
 resolver, production firewall, host kernel, hostile tenant and encrypted HTTP
 semantics remain separate deployment responsibilities. Do not infer general
 network isolation on another host from these results.
+
+## Historical tests
+
+The earlier bridge fixtures at `95d616e` used a combined Debian development
+image. They recorded one independent HTTPS request for one approved collection,
+zero additional requests to a forbidden network, a [45-minute recovery run](ENDURANCE.md)
+and two initial failures. Chrome needed the reviewed namespace `chroot`
+seccomp rule while keeping container capabilities dropped. The fixture also
+had to replace an unsupported extra-host setting on a shared network namespace.
+See the [Linux user namespace model](https://man7.org/linux/man-pages/man7/user_namespaces.7.html).
+A later attempt to allocate an additional internal bridge network exhausted
+the local address pool. The current worker uses loopback and a Unix socket.
+No unrelated Docker network was removed. Historical image scans failed the
+current release threshold. Retain the measurements and use a reviewed new image.

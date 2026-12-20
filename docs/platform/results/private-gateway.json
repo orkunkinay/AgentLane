@@ -72,6 +72,24 @@
       "mainDocumentRequests": 1,
       "externalNetwork": false,
       "cleanup": true
+    },
+    {
+      "phase": "multi-architecture-lock",
+      "recipe": "15d2906",
+      "workerImage": "sha256:c77f948f51a8398a6fa368ec06455de1e4962e97e11b09c0c38f1670f89b4dea",
+      "gatewayImage": "sha256:78fa0f0b60591e7c5b6f54097ccf9cdbd328b40c16860a7c558b692974d459a5",
+      "helperImage": "sha256:58d8c1598131b653874414b9912eac4c39d9305edc58d41e4d41766f8c6d8c94",
+      "offHostRoutes": 0,
+      "loopbackOnly": true,
+      "readOnlySocketMount": true,
+      "directTcp": "ENETUNREACH",
+      "metadataTcp": "ENETUNREACH",
+      "udp53": "ENETUNREACH",
+      "unlistedConnect": 403,
+      "verifiedExtractions": 1,
+      "mainDocumentRequests": 1,
+      "externalNetwork": false,
+      "cleanup": true
     }
   ]
 }

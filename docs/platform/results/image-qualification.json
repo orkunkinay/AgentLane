@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "scanner": "0.77.0",
+  "database": "2026-12-19T19:08:14.660479824Z",
+  "baseRevision": "95d616e",
+  "superseded": {
+    "id": "sha256:5fa25f8a63392cacda80b69c1209a953ee82ae6d62d41a51a5dc4294d205f248",
+    "os": {
+      "Family": "debian",
+      "Name": "12.15"
+    },
+    "bytes": 2170615714,
+    "reportSha256": "6e07f8cce29aa09899bf7893153dbb6fffedc840853f557f2ba089e71c0a99b9",
+    "severityMatches": {
+      "HIGH": 601,
+      "CRITICAL": 20
+    },
+    "distinctAdvisories": 234,
+    "withFix": 32,
+    "reports": [
+      {
+        "type": "debian",
+        "packages": 480,
+        "matches": 599
+      },
+      {
+        "type": "node-pkg",
+        "packages": 246,
+        "matches": 22
+      }
+    ]
+  },
+  "recipeRevision": "15d2906",
+  "scans": [
+    {
+      "scanner": "0.77.0",
+      "database": {
+        "updated": "2026-12-19T19:08:14.660479824Z",
+        "next": "2026-12-20T19:08:14.660479283Z"
+      },
+      "node": "v24.24.0",
+      "browser": "159.0.8154.112",
+      "images": [
+        {
+          "role": "runtime",
+          "id": "sha256:c77f948f51a8398a6fa368ec06455de1e4962e97e11b09c0c38f1670f89b4dea",
+          "architecture": "arm64",
+          "bytes": 750151517,
+          "os": 81,
+          "npm": 4,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "84bd2f1fbec77f5f77daa8e91df26892a92b26e427b5d52afbd7066c30ef02a7",
+          "sbomSha256": "4fa7548353ac91d9db70c0ed984d3a35be5fae4d4d7e85c82108801dfb79b78e"
+        },
+        {
+          "role": "egress",
+          "id": "sha256:78fa0f0b60591e7c5b6f54097ccf9cdbd328b40c16860a7c558b692974d459a5",
+          "architecture": "arm64",
+          "bytes": 144176644,
+          "os": 25,
+          "npm": 2,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "eeaac4f226345cf1978d4ae0f62e038b3333fb654203b400217e1128290e74d7",
+          "sbomSha256": "cf46a94fa44a350d6291a75cf1947af922c1a223b4da325246a19e8ef8fedbe0"
+        }
+      ],
+      "engine": {
+        "tree": "52ec6880d3038e36c429868a3069937a9b3a5fb34c57b77b82b0afe55096b01f",
+        "archive": "c9133d3f2ab193c266b6b5611e65d30813c8168896e15d00440df4030757bd00"
+      },
+      "completed": "2026-12-20T00:23:21.572Z"
+    },
+    {
+      "scanner": "0.77.0",
+      "database": {
+        "updated": "2026-12-19T19:08:14.660479824Z",
+        "next": "2026-12-20T19:08:14.660479283Z"
+      },
+      "node": "v24.24.0",
+      "browser": "159.0.8154.112",
+      "images": [
+        {
+          "role": "runtime",
+          "id": "sha256:fdc1b12882873d4b941e13299100330eedea2d6998cf37ed1b713e4a59c4a027",
+          "architecture": "amd64",
+          "bytes": 757066017,
+          "os": 83,
+          "npm": 4,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "f06b2d35e071cb30534addd2a8073e7a93062026eb389454efe74dffd374b84c",
+          "sbomSha256": "fb8b9af1acc806abc7d4b4ed5f072bdd001704059838de76f3e15bb6ba10aa90"
+        },
+        {
+          "role": "egress",
+          "id": "sha256:ac5a38d2d22b31238ac1bf90bc86e796fbfc7b1450d607e8b6256a1c76bc0617",
+          "architecture": "amd64",
+          "bytes": 149158601,
+          "os": 25,
+          "npm": 2,
+          "high": 0,
+          "critical": 0,
+          "reportSha256": "ba746db32b96c9438ddd8de6afb75b78b7adde7ca1befa00faf68a6ec17e3302",
+          "sbomSha256": "47e100880e287a594be626ba0bd977912a931d604465deb9de8682ce8407101c"
+        }
+      ],
+      "engine": {
+        "tree": "23ab085fbe1d9170d72502fa886ddc9ea0f75f22de6d673bf450dac382436638",
+        "archive": "698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802"
+      },
+      "completed": "2026-12-20T00:24:24.900Z"
+    }
+  ],
+  "runtimeChecks": [
+    {
+      "arch": "arm64",
+      "engine": "159.0.8154.112",
+      "host": "Docker Desktop arm64",
+      "sandbox": "passed",
+      "loopbackCollection": "passed",
+      "privateHttps": "passed"
+    },
+    {
+      "arch": "amd64",
+      "host": "Docker Desktop arm64 with user-mode QEMU",
+      "sandbox": "failed",
+      "reason": "No usable sandbox. SIGTRAP during browser launch. No relaxation attempted."
+    }
+  ]
+}
