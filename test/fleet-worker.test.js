@@ -175,3 +175,81 @@ test('worker rejects paths that the browser would refuse before queue creation',
     else assert.throws(() => validateConfig({ ...base, paths: [path] }));
   }
 });
+
+test('article worker opt-in preserves grouped typed output and immutable scope', async (t) => {
+  const { f, config } = fixture(t);
+  const fields = [
+    { name: 'title', role: 'heading', type: 'string' },
+    { name: 'venue', role: 'text', type: 'string', prefix: 'Venue' },
+  ];
+  const task = { id: 'articles', path: '/', fields, records: { container: 'article', limit: 2 } };
+  submitCollection(f, config, task);
+  submitCollection(f, config, task);
+  let reads = 0;
+  const launch = async () => ({
+    open: async () => {},
+    read: async (ctx) => {
+      ctx.check();
+      assert(Object.isFrozen(ctx.records));
+      assert.deepEqual(ctx.records, { container: 'article', limit: 2 });
+      reads++;
+      return {
+        origin: config.origin,
+        truncated: false,
+        groupSizes: [2, 2],
+        items: [
+          ['heading', 'One'],
+          ['text', 'Venue Hall A'],
+          ['heading', 'Two'],
+          ['text', 'Venue Hall B'],
+        ].map(([role, name], i) => ({ role, name, ref: (i + 1).toString(16).padStart(32, '0') })),
+      };
+    },
+    close: async () => {},
+  });
+  assert.equal((await workOnce(f, config, { launch, capacity: 2 })).state, 'succeeded');
+  assert.equal(reads, 1);
+  assert.deepEqual(f.status('articles', { includePrivate: true }).result, {
+    extent: 'viewport',
+    records: [
+      { title: 'One', venue: 'Hall A' },
+      { title: 'Two', venue: 'Hall B' },
+    ],
+  });
+  assert.equal((await workOnce(f, config, { launch, capacity: 2 })).worked, false);
+});
+test('legacy job payload omits record mode and article cancellation cannot publish output', async (t) => {
+  const { f, config } = fixture(t);
+  submitCollection(f, config, job('legacy'));
+  const payload = f.status('legacy', { includePrivate: true }).payload;
+  assert(!Object.hasOwn(payload, 'records'));
+  f.control('cancel', { id: 'legacy' });
+  submitCollection(f, config, {
+    id: 'article-cancel',
+    path: '/',
+    records: { container: 'article', limit: 1 },
+    fields: [
+      { name: 'title', role: 'heading', type: 'string' },
+      { name: 'venue', role: 'text', type: 'string', prefix: 'Venue' },
+    ],
+  });
+  const launch = async () => ({
+    open: async () => {},
+    read: async () => {
+      f.control('cancel', { id: 'article-cancel' });
+      return {
+        origin: config.origin,
+        truncated: false,
+        groupSizes: [2],
+        items: [
+          { role: 'heading', name: 'One', ref: '1'.repeat(32) },
+          { role: 'text', name: 'Venue Hall A', ref: '2'.repeat(32) },
+        ],
+      };
+    },
+    close: async () => {},
+  });
+  await workOnce(f, config, { launch, capacity: 2 });
+  assert.notEqual(f.status('article-cancel').state, 'succeeded');
+  assert.equal(f.status('article-cancel', { includePrivate: true }).result, null);
+});

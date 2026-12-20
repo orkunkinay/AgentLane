@@ -80,6 +80,112 @@ export function collectionResult(observation, fields, origin) {
   }
   return result;
 }
+// Article membership is supplied by the trusted browser reader, never by a model.
+export function validateRecords(records) {
+  object(records, ['container', 'limit']);
+  if (
+    Object.keys(records).length !== 2 ||
+    records.container !== 'article' ||
+    !Number.isInteger(records.limit) ||
+    records.limit < 1 ||
+    records.limit > 16
+  )
+    throw Error('Invalid collection records');
+  return Object.freeze({ container: 'article', limit: records.limit });
+}
+export function validateRecordFields(fields) {
+  if (!Array.isArray(fields) || fields.length < 2 || fields.length > 16)
+    throw Error('Invalid record fields');
+  const headings = fields.filter((f) => f?.role === 'heading');
+  if (
+    headings.length !== 1 ||
+    headings[0].type !== 'string' ||
+    headings[0].prefix !== undefined ||
+    (headings[0].index !== undefined && headings[0].index !== 0)
+  )
+    throw Error('Invalid record heading');
+  for (const field of fields) {
+    if (
+      field?.required === false ||
+      (field?.role !== 'heading' && (field?.prefix === undefined || field?.index !== undefined))
+    )
+      throw Error('Invalid record field');
+  }
+  const clean = validateFields(fields);
+  const prefixes = clean.filter((f) => f.role !== 'heading').map((f) => f.prefix);
+  if (
+    prefixes.some((prefix, i) =>
+      prefixes.some(
+        (other, j) =>
+          i !== j && (prefix === other || prefix.startsWith(other) || other.startsWith(prefix)),
+      ),
+    )
+  )
+    throw Error('Overlapping record prefixes');
+  return Object.freeze(clean.map((field) => Object.freeze(field)));
+}
+export function recordResult(observation, fields, origin, records) {
+  const config = validateRecords(records),
+    selected = validateRecordFields(fields);
+  const bad = () => {
+    throw Object.assign(Error('Record evidence not ready'), { code: 'FIELD_NOT_READY' });
+  };
+  if (
+    observation?.origin !== origin ||
+    observation.truncated !== false ||
+    !Array.isArray(observation.items) ||
+    !observation.items.length ||
+    observation.items.length > 96 ||
+    !Array.isArray(observation.groupSizes) ||
+    !observation.groupSizes.length ||
+    observation.groupSizes.length > config.limit
+  )
+    bad();
+  const sizes = observation.groupSizes;
+  if (
+    sizes.some((n) => !Number.isInteger(n) || n < 1 || n > 96) ||
+    sizes.reduce((a, b) => a + b, 0) !== observation.items.length
+  )
+    bad();
+  const refs = new Set(),
+    roles = new Set(selected.map((f) => f.role));
+  for (const item of observation.items) {
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      Array.isArray(item) ||
+      !roles.has(item.role) ||
+      typeof item.ref !== 'string' ||
+      !/^[0-9a-f]{32}$/.test(item.ref) ||
+      refs.has(item.ref) ||
+      typeof item.name !== 'string' ||
+      !item.name.length ||
+      item.name.length > 160 ||
+      /[\p{Cc}\p{Cf}]/u.test(item.name) ||
+      item.name !== item.name.trim().replace(/\s+/gu, ' ')
+    )
+      bad();
+    refs.add(item.ref);
+  }
+  const output = [];
+  let offset = 0;
+  for (const size of sizes) {
+    const items = observation.items.slice(offset, offset + size);
+    offset += size;
+    if (items.filter((i) => i.role === 'heading').length !== 1) bad();
+    try {
+      output.push(
+        Object.freeze(collectionResult({ origin, items, truncated: false }, selected, origin)),
+      );
+    } catch {
+      bad();
+    }
+  }
+  const result = Object.freeze({ extent: 'viewport', records: Object.freeze(output) });
+  if (Buffer.byteLength(JSON.stringify(result)) > 65536) bad();
+  return result;
+}
+
 const fail = (code) => {
   throw Object.assign(Error(code), { code });
 };

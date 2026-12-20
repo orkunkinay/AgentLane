@@ -1,4 +1,10 @@
-import { validateFields, collectionResult } from './fields.js';
+import {
+  validateFields,
+  collectionResult,
+  validateRecords,
+  validateRecordFields,
+  recordResult,
+} from './fields.js';
 export { collectionResult } from './fields.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute } from 'node:path';
@@ -77,7 +83,7 @@ export function openFleet(input, { init = false } = {}) {
     : new Fleet(c.directory, c.tenant, configHash(c));
 }
 export function validateCollection(input, config) {
-  object(input, ['id', 'path', 'fields', 'timeoutMs', 'priority', 'dependencies']);
+  object(input, ['id', 'path', 'fields', 'records', 'timeoutMs', 'priority', 'dependencies']);
   const { id, path, fields, timeoutMs = 60000, priority = 0, dependencies = [] } = input;
   if (
     !name(id) ||
@@ -95,8 +101,17 @@ export function validateCollection(input, config) {
     dependencies.some((d) => !name(d))
   )
     throw Error('Invalid collection job');
-  const clean = validateFields(fields);
-  return { id, path, fields: clean, timeoutMs, priority, dependencies };
+  const records = input.records === undefined ? undefined : validateRecords(input.records);
+  const clean = records ? validateRecordFields(fields) : validateFields(fields);
+  return {
+    id,
+    path,
+    fields: clean,
+    ...(records ? { records } : {}),
+    timeoutMs,
+    priority,
+    dependencies,
+  };
 }
 export function assertFleetConfig(fleet, config) {
   const c = validateConfig(config),
@@ -110,7 +125,11 @@ export function submitCollection(fleet, config, input) {
   const job = validateCollection(input, config);
   return fleet.submit({
     id: job.id,
-    payload: { path: job.path, fields: job.fields },
+    payload: {
+      path: job.path,
+      fields: job.fields,
+      ...(job.records ? { records: job.records } : {}),
+    },
     timeoutMs: job.timeoutMs,
     priority: job.priority,
     dependencies: job.dependencies,
@@ -194,6 +213,7 @@ export async function workOnce(
       signal: controller.signal,
       check,
       readRoles: Object.freeze([...new Set(job.fields.map((field) => field.role))]),
+      ...(job.records ? { records: job.records } : {}),
     };
     check();
     await backend.open(config.origin + job.path, ctx);
@@ -205,7 +225,9 @@ export async function workOnce(
       const observation = await backend.read(ctx);
       check();
       try {
-        result = collectionResult(observation, job.fields, config.origin);
+        result = job.records
+          ? recordResult(observation, job.fields, config.origin, job.records)
+          : collectionResult(observation, job.fields, config.origin);
         break;
       } catch (error) {
         if (error.code !== 'FIELD_NOT_READY') throw error;
