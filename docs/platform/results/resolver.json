@@ -1,0 +1,312 @@
+{
+  "format": 1,
+  "platform": "linux/arm64",
+  "fixture": "deploy/worker/resolver-fixture.mjs",
+  "network": "none",
+  "gatewayImage": "sha256:be1ef00d26289bf7870e8e4bfd372a31630504f0c0df4462b8edc2da7903873f",
+  "toolsImage": "sha256:f291d2d1261582ae0dda0e2cac460de0114044fab855f1fca3f87db9c196fc95",
+  "runs": [
+    {
+      "recorded": "2026-12-20T05:55:02.899Z",
+      "revision": "d903768182b2c64fa10d67d2769f918fbcd77177",
+      "success": false,
+      "stage": "gateway-startup",
+      "containersRemoved": 3,
+      "volumeRemoved": null,
+      "temporaryFilesRemoved": true,
+      "reason": "egress_start_failed"
+    },
+    {
+      "recorded": "2026-12-20T05:56:41.092Z",
+      "revision": "4617f893719daa24a8a7c5230a8e7dde99ccb5f3",
+      "success": false,
+      "stage": "synthetic-server",
+      "containersRemoved": 2,
+      "volumeRemoved": true,
+      "temporaryFilesRemoved": true,
+      "reason": "missing existsSync import in synthetic server guard"
+    },
+    {
+      "recorded": "2026-12-20T05:57:24.269Z",
+      "revision": "a419cd8ac5c637616b05e507d1e6a1897994d849",
+      "success": true,
+      "stage": "system-resolver-probe",
+      "containersRemoved": 3,
+      "volumeRemoved": true,
+      "temporaryFilesRemoved": true,
+      "result": {
+        "passed": true,
+        "publicTls": true,
+        "mixedDenied": true,
+        "privateDenied": true,
+        "numericPinning": true,
+        "changedDnsDenied": true,
+        "ledger": {
+          "queries": [
+            {
+              "mode": "public",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1"
+              ]
+            },
+            {
+              "mode": "public",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "mixed",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1",
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "mixed",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "private",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "private",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "flip",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1"
+              ]
+            },
+            {
+              "mode": "flip",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "flip",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "flip",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            }
+          ],
+          "tls": 2,
+          "bytes": 27
+        }
+      }
+    },
+    {
+      "recorded": "2026-12-20T05:57:53.870Z",
+      "revision": "0f42053e7afd0aa5b924968e9805d4fc3aee7259",
+      "success": true,
+      "stage": "system-resolver-probe",
+      "containersRemoved": 3,
+      "volumeRemoved": true,
+      "temporaryFilesRemoved": true,
+      "result": {
+        "passed": true,
+        "publicTls": true,
+        "mixedDenied": true,
+        "privateDenied": true,
+        "numericPinning": true,
+        "changedDnsDenied": true,
+        "ledger": {
+          "queries": [
+            {
+              "mode": "public",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1"
+              ]
+            },
+            {
+              "mode": "public",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "mixed",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1",
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "mixed",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "private",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "private",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "flip",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1"
+              ]
+            },
+            {
+              "mode": "flip",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "flip",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "flip",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            }
+          ],
+          "tls": 2,
+          "bytes": 27
+        }
+      }
+    },
+    {
+      "recorded": "2026-12-20T05:58:02.747Z",
+      "revision": "0f42053e7afd0aa5b924968e9805d4fc3aee7259",
+      "success": true,
+      "stage": "system-resolver-probe",
+      "containersRemoved": 3,
+      "volumeRemoved": true,
+      "temporaryFilesRemoved": true,
+      "result": {
+        "passed": true,
+        "publicTls": true,
+        "mixedDenied": true,
+        "privateDenied": true,
+        "numericPinning": true,
+        "changedDnsDenied": true,
+        "ledger": {
+          "queries": [
+            {
+              "mode": "public",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1"
+              ]
+            },
+            {
+              "mode": "public",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "mixed",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1",
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "mixed",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "private",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "private",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "flip",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "11.0.0.1"
+              ]
+            },
+            {
+              "mode": "flip",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            },
+            {
+              "mode": "flip",
+              "type": 1,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": [
+                "127.0.0.1"
+              ]
+            },
+            {
+              "mode": "flip",
+              "type": 28,
+              "name": "resolver.agentlane-fixture.org",
+              "answers": []
+            }
+          ],
+          "tls": 2,
+          "bytes": 27
+        }
+      }
+    }
+  ]
+}

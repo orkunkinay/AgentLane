@@ -47,7 +47,10 @@ worker script or WebSocket upgrade. The two runtime containers and synthetic hel
 along with the fixture's named volumes, were removed after the test. Active
 endurance projects were untouched.
 
-The resolver test uses a controlled Node DNS mock and local TCP server. The first
+A [separate offline experiment](RESOLVER.md) exercises the gateway image's Linux
+system resolver against a synthetic DNS responder with no off-host route.
+
+The unit resolver test uses a controlled Node DNS mock and local TCP server. The first
 lookup returns a public numeric address. Before dialing, the mock resolver changes
 to a private address; the accepted tunnel still uses the already validated numeric
 address. Later private, mixed public/private and unavailable resolver responses all

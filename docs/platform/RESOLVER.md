@@ -5,8 +5,8 @@ It complements mocked DNS unit tests by exercising the gateway image's actual
 `dns.lookup` and system resolver. No production source, Compose file, browser
 sandbox or application-worker privileges change.
 
-The orchestrator creates only uniquely named disposable containers in the selected
-Docker context. An anchor has `network=none`. A one-shot helper receives NET_ADMIN
+The orchestrator creates uniquely named disposable containers and one volume in a
+Docker context whose endpoint must be a local Unix socket. An anchor has `network=none`. A one-shot helper receives NET_ADMIN
 only in that anchor's namespace to put `11.0.0.1/32` on its loopback interface. The
 address is public-classified by the unchanged egress policy but has no off-host
 route. It is never contacted on the host or Internet.
@@ -19,7 +19,8 @@ no-new-privileges and bounded resources. A mounted test `resolv.conf` names only
 127.0.0.1. DNS is not monkeypatched, replaced with hosts entries or injected into
 Node APIs. The gateway's real owner-only Unix socket carries CONNECT requests.
 
-Only setup/cleanup helpers receive CHOWN for the disposable test socket directory.
+The image seeds a 0700 socket directory in a dedicated Docker volume. The
+server mounts the directory read-only. No fixture receives CHOWN.
 The server and probe verify Linux container context, explicit fixture opt-in,
 loopback-only interfaces and absence of non-loopback/default IPv4 routes before
 opening sockets. No host display, Docker socket mount, published port, real site,
@@ -48,12 +49,11 @@ queries are intentionally unsupported. If the actual resolver needs unsupported
 behavior or retries A queries, preserve the failed result and qualify the fixture
 before expanding it. Do not change production validation to obtain a pass.
 
-## Coordinator procedure
+## Reproduce
 
-Do not run against a personal browser or deployment. Prepare the existing reviewed
-egress and tools images locally first; this fixture never builds or pulls images.
-Use immutable ARM64 local image IDs, not mutable tags. The tools image must contain
-`sleep`, `ip` and `chown`, as used by the existing private-network fixture. Host
+Use a dedicated local test engine. Prepare the reviewed egress and tools images
+locally first. The fixture requires immutable ARM64 image IDs, builds nothing
+and disables pulls. The tools image must contain `sleep` and `ip`. Host
 OpenSSL is required solely to generate an ephemeral synthetic certificate.
 
 ```sh
@@ -68,7 +68,7 @@ Replace both placeholders with actual 64-digit local IDs. First inspect the chos
 context and images as usual. The orchestrator checks ARM64 architecture and uses
 `--pull never`. It creates no persistent volumes or Docker networks. Container
 names and temporary data belong only to that run. Cleanup removes its containers
-and restores ownership only on its temporary directory before deleting it.
+and volume, then deletes the private temporary directory.
 A cleanup failure is recorded and makes the result unsuccessful.
 
 The shared report-output helper preserves a private per-run JSON report beneath
@@ -77,9 +77,20 @@ IDs, current stage, synthetic DNS/TLS counters, failure classification, bounded
 fixture-container logs on failure and cleanup results. It never replaces an older
 trial. A failed trial is evidence, not a passing deployment qualification.
 
-At introduction, four pure fixture tests pass. No Docker or browser trial has been
-run by the implementing agent. The coordinator must execute and inspect the
-end-to-end report before claiming actual Linux ARM system-resolver qualification.
+## Local results
+
+[All five runs](results/resolver.json) used the same ARM64 image IDs on
+20 December 2026. The first failed at gateway startup. The fixture switched
+from a host socket directory to the deployment's volume layout and set explicit
+permissions on synthetic inputs in a private directory. The next run stopped
+when the Linux guard encountered a missing file API import. Neither reached
+the resolver probe. Both cleaned up.
+
+Three subsequent runs completed all four scenarios. Each recorded ten questions
+(five A, five AAAA), two successful TLS connections and 27 echoed bytes. The
+second tunnel stayed usable after the address changed. A new tunnel to that
+name was refused. All three runs removed the volume, containers and temporary
+files. Four pure fixture tests also passed.
 
 This does not establish Internet DNS behavior, DNSSEC, public routing, IPv6 resolver
 interoperability, every libc configuration or protection from a compromised

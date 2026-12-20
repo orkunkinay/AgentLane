@@ -634,7 +634,9 @@
         "experiments/recurring-events.mjs",
         "test/recurring-events.test.js",
         "test/private-records-fixture.test.js",
-        "deploy/worker/pool-capacity.mjs"
+        "deploy/worker/pool-capacity.mjs",
+        "deploy/worker/resolver-fixture.mjs",
+        "test/resolver-fixture.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
@@ -653,7 +655,9 @@
         "docs/platform/CAPACITY.md",
         "docs/platform/results/pool-capacity.json",
         "docs/platform/results/storage-images.json",
-        "docs/platform/results/container-privacy-storage.json"
+        "docs/platform/results/container-privacy-storage.json",
+        "docs/platform/RESOLVER.md",
+        "docs/platform/results/resolver.json"
       ],
       "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
     },
@@ -1117,14 +1121,18 @@
         "deploy/worker/private-smoke.mjs",
         "deploy/worker/private-endurance.mjs",
         "deploy/worker/private-network-test.mjs",
-        "test/network-resolution.test.js"
+        "test/network-resolution.test.js",
+        "deploy/worker/resolver-fixture.mjs",
+        "test/resolver-fixture.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
         "docs/platform/results/private-gateway.json",
         "docs/platform/results/private-network.json",
         "docs/platform/results/container-privacy-storage.json",
-        "docs/platform/NETWORK-TESTS.md"
+        "docs/platform/NETWORK-TESTS.md",
+        "docs/platform/RESOLVER.md",
+        "docs/platform/results/resolver.json"
       ],
       "limitations": "Worker network_mode none and a read-only Unix socket were tested on Linux arm64. Direct TCP, metadata and UDP failed with no route. The egress process still requires a trusted resolver, host firewall and tenant isolation. Live DNS, arbitrary deployments and hostile tenants remain unqualified."
     },
