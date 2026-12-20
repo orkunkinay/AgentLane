@@ -544,7 +544,7 @@ export class Lane {
     try {
       await this.command(s, method, down, revision);
     } catch (error) {
-      if (error.details?.code === 'OBSERVATION_REQUIRED' || (witness && !s.operation?.dispatched)) {
+      if (!s.operation?.dispatched) {
         s.releasePending = false;
         if (s.persistent) await this.checkpoint();
       }
@@ -610,15 +610,15 @@ export class Lane {
       this.assertCompanionParent(operation.companionParent);
     const trackedNavigation =
       method === 'Page.navigate' && ['navigate', 'followHere'].includes(operation?.op);
+    // A selected tab can raise its unfocused window on the very first
+    // press. Check both Chrome's last answer and events during that read.
+    const effect =
+      /^(Input\.|Page\.navigate$)/.test(method) ||
+      (method === 'Runtime.callFunctionOn' && !['followHere', 'semantic'].includes(operation?.op));
+    if (effect) this.requireBackground(owner, tab);
     let timer;
     try {
-      if (
-        operation &&
-        (/^(Input\.|Page\.navigate$)/.test(method) ||
-          (method === 'Runtime.callFunctionOn' &&
-            !['followHere', 'semantic'].includes(operation.op)))
-      )
-        operation.dispatched = true;
+      if (operation && effect) operation.dispatched = true;
       const dispatch = this.api.debugger.sendCommand(
         { tabId: s.tabId, ...(s.childSessionId ? { sessionId: s.childSessionId } : {}) },
         method,
@@ -696,6 +696,28 @@ export class Lane {
         ? 'The browser blocked this document navigation.'
         : 'Chrome reported a navigation failure.',
     );
+  }
+  requireBackground(s, tab) {
+    if (tab.active === false && !s.operation?.selectionChanged) return;
+    clearObservation(s);
+    throw new CoordinationError(
+      'BACKGROUND_TAB_REQUIRED',
+      'Chrome did not confirm an unselected background tab. Further input was blocked.',
+      {
+        humanActionRequired: true,
+        recovery:
+          'Ask the browser owner to select the blank AgentLane tab in the lane window, return to their usual window, then take a fresh observation.',
+      },
+    );
+  }
+  tabActivated(tabId, windowId) {
+    if (windowId !== this.windowId) return;
+    for (const s of this.sessions.values()) {
+      if (s.tabId !== tabId) continue;
+      clearObservation(s);
+      s.frameInvalidation = 'Tab selected in the lane';
+      if (s.operation?.active) s.operation.selectionChanged = true;
+    }
   }
   focusChanged(windowId) {
     if (windowId !== this.windowId) return;

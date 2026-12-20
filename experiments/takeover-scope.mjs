@@ -266,6 +266,7 @@ export async function runTakeoverScope(virtualRig) {
     const broker = [
       'OBSERVATION_REQUIRED',
       'FOCUS_ISOLATION_UNSUPPORTED',
+      'BACKGROUND_TAB_REQUIRED',
       'RENDERER_TIMEOUT',
       'OPERATION_OUTCOME_UNKNOWN',
       'SESSION_RECOVERY_REQUIRED',

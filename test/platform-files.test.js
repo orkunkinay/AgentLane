@@ -18,7 +18,7 @@ function rig() {
     windows: { get: async () => window },
     tabs: {
       create: async () => {
-        const tab = { id: ++serial, windowId: 7 };
+        const tab = { id: ++serial, windowId: 7, active: false };
         tabs.set(tab.id, tab);
         return tab;
       },

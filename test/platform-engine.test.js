@@ -78,3 +78,13 @@ test('installer rejects unpinned input before extraction and leaves no engine', 
   await assert.rejects(run('--check'));
   assert.deepEqual(await readdir(join(root, 'artifacts/isolated')), []);
 });
+
+test('selected-tab refusal retains human recovery without leaking browser details', () => {
+  const failure = safeError({ code: 'BACKGROUND_TAB_REQUIRED', message: 'DO_NOT_ECHO' });
+  assert.equal(failure.code, 'BACKGROUND_TAB_REQUIRED');
+  assert.equal(failure.details.mayHaveExecuted, false);
+  assert.equal(failure.details.humanActionRequired, true);
+  assert.equal(failure.details.retrySafe, false);
+  assert.match(failure.details.recovery, /blank AgentLane tab/);
+  assert.doesNotMatch(JSON.stringify(failure.details), /DO_NOT_ECHO/);
+});

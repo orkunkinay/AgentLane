@@ -56,7 +56,7 @@ function fixture(t) {
       },
     },
     debugger: { onEvent: ignore, onDetach: ignore },
-    tabs: { onDetached: ignore, onRemoved: ignore, onUpdated: ignore },
+    tabs: { onActivated: ignore, onDetached: ignore, onRemoved: ignore, onUpdated: ignore },
     windows: { onRemoved: ignore, onFocusChanged: ignore, onBoundsChanged: ignore },
   };
   t.after(() => {

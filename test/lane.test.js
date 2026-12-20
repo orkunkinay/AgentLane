@@ -12,7 +12,7 @@ function fixture() {
     windows: { get: async () => window },
     tabs: {
       create: async () => {
-        const t = { id: ++serial, windowId: 7 };
+        const t = { id: ++serial, windowId: 7, active: false };
         tabs.set(t.id, t);
         return t;
       },
@@ -1735,4 +1735,93 @@ test('focusing one held tab pauses peers until focus returns and observations ar
   }
   assert.deepEqual([...f.lane.sessions.values()], owners);
   assert.equal(f.calls.filter(([method]) => method === 'Input.insertText').length, 2);
+});
+
+test('require an explicitly unselected tab before any input, navigation or document action', async () => {
+  for (const active of [true, undefined, 0]) {
+    const f = fixture();
+    await f.run('a', 'open', { url: 'https://example.com' });
+    const owner = f.lane.sessions.get('a');
+    const { frame } = await f.run('a', 'screenshot');
+    f.tabs.get(1).active = active;
+    const refused = (e) =>
+      e.details.code === 'BACKGROUND_TAB_REQUIRED' &&
+      e.details.humanActionRequired &&
+      !e.details.mayHaveExecuted &&
+      !e.details.retrySafe;
+    const before = f.calls.length;
+    await assert.rejects(f.run('a', 'key', { frame, key: 'Enter' }), refused);
+    assert.equal(owner.releasePending, false);
+    assert.equal(owner.frame, null);
+    await assert.rejects(f.run('a', 'navigate', { url: 'https://example.com/b' }), refused);
+    for (const method of [
+      'Input.dispatchMouseEvent',
+      'Input.insertText',
+      'Runtime.callFunctionOn',
+    ]) {
+      await assert.rejects(f.lane.command(owner, method), refused);
+    }
+    assert.equal(f.calls.length, before);
+  }
+});
+
+test('activation fences just this owner, including when tabs.get returns its earlier state', async () => {
+  const f = fixture();
+  for (const id of ['a', 'b']) await f.run(id, 'open', { url: 'https://example.com' });
+  const peer = await f.run('b', 'screenshot');
+  const a = f.lane.sessions.get('a');
+  const first = await f.run('a', 'screenshot');
+  a.review = { action: 'private' };
+  f.lane.tabActivated(1, 8);
+  assert.equal(a.frame, first.frame);
+  f.lane.tabActivated(1, 7);
+  assert.equal(a.frame, null);
+  assert.equal(a.review, undefined);
+  await assert.rejects(f.run('a', 'type', { frame: first.frame, text: 'ignored' }), /Stale/);
+  const { frame } = await f.run('a', 'screenshot');
+  const get = f.lane.api.tabs.get;
+  f.lane.api.tabs.get = async (id) => {
+    const snapshot = { ...(await get(id)) };
+    if (id === 1 && a.releasePending) f.lane.tabActivated(1, 7);
+    return snapshot;
+  };
+  await assert.rejects(
+    f.run('a', 'key', { frame, key: 'Enter' }),
+    (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED',
+  );
+  assert.equal(a.releasePending, false);
+  await f.run('b', 'type', { frame: peer.frame, text: 'separate' });
+  assert.deepEqual(
+    f.calls.filter(([m]) => m.startsWith('Input.')).map(([m, id]) => [m, id]),
+    [['Input.insertText', 2]],
+  );
+});
+
+test('selection after a press does not permit a compensating release or a second click', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const { frame } = await f.run('a', 'screenshot');
+  const send = f.lane.api.debugger.sendCommand;
+  f.lane.api.debugger.sendCommand = (target, method, params) => {
+    if (params.type === 'mousePressed') f.lane.tabActivated(1, 7);
+    return send(target, method, params);
+  };
+  const click = { frame, x: 10, y: 20 };
+  await assert.rejects(
+    f.run('a', 'click', click),
+    (e) =>
+      e.details.code === 'OPERATION_OUTCOME_UNKNOWN' &&
+      e.details.reasonCode === 'BACKGROUND_TAB_REQUIRED' &&
+      e.details.mayHaveExecuted,
+  );
+  assert.equal(f.lane.sessions.get('a').releasePending, true);
+  const fresh = await f.run('a', 'screenshot');
+  await assert.rejects(
+    f.run('a', 'click', { ...click, frame: fresh.frame }),
+    (e) => e.details.code === 'INPUT_RELEASE_UNCONFIRMED',
+  );
+  assert.deepEqual(
+    f.calls.filter(([m]) => m.startsWith('Input.')).map(([, , p]) => p.type),
+    ['mouseMoved', 'mousePressed'],
+  );
 });

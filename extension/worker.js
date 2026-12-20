@@ -820,6 +820,9 @@ chrome.windows.onBoundsChanged.addListener(() => {
   for (const session of lane.sessions.values()) checkSignInReturn(session);
   notifySetup();
 });
+chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+  lane.tabActivated(tabId, windowId);
+});
 chrome.tabs.onDetached.addListener((tabId) => {
   lane.tabDetached(tabId);
   lane.checkpoint().catch(() => {});

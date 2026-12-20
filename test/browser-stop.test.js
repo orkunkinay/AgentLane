@@ -38,7 +38,7 @@ function fixture() {
     },
     tabs: {
       create: async () => {
-        const tab = { id: ++serial, windowId: 7 };
+        const tab = { id: ++serial, windowId: 7, active: false };
         tabs.set(tab.id, tab);
         calls.push(['create', tab.id]);
         return tab;

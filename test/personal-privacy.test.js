@@ -15,7 +15,7 @@ function fixture() {
     windows: { get: async () => window },
     tabs: {
       create: async () => {
-        const tab = { id: ++next, windowId: 7 };
+        const tab = { id: ++next, windowId: 7, active: false };
         tabs.set(tab.id, tab);
         return tab;
       },

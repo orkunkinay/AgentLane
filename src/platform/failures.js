@@ -26,6 +26,8 @@ const recovery = {
   RECEIPT_REQUIRED:
     'Check the exact operation in the trusted application ledger. Wait for committed evidence before continuing. Never retry input on a missing or uncertain receipt.',
   HUMAN_CONTROL: 'Wait for explicit handback. Do not capture during private entry.',
+  BACKGROUND_TAB_REQUIRED:
+    'Ask the browser owner to select the blank AgentLane tab in the lane window, return to their usual window, then take a fresh observation.',
   FOCUS_ISOLATION_UNSUPPORTED: 'Wait for a safe background workspace or request a human handoff.',
   RENDERER_TIMEOUT:
     'Chrome did not reply in time. Review the affected session and its receipts. Close only that session after reconciling possible effects. Never focus or restore a window to retry.',
@@ -106,6 +108,7 @@ export function safeError(error, { unknown = false, cancelled = false } = {}) {
         'HUMAN_CONTROL',
         'APPROVAL_REQUIRED',
         'FOCUS_ISOLATION_UNSUPPORTED',
+        'BACKGROUND_TAB_REQUIRED',
       ].includes(code),
     },
   );
