@@ -44,6 +44,12 @@
         </section>
 
         <form id="setup-form" novalidate>
+          <div id="settings-conflict" hidden>
+            <p role="alert">
+              Settings changed elsewhere. Load the current settings to replace this unsaved draft.
+            </p>
+            <button type="button" id="load-settings">Load current settings</button>
+          </div>
           <fieldset class="website-mode" aria-describedby="policy-help">
             <legend class="sr-only">Starting website policy</legend>
             <label
@@ -88,7 +94,7 @@
             >
           </label>
           <details id="sdk-access">
-            <summary>Optional SDK access</summary>
+            <summary>Optional SDK access <span id="sdk-state"></span></summary>
             <label class="access-consent">
               <input id="semantic-consent" type="checkbox" />
               <span

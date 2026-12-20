@@ -96,3 +96,22 @@ The standard sandboxed MCP/navigation browser fixture also passed after these
 lifecycle changes. Its human-field and selected-tab checks remain logical browser
 fixtures, with physical input explicitly untested. No broad full-suite run was used
 for this focused privacy pass.
+
+## Concurrent settings edits
+
+`node experiments/settings-authority.mjs` opens two disposable setup views.
+The original fixture demonstrated a stale website edit restoring an SDK approval
+after the other view revoked it. Refreshing current session details had also
+advanced the draft's authorization. The fix binds saves to a separate settings
+revision. Session-title updates do not renew it. Service worker restarts invalidate
+it. Untouched views follow the latest settings and conflicting drafts stay locked
+until the user loads the new policy.
+
+With the extracted source bundle
+`c49dc30a7818b5966146849a648685ff85565793fca27442c443bc6f14e933da`,
+three missing, stale or superseded revisions were refused. A rejected storage
+write left the previous navigation restriction in force. During a held write, the
+old queued open made zero requests to the server. The human fixture retained its
+draft. The setup and scoped Chrome suites also passed. The private bench copy
+adds worker hooks for controlled synchronization. These tests do not exercise
+physical input or a hostile OS account.

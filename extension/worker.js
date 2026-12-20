@@ -81,6 +81,9 @@ let bridgeEpoch = 0;
 let lastBadge;
 let tracksTabState = false;
 let setupVersion = { instance: crypto.randomUUID(), revision: 0 };
+// Separate the revision of the settings a person reviewed from the much more
+// frequent session/title updates. A worker restart invalidates old drafts.
+let settingsVersion = crypto.randomUUID();
 const reconnectDelays = [300, 1000, 2500];
 const startupMessages = {
   JOURNAL_STARTUP_FAILED:
@@ -397,6 +400,7 @@ async function setupState() {
   }
   return {
     setupVersion: version,
+    settingsVersion,
     windowOpen: Boolean(window),
     bridge,
     bridgeStartupError,
@@ -533,57 +537,67 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       const origins = policy.websites;
       if (!accessConsent && m.consent !== true)
         throw Error('Review and accept the screenshot and input disclosure to connect AgentLane.');
-      const current = await setupState();
-      if (lane.failed)
-        throw Error(
-          'Close and recreate the agent window, or reload AgentLane, to reset the failed lane.',
-        );
-      const semanticConsent =
-        m.semanticConsent === undefined
-          ? lane.semanticConsent === true
-          : m.semanticConsent === true;
-      if (
-        semanticConsent !== lane.semanticConsent &&
-        (lane.sessions.size ||
-          m.setupVersion?.instance !== setupVersion.instance ||
-          m.setupVersion?.revision !== setupVersion.revision)
-      )
-        throw Error(
-          'Settings changed. Finish the sessions and reopen setup before changing SDK access.',
-        );
-      const changed =
-        semanticConsent !== lane.semanticConsent ||
-        policy.mode !== lane.mode ||
-        JSON.stringify(origins) !== JSON.stringify(lane.origins);
-      if (lane.sessions.size && changed)
-        throw Error('Wait for the agent to finish before changing starting websites.');
-      if (!current.windowOpen) {
-        if (lane.sessions.size)
+      // Serialize the commit with tab creation. Old queued opens must fail
+      // their generation check after a change. A rejected storage write must
+      // never authorize a new destination or SDK session in memory.
+      await lane.stage(async () => {
+        const current = await setupState();
+        if (lane.failed)
+          throw Error(
+            'Close and recreate the agent window, or reload AgentLane, to reset the failed lane.',
+          );
+        const semanticConsent =
+          m.semanticConsent === undefined
+            ? lane.semanticConsent === true
+            : m.semanticConsent === true;
+        const changed =
+          semanticConsent !== lane.semanticConsent ||
+          policy.mode !== lane.mode ||
+          JSON.stringify(origins) !== JSON.stringify(lane.origins);
+        if (lane.sessions.size && changed)
+          throw Error('Wait for the agent to finish before changing browser settings.');
+        if (m.settingsVersion !== settingsVersion)
+          throw Error('Settings changed. Review the current settings before saving.');
+        if (!current.windowOpen && lane.sessions.size)
           throw Error('The agent window closed. Finish existing sessions, then try again.');
-        const w = await chrome.windows.create({
-          url: chrome.runtime.getURL('anchor.html'),
-          focused: false,
-          type: 'normal',
-          state: 'normal',
-          left: 0,
-          top: 0,
-          width: 1100,
-          height: 760,
+        const windowId = lane.windowId;
+        const updated =
+          !accessConsent ||
+          semanticConsent !== lane.semanticConsent ||
+          policy.mode !== settings.mode ||
+          JSON.stringify(origins) !== JSON.stringify(settings.websites);
+        await chrome.storage.local.set({
+          startingPolicy: policy,
+          accessConsentVersion: 4,
+          semanticConsentVersion: semanticConsent ? semanticConsentVersion : 0,
         });
-        lane.configure(w.id, origins, policy.mode);
-      } else if (changed) {
-        lane.configure(lane.windowId, origins, policy.mode);
-      }
-      await chrome.storage.local.set({
-        startingPolicy: policy,
-        accessConsentVersion: 4,
-        semanticConsentVersion: semanticConsent ? semanticConsentVersion : 0,
+        lane.semanticConsent = semanticConsent;
+        accessConsent = true;
+        lane.documentConsent = true;
+        settings = policy;
+        if (updated) {
+          settingsVersion = crypto.randomUUID();
+          notifySetup();
+        }
+        if (current.windowOpen && (windowId === null || windowId !== lane.windowId))
+          throw Error('The agent window closed while saving. Reopen setup to continue.');
+        if (!current.windowOpen) {
+          const w = await chrome.windows.create({
+            url: chrome.runtime.getURL('anchor.html'),
+            focused: false,
+            type: 'normal',
+            state: 'normal',
+            left: 0,
+            top: 0,
+            width: 1100,
+            height: 760,
+          });
+          lane.configure(w.id, origins, policy.mode);
+        } else if (changed) {
+          lane.configure(windowId, origins, policy.mode);
+        }
+        await lane.checkpoint();
       });
-      lane.semanticConsent = semanticConsent;
-      accessConsent = true;
-      lane.documentConsent = true;
-      settings = policy;
-      await lane.checkpoint();
       // A failed bridge can be retried using the same window, without creating duplicates.
       await connect();
       notifySetup();

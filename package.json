@@ -36,7 +36,7 @@
     "check:platform": "node scripts/check-platform.mjs",
     "check:release": "node scripts/release-check.mjs",
     "package:source": "node scripts/release-artifacts.mjs",
-    "test:platform": "node experiments/semantic-document.mjs && node experiments/semantic-articles.mjs && node experiments/semantic-projection.mjs && node experiments/platform-records.mjs && node experiments/scoped-chrome.mjs && node experiments/platform-safety.mjs && node experiments/platform-scroll.mjs && node experiments/isolated.mjs && node experiments/fleet-browser.mjs",
+    "test:platform": "node experiments/semantic-document.mjs && node experiments/semantic-articles.mjs && node experiments/semantic-projection.mjs && node experiments/platform-records.mjs && node experiments/settings-authority.mjs && node experiments/scoped-chrome.mjs && node experiments/platform-safety.mjs && node experiments/platform-scroll.mjs && node experiments/isolated.mjs && node experiments/fleet-browser.mjs",
     "bench:paired": "node experiments/comparison/paired.mjs",
     "bench:models": "node experiments/comparison/learned.mjs",
     "bench:shared": "node experiments/shared-platform.mjs",

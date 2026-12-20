@@ -149,7 +149,8 @@
         "test/fleet.test.js",
         "test/fleet-worker.test.js",
         "experiments/fleet.mjs",
-        "test/platform-pool.test.js"
+        "test/platform-pool.test.js",
+        "test/fleet-scheduler.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -780,11 +781,13 @@
         "test/platform-checkpoints.test.js",
         "experiments/scoped-chrome.mjs",
         "test/browser-safety.test.js",
-        "experiments/platform-safety.mjs"
+        "experiments/platform-safety.mjs",
+        "experiments/settings-authority.mjs"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md",
-        "docs/platform/results/platform-safety.json"
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/SAFETY-TESTS.md"
       ],
       "limitations": "An effect already entering Chrome cannot be recalled."
     },
@@ -1040,7 +1043,8 @@
         "experiments/platform-safety.mjs",
         "test/platform-fleet-retention.test.js",
         "docs/platform/CHECKPOINTS.md",
-        "test/platform-port.test.js"
+        "test/platform-port.test.js",
+        "test/fleet-scheduler.test.js"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",

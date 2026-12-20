@@ -138,6 +138,13 @@ embedded credentials. To change either mode or list, finish agent sessions and c
 older empty/invalid lists stay selected and require at least one valid website.
 Only installations without saved configuration prefill Google.
 
+**Settings changed elsewhere** means the saved policy changed or the extension
+worker restarted while a draft was open. Check any unsaved addresses before
+choosing **Load current settings**. Review the site list and **Optional SDK
+access** again. A new decision about SDK access uses **Save browser settings**.
+An unchanged, open setup view follows saved changes automatically. A conflicting
+draft cannot overwrite a newer choice.
+
 **Stale frame:** the rejected input was not dispatched. Take a fresh screenshot
 before each click/type/key/scroll. Navigation or a prior input invalidates the token;
 the error now reports the invalidating event when available. Capture recaptures

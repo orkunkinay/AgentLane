@@ -79,10 +79,10 @@ const run = async () => {
       origins: [origin],
       mode: 'selected',
       semanticConsent: false,
-      setupVersion: current.setupVersion,
+      settingsVersion: current.settingsVersion,
     });
   }, origin);
-  assert(locked.error);
+  assert.match(locked.error, /agent to finish/);
   await popup.waitForFunction(() => document.querySelector('#semantic-consent').disabled, null, {
     timeout: 4000,
   });

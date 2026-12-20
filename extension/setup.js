@@ -19,6 +19,7 @@ const shareForm = document.querySelector('#share-form');
 const shareUrl = document.querySelector('#share-url');
 const selectedMode = () => modes.find((radio) => radio.checked).value;
 let state;
+let settingsConflict = false;
 let preparing = false;
 const activeActions = new Map();
 let actionRevision = 0;
@@ -46,12 +47,12 @@ function acceptSnapshot(next, startedAt) {
   return observeSetupVersion(next.setupVersion);
 }
 
-function edited() {
+function edited(snapshot = state) {
   try {
     return (
-      semanticConsent.checked !== (state?.semanticConsent === true) ||
+      semanticConsent.checked !== (snapshot?.semanticConsent === true) ||
       JSON.stringify(parseStartingPolicy(selectedMode(), input.value)) !==
-        JSON.stringify({ mode: state?.mode, websites: state?.websites })
+        JSON.stringify({ mode: snapshot?.mode, websites: snapshot?.websites })
     );
   } catch {
     return true;
@@ -80,7 +81,16 @@ function render() {
   document.querySelector('.intro').hidden = connected;
   document.querySelector('#access-consent').hidden = !state.consentRequired;
   consent.required = state.consentRequired;
-  const locked = connecting || state.activeSessions > 0 || state.needsReload;
+  const locked = connecting || state.activeSessions > 0 || state.needsReload || settingsConflict;
+  document.querySelector('#settings-conflict').hidden = !settingsConflict;
+  const sdkChanged = semanticConsent.checked !== (state.semanticConsent === true);
+  document.querySelector('#sdk-state').textContent = settingsConflict
+    ? 'Review required'
+    : sdkChanged
+      ? 'Unsaved'
+      : state.semanticConsent
+        ? 'On'
+        : 'Off';
   for (const radio of modes) radio.disabled = locked;
   consent.disabled = locked;
   semanticConsent.disabled = locked;
@@ -99,11 +109,14 @@ function render() {
         ? 'Create agent window'
         : !connected
           ? 'Connect browser'
-          : edited()
-            ? 'Save starting websites'
-            : 'Websites saved';
+          : sdkChanged
+            ? 'Save browser settings'
+            : edited()
+              ? 'Save starting websites'
+              : 'Websites saved';
   button.disabled =
     connecting ||
+    settingsConflict ||
     state.needsReload ||
     (state.activeSessions > 0 && (!state.windowOpen || connected)) ||
     (connected && !edited());
@@ -134,6 +147,12 @@ function render() {
       : 'Use AgentLane in your conversation. Keep this window open and unminimized.';
 }
 function updateState(next, resetSettings = !state) {
+  // A status refresh advances the displayed session information. It does
+  // not renew a stale draft's authority to overwrite another view's choices.
+  if (!resetSettings && state.settingsVersion !== next.settingsVersion) {
+    if (!settingsConflict && (!edited() || !edited(next))) resetSettings = true;
+    else settingsConflict = true;
+  }
   if (state?.needsReload && !next.needsReload) error.hidden = true;
   if (
     state?.bridgeStartupError &&
@@ -143,6 +162,7 @@ function updateState(next, resetSettings = !state) {
     error.hidden = true;
   state = next;
   if (resetSettings) {
+    settingsConflict = false;
     input.value = state.websites.join('\n');
     semanticConsent.checked = state.semanticConsent === true;
     for (const radio of modes) radio.checked = radio.value === state.mode;
@@ -222,13 +242,19 @@ function changed() {
   feedback.hidden = true;
   render();
 }
+document.querySelector('#load-settings').addEventListener('click', () => {
+  if (!settingsConflict || !state) return;
+  updateState(state, true);
+  changed();
+  if (!modes[0].disabled) modes.find((radio) => radio.checked).focus();
+});
 input.addEventListener('input', changed);
 consent.addEventListener('change', changed);
 semanticConsent.addEventListener('change', changed);
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (preparing) return;
+  if (preparing || settingsConflict || !state) return;
   error.hidden = true;
   feedback.hidden = true;
   let policy;
@@ -257,7 +283,7 @@ form.addEventListener('submit', async (event) => {
       origins: policy.websites,
       consent: consent.checked,
       semanticConsent: state?.activeSessions ? state.semanticConsent : semanticConsent.checked,
-      setupVersion: state.setupVersion,
+      settingsVersion: state.settingsVersion,
     },
     () => {
       input.removeAttribute('aria-invalid');
