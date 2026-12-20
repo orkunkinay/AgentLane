@@ -1063,20 +1063,31 @@ export class Lane {
       observationRequired: true,
     };
   }
-  async shareable(s, origin = s.stagedOrigin) {
-    const tab = await this.api.tabs.get(s.tabId).catch(() => null);
-    return (
+  // The popup can offer a selected tab only through the disclosed return
+  // path. Discovery and adoption always require an inactive target.
+  readyToOffer(s, tab, origin = s.stagedOrigin) {
+    return Boolean(
+      typeof origin === 'string' &&
+      !this.accessStopped &&
+      !s.releaseOnly &&
+      s.control === 'HUMAN_CONTROL' &&
       this.sessions.get(s.session) === s &&
       s.generation === this.generation &&
-      tab?.windowId === this.windowId &&
-      tab.active === false &&
+      tab?.id === s.tabId &&
+      tab.windowId === this.windowId &&
+      typeof tab.active === 'boolean' &&
       !tab.pendingUrl &&
       tab.status === 'complete' &&
       !s.failed &&
       (!s.detached || s.reconciled) &&
       !s.releasePending &&
-      this.surface(s, tab).origin === origin
+      !s.navigation &&
+      this.surface(s, tab).origin === origin,
     );
+  }
+  async shareable(s, origin = s.stagedOrigin) {
+    const tab = await this.api.tabs.get(s.tabId).catch(() => null);
+    return tab?.active === false && this.readyToOffer(s, tab, origin);
   }
   offer(session, expectedOrigin, expectedControl) {
     return this.stage(async () => {

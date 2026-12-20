@@ -521,6 +521,7 @@ async function setupState() {
     sessions: await Promise.all(
       (stopping ? [] : [...lane.sessions]).map(async ([id, s]) => {
         const tab = await chrome.tabs.get(s.tabId).catch(() => null);
+        const reofferOrigin = s.suspended && !s.staged ? lane.surface(s, tab).origin : null;
         const pending = activeReview(s);
         const review =
           pending?.state === 'waiting'
@@ -552,7 +553,8 @@ async function setupState() {
           uncertain: Boolean(s.uncertain || s.releasePending),
           staged: s.staged,
           stagedOrigin: s.stagedOrigin,
-          reofferOrigin: s.suspended && !s.staged ? lane.surface(s, tab).origin : null,
+          reofferOrigin,
+          offerReady: lane.readyToOffer(s, tab, s.staged ? s.stagedOrigin : reofferOrigin),
           offered: s.offered,
           intervention: s.intervention,
           automaticReturn: s.authReturn?.epoch === s.controlEpoch,

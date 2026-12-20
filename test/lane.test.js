@@ -2123,3 +2123,25 @@ test('capture staging neither replaces another agent nor follows a changed start
     assert.equal(f.lane.sessions.get('a').frame, null);
   }
 });
+
+test('the offer control waits for completion at the displayed origin before publication', async () => {
+  const { lane, tab, s, expected } = await heldSelection(true);
+  assert.equal(lane.readyToOffer(s, tab), true);
+  for (const change of [
+    { url: 'https://elsewhere.invalid/' },
+    { url: 'about:blank' },
+    { pendingUrl: 'https://example.com/next' },
+    { status: 'loading' },
+    { id: 99 },
+    { windowId: 8 },
+    { active: undefined },
+  ])
+    assert.equal(lane.readyToOffer(s, { ...tab, ...change }), false);
+  tab.status = 'loading';
+  await assert.rejects(lane.offer('a', undefined, expected));
+  assert.equal(Boolean(s.offered), false);
+  tab.status = 'complete';
+  assert.equal(await lane.shareable(s), false);
+  await lane.offer('a', undefined, expected);
+  assert.equal(await lane.shareable(s), true);
+});

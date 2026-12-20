@@ -425,7 +425,9 @@ function renderSessions() {
         : session.staged
           ? session.offered
             ? 'Offered to agent'
-            : 'Ready for you'
+            : session.offerReady
+              ? 'Ready for you'
+              : 'Waiting for website'
           : controlLabel);
     row.append(title);
     if (isPending(session)) {
@@ -476,7 +478,10 @@ function renderSessions() {
       button.textContent = label;
       if (op === 'decideReview') button.className = 'decision ' + extra.decision;
       button.disabled =
-        session.control === 'HANDOFF_PENDING' || session.releasing || activeActions.has(session.id);
+        session.control === 'HANDOFF_PENDING' ||
+        session.releasing ||
+        activeActions.has(session.id) ||
+        (op === 'offer' && !session.offerReady);
       button.addEventListener('click', async () => {
         if (preparing || activeActions.has(session.id)) return;
         button.disabled = true;
