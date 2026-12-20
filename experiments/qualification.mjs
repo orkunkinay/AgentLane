@@ -30,7 +30,7 @@ const definitions = [
   ['browser-jobs', 'experiments/browser-jobs.mjs'],
   ['human-friction', 'experiments/human-friction.mjs'],
   ['reliability', 'experiments/reliability.mjs'],
-  ['files', 'experiments/platform-files.mjs'],
+  ['files', 'experiments/platform-files.mjs', 'supplied-zip'],
   ['demo', 'examples/try-platform.mjs'],
   ['objective', 'examples/try-objective.mjs'],
   ['semantic', 'experiments/semantic-document.mjs', 'semantic-module'],

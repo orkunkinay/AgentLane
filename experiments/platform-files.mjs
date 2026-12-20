@@ -3,7 +3,7 @@ import { fixtureBrowserEnvironment, registerFixtureNativeHost } from './native-h
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { randomUUID, createHash } from 'node:crypto';
-import { mkdtemp, cp, appendFile, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, cp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
@@ -108,10 +108,6 @@ try {
       .digest('hex');
   const extension = join(profile, 'extension');
   await cp(source, extension, { recursive: true });
-  await appendFile(
-    join(extension, 'worker.js'),
-    '\nglobalThis.fileTestLane=lane;globalThis.fileTestConnect=connect;\n',
-  );
   context = await chromium.launchPersistentContext(profile, {
     env: await fixtureBrowserEnvironment(profile),
     channel: 'chromium',
@@ -121,18 +117,6 @@ try {
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   const worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
-  await worker.evaluate(async (origin) => {
-    const w = await chrome.windows.create({
-      url: chrome.runtime.getURL('anchor.html'),
-      focused: false,
-      type: 'normal',
-      state: 'normal',
-      width: 1100,
-      height: 760,
-    });
-    fileTestLane.configure(w.id, [origin]);
-    fileTestLane.documentConsent = true;
-  }, origin);
   const hosts = join(profile, 'NativeMessagingHosts');
   await mkdir(hosts, { recursive: true });
   const launcher = join(profile, 'host');
@@ -149,7 +133,21 @@ try {
     stateDir: state,
     script: join(root, 'src/native-host.js'),
   });
-  await worker.evaluate(() => fileTestConnect());
+  // Use the real setup receipt. A test assignment to the worker's
+  // consent bit can race its asynchronous storage restoration.
+  const popup = context.pages()[0] ?? (await context.newPage());
+  popup.setDefaultTimeout(8000);
+  await popup.goto(new URL('setup.html', worker.url()).href);
+  await popup.locator('#origins').fill(origin);
+  await popup.locator('#consent').check();
+  await popup.locator('#prepare').click();
+  await popup.getByText('Connected', { exact: true }).waitFor();
+  const access = async (observe) => {
+    const button = (name) => popup.getByRole('button', { name, exact: true });
+    await button(observe ? 'Observe only' : 'Allow interaction').click();
+    await button(observe ? 'Allow interaction' : 'Observe only').waitFor();
+  };
+  check('unmodified extension accepted setup through the disclosure');
   protocol = new Client({ name: 'controlled-file-fixture', version: '1' });
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -338,14 +336,10 @@ try {
   await page.waitForURL(origin + '/agent');
   await page.waitForLoadState();
   const observed = await frame();
-  await worker.evaluate(() =>
-    fileTestLane.setAccess([...fileTestLane.sessions.keys()][0], 'observe'),
-  );
+  await access(true);
   assert.equal((await raw('type', { frame: observed, text: markers.invalid, file })).isError, true);
   check('read-only change fences pending file transfer');
-  await worker.evaluate(() =>
-    fileTestLane.setAccess([...fileTestLane.sessions.keys()][0], 'interact'),
-  );
+  await access(false);
   const delayed = raw('click', {
     frame: await frame(),
     gesture: 'downloadText',
@@ -358,9 +352,7 @@ try {
       setTimeout(() => reject(Error('Pending fixture not reached')), 3000),
     ),
   ]);
-  await worker.evaluate(() =>
-    fileTestLane.setAccess([...fileTestLane.sessions.keys()][0], 'observe'),
-  );
+  await access(true);
   pendingResponse.setHeader('Content-Type', 'text/plain');
   pendingResponse.end(markers.download);
   const delayedResult = await delayed;
