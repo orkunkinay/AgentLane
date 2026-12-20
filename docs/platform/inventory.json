@@ -1664,6 +1664,7 @@
         "BASE-01",
         "OWN-01",
         "OWN-02",
+        "OWN-03",
         "SCH-01",
         "SCH-02",
         "DET-01",
@@ -1672,6 +1673,7 @@
         "PLAN-01",
         "PLAN-02",
         "DATA-01",
+        "DATA-02",
         "CACHE-01",
         "MODEL-01",
         "DUR-01",
@@ -1679,6 +1681,7 @@
         "HOST-01",
         "HOST-02",
         "DX-01",
+        "DX-02",
         "OBSERV-01",
         "BENCH-01",
         "BENCH-02",
@@ -1704,10 +1707,27 @@
         "MODEL-02",
         "OWN-04"
       ],
-      "status": "planned",
-      "tests": [],
-      "benchmarks": [],
-      "limitations": "Awaiting integration and verification."
+      "status": "verified",
+      "tests": [
+        "scripts/check-platform.mjs",
+        "test/release-source.test.js",
+        "test/platform-session.test.js",
+        "test/platform-checkpoints.test.js",
+        "test/fleet-snapshot.test.js",
+        "test/attention-firewall.test.js"
+      ],
+      "benchmarks": [
+        "docs/platform/FINAL-AUDIT.md",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/release-checks.json",
+        "docs/platform/results/qualification-31-release-source.json",
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/results/selected-observation.json",
+        "docs/platform/results/current-images.json",
+        "docs/platform/results/virtual-editing.json",
+        "docs/platform/results/amd64-locks.json"
+      ],
+      "limitations": "Independent source review within this project. The review closes identified defects within the tested scope and records outstanding deployment and measurement limits. It confers no third-party certification."
     }
   ]
 }
