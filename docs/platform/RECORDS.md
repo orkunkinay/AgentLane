@@ -69,13 +69,15 @@ Focused field and worker tests cover repeated titles, reordered labels, exact
 association within contiguous groups, malformed evidence, reused references,
 immutable grants, legacy payload compatibility, idempotent submission and
 cancellation before publication. See [the grouped fixtures](results/articles.json) for the two
-initial setup failures and two subsequent runs with one allocated queue slot.
+initial setup failures and three subsequent runs with one allocated queue slot.
 
 ## Browser verification
 
 Run `node experiments/semantic-articles.mjs` for bounded DOM and visibility
 checks. Grouped reads take text in document order. A conflicting accessibility
-label, displaced text or a sampled obstruction can stop the entire read. Site
+label, masked text, non-opaque text, displaced text or a sampled obstruction
+can stop the entire read. The 20 checks include a regression for an invisible
+colored suffix that was initially included. Site
 markup and styling can still be deceptive. Prefer source-issued event IDs and
 independent receipts when associating results over time.
 

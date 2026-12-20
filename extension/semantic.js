@@ -76,7 +76,7 @@ export function semanticDocument(request) {
       !projection?.includes('heading')
     )
       return denied;
-    articles = [];
+    articles = new Map();
     const scan = document.createTreeWalker(document.body || document.documentElement, 1);
     let current = scan.currentNode,
       count = 0;
@@ -93,7 +93,6 @@ export function semanticDocument(request) {
           rect.left < 1100
         ) {
           if (
-            nearestArticle(current.parentElement) ||
             rect.top < 0 ||
             rect.left < 0 ||
             rect.bottom > Math.min(760, innerHeight) ||
@@ -121,14 +120,14 @@ export function semanticDocument(request) {
             const hit = document.elementFromPoint(x, y);
             if (!hit || !current.contains(hit)) return groupedEmpty(true);
           }
-          articles.push(current);
-          if (articles.length > records.limit) return groupedEmpty(true);
+          articles.set(current, []);
+          if (articles.size > records.limit) return groupedEmpty(true);
         }
       }
       current = scan.nextNode();
     }
     if (current || exhausted) return groupedEmpty(true);
-    if (!articles.length) return groupedEmpty(false);
+    if (!articles.size) return groupedEmpty(false);
   }
   const key = '__agentlaneSemanticReferences';
   if (!Object.hasOwn(globalThis, key))
@@ -142,7 +141,11 @@ export function semanticDocument(request) {
       : undefined;
   const sensitiveInput = (node) =>
     node instanceof HTMLInputElement && /password|cc-|one-time|username/i.test(node.autocomplete);
-  const visibleText = (root) => {
+  // For records, refuse alpha channels in both legacy rgba() and modern
+  // slash-alpha notation. Geometry alone cannot establish readable text.
+  const opaque = (color) => color && color !== 'transparent' && !/^(?:rgba|hsla)\(|\//i.test(color);
+  const visibleText = (root, article) => {
+    const bounds = article?.getBoundingClientRect();
     const texts = document.createTreeWalker(root, 4);
     const parts = [];
     let node,
@@ -169,8 +172,6 @@ export function semanticDocument(request) {
       }
       if (visible) {
         if (articles) {
-          const article = nearestArticle(root),
-            bounds = article?.getBoundingClientRect();
           if (!bounds) {
             exhausted = true;
             return '';
@@ -183,8 +184,10 @@ export function semanticDocument(request) {
               css.clipPath !== 'none' ||
               css.transform !== 'none' ||
               parseFloat(css.fontSize) === 0 ||
-              css.color === 'rgba(0, 0, 0, 0)' ||
-              css.webkitTextFillColor === 'rgba(0, 0, 0, 0)' ||
+              css.contentVisibility === 'hidden' ||
+              css.webkitTextSecurity !== 'none' ||
+              !opaque(css.color) ||
+              !opaque(css.webkitTextFillColor) ||
               ((css.overflowX === 'hidden' ||
                 css.overflowX === 'clip' ||
                 css.overflowY === 'hidden' ||
@@ -200,9 +203,8 @@ export function semanticDocument(request) {
         range.selectNodeContents(node);
         const rect = range.getBoundingClientRect();
         if (articles && node.textContent.trim()) {
-          const bounds = nearestArticle(root)?.getBoundingClientRect();
           const rects = range.getClientRects();
-          if (rects.length > 128) {
+          if (!rects.length || rects.length > 128 || rect.width <= 0 || rect.height <= 0) {
             exhausted = true;
             return '';
           }
@@ -277,11 +279,10 @@ export function semanticDocument(request) {
     if (sensitiveInput(element)) role = null;
     if (element.getAttribute('role') === 'status' && !(element instanceof HTMLInputElement))
       role = 'status';
+    const article = articles && role && projection.includes(role) ? nearestArticle(element) : null;
+    const group = article && articles.get(article);
     if (
-      articles &&
-      role &&
-      projection.includes(role) &&
-      articles.includes(nearestArticle(element)) &&
+      group &&
       (sensitive ||
         element.querySelector(
           'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
@@ -293,7 +294,7 @@ export function semanticDocument(request) {
       element instanceof HTMLElement &&
       role &&
       (!projection || projection.includes(role)) &&
-      (!articles || articles.includes(nearestArticle(element))) &&
+      (!articles || group) &&
       !element.querySelector(
         'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
       )
@@ -342,7 +343,7 @@ export function semanticDocument(request) {
         hit &&
         (hit === element || element.contains(hit))
       ) {
-        // innerText excludes display:none descendants. Form values are never read.
+        // Form values are never read. Grouped reads require rendered text.
         if (element.labels && element.labels.length > 16) {
           element = walker.nextNode();
           continue;
@@ -360,7 +361,7 @@ export function semanticDocument(request) {
                 )
                 .join(' ')
             : '');
-        const rendered = articles ? visibleText(element) : undefined;
+        const rendered = articles ? visibleText(element, article) : undefined;
         if (
           articles &&
           element.hasAttribute('aria-label') &&
@@ -413,6 +414,7 @@ export function semanticDocument(request) {
             document.querySelector('base[target]')?.target,
           ];
           if (exhausted || bindingParts.some((v) => typeof v === 'string' && v.length > 2048)) {
+            if (articles) return groupedEmpty(true);
             element = walker.nextNode();
             continue;
           }
@@ -424,7 +426,7 @@ export function semanticDocument(request) {
                 b.toString(16).padStart(2, '0'),
               ).join(''),
             });
-          candidates.push({
+          const candidate = {
             ref: refs.get(element).ref,
             element,
             role,
@@ -433,7 +435,9 @@ export function semanticDocument(request) {
             y,
             enabled:
               !element.matches(':disabled') && element.getAttribute('aria-disabled') !== 'true',
-          });
+          };
+          if (group) group.push(candidate);
+          candidates.push(candidate);
         }
       }
     }
@@ -441,10 +445,8 @@ export function semanticDocument(request) {
   }
   if (articles) {
     if (exhausted || element || candidates.length > 96) return groupedEmpty(true);
-    const groups = articles.map((article) =>
-      candidates.filter((c) => nearestArticle(c.element) === article),
-    );
-    if (exhausted || groups.some((group) => !group.length)) return groupedEmpty(true);
+    const groups = [...articles.values()];
+    if (groups.some((group) => !group.length)) return groupedEmpty(true);
     return {
       origin: location.origin,
       items: groups.flat().map(({ element, ...item }) => item),

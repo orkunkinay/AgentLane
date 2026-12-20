@@ -32,6 +32,18 @@
         "worker": 2,
         "isolatedAndWorkerPageRequests": 5
       }
+    },
+    {
+      "stage": "masked-and-transparent-text",
+      "zipSha256": "279b74b8a8bccdaca37aae70d36805180943a293641e8bbdc3f778ec218f0d08",
+      "result": {
+        "chrome": 2,
+        "draftPreserved": true,
+        "isolated": 2,
+        "incompleteRefusals": 3,
+        "worker": 2,
+        "isolatedAndWorkerPageRequests": 5
+      }
     }
   ],
   "expectedPageLedger": [
@@ -42,10 +54,14 @@
     "/events"
   ],
   "jobSubmissionsPerTrial": 2,
-  "groupingChecksAfterHardening": 17,
+  "groupingChecksAfterHardening": 20,
   "limitations": [
     "Viewport and sampled visibility only. Browser layouts can be misleading.",
     "Synthetic worker origin substitution. Production egress and dynamic admission require separate evidence.",
     "No physical desktop interaction or real account."
+  ],
+  "additionalChecks": [
+    "A colored zero-alpha venue suffix was initially returned. The revised reader refuses that batch and the masked text and content visibility fixtures.",
+    "All 50 ungrouped semantic checks passed. The separate projection suite timed out during Chrome native startup from Desktop. It passed with the extracted archive in a private temporary checkout."
   ]
 }

@@ -93,6 +93,21 @@ try {
       ),
     ],
     [
+      'invisible non-black text',
+      card('Visible', 20).replace(
+        'Venue Visible',
+        'Venue East<em style="color:rgba(190,120,80,0)"> or West</em>',
+      ),
+    ],
+    ['masked text', card('Visible', 20).replace('<p>', '<p style="-webkit-text-security:disc">')],
+    [
+      'absent generated text boxes',
+      card('Visible', 20).replace(
+        'Venue Visible',
+        'Venue East<em style="content-visibility:hidden"> or West</em>',
+      ),
+    ],
+    [
       'clipped suffix',
       card('Visible', 20).replace(
         '<p>',
@@ -122,7 +137,7 @@ try {
     JSON.stringify({
       result: 'passed',
       browser: browser.version(),
-      cases: 17,
+      cases: 9 + evidenceFailures.length,
       order: 'DOM preorder',
       physicalInput: 'not measured',
     }),
