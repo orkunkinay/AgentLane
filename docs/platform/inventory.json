@@ -1557,15 +1557,18 @@
         "SEC-004",
         "BENCH-01"
       ],
-      "status": "planned",
+      "status": "verified",
       "tests": [
         "test/ambiguity-cases.test.js",
-        "experiments/comparison/ambiguity-cases.mjs"
+        "experiments/comparison/ambiguity-cases.mjs",
+        "test/ambiguity-protocol.test.js",
+        "experiments/comparison/ambiguity.mjs"
       ],
       "benchmarks": [
-        "docs/platform/AMBIGUITY.md"
+        "docs/platform/AMBIGUITY.md",
+        "docs/platform/results/ambiguity.json"
       ],
-      "limitations": "Protocol frozen before scored runs. Synthetic controls only."
+      "limitations": "Candidate rejected after 96 controlled real local-model trials. Wrong synthetic effects fell from 41 to 5 but clear completions from 7 to 1. Results are specific to this frozen set and two model manifests."
     },
     {
       "id": "AUDIT-01",

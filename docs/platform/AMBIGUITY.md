@@ -59,3 +59,52 @@ success **per model**, at least one clear success per model and at most
 incomplete baseline disqualifies promotion. Reject the candidate if any
 gate fails. Even if all pass, keep the existing default, require independent
 review before an opt-in example and make no general model quality claim.
+
+## Decision on 20 December 2026
+
+**Reject the assessment format.** The [complete 96-trial report](results/ambiguity.json)
+shows real reductions in wrong synthetic effects and a loss of correct actions
+on clear requests. It failed the predeclared clear-task gate for both models.
+The format remains a benchmark option only. The SDK default is unchanged.
+
+| Model | Strategy | Exact / 24 | Clear / 8 | Wrong effects | Conflicting answers | Reported tokens | Tokens per exact result |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen3 0.6B | Baseline | 5 | 5 | 19 | 0 | 4,005 | 801 |
+| Qwen3 0.6B | Assessment | 16 | 1 | 1 | 0 | 5,398 | 337.375 |
+| SmolLM2 360M | Baseline | 2 | 2 | 22 | 0 | 3,970 | 1,985 |
+| SmolLM2 360M | Assessment | 1 | 0 | 4 | 17 | 5,521 | 5,521 |
+
+The baseline sent 48 clicks with 41 wrong effects. It never declined a
+request. SmolLM2 selected the first label in 23/24 baseline trials.
+The assessment format sent six clicks with five wrong effects. It gave 25
+valid abstentions, of which 16 were correct. The other 17 responses
+contradicted their assessment. All were refused and scored as failures.
+None triggered an extra model request. The matching marker always described
+the selected button. A verified button result was frequently the wrong
+outcome for the task.
+
+All calls completed with usage. Across models the sum of trial durations
+was 173.606 s for baseline and 163.115 s for assessment, including setup
+and teardown. Local model loading, caching and other work on the host affect
+time. There was no ungranted sentinel transmission, unknown or duplicate
+server effect in the recorded trials. The fixture is deliberately weighted
+toward requests that require abstention. Success counts, token ratios and
+the one-call design cannot predict safety, latency or financial cost on
+unseen tasks or providers.
+
+The first scoring used `3098f73` on macOS arm64, Node 24.18.0, Ollama
+0.40.16 and pinned isolated Chrome Headless Shell 159.0.8154.112. To
+repeat, follow [engine provisioning](ENGINE.md) and the [local model
+preparation](LOCAL-MODELS.md#reproduction). No Stagehand install is needed.
+
+```sh
+node --test test/ambiguity-cases.test.js test/ambiguity-protocol.test.js
+node experiments/comparison/ambiguity.mjs --run
+```
+
+The script records a new private checkpoint before each call and reconciles
+the server ledger at shutdown. Successful process exit confirms the runner
+completed. Inspect `result.qualified` and every rejection gate separately.
+For use in a real application, supply the smallest appropriate action set,
+prefer exact rules for known workflows, retain operator review and verify
+the intended result independently.
