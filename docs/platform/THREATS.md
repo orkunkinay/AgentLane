@@ -29,6 +29,15 @@ Extension-popup decisions and operator configuration are authority channels sepa
 from webpage text. Browser authentication and server-side state remain shared within
 a personal profile.
 
+An operator may delegate fixed templates to an untrusted child via
+[bounded pipes](PORT.md). Treat the child as able to use every granted alias
+in any order and to copy the returned data. Enforce prerequisites and finite
+use counts in the operator configuration. The parent owns revocation, child
+confinement and independent verification of effects. The Python example
+removes host mounts and external network routes, rejects raw or replayed
+requests and monitors one dedicated session. A kernel or supervisor
+compromise can defeat these controls. A hung dependency may outlast cleanup.
+
 The isolated path is operator queue → worker → sandboxed fresh Chromium → private
 proxy → permitted destination. Tenant/process/network configuration is part of the
 trusted deployment boundary. The default worker has only loopback and an owner-only

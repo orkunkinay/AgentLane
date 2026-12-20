@@ -32,6 +32,7 @@ jobs:
       - run: node scripts/release-check.mjs
       - run: npm run typecheck
       - run: npm run check:platform
+      - run: python3 -IB integrations/python/test_port.py
       - name: Exercise the offline cost integration
         if: runner.os == 'Linux'
         run: |
@@ -110,3 +111,18 @@ jobs:
         run: |
           docker build --build-arg "WORKER_IMAGE=$RUNTIME_TAG" -f deploy/worker/https-fixture.Dockerfile -t "$FIXTURE_TAG" deploy/worker
           node deploy/worker/private-smoke.mjs orchestrate "$RUNTIME_TAG" "$FIXTURE_TAG" "$GATEWAY_TAG"
+          node deploy/worker/private-network-test.mjs orchestrate "$RUNTIME_TAG" "$GATEWAY_TAG" "$FIXTURE_TAG"
+      - name: Exercise the confined Python client against disposable Chrome
+        run: |
+          image="$(cat examples/port-image.txt)"
+          [[ "$image" =~ ^cgr\.dev/chainguard/python@sha256:[a-f0-9]{64}$ ]]
+          docker pull "$image"
+          dir="$RUNNER_TEMP/image-scanner"
+          "$dir/trivy" image --disable-telemetry --skip-version-check --cache-dir "$dir/cache" \
+            --skip-db-update --skip-java-db-update --offline-scan --no-progress --image-src docker \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 "$image"
+          npm ci --ignore-scripts
+          node node_modules/playwright/cli.js install --with-deps chromium
+          npm run package:extension
+          unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
+          AGENTLANE_TEST_EXTENSION="$RUNNER_TEMP/agentlane-extension" npm run example:port

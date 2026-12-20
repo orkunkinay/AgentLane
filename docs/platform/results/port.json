@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "dateUTC": "2026-12-20",
+  "fixture": "examples/try-port.mjs",
+  "host": "macOS arm64, Node 24.18.0, Chrome for Testing 159.0.8154.6",
+  "bundle": {
+    "version": "0.2.0",
+    "sha256": "cf4f3e9adef3bd64ab8d99c94617b5cdf6f4c3f4b51429d16ad68cc59986bb2e",
+    "members": 22
+  },
+  "index": "cgr.dev/chainguard/python@sha256:1dca1874f8172e0dcd241189a0677e59295b9615983dd29eed68a012d33d3613",
+  "trivy": "0.77.0",
+  "database": "2026-12-19T19:08:14.660479824Z",
+  "results": [
+    {
+      "client": "arm64",
+      "translated": false,
+      "highOrCriticalAdvisories": 0,
+      "rootMount": "ro",
+      "writeAttempt": "EROFS",
+      "imageId": "sha256:2a9e2ae963e9e97c928f1057c00500ce7919e800bfc001fd0aecf99ceecd78a7",
+      "report": {
+        "reason": "pipe-loss",
+        "requests": 5,
+        "successful": 3,
+        "inputBytes": 148,
+        "outputBytes": 317,
+        "mayHaveExecuted": false,
+        "cleanupComplete": true
+      },
+      "websiteEffects": 1,
+      "denied": 2,
+      "revoked": true,
+      "cleanup": true
+    },
+    {
+      "client": "amd64",
+      "translated": true,
+      "highOrCriticalAdvisories": 0,
+      "rootMount": "ro",
+      "writeAttempt": "EROFS",
+      "imageId": "sha256:0578e537190da6f78fecfd710c7cc358cd910f3320f567dd768c26a2832dec41",
+      "report": {
+        "reason": "pipe-loss",
+        "requests": 5,
+        "successful": 3,
+        "inputBytes": 148,
+        "outputBytes": 317,
+        "mayHaveExecuted": false,
+        "cleanupComplete": true
+      },
+      "websiteEffects": 1,
+      "denied": 2,
+      "revoked": true,
+      "cleanup": true
+    }
+  ],
+  "earlierTrials": [
+    "Three original launches from Desktop failed before session creation. See MINIMUM-NODE.md for environment reproductions. No child started.",
+    "An early pipe-only fixture assumed no disabled interfaces would exist. Tested active links and routes instead.",
+    "An independent Git export lacked release provenance. The packager refused to build an extension from that export. The checkout supplied the tested ZIP.",
+    "The original emulated Python assertion failed on the root statvfs flag. Both mount tables reported ro and both exclusive write attempts failed with EROFS. The test now requires both checks."
+  ]
+}

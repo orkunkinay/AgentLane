@@ -3,3 +3,5 @@ artifacts/
 .env
 *.sock
 .DS_Store
+__pycache__/
+*.py[cod]

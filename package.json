@@ -29,6 +29,7 @@
     "build:native": "node scripts/build-native.mjs",
     "platform": "node scripts/platform.mjs",
     "example:platform": "node examples/try-platform.mjs",
+    "example:port": "node examples/try-port.mjs",
     "example:objective": "node examples/try-objective.mjs",
     "fleet": "node scripts/fleet.mjs",
     "typecheck": "tsc --project tsconfig.sdk.json --noEmit",

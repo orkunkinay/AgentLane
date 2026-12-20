@@ -78,6 +78,15 @@ but the broker continues to accept separate legacy connections for compatibility
 Do not give an untrusted client direct same-UID broker access and claim that a scoped
 session limits all of its authority.
 
+A trusted supervisor can [delegate fixed operations](docs/platform/PORT.md)
+over two inherited pipes. Each alias has a use cap. Calls carry a sequence
+number and no user parameters. Pipe loss closes the dedicated scoped session.
+Limit output fields before delegation because a recipient can retain its reply.
+Confine the child separately, deny it access to broker and grant state, and
+arrange process cleanup. Never forward untrusted errors, child stderr or
+page contents into operator logs. A hung or disconnected client may still
+have triggered a website action. Check independent receipts before resuming.
+
 The existing screenshot/input disclosure and separate semantic consent must be
 accepted for their respective features. Selected websites restrict direct navigation
 and, in updated source, guarded main/subframe document destinations. Scoped sessions

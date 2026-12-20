@@ -98,3 +98,92 @@ error reply, so a stalled reader cannot delay withdrawal of session authority.
 The input handler stays live while work runs and rejects a second frame that
 arrives in a later chunk during the operation. Tests exercise both same-chunk
 and delayed pipelining, an unknown objective, and bounded stalled error writes.
+
+## Use the Python client
+
+The [standard-library client](../../integrations/python/agentlane_port.py)
+uses binary stdin and stdout. It needs Python 3.9 or later for the type syntax.
+Keep stdout exclusive to the protocol. Do not log results or page text. A single
+object handles sequential requests for the lifetime of one supervised process.
+
+```python
+from agentlane_port import AgentLanePort, PortError
+
+port = AgentLanePort()
+try:
+    port.request("begin")
+    receipt = port.request("details")
+    if receipt["verified"]:
+        venue = port.request("read")["venue"]
+except PortError as failure:
+    # Leave reconciliation to the trusted parent. Do not automatically repeat.
+    raise SystemExit(2 if failure.may_have_executed else 1)
+```
+
+The client rejects concurrent calls, duplicate JSON keys, non-finite numbers,
+oversize replies and mismatched request numbers. A lost or malformed reply
+retires the connection with uncertainty. The parent still enforces all limits
+against a child that ignores these conventions.
+
+## Run the confined example
+
+Use a stable source directory and Node installation outside macOS Desktop,
+Downloads and Documents. See [minimum-runtime checks](MINIMUM-NODE.md).
+Use a local Linux Docker engine through its Unix socket. The default context
+is `desktop-linux` on macOS and `default` elsewhere. Select an existing local
+context with `AGENTLANE_DOCKER_CONTEXT` if necessary. The example reads that
+context's endpoint and uses an empty Docker client configuration.
+
+```sh
+npm ci --ignore-scripts
+node node_modules/playwright/cli.js install chromium
+python3 -IB integrations/python/test_port.py
+node --test test/platform-port.test.js
+docker pull "$(cat examples/port-image.txt)"
+npm run example:port
+```
+
+Review and rescan the [pinned Python image](../../examples/port-image.txt)
+before use. CI checks the image against a fresh advisory database. The
+[example supervisor](../../examples/try-port.mjs) will only run a locally
+available digest. The parent owns a disposable browser, an authorized synthetic
+origin and a one-use site rule. It runs the client as UID 65532 with no network
+route off loopback, no host mounts, no Linux capabilities, a read-only root
+filesystem, 64 MiB memory, a quarter CPU and 16 PIDs. It sets no-new-privileges
+and disables Docker log persistence. Only the fixed demo source is passed by
+value in the process arguments. Never put credentials or page data there.
+
+The child tests its own confinement, requests the three permitted aliases and
+attempts two denied calls. The parent checks the site receipt independently,
+preservation of a draft in another tab, revocation and removal of its labelled
+container. The child sees only the configured venue field from the final
+collection. Its permitted actions may still cause site effects. The parent
+controls the order only to the extent enforced by individual rules and browser
+preconditions. Grant a single next action when sequence matters.
+
+Treat the local Docker daemon and host as trusted. Containers share their
+host kernel. Use separately isolated workers or machines for mutually
+distrustful tenants. If the supervisor itself dies, reconcile its work and
+inspect the exact labelled container before cleanup. A disconnect report
+alone cannot attest to successful child termination.
+
+## Evidence and limits
+
+The [controlled run](results/port.json) used a locally built, extracted
+22-file extension on macOS arm64 and Docker's pinned Linux Python image.
+Each variant accepted three calls, refused two, preserved the other tab's
+draft and produced one independently recorded site action. The child closed
+its pipes after the fifth reply. The supervisor observed revocation and cleanup.
+The second run selected the exact amd64 manifest and Docker platform under
+translation. The browser and supervisor remained on arm64.
+
+The first translated run stopped before a browser call because Python's
+`statvfs` omitted the read-only flag. Both platforms' kernel mount tables
+reported `ro` and both attempts to create an exclusive test file returned
+`EROFS`. The fixture now requires both independent results. The report also
+records the earlier setup and packaging failures. A candidate Alpine client
+image had five high advisory matches and was discarded before use. The
+replacement scan covered 35 Wolfi packages per platform at the recorded
+database snapshot. No language package files were detected. This test
+does not certify a native x86 host, a production tenant sandbox or future
+advisory status.

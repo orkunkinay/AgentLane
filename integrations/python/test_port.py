@@ -36,6 +36,7 @@ class PortTest(unittest.TestCase):
             b'{"n":2,"ok":true,"result":0}\n',
             b'{"n":1,"n":1,"ok":true,"result":0}\n',
             b'{"n":1,"ok":true,"result":NaN}\n',
+            b'{"n":1,"ok":true,"result":1e400}\n',
             b'{"n":1,"ok":false,"error":"PRIVATE","mayHaveExecuted":true}\n',
             b'{"n":1,"ok":false,"error":"OUTCOME_UNKNOWN","mayHaveExecuted":true}\n',
             b'x' * 65536 + b'\n',

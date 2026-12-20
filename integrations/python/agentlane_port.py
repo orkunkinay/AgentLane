@@ -4,6 +4,7 @@ Only the trusted parent defines callable aliases. No browser, file, network or
 provider handles cross the protocol. The parent controls termination deadlines.
 """
 import json
+import math
 import re
 import sys
 from threading import Lock
@@ -28,6 +29,13 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _invalid(value: str) -> None:
     raise ValueError("Invalid number")
+
+
+def _finite(value: str) -> float:
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("Non-finite number")
+    return number
 
 
 class AgentLanePort:
@@ -65,7 +73,10 @@ class AgentLanePort:
                 if len(row) > 65536 or not row.endswith(b"\n"):
                     raise ValueError("Missing complete reply")
                 reply = json.loads(
-                    row.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_invalid
+                    row.decode("utf-8"),
+                    object_pairs_hook=_unique,
+                    parse_constant=_invalid,
+                    parse_float=_finite,
                 )
                 if (
                     not isinstance(reply, dict)

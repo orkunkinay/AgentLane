@@ -31,6 +31,11 @@ a checkpoint. A fresh page need not display the earlier result. The scripts
 check that a second tab's draft survives. They exercise synthetic browser
 behavior and make no measurement of desktop input or model quality.
 
+[Delegate three calls to Python](PORT.md#run-the-confined-example) uses
+`agentlane/port` and a pinned, network-disabled container. Choose this pattern
+for a separately confined child that needs only a few operator-defined calls.
+The child has no grant issuer, broker socket or direct browser access.
+
 ## Start a session
 
 **Personal Chrome.** Use the [matching source setup](../MANUAL-SETUP.md).
