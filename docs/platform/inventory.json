@@ -73,11 +73,15 @@
         "test/lane.test.js",
         "test/client.test.js",
         "experiments/scoped-chrome.mjs",
-        "experiments/shared-platform.mjs"
+        "experiments/shared-platform.mjs",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
-        "docs/platform/results/responsiveness.json"
+        "docs/platform/results/responsiveness.json",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json"
       ],
       "limitations": "No proof of isolation from account effects or arbitrary websites."
     },
@@ -152,12 +156,17 @@
         "test/capture-memory.test.js",
         "test/attention-firewall.test.js",
         "experiments/telemetry-latency.mjs",
-        "experiments/admission-refill.mjs"
+        "experiments/admission-refill.mjs",
+        "test/lane.test.js",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/ADMISSION.md",
         "docs/platform/results/responsiveness.json",
-        "docs/platform/results/admission-refill.json"
+        "docs/platform/results/admission-refill.json",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json"
       ],
       "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
@@ -199,21 +208,28 @@
       "dependencies": [
         "OWN-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "src/mcp.js",
         "test/lane.test.js",
         "experiments/browser.mjs",
         "experiments/dropdown.mjs",
         "experiments/browser-boundaries.mjs",
-        "experiments/setup.mjs"
+        "experiments/setup.mjs",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js",
+        "experiments/platform-files.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
         "docs/platform/results/shared.json",
-        "docs/platform/BOUNDARIES.md"
+        "docs/platform/BOUNDARIES.md",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
-      "limitations": "The first packaged sequence had a failed owner. Four diagnostic repeats and three isolated-target scenarios passed. Rerun against the integrated archive. Closed shadow roots and arbitrary native controls remain limited."
+      "limitations": "The integrated ZIP passed MCP navigation, ownership, dropdowns, boundaries and file transfer. Both personal matrix reports retain their actual outcomes. Physical input, closed shadow roots and arbitrary native controls remain limited."
     },
     {
       "id": "DET-02",
@@ -344,7 +360,9 @@
         "test/platform-session.test.js",
         "experiments/fleet-browser.mjs",
         "examples/try-objective.mjs",
-        "examples/try-port.mjs"
+        "examples/try-port.mjs",
+        "examples/unique-field.mjs",
+        "test/unique-field.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/paired-fast.json",
@@ -353,9 +371,11 @@
         "docs/platform/results/model-comparison.json",
         "docs/platform/results/port.json",
         "docs/platform/results/extraction-study-real.json",
-        "docs/platform/EXTRACTION-STUDY.md"
+        "docs/platform/EXTRACTION-STUDY.md",
+        "docs/platform/UNIQUE-FIELD.md",
+        "docs/platform/results/unique-field.json"
       ],
-      "limitations": "A literal match is necessary but insufficient for semantic truth. Small models misidentified venues."
+      "limitations": "A literal match cannot establish meaning. Local evidence selection failed the accuracy threshold. The optional deterministic recipe abstains on ambiguity and rejected eight legitimate held-out values."
     },
     {
       "id": "DATA-02",
@@ -380,12 +400,20 @@
         "test/platform-port.test.js",
         "experiments/platform-records.mjs",
         "experiments/semantic-articles.mjs",
-        "experiments/setup.mjs"
+        "experiments/setup.mjs",
+        "examples/recurring-events.mjs",
+        "experiments/recurring-events.mjs",
+        "test/recurring-events.test.js",
+        "test/private-records-fixture.test.js"
       ],
       "benchmarks": [
-        "docs/platform/results/articles.json"
+        "docs/platform/results/articles.json",
+        "docs/platform/RECORDS-COMPOSE-TEST.md",
+        "docs/platform/RECURRING-EVENTS.md",
+        "docs/platform/results/private-network-records.json",
+        "docs/platform/results/recurring-events.json"
       ],
-      "limitations": "Native articles in the top viewport only. Text visibility is sampled and site markup can mislead. The grouped worker integration uses an allocated slot and a synthetic origin. Separate private Compose verification is required."
+      "limitations": "Native articles in the top viewport only. Text visibility is sampled and site markup can mislead. The private Compose test used synthetic origins, fixed roles and a single approved path for each case."
     },
     {
       "id": "CACHE-01",
@@ -453,10 +481,17 @@
       "tests": [
         "test/browser-workflow.test.js",
         "test/execution-queue.test.js",
-        "experiments/browser-jobs.mjs"
+        "experiments/browser-jobs.mjs",
+        "test/browser-teardown.test.js",
+        "test/platform-session.test.js",
+        "experiments/platform-scroll.mjs"
       ],
       "benchmarks": [
-        "docs/platform/DURABLE.md"
+        "docs/platform/DURABLE.md",
+        "docs/platform/TEARDOWN.md",
+        "docs/platform/results/profile-retention.json",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
       "limitations": "Explicit reconciliation records operator evidence. A completed command alone cannot prove site success."
     },
@@ -478,10 +513,17 @@
         "experiments/fleet-browser.mjs",
         "examples/try-objective.mjs",
         "docs/platform/CHECKPOINTS.md",
-        "test/recurring-events.test.js"
+        "test/recurring-events.test.js",
+        "test/browser-teardown.test.js",
+        "test/platform-session.test.js",
+        "test/execution-retention.test.js",
+        "test/fleet-cli.test.js"
       ],
       "benchmarks": [
-        "docs/platform/FLEET.md"
+        "docs/platform/FLEET.md",
+        "docs/platform/TEARDOWN.md",
+        "docs/platform/results/profile-retention.json",
+        "docs/platform/EXECUTION-RETENTION.md"
       ],
       "limitations": "Surviving metadata cannot restore a lost login or tab. An external supervisor must restart terminated processes."
     },
@@ -540,7 +582,11 @@
         "test/platform-metrics.test.js",
         "test/image-qualification.test.js",
         "deploy/worker/private-network-test.mjs",
-        "test/network-resolution.test.js"
+        "test/network-resolution.test.js",
+        "examples/recurring-events.mjs",
+        "experiments/recurring-events.mjs",
+        "test/recurring-events.test.js",
+        "test/private-records-fixture.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
@@ -549,9 +595,15 @@
         "docs/platform/results/private-endurance-short.json",
         "docs/platform/results/image-qualification.json",
         "docs/platform/results/private-network.json",
-        "docs/platform/AMD64.md"
+        "docs/platform/AMD64.md",
+        "docs/platform/RECORDS-COMPOSE-TEST.md",
+        "docs/platform/RECURRING-EVENTS.md",
+        "docs/platform/results/private-network-records.json",
+        "docs/platform/results/recurring-events.json",
+        "docs/platform/results/amd64-protected.json",
+        "docs/platform/TEARDOWN.md"
       ],
-      "limitations": "Linux arm64 Compose and full-system emulated amd64 in a private namespace. Native amd64, real public egress, hostile tenants and the current long-run candidates require separate qualification."
+      "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
     },
     {
       "id": "DX-01",
@@ -575,11 +627,15 @@
         "examples/try-objective.mjs",
         "test/protected-paths.test.js",
         "experiments/native-startup-probe.mjs",
-        "llms.txt"
+        "llms.txt",
+        "examples/unique-field.mjs",
+        "examples/recurring-events.mjs"
       ],
       "benchmarks": [
         "docs/platform/capabilities.json",
-        "docs/platform/MINIMUM-NODE.md"
+        "docs/platform/MINIMUM-NODE.md",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
       "limitations": "18 scoped methods, typed queue and port imports and CLI catalog are in source. No registry release. Confirm the matching source build and packaged examples before qualification."
     },
@@ -697,7 +753,11 @@
         "experiments/platform-files.mjs",
         "experiments/comparison/local-routing.mjs",
         "deploy/worker/private-network-test.mjs",
-        "examples/try-port.mjs"
+        "examples/try-port.mjs",
+        "test/lane.test.js",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js",
+        "test/experiment-output.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -714,7 +774,11 @@
         "docs/platform/results/local-routing.json",
         "docs/platform/results/private-network.json",
         "docs/platform/results/port.json",
-        "docs/platform/results/model-comparison.json"
+        "docs/platform/results/model-comparison.json",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -765,12 +829,18 @@
         "scripts/qualify-images.mjs",
         "test/site-preview.test.js",
         "scripts/site.mjs",
-        "test/protected-paths.test.js"
+        "test/protected-paths.test.js",
+        "test/release-reader.test.js",
+        "scripts/archive-reader.mjs",
+        "test/experiment-output.test.js",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
         "docs/platform/results/image-qualification.json",
-        "docs/platform/MINIMUM-NODE.md"
+        "docs/platform/MINIMUM-NODE.md",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
@@ -985,12 +1055,17 @@
         "test/fleet-worker.test.js",
         "test/execution-queue.test.js",
         "experiments/fleet-soak.mjs",
-        "experiments/platform-safety.mjs"
+        "experiments/platform-safety.mjs",
+        "test/lane.test.js",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
         "docs/platform/results/fleet-soak.json",
-        "docs/platform/results/platform-safety.json"
+        "docs/platform/results/platform-safety.json",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json"
       ],
       "limitations": "Unknown effects require operator evidence."
     },
@@ -1010,12 +1085,17 @@
         "test/fleet.test.js",
         "test/platform-session.test.js",
         "experiments/admission-refill.mjs",
-        "test/platform-port.test.js"
+        "test/platform-port.test.js",
+        "test/lane.test.js",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
-        "docs/platform/results/admission-refill.json"
+        "docs/platform/results/admission-refill.json",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json"
       ],
       "limitations": "Bounded admission and explicit observation limits. Renderer CPU, GPU and arbitrary site layout cost cannot be bounded in shared Chrome. Advisory resource samples can cause delays or abstention."
     },
@@ -1034,11 +1114,15 @@
         "experiments/setup.mjs",
         "test/lane.test.js",
         "test/browser-stop.test.js",
-        "experiments/emergency-stop.mjs"
+        "experiments/emergency-stop.mjs",
+        "experiments/personal-matrix.mjs",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
-        "docs/platform/results/browser-stop.json"
+        "docs/platform/results/browser-stop.json",
+        "docs/platform/PERSONAL-MATRIX.md",
+        "docs/platform/results/personal-matrix.json"
       ],
       "limitations": "Explicit handback cannot verify human identity against a compromised browser or OS user."
     },
@@ -1051,7 +1135,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/lane.test.js",
         "experiments/browser.mjs",
@@ -1061,9 +1145,11 @@
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
-        "docs/platform/FILES.md"
+        "docs/platform/FILES.md",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
-      "limitations": "Personal MCP returns bounded bytes only, with a declared origin and visible control. The caller must independently authorize transfers. No scoped SDK or worker file API. Same-origin site handlers and downstream client retention remain outside control. Repeat the integrated packaged fixture."
+      "limitations": "Integrated ZIP passed bounded file transfer. A declared origin, fresh token and visible control still require independent authorization. The receiving client must quarantine bytes. No scoped SDK or worker file API. Same-origin handlers and client retention remain outside control."
     },
     {
       "id": "SEC-013",
@@ -1083,14 +1169,24 @@
         "test/platform-fleet-retention.test.js",
         "docs/platform/CHECKPOINTS.md",
         "test/platform-port.test.js",
-        "test/fleet-scheduler.test.js"
+        "test/fleet-scheduler.test.js",
+        "test/browser-teardown.test.js",
+        "test/platform-session.test.js",
+        "test/execution-retention.test.js",
+        "test/fleet-cli.test.js",
+        "test/isolated-home.test.js",
+        "deploy/worker/profile-retention.mjs",
+        "test/experiment-output.test.js"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
         "docs/platform/results/platform-safety.json",
-        "docs/platform/FLEET.md"
+        "docs/platform/FLEET.md",
+        "docs/platform/TEARDOWN.md",
+        "docs/platform/results/profile-retention.json",
+        "docs/platform/EXECUTION-RETENTION.md"
       ],
-      "limitations": "SQL purge and checkpoint retirement are bounded and preserve replay evidence. Unknown retirement needs operator evidence. External snapshots, backups, copies, model retention and physical media require separate handling."
+      "limitations": "Queue retirement preserves opaque reconciliation evidence. Unknown payloads require explicit resolution. Abrupt worker termination left three private directories until container removal. Verify shutdown and control snapshots, backups, client copies and provider retention independently."
     },
     {
       "id": "SEC-014",
@@ -1112,14 +1208,20 @@
         "scripts/qualify-images.mjs",
         "test/platform-engine.test.js",
         "test/protected-paths.test.js",
-        "test/site-preview.test.js"
+        "test/site-preview.test.js",
+        "test/release-reader.test.js",
+        "scripts/archive-reader.mjs",
+        "test/experiment-output.test.js",
+        "test/personal-matrix.test.js"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
         "docs/platform/IMAGES.md",
         "docs/platform/results/image-qualification.json",
         "docs/platform/MINIMUM-NODE.md",
-        "docs/platform/results/port.json"
+        "docs/platform/results/port.json",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/integration.json"
       ],
       "limitations": "Arm64 and amd64 image package scans passed the recorded snapshot. The superseded combined worker is not suitable for deployment. New advisories and external components require ongoing review. Final source, extension, and migration checks pending."
     },

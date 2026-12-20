@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "platform": "darwin-arm64",
+  "node": "24.18.0",
+  "playwright": "1.65.1",
+  "personalChrome": false,
+  "setup": "fresh local checkout, private HOME, npm ci --ignore-scripts, macOS native helpers, extension ZIP and source release built before npm test; serial headless fixtures, AGENTLANE_TEST_EXTENSION supplied",
+  "runs": [
+    {
+      "sourceCommit": "1e48902d4b7bd7fb16079b7caf55987811723890",
+      "sourceArchiveSha256": "816da322c77c50438dec283ad5bf408878558751f23009c04ecdaf5de8353795",
+      "sourceArchiveFiles": 848,
+      "extensionSha256": "cf4f3e9adef3bd64ab8d99c94617b5cdf6f4c3f4b51429d16ad68cc59986bb2e",
+      "extensionBytes": 176941,
+      "extensionFiles": 22,
+      "node": {
+        "tests": 446,
+        "suites": 0,
+        "pass": 445,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 50252.894583,
+        "failedCases": [
+          "recursive syntax checks include CJS and nested failures while excluding installed dependencies"
+        ]
+      },
+      "browser": {
+        "start": "2026-12-20T01:36:36.003219+00:00",
+        "runs": [
+          {
+            "name": "setup",
+            "exitCode": 0,
+            "durationSec": 59.89
+          },
+          {
+            "name": "browser",
+            "exitCode": 0,
+            "durationSec": 36.92
+          },
+          {
+            "name": "dropdown",
+            "exitCode": 0,
+            "durationSec": 16.1
+          },
+          {
+            "name": "boundaries",
+            "exitCode": 0,
+            "durationSec": 13.24
+          },
+          {
+            "name": "recovery",
+            "exitCode": 0,
+            "durationSec": 35.74
+          },
+          {
+            "name": "lifecycle",
+            "exitCode": 0,
+            "durationSec": 13.52
+          },
+          {
+            "name": "browser-jobs",
+            "exitCode": 1,
+            "durationSec": 9.43
+          },
+          {
+            "name": "human-friction",
+            "exitCode": 0,
+            "durationSec": 8.04
+          },
+          {
+            "name": "reliability",
+            "exitCode": 0,
+            "durationSec": 25.04
+          },
+          {
+            "name": "files",
+            "exitCode": 0,
+            "durationSec": 21.95
+          },
+          {
+            "name": "demo",
+            "exitCode": 0,
+            "durationSec": 9.68
+          },
+          {
+            "name": "objective",
+            "exitCode": 0,
+            "durationSec": 10.38
+          },
+          {
+            "name": "semantic",
+            "exitCode": 0,
+            "durationSec": 4.12
+          },
+          {
+            "name": "projection",
+            "exitCode": 0,
+            "durationSec": 10.83
+          },
+          {
+            "name": "scoped",
+            "exitCode": 0,
+            "durationSec": 21.12
+          },
+          {
+            "name": "safety",
+            "exitCode": 0,
+            "durationSec": 20.08
+          },
+          {
+            "name": "scroll",
+            "exitCode": 0,
+            "durationSec": 22.4
+          },
+          {
+            "name": "isolated",
+            "exitCode": 0,
+            "durationSec": 5.67
+          },
+          {
+            "name": "fleet",
+            "exitCode": 0,
+            "durationSec": 4.49
+          },
+          {
+            "name": "site",
+            "exitCode": 0,
+            "durationSec": 22.0
+          }
+        ],
+        "passed": 19
+      }
+    },
+    {
+      "sourceCommit": "7f60e0dbf77bb39cf91838338e535cead5cbe02b",
+      "sourceArchiveSha256": "7f1a9aee3fba632d93a9efe01e60914e9959101064442f94b52c56acb9a86297",
+      "sourceArchiveFiles": 889,
+      "extensionSha256": "318e239a2adbc3c71ca25d4ff4993080b353eb756adaee9618e22e36d442801c",
+      "extensionBytes": 183332,
+      "extensionFiles": 22,
+      "node": {
+        "tests": 514,
+        "suites": 0,
+        "pass": 511,
+        "fail": 3,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0,
+        "duration_ms": 70303.173542,
+        "failedCases": [
+          "closing workspace MCP input terminates its active helper",
+          "stdio MCP edits are durable across a server restart",
+          "AppKit MCP inserts respect emergency pause after rendering and waiting for the writer lock"
+        ]
+      },
+      "browser": {
+        "start": "2026-12-20T02:50:39.780816+00:00",
+        "runs": [
+          {
+            "name": "setup",
+            "exitCode": 0,
+            "durationSec": 62.92
+          },
+          {
+            "name": "settings-authority",
+            "exitCode": 0,
+            "durationSec": 8.7
+          },
+          {
+            "name": "emergency-stop",
+            "exitCode": 0,
+            "durationSec": 25.18
+          },
+          {
+            "name": "browser",
+            "exitCode": 0,
+            "durationSec": 40.33
+          },
+          {
+            "name": "dropdown",
+            "exitCode": 0,
+            "durationSec": 18.92
+          },
+          {
+            "name": "boundaries",
+            "exitCode": 0,
+            "durationSec": 21.95
+          },
+          {
+            "name": "recovery",
+            "exitCode": 0,
+            "durationSec": 45.8
+          },
+          {
+            "name": "lifecycle",
+            "exitCode": 0,
+            "durationSec": 29.6
+          },
+          {
+            "name": "browser-jobs",
+            "exitCode": 0,
+            "durationSec": 21.68
+          },
+          {
+            "name": "human-friction",
+            "exitCode": 0,
+            "durationSec": 21.94
+          },
+          {
+            "name": "reliability",
+            "exitCode": 0,
+            "durationSec": 65.58
+          },
+          {
+            "name": "files",
+            "exitCode": 0,
+            "durationSec": 50.83
+          },
+          {
+            "name": "demo",
+            "exitCode": 0,
+            "durationSec": 40.3
+          },
+          {
+            "name": "objective",
+            "exitCode": 0,
+            "durationSec": 18.55
+          },
+          {
+            "name": "semantic",
+            "exitCode": 0,
+            "durationSec": 5.54
+          },
+          {
+            "name": "semantic-articles",
+            "exitCode": 0,
+            "durationSec": 3.78
+          },
+          {
+            "name": "projection",
+            "exitCode": 1,
+            "durationSec": 48.04
+          },
+          {
+            "name": "platform-records",
+            "exitCode": 0,
+            "durationSec": 16.28
+          },
+          {
+            "name": "scoped",
+            "exitCode": 0,
+            "durationSec": 24.64
+          },
+          {
+            "name": "safety",
+            "exitCode": 0,
+            "durationSec": 23.35
+          },
+          {
+            "name": "scroll",
+            "exitCode": 1,
+            "durationSec": 37.55
+          },
+          {
+            "name": "isolated",
+            "exitCode": 0,
+            "durationSec": 15.11
+          },
+          {
+            "name": "fleet",
+            "exitCode": 0,
+            "durationSec": 5.11
+          },
+          {
+            "name": "site",
+            "exitCode": 0,
+            "durationSec": 28.82
+          }
+        ],
+        "passed": 22
+      }
+    }
+  ]
+}
