@@ -3,6 +3,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/worker/Dockerfile
+      target: runtime
     init: true
     user: '1000:1000'
     read_only: true
@@ -36,6 +37,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/worker/Dockerfile
+      target: egress
     command: [node, scripts/egress.mjs, /config/fleet.json]
     init: true
     user: '1000:1000'

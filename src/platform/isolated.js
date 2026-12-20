@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 import { randomUUID, createHash } from 'node:crypto';
 import { semanticDocument } from '../../extension/semantic.js';
 import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
+import { isolatedEngine, engineVersion } from './engine.js';
 
 export function fixtureOrigin(value) {
   const url = new URL(value);
@@ -12,10 +13,19 @@ export function fixtureOrigin(value) {
 export async function launchIsolated({ origin, proxy, signal, allowedPaths }) {
   parseOrigins([origin]);
   const server = parseProxy(proxy);
-  return launch(origin, { server }, signal, allowedPaths);
+  return launch(origin, { server }, signal, allowedPaths, { stable: true });
 }
-export async function launchFixture({ origin, signal, allowedPaths, useBundledChrome = false }) {
-  return launch(fixtureOrigin(origin), undefined, signal, allowedPaths, useBundledChrome);
+export async function launchFixture({
+  origin,
+  signal,
+  allowedPaths,
+  useBundledChrome = false,
+  stable = false,
+}) {
+  return launch(fixtureOrigin(origin), undefined, signal, allowedPaths, {
+    useBundledChrome,
+    stable,
+  });
 }
 export function documentPaths(origin, values) {
   if (values === undefined) return () => true;
@@ -29,21 +39,28 @@ export function documentPaths(origin, values) {
     }
   };
 }
-async function launch(origin, proxy, signal, allowedPaths, useBundledChrome = false) {
+async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, stable }) {
   const documentAllowed = documentPaths(origin, allowedPaths);
+  signal?.throwIfAborted();
+  const executablePath = stable
+    ? await isolatedEngine()
+    : useBundledChrome
+      ? chromium.executablePath()
+      : undefined;
   signal?.throwIfAborted();
   const browser = await chromium.launch({
     headless: true,
-    ...(useBundledChrome ? { executablePath: chromium.executablePath() } : {}),
+    executablePath,
     chromiumSandbox: true,
     proxy,
     env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.TMPDIR || '/tmp' },
     args: ['--disable-quic'],
     timeout: 15000,
   });
-  if (signal?.aborted) {
+  if (signal?.aborted || (stable && browser.version() !== engineVersion)) {
     await browser.close();
-    signal.throwIfAborted();
+    signal?.throwIfAborted();
+    throw Object.assign(Error('Browser version mismatch'), { code: 'ENGINE_UNAVAILABLE' });
   }
   let context, page, cdp;
   let frameAt = 0,

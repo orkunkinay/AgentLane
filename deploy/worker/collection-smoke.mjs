@@ -45,7 +45,12 @@ try {
   const outcome = await workOnce(fleet, config, {
     capacity: 1,
     launch: async ({ signal }) => {
-      const backend = await launchFixture({ origin: fixtureOrigin, signal, allowedPaths: ['/'] });
+      const backend = await launchFixture({
+        origin: fixtureOrigin,
+        signal,
+        allowedPaths: ['/'],
+        stable: true,
+      });
       return {
         open: (url, ctx) => {
           assert.equal(url, `${config.origin}/`);
