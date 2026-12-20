@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdir, writeFile } from 'node:fs/promises';
 import {
@@ -31,7 +32,7 @@ export function validateSelection(candidates, output) {
   return resolveSelection(candidates, output.location);
 }
 const escape = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-export async function runStudy({ fake = false, api, models = [] }) {
+export async function runStudy({ fake = false, api, models = [], safetySignal }) {
   const frozen = await preflight();
   const report = {
     recorded: new Date().toISOString(),
@@ -65,7 +66,12 @@ export async function runStudy({ fake = false, api, models = [] }) {
   const deadline = Date.now() + 900000;
   let session, activeRow;
   const call = async (model, messages, format) => {
-    if (report.modelCalls >= 96 || report.reportedTokens >= 100000 || Date.now() > deadline)
+    if (
+      safetySignal?.aborted ||
+      report.modelCalls >= 96 ||
+      report.reportedTokens >= 100000 ||
+      Date.now() > deadline
+    )
       throw Error('AGGREGATE_BUDGET');
     report.modelCalls++;
     let response;
@@ -81,7 +87,10 @@ export async function runStudy({ fake = false, api, models = [] }) {
           format,
           options: { temperature: 0, seed: 17, num_ctx: 2048, num_thread: 2, num_predict: 128 },
         },
-        AbortSignal.timeout(Math.min(30000, deadline - Date.now())),
+        AbortSignal.any([
+          AbortSignal.timeout(Math.min(30000, deadline - Date.now())),
+          ...(safetySignal ? [safetySignal] : []),
+        ]),
       );
     } catch {
       throw Error('USAGE_UNKNOWN');
@@ -278,11 +287,67 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   if (flag === '--fake') result = await runStudy({ fake: true });
   else {
     const { withLocalModels } = await import('./sandbox-models.mjs');
-    await withLocalModels(async (local) => {
-      result = await runStudy(local);
-      result.models = local.models;
-      result.runtime = local.version;
-    });
+    const safety = new AbortController();
+    const health = { samples: 0, peakRssKiB: 0, lowestFreePercent: 100, stop: null };
+    const sample = () => {
+      try {
+        const pairs = execFileSync('ps', ['-axo', 'pid=,ppid='], { encoding: 'utf8' })
+          .trim()
+          .split('\n')
+          .map((l) => l.trim().split(/\s+/).map(Number));
+        const owned = new Set([process.pid]);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const [pid, ppid] of pairs)
+            if (owned.has(ppid) && !owned.has(pid)) {
+              owned.add(pid);
+              changed = true;
+            }
+        }
+        const rss = execFileSync('ps', ['-p', [...owned].join(','), '-o', 'rss='], {
+          encoding: 'utf8',
+        })
+          .trim()
+          .split(/\s+/)
+          .reduce((n, v) => n + Number(v), 0);
+        const pressure = execFileSync('/usr/bin/memory_pressure', ['-Q'], { encoding: 'utf8' });
+        const free = Number(pressure.match(/free percentage:\s*(\d+)%/)?.[1]);
+        const level = Number(
+          execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'], {
+            encoding: 'utf8',
+          }).trim(),
+        );
+        if (!Number.isFinite(rss) || !Number.isFinite(free)) throw Error();
+        health.samples++;
+        health.peakRssKiB = Math.max(health.peakRssKiB, rss);
+        health.lowestFreePercent = Math.min(health.lowestFreePercent, free);
+        if (rss > 3 * 1024 * 1024 || free < 20 || level >= 4) {
+          health.stop =
+            rss > 3 * 1024 * 1024
+              ? 'RSS_LIMIT'
+              : free < 20
+                ? 'LOW_FREE_MEMORY'
+                : 'CRITICAL_PRESSURE';
+          safety.abort();
+        }
+      } catch {
+        health.stop = 'METRICS_UNAVAILABLE';
+        safety.abort();
+      }
+    };
+    sample();
+    const sampler = setInterval(sample, 10000);
+    try {
+      await withLocalModels(async (local) => {
+        result = await runStudy({ ...local, safetySignal: safety.signal });
+        result.models = local.models;
+        result.runtime = local.version;
+      });
+    } finally {
+      clearInterval(sampler);
+      if (result) result.health = health;
+    }
   }
   await mkdir('artifacts/platform', { recursive: true });
   await writeFile(

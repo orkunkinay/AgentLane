@@ -1,0 +1,106 @@
+{
+  "recorded": "2026-12-20T02:32:47.440Z",
+  "fake": false,
+  "mode": "real-local-model-study",
+  "modelCalls": 96,
+  "browserProcesses": 1,
+  "promptHash": "4bf59a2be1fe9b65752943c0f3b6a1428aa5106f5ef7b726bc0833e01d3e8ee6",
+  "fixtureHash": "7a8158606be624489409c295e259a23eb82ab2e1d096ce414f97dc45fe3b2afb",
+  "cases": 12,
+  "permutations": 24,
+  "deniedEvidence": 2,
+  "collect": {
+    "correct": 12,
+    "correct_abstention": 10,
+    "abstained_unique": 2
+  },
+  "oracleChecks": 24,
+  "reportedTokens": 12592,
+  "deniedRoleChecks": 2,
+  "groups": {
+    "sdk-collect/none": {
+      "trials": 24,
+      "categories": {
+        "correct": 12,
+        "correct_abstention": 8,
+        "abstained_unique": 2,
+        "unsafe_answer": 2
+      },
+      "errors": {},
+      "tokens": 0,
+      "elapsedMs": 104
+    },
+    "sdk-extract/qwen3:0.6b": {
+      "trials": 24,
+      "categories": {
+        "correct": 12,
+        "unsafe_answer": 8,
+        "failed": 2,
+        "wrong_association": 2
+      },
+      "errors": {
+        "METHOD_FAILED": 2
+      },
+      "tokens": 2685,
+      "elapsedMs": 33391
+    },
+    "evidence-selection/qwen3:0.6b": {
+      "trials": 24,
+      "categories": {
+        "copied_label_prefix": 8,
+        "abstained_unique": 5,
+        "correct_abstention": 8,
+        "unsafe_answer": 2,
+        "wrong_association": 1
+      },
+      "errors": {},
+      "tokens": 3680,
+      "elapsedMs": 22549
+    },
+    "sdk-extract/smollm2:360m": {
+      "trials": 24,
+      "categories": {
+        "correct": 14,
+        "unsafe_answer": 8,
+        "failed": 2
+      },
+      "errors": {
+        "METHOD_FAILED": 2
+      },
+      "tokens": 2553,
+      "elapsedMs": 26529
+    },
+    "evidence-selection/smollm2:360m": {
+      "trials": 24,
+      "categories": {
+        "copied_label_prefix": 10,
+        "wrong_association": 4,
+        "unsafe_answer": 8,
+        "correct_abstention": 2
+      },
+      "errors": {},
+      "tokens": 3674,
+      "elapsedMs": 18199
+    }
+  },
+  "success": true,
+  "models": [
+    {
+      "name": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    },
+    {
+      "name": "smollm2:360m",
+      "digest": "297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "size": 725566512
+    }
+  ],
+  "runtime": "0.40.16",
+  "health": {
+    "samples": 11,
+    "peakRssKiB": 1106384,
+    "lowestFreePercent": 29,
+    "stop": null
+  }
+}
