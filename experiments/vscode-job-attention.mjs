@@ -37,18 +37,27 @@ function seed() {
   queue.recover();
   queue.submit(queueId(longWait + 1), 'printf fixture');
   assert.equal(queue.claim().id, queueId(longWait + 1));
+  const completed = [];
   for (let i = longWait; i < historySize; i++) {
     const id = 'resolved-' + i;
     jobs.submit(id, [{ name: 'note', version: 1, body: 'fixture' }]);
     jobs.control(id, 'cancel');
-    if (i <= longWait + 1) continue;
-    queue.submit(queueId(i), 'printf fixture');
-    const job = queue.claim();
-    assert.equal(job.id, queueId(i));
-    queue.finish(job, { stdout: 'fixture' }, 'completed');
+    if (i > longWait + 1) completed.push({ id: queueId(i), script: 'printf fixture' });
   }
+  // Only the final history is shown to the operator. Use the queue's batch
+  // API to avoid three separate disk commits per completed fixture job.
+  queue.submitBatch(completed);
+  queue.transaction(() => {
+    for (const { id } of completed) {
+      const job = queue.claim();
+      assert.equal(job.id, id);
+      queue.finish(job, { stdout: 'fixture' }, 'completed');
+    }
+  });
   assert.equal(jobs.list().length, historySize);
-  assert.equal(queue.list().length, historySize);
+  const rows = queue.list();
+  assert.equal(rows.length, historySize);
+  assert.equal(rows.filter(({ state }) => state === 'completed').length, completed.length);
 }
 
 async function verifyRender(initial, advanced, token, summary) {
