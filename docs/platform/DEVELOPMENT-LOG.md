@@ -391,3 +391,13 @@ Release blocked. The [two-owner handback experiment](TAKEOVER-SCOPE.md) observed
 The [40-case matrix](INTEGRATION.md) recovered on instrumented reruns after a waiter failure. [Returning fields](VERIFY-FIELDS.md) reduced redundant reads but missed one latency criterion. [The local ambiguity trial](AMBIGUITY.md) rejected the experimental classifier. Retain failures and avoid general cost or success claims. `fdc682c` made the private editing observer reviewable. Run the [predeclared editing cohorts](VIRTUAL-EDITING.md).
 
 Keep the three private ARM endurance runs intact through their scheduled exits near 15:16, 15:39 and 17:46 UTC. Inspect every cycle, loss and cleanup. Check available memory before the offline AMD64 guest. Review source extraction integrity before installation, rebuild and qualify extracted archives, refresh package and image security checks, then commission independent inventory review. No push, release or installation. See the [prior checkpoints](DEVELOPMENT-LOG.md) and [inventory](inventory.json) for the exact remaining gates.
+
+## Integration checkpoint · 20 December 2026, 17:04 UTC
+
+The [shared-window failure](TAKEOVER-SCOPE.md) was reproduced, fenced and corrected. All three private Xvfb handback trials passed at `525363b`. The usual window retained focus after switching back. The guard also applies to capture staging. No physical macOS desktop observer was run.
+
+The 15h and 12h split trials finished at [300/300 and 240/240](SPLIT-ENDURANCE.md) with independent ledgers, recovery and cleanup. The private locked-image arm64 run started at 07:45:35 UTC and needs its final 240-cycle ledger and cleanup check around 17:46. Do not restart it. AMD64 emulation is gated on measured VM memory and remains unqualified.
+
+`525363b` passed 754 Node tests and offline source extraction with format 2 verification, but its browser qualification passed 30/31. The file fixture now uses the actual popup and passed its targeted test at `191233e`. The [editing protocol](VIRTUAL-EDITING.md) found a shared pre-dispatch denial. `11afecf` is being evaluated on the frozen paired protocol. The 40-case personal matrix is running at `1c22a88`.
+
+Independent review requested the pre-install verification step, now in [the release guide](RELEASE.md). Refresh worker image advisories, finish qualification of the final candidate and its extracted archive, record evidence, review coverage and repeat independent review. No push, public deployment, real-profile setup or installation. See [inventory](inventory.json) and [older checkpoints](DEVELOPMENT-LOG.md).

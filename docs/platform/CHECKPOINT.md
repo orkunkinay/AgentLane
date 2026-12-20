@@ -6,15 +6,15 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 17:04 UTC
+## Current checkpoint · 20 December 2026, 17:22 UTC
 
-The [shared-window failure](TAKEOVER-SCOPE.md) was reproduced, fenced and corrected. All three private Xvfb handback trials passed at `525363b`. The usual window retained focus after switching back. The guard also applies to capture staging. No physical macOS desktop observer was run.
+The fixed handback passed [three private trials](TAKEOVER-SCOPE.md), including the witnessed return to an inactive tab. [Selected observation](results/selected-observation.json) and [virtual editing](VIRTUAL-EDITING.md) have separate records. The [personal matrix](PERSONAL-MATRIX.md) is now 40/40. No physical macOS input test ran.
 
-The 15h and 12h split trials finished at [300/300 and 240/240](SPLIT-ENDURANCE.md) with independent ledgers, recovery and cleanup. The private locked-image arm64 run started at 07:45:35 UTC and needs its final 240-cycle ledger and cleanup check around 17:46. Do not restart it. AMD64 emulation is gated on measured VM memory and remains unqualified.
+`9cd0f7b` passed 757 tests on Node 24 and produced identical extension and source ZIPs on Node 22.13 and 24.18. The source passed trusted external verification and offline installation. Its 31-case extracted qualification and the latest minimum-Node test suite still need their receipts. The corrected [release guide](RELEASE.md) places verification before installation.
 
-`525363b` passed 754 Node tests and offline source extraction with format 2 verification, but its browser qualification passed 30/31. The file fixture now uses the actual popup and passed its targeted test at `191233e`. The [editing protocol](VIRTUAL-EDITING.md) found a shared pre-dispatch denial. `11afecf` is being evaluated on the frozen paired protocol. The 40-case personal matrix is running at `1c22a88`.
+The [15h and 12h runs](SPLIT-ENDURANCE.md) and the [bounded AMD64 emulation](AMD64.md) passed. All four [image inventories](results/current-images.json) were rescanned. The locked arm64 run started at 07:45:35 UTC and needs its final 240-cycle ledger, exit and cleanup check around 17:46. Do not restart it. Native AMD64 and live public networking remain unqualified.
 
-Independent review requested the pre-install verification step, now in [the release guide](RELEASE.md). Refresh worker image advisories, finish qualification of the final candidate and its extracted archive, record evidence, review coverage and repeat independent review. No push, public deployment, real-profile setup or installation. See [inventory](inventory.json) and [older checkpoints](DEVELOPMENT-LOG.md).
+Finish [inventory](inventory.json) review, record independent review findings and verify the delivery bundle. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).
 
 ## Baseline
 
