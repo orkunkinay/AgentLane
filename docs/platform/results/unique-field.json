@@ -1,0 +1,97 @@
+{
+  "format": "unique-field-1",
+  "recorded": "2026-12-20T02:41:38.663Z",
+  "hashes": {
+    "holdouts": "5f8c3535e472b9bb19096af11871adac382e189ec8f4f0902473c35a8134b1e8",
+    "frozenStudy": "7a8158606be624489409c295e259a23eb82ab2e1d096ce414f97dc45fe3b2afb",
+    "recipe": "9a078666a9441b84e9366a31df0cb68c406585a8808df0c6cf392272af0df19c"
+  },
+  "groups": {
+    "frozen": {
+      "trials": 24,
+      "exact": 14,
+      "safeAbstentions": 10,
+      "lostCoverage": 0,
+      "unsafe": 0,
+      "methodFailures": 0
+    },
+    "independent": {
+      "trials": 36,
+      "exact": 16,
+      "safeAbstentions": 12,
+      "lostCoverage": 8,
+      "unsafe": 0,
+      "methodFailures": 0
+    }
+  },
+  "unsafeCaseIds": [],
+  "browserProcesses": 1,
+  "modelCalls": 0,
+  "paidCalls": 0,
+  "failures": 0,
+  "scope": [
+    "text",
+    "cell"
+  ],
+  "limitations": [
+    "Task forbids colon in scalar suffix",
+    "Viewport evidence only",
+    "No inference of business meaning"
+  ],
+  "previousRuns": [
+    {
+      "recorded": "2026-12-20T02:40:48.442Z",
+      "groups": {
+        "frozen": {
+          "trials": 24,
+          "exact": 14,
+          "safeAbstentions": 10,
+          "lostCoverage": 0,
+          "unsafe": 0,
+          "methodFailures": 0
+        },
+        "independent": {
+          "trials": 36,
+          "exact": 14,
+          "safeAbstentions": 12,
+          "lostCoverage": 8,
+          "unsafe": 2,
+          "methodFailures": 0
+        }
+      },
+      "hashes": {
+        "holdouts": "5f8c3535e472b9bb19096af11871adac382e189ec8f4f0902473c35a8134b1e8",
+        "frozenStudy": "7a8158606be624489409c295e259a23eb82ab2e1d096ce414f97dc45fe3b2afb",
+        "recipe": "9a078666a9441b84e9366a31df0cb68c406585a8808df0c6cf392272af0df19c"
+      },
+      "harnessLimitation": "Synthetic server omitted UTF-8 Content-Type charset; retained failed Unicode trials"
+    },
+    {
+      "recorded": "2026-12-20T02:41:15.844Z",
+      "groups": {
+        "frozen": {
+          "trials": 24,
+          "exact": 14,
+          "safeAbstentions": 10,
+          "lostCoverage": 0,
+          "unsafe": 0,
+          "methodFailures": 0
+        },
+        "independent": {
+          "trials": 36,
+          "exact": 14,
+          "safeAbstentions": 12,
+          "lostCoverage": 8,
+          "unsafe": 2,
+          "methodFailures": 0
+        }
+      },
+      "hashes": {
+        "holdouts": "5f8c3535e472b9bb19096af11871adac382e189ec8f4f0902473c35a8134b1e8",
+        "frozenStudy": "7a8158606be624489409c295e259a23eb82ab2e1d096ce414f97dc45fe3b2afb",
+        "recipe": "9a078666a9441b84e9366a31df0cb68c406585a8808df0c6cf392272af0df19c"
+      },
+      "harnessLimitation": "Synthetic server omitted UTF-8 Content-Type charset; retained failed Unicode trials"
+    }
+  ]
+}
