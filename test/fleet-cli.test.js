@@ -47,6 +47,25 @@ function fixture(t) {
   return { dir, file, config };
 }
 
+test('expired collection submission is classified without disclosing the job or writing a queue entry', (t) => {
+  const { dir, file, config } = fixture(t);
+  const job = join(dir, 'PRIVATE_job.json');
+  writeFileSync(
+    job,
+    JSON.stringify({
+      id: 'PRIVATE_id',
+      path: '/',
+      fields: [{ name: 'title', role: 'heading', type: 'string' }],
+      deadline: 1,
+    }),
+    { mode: 0o600 },
+  );
+  const fleet = openFleet(config, { init: true });
+  t.after(() => fleet.close());
+  failed(run(['submit', file, job]), 'DEADLINE_EXPIRED');
+  assert.equal(fleet.status('PRIVATE_id'), null);
+});
+
 test('fleet command discovery is offline and discloses effects', () => {
   const help = run(['--help']);
   assert.equal(help.status, 0);

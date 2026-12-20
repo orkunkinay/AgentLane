@@ -243,15 +243,21 @@ export class Fleet {
         }
     }
   }
-  submit({
-    id,
-    payload,
-    dependencies = [],
-    resources = [],
-    priority = 0,
-    timeoutMs = 60000,
-    cost = 1,
-  }) {
+  submit(input) {
+    const {
+      id,
+      payload,
+      dependencies = [],
+      resources = [],
+      priority = 0,
+      timeoutMs = 60000,
+      cost = 1,
+      deadline,
+    } = operatorOptions(
+      input,
+      ['id', 'payload', 'dependencies', 'resources', 'priority', 'timeoutMs', 'cost', 'deadline'],
+      'INVALID_JOB',
+    );
     if (
       !identifier(id) ||
       !Array.isArray(dependencies) ||
@@ -267,15 +273,18 @@ export class Fleet {
       !Number.isInteger(timeoutMs) ||
       timeoutMs < 100 ||
       timeoutMs > 86400000 ||
+      (deadline !== undefined && (!Number.isSafeInteger(deadline) || deadline <= 0)) ||
       !Number.isInteger(cost) ||
       cost < 1 ||
       cost > 1024
     )
       fail('INVALID_JOB');
     const encoded = json(payload);
-    const digest = createHash('sha256')
-      .update(json([encoded, dependencies, resources, priority, timeoutMs, cost]))
-      .digest('hex');
+    // Preserve the digest of existing submissions exactly when no absolute
+    // deadline is requested. Changing a deadline is a different job.
+    const identity = [encoded, dependencies, resources, priority, timeoutMs, cost];
+    if (deadline !== undefined) identity.push(deadline);
+    const digest = createHash('sha256').update(json(identity)).digest('hex');
     return this.tx(() => {
       const grant = this.grant();
       if (grant.revoked) fail('REVOKED');
@@ -289,9 +298,11 @@ export class Fleet {
         fail('QUEUE_FULL');
       if (dependencies.some((dep) => !this.db.prepare('SELECT id FROM jobs WHERE id=?').get(dep)))
         fail('DEPENDENCY_MISSING');
+      const now = Date.now();
+      if (deadline !== undefined && deadline <= now) fail('DEADLINE_EXPIRED');
       this.db
         .prepare(
-          "INSERT INTO jobs(id,digest,payload,dependencies,resources,priority,cost,timeout,created,state,dispatched) VALUES(?,?,?,?,?,?,?,?,?,'queued',0)",
+          "INSERT INTO jobs(id,digest,payload,dependencies,resources,priority,cost,timeout,created,deadline,state,dispatched) VALUES(?,?,?,?,?,?,?,?,?,?,'queued',0)",
         )
         .run(
           id,
@@ -302,7 +313,8 @@ export class Fleet {
           priority,
           cost,
           timeoutMs,
-          Date.now(),
+          now,
+          deadline ?? null,
         );
       this.event(id, 'queued');
       return this.status(id);
@@ -366,7 +378,13 @@ export class Fleet {
       const attempt = randomUUID(),
         token = randomUUID(),
         now = Date.now(),
-        deadline = row.deadline ?? now + row.timeout;
+        deadline = Math.min(row.deadline ?? Infinity, now + row.timeout);
+      // The clock may have advanced during a large propagation or query.
+      // Never return a lease whose absolute budget has already expired.
+      if (deadline <= now) {
+        this.recover(now);
+        return null;
+      }
       this.db
         .prepare(
           "UPDATE jobs SET state='running',token=?,worker=?,epoch=?,expires=?,deadline=?,dispatched=0,attempt=?,evidence=NULL WHERE id=?",

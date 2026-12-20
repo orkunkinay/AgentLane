@@ -18,6 +18,8 @@ export interface FleetJob {
   readonly resources?: readonly string[];
   readonly priority?: number;
   readonly timeoutMs?: number;
+  /** Absolute expiry in Unix milliseconds, including time in queue. */
+  readonly deadline?: number;
   readonly cost?: number;
 }
 export interface FleetLease {

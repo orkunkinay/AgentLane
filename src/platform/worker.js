@@ -83,8 +83,17 @@ export function openFleet(input, { init = false } = {}) {
     : new Fleet(c.directory, c.tenant, configHash(c));
 }
 export function validateCollection(input, config) {
-  object(input, ['id', 'path', 'fields', 'records', 'timeoutMs', 'priority', 'dependencies']);
-  const { id, path, fields, timeoutMs = 60000, priority = 0, dependencies = [] } = input;
+  object(input, [
+    'id',
+    'path',
+    'fields',
+    'records',
+    'timeoutMs',
+    'deadline',
+    'priority',
+    'dependencies',
+  ]);
+  const { id, path, fields, timeoutMs = 60000, deadline, priority = 0, dependencies = [] } = input;
   if (
     !name(id) ||
     !config.paths.includes(path) ||
@@ -94,6 +103,7 @@ export function validateCollection(input, config) {
     !Number.isInteger(timeoutMs) ||
     timeoutMs < 1000 ||
     timeoutMs > 300000 ||
+    (deadline !== undefined && (!Number.isSafeInteger(deadline) || deadline <= 0)) ||
     !Number.isInteger(priority) ||
     Math.abs(priority) > 5 ||
     !Array.isArray(dependencies) ||
@@ -109,6 +119,7 @@ export function validateCollection(input, config) {
     fields: clean,
     ...(records ? { records } : {}),
     timeoutMs,
+    ...(deadline === undefined ? {} : { deadline }),
     priority,
     dependencies,
   };
@@ -131,6 +142,7 @@ export function submitCollection(fleet, config, input) {
       ...(job.records ? { records: job.records } : {}),
     },
     timeoutMs: job.timeoutMs,
+    deadline: job.deadline,
     priority: job.priority,
     dependencies: job.dependencies,
     resources: [],

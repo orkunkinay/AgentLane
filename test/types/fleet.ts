@@ -14,6 +14,9 @@ const input = {
   resources: ['catalog'],
 } as const;
 fleet.submit(input).state satisfies string;
+fleet.submit({ ...input, id: 'limited', deadline: Date.now() + 60000 });
+// @ts-expect-error Absolute deadlines must use Unix milliseconds.
+fleet.submit({ ...input, deadline: 'tomorrow' });
 const claim = fleet.claim({ workerId: 'trusted-worker', capacity: 2 });
 if (claim) {
   claim satisfies FleetLease;

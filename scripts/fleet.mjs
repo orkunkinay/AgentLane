@@ -206,6 +206,7 @@ function reportFailure(error) {
     'STALE_LEASE',
     'REVOKED',
     'QUEUE_FULL',
+    'DEADLINE_EXPIRED',
     'ID_CONFLICT',
     'INVALID_RECONCILIATION',
     'JOB_MISSING',
