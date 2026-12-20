@@ -6,7 +6,23 @@ import {
   scopedRounds,
   createScopedOwner,
 } from '../deploy/attention-test/scoped.mjs';
-import { assertPrivateDisplay } from '../deploy/attention-test/guard.mjs';
+import { assertPrivateDisplay, attentionMode } from '../deploy/attention-test/guard.mjs';
+
+test('the virtual display fixture accepts one explicit mode at a time', () => {
+  assert.equal(attentionMode({}), 'BASELINE');
+  for (const name of ['TAKEOVER', 'EDITING', 'SCOPED']) {
+    const flag = 'AGENTLANE_ATTENTION_' + name;
+    assert.equal(attentionMode({ [flag]: '1' }), name);
+    assert.throws(() => attentionMode({ [flag]: 'yes' }));
+    assert.throws(() =>
+      attentionMode({
+        [flag]: '1',
+        AGENTLANE_ATTENTION_SCOPED: '1',
+        AGENTLANE_ATTENTION_EDITING: '1',
+      }),
+    );
+  }
+});
 import { policyFor, needsReview } from '../src/platform/policy.js';
 
 test('mixed attention grant uses one exact fixture origin and twenty unique bounded deterministic rounds', () => {

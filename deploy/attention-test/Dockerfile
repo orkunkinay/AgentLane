@@ -10,6 +10,7 @@ RUN npm ci --ignore-scripts --omit=dev && \
 RUN apt-get update && apt-get install -y --no-install-recommends xvfb openbox libx11-dev libxtst-dev gcc && rm -rf /var/lib/apt/lists/*
 COPY src/ ./src/
 COPY extension/ ./extension/
+COPY experiments/takeover-scope.mjs experiments/report-output.mjs ./experiments/
 COPY deploy/attention-test/ ./deploy/attention-test/
 RUN cp deploy/attention-test/native-host.sh /usr/local/bin/attention-native-host && chmod 0755 /usr/local/bin/attention-native-host && gcc -O2 -Wall deploy/attention-test/observer.c -o /usr/local/bin/attention-observer -lX11 -lXtst && gcc -O2 -Wall deploy/attention-test/editing-observer.c -o /usr/local/bin/attention-editing-observer -lX11 -lXtst && touch /run/agentlane-attention-test && chmod 0444 /run/agentlane-attention-test
 ENV DISPLAY=:99 AGENTLANE_PRIVATE_DISPLAY=1

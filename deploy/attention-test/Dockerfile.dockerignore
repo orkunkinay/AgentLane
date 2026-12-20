@@ -6,6 +6,9 @@
 !src/**/*.js
 !extension/
 !extension/**
+!experiments/
+!experiments/takeover-scope.mjs
+!experiments/report-output.mjs
 !deploy/
 !deploy/attention-test/
 !deploy/attention-test/*.mjs
