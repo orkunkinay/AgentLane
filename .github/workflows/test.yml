@@ -55,6 +55,9 @@ jobs:
           unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
           echo "AGENTLANE_TEST_EXTENSION=$RUNNER_TEMP/agentlane-extension" >> "$GITHUB_ENV"
       - run: node node_modules/playwright/cli.js install --with-deps chromium
+      - run: node scripts/prepare-isolated.mjs
+      - run: node deploy/worker/sandbox-smoke.mjs
+      - run: node deploy/worker/collection-smoke.mjs
       - run: AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
       - run: node experiments/setup.mjs
       - run: node experiments/dropdown.mjs
@@ -69,3 +72,38 @@ jobs:
       - run: npm run example:platform
       - run: npm run test:platform
         if: runner.os == 'macOS'
+  isolated-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      AGENTLANE_DOCKER_CONTEXT: default
+      RUNTIME_TAG: agentlane-test-worker:${{ github.sha }}
+      GATEWAY_TAG: agentlane-test-egress:${{ github.sha }}
+      FIXTURE_TAG: agentlane-test-fixture:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.24.0'
+      - name: Build separate worker and gateway targets
+        run: |
+          docker build --target runtime -f deploy/worker/Dockerfile -t "$RUNTIME_TAG" .
+          docker build --target egress -f deploy/worker/Dockerfile -t "$GATEWAY_TAG" .
+      - name: Verify locked package sets and current vendor releases
+        run: |
+          dir="$RUNNER_TEMP/image-scanner"
+          mkdir -m 700 "$dir"
+          filename=trivy_0.77.0_Linux-64bit.tar.gz
+          curl --fail --show-error --silent --proto '=https' --proto-redir '=https' --location --retry 3 --max-time 180 \
+            "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/$filename" -o "$dir/$filename"
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  $dir/$filename" | sha256sum --check -
+          tar -xzf "$dir/$filename" -C "$dir" trivy LICENSE
+          export PATH="$dir:$PATH"
+          trivy image --disable-telemetry --skip-version-check --cache-dir "$dir/cache" --download-db-only --no-progress --timeout 10m
+          node scripts/qualify-images.mjs "$RUNTIME_TAG" "$GATEWAY_TAG" "$dir/cache"
+      - name: Verify the browser sandbox and the private gateway on a disposable project
+        run: |
+          docker build --build-arg "WORKER_IMAGE=$RUNTIME_TAG" -f deploy/worker/https-fixture.Dockerfile -t "$FIXTURE_TAG" deploy/worker
+          node deploy/worker/private-smoke.mjs orchestrate "$RUNTIME_TAG" "$FIXTURE_TAG" "$GATEWAY_TAG"
