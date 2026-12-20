@@ -52,6 +52,34 @@ jobs:
           node scripts/release-check.mjs --archive "artifacts/chrome-store/agentlane-$version.zip"
           node scripts/release-check.mjs --archive "artifacts/release/agentlane-source-$version.zip"
           node scripts/release-check.mjs --archive "artifacts/public-site/agentlane-site-$version.zip"
+      - name: Verify the extracted source distribution without Git
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          bundle="$RUNNER_TEMP/agentlane-source"
+          home="$RUNNER_TEMP/agentlane-source-home"
+          cache=$(npm config get cache)
+          mkdir -m 700 "$bundle" "$home"
+          mkdir -m 700 "$home/tmp"
+          touch "$home/npmrc" "$home/global-npmrc"
+          unzip -q "artifacts/release/agentlane-source-$version.zip" -d "$bundle"
+          test ! -e "$bundle/.git"
+          node scripts/verify-source.mjs "$bundle"
+          run_fixture() {
+            env -i PATH="$PATH" HOME="$home" TMPDIR="$home/tmp" LANG=C.UTF-8 \
+              npm_config_cache="$cache" npm_config_userconfig="$home/npmrc" \
+              npm_config_globalconfig="$home/global-npmrc" "$@"
+          }
+          cd "$bundle"
+          run_fixture npm ci --ignore-scripts --offline
+          if [[ "$RUNNER_OS" == macOS ]]; then run_fixture npm run build:native; fi
+          run_fixture npm run typecheck
+          run_fixture npm run check
+          run_fixture npm run check:platform
+          run_fixture npm run check:site
+          run_fixture npm test
+          run_fixture npm run format:check
+          run_fixture npm run package:extension
+          run_fixture node scripts/release-check.mjs --archive "artifacts/chrome-store/agentlane-$version.zip"
       - name: Load the packaged extension for disposable browser checks
         run: |
           unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"

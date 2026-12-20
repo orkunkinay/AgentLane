@@ -103,3 +103,26 @@ Hermetic tests use synthetic repositories and private HOME/XDG configuration to
 verify selected revision identity, dirty/untracked-file rejection and suppressed
 monitor execution. Existing extraction, notices, ZIP reproducibility and no-Python
 extension checks passed with the new helper: nine focused release tests passed.
+
+## Extracted source CI gate
+
+After scanning the generated archives, CI extracts the source ZIP into a fresh
+private runner directory without Git metadata. `node scripts/verify-source.mjs
+/path/to/extraction` verifies every inventoried file's regular-file boundary, size
+and digest plus the lockfile digest before any extracted command runs. The original
+archive scan remains responsible for ZIP names, member limits and extra generated
+notices/SBOM. These local integrity records do not authenticate a publisher.
+
+CI then uses an empty private HOME, an allowlisted environment and the npm cache
+populated by the initial locked installation. `npm ci --ignore-scripts --offline`
+installs into the extraction. Native helpers are built on macOS, then types, syntax,
+platform, site, Node tests, formatting and extension packaging execute from that
+extraction. The rebuilt extension is scanned offline. Action pins, permissions and
+the existing browser checks are unchanged. No registry access is needed by this
+additional extraction gate once the initial cache is populated.
+
+Synthetic verification tests cover modified bytes, duplicate inventory entries,
+lock mismatch, traversal and symlinks. Both focused tests passed. The workflow YAML
+parsed locally and all 41 run blocks passed `bash -n`. The extracted full suite and
+hosted workflow were not executed during this change; release rehearsal remains
+necessary, including its runtime budget on hosted runners.
