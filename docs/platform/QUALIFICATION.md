@@ -6,8 +6,9 @@ node experiments/qualification.mjs --run
 ```
 
 The runner executes the 24 ordered cases used by the local release round at
-`d2a74c5`, followed by `recurring-events` and
-`platform-scroll --late-invalidation`. `--list` is safe without installed browsers
+`d2a74c5`, followed by `recurring-events`, `platform-scroll --late-invalidation`,
+[`action-scope`](ACTION-SCOPE.md) and [`review-receipts`](REVIEW-RECEIPTS.md).
+`--list` is safe without installed browsers
 and emits the fixed machine-readable plan. No selection, injected flags, automatic
 retry or foreground/physical-input mode is supported. The personal matrix and
 `npm run test:personal` retain their existing selection and behavior.
@@ -41,9 +42,10 @@ The fixed original order is setup, settings authority, emergency stop, MCP brows
 dropdown, browser boundaries, recovery, lifecycle, browser jobs, human friction,
 reliability, files, platform example, objective example, semantic document, semantic
 articles, semantic projection, platform records, scoped Chrome, platform safety,
-scroll, isolated execution, fleet, and static site. The final two cases add recurring
-events and late scroll invalidation. The browser case always enables MCP and its
-navigation probe; reliability always uses client counts `1,2,5`.
+scroll, isolated execution, fleet, and static site. The four additional cases cover
+recurring events, late scroll invalidation, narrowing a proposal set and checking
+application receipts. The browser case always enables MCP and its navigation
+probe. Reliability always uses client counts `1,2,5`.
 
 `extractExtension` validates the exact sorted ZIP allowlist, build hash, source
 revision and each member against the reviewed source. Setup uses this supplied
@@ -51,8 +53,8 @@ bundle directly. Most extension fixtures copy that validated bundle and append
 fixture instrumentation in disposable profiles; those tests verify instrumented
 copies, rather than byte-identical installed-store execution. Semantic document
 and article cases execute the packaged semantic module through a test CDP context.
-Isolated, fleet and recurring-event cases use the locked isolated engine, without
-a Chrome extension. Platform records and both scroll cases cover extension and
+Isolated, fleet, recurring events and review receipts use the locked isolated engine,
+without a Chrome extension. Action scope, platform records and both scroll cases cover extension and
 isolated transports. The site case uses no extension. `--list` records these modes.
 
 All cases are headless synthetic fixtures. Their human surrogates and native-host
@@ -86,7 +88,7 @@ process group, escalating from SIGTERM to SIGKILL after three seconds. SIGINT an
 SIGTERM produce a cancelled report after cleanup. Interrupted actions are never
 replayed. Cleanup of browser processes in their own process groups also depends on
 Playwright’s normal termination handler; the runner never scans or kills unrelated
-host processes. An overall pass requires all 26 cases to pass; partial runs remain failed
+host processes. An overall pass requires all 28 cases to pass. Partial runs remain failed
 or cancelled. Preflight failures retain an error receipt and emit a bounded generic diagnostic
 without printing source contents or host configuration.
 
@@ -96,6 +98,6 @@ Focused runner tests use synthetic files and processes, without launching browse
 node --test test/qualification.test.js test/personal-matrix.test.js
 ```
 
-All [26 integrated cases](results/qualification.json) passed on the clean
+All [26 cases in the earlier plan](results/qualification.json) passed on the clean
 `fbf5e1a` checkout. See [integration results](INTEGRATION.md) for the accompanying
 Node tests, exact archive hashes and earlier failures. Hosted CI is separate.

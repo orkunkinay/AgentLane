@@ -45,6 +45,8 @@ const definitions = [
   ['site', 'experiments/site-preview.mjs', 'no-extension'],
   ['recurring-events', 'experiments/recurring-events.mjs', 'locked-isolated-engine'],
   ['scroll-late-invalidation', 'experiments/platform-scroll.mjs'],
+  ['action-scope', 'experiments/action-scope.mjs'],
+  ['review-receipts', 'experiments/review-receipts.mjs', 'locked-isolated-engine'],
 ];
 export function plan(args = []) {
   if (args.length > 1 || (args.length === 1 && !['--list', '--run'].includes(args[0])))
@@ -62,6 +64,8 @@ export function plan(args = []) {
         'fleet',
         'recurring-events',
         'scroll-late-invalidation',
+        'action-scope',
+        'review-receipts',
       ].includes(name),
       flags: name === 'scroll-late-invalidation' ? ['--late-invalidation'] : [],
     })),

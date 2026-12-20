@@ -16,9 +16,9 @@ async function temp(t) {
   return root;
 }
 
-test('qualification preserves 24 ordered historical cases plus two explicit regressions', async () => {
+test('qualification preserves 24 ordered historical cases plus four explicit regressions', async () => {
   const cases = plan(['--run']).cases;
-  assert.equal(cases.length, 26);
+  assert.equal(cases.length, 28);
   assert.deepEqual(
     cases.map((x) => x.name),
     [
@@ -48,9 +48,18 @@ test('qualification preserves 24 ordered historical cases plus two explicit regr
       'site',
       'recurring-events',
       'scroll-late-invalidation',
+      'action-scope',
+      'review-receipts',
     ],
   );
   assert.deepEqual(plan().cases, plan(['--list']).cases);
+  assert.deepEqual(
+    cases.slice(-2).map(({ isolatedEngine, extension }) => [isolatedEngine, extension]),
+    [
+      [true, 'instrumented-zip-copy'],
+      [true, 'locked-isolated-engine'],
+    ],
+  );
   assert.equal(plan().list, true);
   assert.equal(plan(['--run']).list, false);
   for (const item of cases) {
