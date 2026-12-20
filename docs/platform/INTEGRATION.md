@@ -13,6 +13,14 @@ host pressure and concurrent workloads.
 | `7f60e0d` | 511/514 | 22/24 | Three workspace tests failed during resource admission. The second projection browser timed out. Scroll planning saw a late navigation invalidation. |
 | `d2a74c5` | 567/568 | 24/24 | A fixture released its writer before staging human takeover. The next write hit a SQLite lock. |
 | `fbf5e1a` | 601/601 | [26/26](results/qualification.json) | None in this round. Zero skipped Node tests. |
+| `faba3a4` | 632/632 | [27/28](results/qualification-28.json) | The raw semantic projection read received `OBSERVATION_REQUIRED` while Chrome still had a pending document. |
+
+The fifth round added scoped actions and independent receipts. Both passed.
+The 28 cases took a combined 633.303 seconds. The extension was identical to
+the fourth round. The 947-file source ZIP had SHA-256
+`57eeca92a3b57612b07381eb402ecf7a762693ac5e254fd4d8704a38274b0730`.
+Chrome reported that the refused read had no possible dispatch effect.
+The runner left that case failed and continued the other independent cases.
 
 The fourth round used the integrated runner with recurring events and late
 scroll invalidation. Case durations summed to 972.264 seconds. The extension
