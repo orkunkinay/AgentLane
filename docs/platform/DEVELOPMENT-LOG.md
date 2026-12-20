@@ -320,3 +320,33 @@ retain earlier failures. Qualification remains open.
    scans. Update the [inventory](inventory.json), run an independent audit
    and address actionable findings. Physical Mac validation requires controlled
    participation. Public release and installation remain separate decisions.
+
+## Integration checkpoint · 20 December 2026, 07:36 UTC
+
+[Prior checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
+retain earlier failures. Qualification is in progress. Do not install or publish.
+
+1. Both pre-fix browser trials duplicated one protected application effect.
+   [Five patched trials](results/receipt-race.json) retained one shared
+   effect and two independent ones. SDK v4 consent, `scopedReceipts:2`,
+   privacy copy, setup capture and twelve local website previews are current.
+2. [Mixed Xvfb trials](VIRTUAL-DESKTOP.md#mixed-workloads-and-capture-admission)
+   exposed rate refusals during fill and typing. `0232a9f` and `a69d6d1`
+   pace observations before dispatch. The latter passed 12 trials. Compare
+   read-only bursts using `6657132` against `07455d3` and `a69d6d1`.
+   Physical macOS input and Spaces still need controlled human participation.
+3. Clean `a69d6d1` passed 698 of 700 Node tests. `8b2883a` batches creation
+   of completed editor jobs and passed three targeted runs. Check private
+   process group cleanup after TERM and rerun the full suite. Its 31-case
+   [browser qualification](QUALIFICATION.md) is in progress.
+4. At 07:36 UTC the private worker trials were at 238/240, 148/300 and
+   80/240. Keep `results/private-endurance.json` unstaged until the first
+   finishes and the ledger, gaps, exits and cleanup are verified. Subsequent
+   reports are under `artifacts/platform/al-private-*-endurance.json`. Test
+   the current `720cead` image separately. Keep the [restart](RESTART.md)
+   evidence and [amd64 failure](AMD64.md). Check host headroom before one
+   smaller offline guest qualification. Refresh scans near release.
+5. Recheck the personal matrix, Node minimum, offline archive, SDK examples,
+   migration and rollback, extension, website, notice, SBOM and signatures.
+   Update the [inventory](inventory.json) and arrange independent review.
+   Reopen and address actionable findings before release qualification.

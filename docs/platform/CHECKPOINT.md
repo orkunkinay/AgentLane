@@ -6,35 +6,38 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 07:36 UTC
+## Current checkpoint · 20 December 2026, 08:16 UTC
 
-[Prior checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
-retain earlier failures. Qualification is in progress. Do not install or publish.
+[Prior checkpoints](DEVELOPMENT-LOG.md) and [release rehearsals](INTEGRATION.md)
+retain failures. Source qualification continues. Keep all work local.
 
-1. Both pre-fix browser trials duplicated one protected application effect.
-   [Five patched trials](results/receipt-race.json) retained one shared
-   effect and two independent ones. SDK v4 consent, `scopedReceipts:2`,
-   privacy copy, setup capture and twelve local website previews are current.
-2. [Mixed Xvfb trials](VIRTUAL-DESKTOP.md#mixed-workloads-and-capture-admission)
-   exposed rate refusals during fill and typing. `0232a9f` and `a69d6d1`
-   pace observations before dispatch. The latter passed 12 trials. Compare
-   read-only bursts using `6657132` against `07455d3` and `a69d6d1`.
-   Physical macOS input and Spaces still need controlled human participation.
-3. Clean `a69d6d1` passed 698 of 700 Node tests. `8b2883a` batches creation
-   of completed editor jobs and passed three targeted runs. Check private
-   process group cleanup after TERM and rerun the full suite. Its 31-case
-   [browser qualification](QUALIFICATION.md) is in progress.
-4. At 07:36 UTC the private worker trials were at 238/240, 148/300 and
-   80/240. Keep `results/private-endurance.json` unstaged until the first
-   finishes and the ledger, gaps, exits and cleanup are verified. Subsequent
-   reports are under `artifacts/platform/al-private-*-endurance.json`. Test
-   the current `720cead` image separately. Keep the [restart](RESTART.md)
-   evidence and [amd64 failure](AMD64.md). Check host headroom before one
-   smaller offline guest qualification. Refresh scans near release.
-5. Recheck the personal matrix, Node minimum, offline archive, SDK examples,
-   migration and rollback, extension, website, notice, SBOM and signatures.
-   Update the [inventory](inventory.json) and arrange independent review.
-   Reopen and address actionable findings before release qualification.
+1. `a69d6d1` passed all 31 qualification cases. Two Node failures led to
+   `8b2883a` and `164ccf3`. [Mixed virtual desktop trials](VIRTUAL-DESKTOP.md)
+   passed 12/12 after pacing fixes. Read bursts and failed attempts are retained.
+   No physical macOS claim. `c2e4289` preserves uncertain operations even on
+   checkpoint cleanup failure.
+2. [Both field comparisons](VERIFY-FIELDS.md) passed their 24 fixture checks.
+   Report the stricter isolated pair failure too. `498de25` now rejects unknown
+   mutation options before input. Verify the revised `examples/event-details.mjs`
+   and its packaged copy during qualification.
+3. Personal matrix `c2e4289` passed 39/40. The cause of an early response
+   in the queued cancellation case is unknown. Six targeted runs with
+   `0545c24` passed and the matrix rerun reached case 31. Keep both reports.
+4. Phrase studies at `5d4e499` and `abac1b1` stopped in case one. The latter
+   has unknown effects. Three trials at `4bbd5e4` passed. `0377e3a` records
+   bounded failure stages and effect counts. A deliberate missing-engine
+   trial refused before launch. Verify and record all runs. Independent
+   ambiguity cases were frozen at `0c56fe6` before designing the comparison.
+5. [Historical combined](PRIVATE-ENDURANCE.md) trial passed 240/240.
+   At 08:16 the split, protected and locked arm64 runs reached 161/300,
+   93/240 and 13/240. Check every `artifacts/platform/al-private-*-endurance.json`
+   against its worker ledger, gaps, exit code and resource cleanup. Check
+   available Docker VM memory before one guarded offline x64 rehearsal of
+   the locked image. Retain the [prior failure](AMD64.md).
+6. Repeat full Node and browser checks, verify offline extracted packages,
+   Node minimum, upgrade and rollback, CI inputs, notices, site, SBOM,
+   [inventory](inventory.json) and refreshed security scans. Arrange
+   independent review and address actionable findings before qualification.
 
 ## Baseline
 
