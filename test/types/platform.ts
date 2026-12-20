@@ -7,6 +7,7 @@ import {
   policyFor,
   type ActionRule,
   type BrowserSession,
+  type Checkpoints,
   type ModelAdapter,
   type ModelGrant,
   type Policy,
@@ -126,4 +127,11 @@ async function isolated() {
     approve: async ({ id }) => ({ id, approved: false }),
   });
 }
-void [approved, typed, isolated];
+function retire(checkpoints: Checkpoints, id: string, attempt: string, evidenceSha256: string) {
+  checkpoints.retention().identityLimit satisfies 65536;
+  checkpoints.retire({ id, attempt, evidenceSha256 }).replayBlocked satisfies true;
+  // @ts-expect-error An exact attempt and evidence digest are both required.
+  checkpoints.retire({ id });
+  checkpoints.compact().compacted satisfies true;
+}
+void [approved, typed, isolated, retire];

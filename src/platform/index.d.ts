@@ -325,6 +325,24 @@ export interface Checkpoints {
     evidenceSha256: string;
     state: 'verified' | 'dispatched';
   }): void;
+  retention(): Readonly<{
+    detail: number;
+    tombstones: number;
+    live: number;
+    detailLimit: 512;
+    identityLimit: 65536;
+  }>;
+  retire(input: {
+    id: string;
+    attempt: string;
+    evidenceSha256: string;
+    disposition?: 'retired' | 'abandoned_unknown';
+  }): Readonly<{
+    attempt: string;
+    disposition: 'retired' | 'abandoned_unknown';
+    replayBlocked: true;
+  }>;
+  compact(): Readonly<{ compacted: true }>;
   close(): void;
 }
 export function openCheckpoints(options: { directory: string; secret: Buffer }): Checkpoints;
