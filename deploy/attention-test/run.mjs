@@ -119,6 +119,7 @@ try {
       skipOpen: true,
     });
     scopedOwner = await scopedModule.createScopedOwner(rig, origin, report.rounds);
+    report.scoped = scopedOwner.metadata;
     await rig.call('open', { url: origin + '/agent' });
   } else {
     rig = await createRig(origin, { backend: 'agentlane', headed: true, timeout: 20000 });
@@ -189,24 +190,30 @@ try {
       }
     },
   );
-  const scopedWorkload = mixedScoped
-    ? scopedOwner.run().then((metadata) => {
-        report.scoped = metadata;
-      })
-    : null;
-  await Promise.all([...legacyWorkloads, ...(scopedWorkload ? [scopedWorkload] : [])]);
+  // Finish measuring each independent owner even if the other fails. Never
+  // rerun an input. Retain partial effect counts and the refusal phase.
+  const workloads = [...legacyWorkloads];
+  if (mixedScoped) workloads.push(scopedOwner.run());
+  const outcomes = await Promise.allSettled(workloads);
+  report.workloads = outcomes.map(({ status }) => status);
   report.workloadMs = performance.now() - start;
   observer.kill('SIGINT');
   await new Promise((r) => observer.once('exit', r));
   observer = null;
   await new Promise((r) => setTimeout(r, 300));
   report.observer = JSON.parse(observerText.trim().split('\n').at(-1));
-  report.humanCharacters = await rig.human.locator('#human').inputValue();
+  const characters = await rig.human.locator('#human').inputValue();
+  report.humanKeysReceived = characters.length;
+  report.exactKeys = characters === 'x'.repeat(report.observer.keysSent);
   report.chromeEvents = await rig.worker.evaluate(() => globalThis.attentionEvents);
+  report.browser = rig.metadata.browserVersion;
   report.effects = [...effects, ...(mixedScoped ? scopedEffects : [])].sort();
   if (mixedScoped) {
     report.mcpEffects = [...effects].sort();
     report.scopedEffects = [...scopedEffects].sort();
+  }
+  for (const result of outcomes) if (result.status === 'rejected') throw result.reason;
+  if (mixedScoped) {
     assert.deepEqual(
       report.mcpEffects,
       Array.from({ length: report.rounds }, (_, round) => `agent-0-round-${round}`).sort(),
@@ -216,13 +223,12 @@ try {
     assert.equal(report.scoped.clicks, report.rounds);
     assert.equal(report.scoped.markerChecks, report.rounds * 2);
   }
-  report.browser = rig.metadata.browserVersion;
   assert.equal(report.observer.focusChanges, 0);
   assert.equal(report.observer.activeWindowChanges, 0);
   assert.equal(report.observer.pointerChanges, 0);
   assert.equal(report.observer.clipboardViolations, 0);
   assert(report.observer.clipboardChecks > 0);
-  assert.equal(report.humanCharacters, 'x'.repeat(report.observer.keysSent));
+  assert(report.exactKeys);
   assert.equal(report.chromeEvents.humanTabActivations, 0);
   assert.equal(report.chromeEvents.foregroundChanges, 0);
   assert.deepEqual(
@@ -233,8 +239,6 @@ try {
       .flat()
       .sort(),
   );
-  report.humanKeysReceived = report.humanCharacters.length;
-  delete report.humanCharacters;
   report.status = 'passed';
 } catch (error) {
   report.error = String(error.message).slice(0, 1000);
@@ -257,5 +261,10 @@ try {
   await client?.close().catch(() => {});
   await rig?.close().catch(() => {});
   await new Promise((r) => server.close(r));
+  report.finalEffects = { mcp: effects.length, sdk: scopedEffects.length };
+  if (effects.length + scopedEffects.length !== report.effects.length) {
+    report.status = 'failed';
+    process.exitCode = 1;
+  }
   console.log(JSON.stringify(report));
 }

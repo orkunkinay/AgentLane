@@ -106,15 +106,19 @@ export async function createScopedOwner(rig, origin, rounds = scopedRounds) {
       signal: controller.signal,
       onEvent: (event) => {
         metadata.events[event.event] = (metadata.events[event.event] ?? 0) + 1;
+        if (event.code && ['action.unverified', 'operation.failed'].includes(event.event))
+          metadata.failure = { event: event.event, code: event.code };
       },
     });
     await session.open();
     return {
+      metadata,
       async run() {
         assertPrivateDisplay();
         assert.equal(ran, false, 'The scoped workload cannot be replayed');
         ran = true;
         for (const [round, value] of plan.values.entries()) {
+          metadata.phase = 'fill';
           const prepared = { role: 'status', name: 'Prepared ' + value };
           const filled = await session.execute('fill-' + round, {
             expect: prepared,
@@ -123,16 +127,20 @@ export async function createScopedOwner(rig, origin, rounds = scopedRounds) {
           assert.equal(filled.status, 'verified');
           assert.equal(filled.performed, true);
           metadata.fills++;
+          metadata.phase = 'check-fill';
           assert.equal(await session.waitFor(prepared, 0), true);
           metadata.markerChecks++;
           const recorded = { role: 'status', name: 'Recorded ' + value };
+          metadata.phase = 'click';
           const clicked = await session.execute('record', { expect: recorded, timeoutMs: 3000 });
           assert.equal(clicked.status, 'verified');
           assert.equal(clicked.performed, true);
           metadata.clicks++;
+          metadata.phase = 'check-click';
           assert.equal(await session.waitFor(recorded, 0), true);
           metadata.markerChecks++;
         }
+        metadata.phase = 'complete';
         return metadata;
       },
       async close() {
