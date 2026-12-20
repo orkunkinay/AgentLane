@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { articleJob, articleHTML } from '../deploy/worker/private-network-test.mjs';
+import {
+  articleJob,
+  articleHTML,
+  checkFixtureLogs,
+} from '../deploy/worker/private-network-test.mjs';
 import { validateCollection, validateConfig } from '../src/platform/worker.js';
 import { recordResult } from '../src/platform/fields.js';
 const config = validateConfig({
@@ -11,6 +15,40 @@ const config = validateConfig({
   directory: '/state/fleet',
   capacity: 1,
   paths: ['/events', '/events-incomplete'],
+});
+test('privacy evidence requires real service events in captured logs and excludes markers on either stream', () => {
+  const stdout = '{"event":"egress_ready"}\n',
+    stderr = '{"event":"worker.settled","slot":1}\n';
+  const pair = { status: 0, stdout, stderr };
+  for (const role of ['worker', 'egress']) {
+    const receipt = checkFixtureLogs(role, pair);
+    assert.equal(receipt.stdoutBytes, Buffer.byteLength(stdout));
+    assert.equal(receipt.stderrBytes, Buffer.byteLength(stderr));
+    assert(!JSON.stringify(receipt).includes('slot'));
+    for (const change of [
+      { status: 1 },
+      { error: Error('private') },
+      { signal: 'SIGTERM' },
+      { stdout: '', stderr: '' },
+      { stdout: stdout + 'page_canary_example' },
+      { stderr: stderr + 'page_canary_example' },
+      { stdout: stdout + 'North Hall' },
+      { stderr: stderr + 'Jazz' },
+    ]) {
+      assert.throws(
+        () => checkFixtureLogs(role, { ...pair, ...change }),
+        (error) => !/page_canary|Jazz|North Hall|private/.test(error.message),
+      );
+    }
+  }
+  assert.throws(
+    () => checkFixtureLogs('worker', { status: 0, stderr: '', stdout }),
+    /Missing expected/,
+  );
+  assert.throws(
+    () => checkFixtureLogs('egress', { status: 0, stdout: '', stderr }),
+    /Missing expected/,
+  );
 });
 test('article fixture CLI emits a valid isolated collection recipe without invoking Docker', () => {
   const raw = execFileSync(

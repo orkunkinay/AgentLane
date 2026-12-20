@@ -2,10 +2,18 @@
 // server's private network namespace receives a test address. Neither runtime
 // container gets networking capabilities, certificates are temporary test data.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { createSocket } from 'node:dgram';
-import { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:https';
 import { createConnection } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
@@ -19,6 +27,37 @@ const site = 'positive.agentlane-fixture.org',
 const configPath = '/config/fleet.json';
 const hostname = 'https://' + site;
 const recordsMode = mode === 'orchestrate-records';
+const markerPrefix = 'page_canary_';
+function assertNoFixtureContent(text) {
+  if (
+    typeof text !== 'string' ||
+    [markerPrefix, 'North Hall', 'South Hall', 'Jazz'].some((label) => text.includes(label))
+  )
+    throw Error('Unexpected fixture content in routine diagnostics');
+}
+export function checkFixtureLogs(role, result) {
+  // Check both streams while keeping raw diagnostics out of failure receipts.
+  if (!['worker', 'egress'].includes(role) || result.error || result.signal || result.status !== 0)
+    throw Error('Missing container logs');
+  assertNoFixtureContent(result.stdout);
+  assertNoFixtureContent(result.stderr);
+  const expected = role === 'worker' ? 'worker.settled' : 'egress_ready';
+  if (
+    !(result.stdout + '\n' + result.stderr).split('\n').some((line) => {
+      try {
+        return JSON.parse(line).event === expected;
+      } catch {
+        return false;
+      }
+    })
+  )
+    throw Error('Missing expected container event');
+  return {
+    stdoutBytes: Buffer.byteLength(result.stdout),
+    stderrBytes: Buffer.byteLength(result.stderr),
+    event: expected,
+  };
+}
 export function articleJob(id, path) {
   if (
     typeof id !== 'string' ||
@@ -53,7 +92,24 @@ if (!entry) {
   // Pure fixture recipes can be imported by bounded unit tests.
 } else if (mode === 'record-job') {
   console.log(JSON.stringify(articleJob(image, egressImage)));
+} else if (mode === 'storage-probe') {
+  // Only mounted into this test project. The service and writers are stopped.
+  const directory = '/state/fleet';
+  const files = readdirSync(directory, { withFileTypes: true }).filter((entry) =>
+    /^fleet\.sqlite(?:-wal|-journal|-shm)?$/.test(entry.name),
+  );
+  if (
+    !files.some((entry) => entry.name === 'fleet.sqlite') ||
+    files.some((entry) => !entry.isFile())
+  )
+    throw Error('Missing fixture store');
+  const present = files.some((entry) =>
+    readFileSync(join(directory, entry.name)).includes(markerPrefix),
+  );
+  console.log(JSON.stringify({ files: files.length, present, at: Date.now() }));
 } else if (mode === 'serve') {
+  const title = readFileSync('/test/title', 'utf8');
+  if (!/^page_canary_[0-9a-f-]{36}$/.test(title)) throw Error('Missing fixture marker');
   let hits = 0;
   const entries = [];
   let upgrades = 0;
@@ -98,7 +154,7 @@ if (!entry) {
       </script>`);
         return;
       }
-      res.end('<!doctype html><title>Venue</title><h1>Private gateway event</h1>');
+      res.end('<!doctype html><title>Venue</title><h1>' + title + '</h1>');
     },
   );
   server.on('upgrade', (req, socket) => {
@@ -306,6 +362,8 @@ if (!entry) {
       helperImage = id(toolsImage);
     assert.equal(new Set([workerImage, gatewayImage, helperImage]).size, 3);
     mkdirSync(test);
+    const title = markerPrefix + randomUUID();
+    writeFileSync(join(test, 'title'), title, { mode: 0o444 });
     execFileSync(
       'openssl',
       [
@@ -476,7 +534,8 @@ networks: !reset {}
       await delay(400);
     }
     assert.equal(state, 'succeeded');
-    assert.deepEqual(cli('result', 'private-test').result, { title: 'Private gateway event' });
+    if (cli('result', 'private-test').result?.title !== title)
+      throw Error('Wrong private extraction');
     let articleRecords;
     if (recordsMode) {
       const terminal = async (id) => {
@@ -548,8 +607,54 @@ networks: !reset {}
       0,
     );
     assert.equal(ledger.entries.filter((e) => e.path === '/worker.js').length, 1);
+    const projections = [
+      cli('status', 'private-test'),
+      cli('health'),
+      cli('monitor'),
+      cli('timeline', 'private-test'),
+      cli('retention'),
+      docker(['exec', worker, 'node', 'scripts/fleet.mjs', 'metrics', configPath]),
+    ];
+    for (const value of projections) assertNoFixtureContent(JSON.stringify(value));
+    assert.equal(cli('pause').paused, true);
     compose('stop', '--timeout', '8', 'worker');
     compose('stop', '--timeout', '8', 'egress');
+    const logs = (role, target) =>
+      checkFixtureLogs(
+        role,
+        spawnSync('docker', ['--context', context, 'logs', target], {
+          encoding: 'utf8',
+          timeout: 30000,
+          maxBuffer: 4 * 1024 * 1024,
+        }),
+      );
+    const workerLogs = logs('worker', worker),
+      gatewayLogs = logs('egress', egress);
+    const offline = (...args) =>
+      JSON.parse(
+        compose('run', '-T', '--no-deps', '--rm', '--pull', 'never', 'worker', 'node', ...args),
+      );
+    const before = offline('/probe.mjs', 'storage-probe');
+    assert.equal(before.present, true);
+    const purge = offline('scripts/fleet.mjs', 'purge', configPath, String(before.at), '0');
+    assert.equal(purge.checkpointPending, false);
+    assert.equal(purge.disposed, recordsMode ? 3 : 1);
+    const after = offline('/probe.mjs', 'storage-probe');
+    assert.equal(after.present, false);
+    const retired = offline('scripts/fleet.mjs', 'result', configPath, 'private-test');
+    assert.equal(retired.state, 'succeeded');
+    assert.equal(retired.result, null);
+    assert.equal(retired.payload, null);
+    const privacy = {
+      workerLogs,
+      gatewayLogs,
+      checkedProjections: projections.length,
+      privateResultVerified: true,
+      retainedId: true,
+      before,
+      after,
+      purge,
+    };
     const beforeRefusal = ledger.entries.length;
     assert.throws(() =>
       compose(
@@ -575,6 +680,7 @@ networks: !reset {}
       browser,
       ledger,
       sidecarImage,
+      privacy,
       gatewayUnavailableRefused: true,
       ...(articleRecords ? { articleRecords } : {}),
     });
@@ -607,6 +713,7 @@ networks: !reset {}
     ...cleanup[1],
     cleanup: true,
   };
+  assertNoFixtureContent(JSON.stringify(result));
   output.write(result);
   console.log(JSON.stringify(result));
 } else
