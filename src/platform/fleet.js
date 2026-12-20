@@ -106,6 +106,9 @@ export class Fleet {
         this.db.exec(
           'CREATE TABLE IF NOT EXISTS retention(id INTEGER PRIMARY KEY CHECK(id=1),time INTEGER,disposed INTEGER,audits INTEGER,checkpoint_pending INTEGER)',
         );
+        this.db.exec(
+          'CREATE INDEX IF NOT EXISTS jobs_schedule ON jobs(state,(created-priority*30000))',
+        );
         if (!columns.some((c) => c.name === 'evidence'))
           this.db.exec('ALTER TABLE jobs ADD COLUMN evidence TEXT');
       });
@@ -172,7 +175,9 @@ export class Fleet {
   }
   recover(now = Date.now()) {
     for (const row of this.db
-      .prepare("SELECT * FROM jobs WHERE state='running' AND (expires<=? OR deadline<=?)")
+      .prepare(
+        "SELECT id,dispatched,deadline FROM jobs WHERE state='running' AND (expires<=? OR deadline<=?)",
+      )
       .all(now, now)) {
       this.count(row.dispatched ? 'recovery_after_dispatch' : 'recovery_before_dispatch');
       this.transition(
@@ -181,16 +186,43 @@ export class Fleet {
       );
     }
     for (const row of this.db
-      .prepare("SELECT id,dependencies FROM jobs WHERE state='queued'")
-      .all()) {
-      if (
-        JSON.parse(row.dependencies).some((id) =>
-          ['failed', 'cancelled', 'unknown'].includes(
-            this.db.prepare('SELECT state FROM jobs WHERE id=?').get(id)?.state,
-          ),
-        )
+      .prepare(
+        "SELECT id FROM jobs WHERE state='queued' AND ((deadline IS NOT NULL AND deadline<=?) OR cost>?)",
       )
-        this.transition(row.id, 'blocked');
+      .all(now, this.grant().capacity))
+      this.transition(row.id, 'failed');
+    if (!this.db.prepare("SELECT 1 FROM jobs WHERE state='queued' LIMIT 1").get()) return;
+    // Load bounded dependency metadata only. A linear propagation avoids a
+    // recursive scan per depth and never introduces a second persisted authority.
+    const rows = this.db.prepare('SELECT id,state,dependencies FROM jobs').all();
+    const states = new Map(rows.map((row) => [row.id, row.state]));
+    const dependents = new Map(),
+      blocked = [],
+      seen = new Set();
+    for (const row of rows) {
+      if (row.state !== 'queued') continue;
+      for (const dependency of JSON.parse(row.dependencies)) {
+        if (!dependents.has(dependency)) dependents.set(dependency, []);
+        dependents.get(dependency).push(row.id);
+        if (
+          !states.has(dependency) ||
+          ['failed', 'cancelled', 'unknown', 'blocked'].includes(states.get(dependency))
+        ) {
+          if (!seen.has(row.id)) {
+            seen.add(row.id);
+            blocked.push(row.id);
+          }
+        }
+      }
+    }
+    for (let next = 0; next < blocked.length; next++) {
+      const id = blocked[next];
+      this.transition(id, 'blocked');
+      for (const dependent of dependents.get(id) ?? [])
+        if (!seen.has(dependent)) {
+          seen.add(dependent);
+          blocked.push(dependent);
+        }
     }
   }
   submit({
@@ -234,6 +266,7 @@ export class Fleet {
         if (prior.digest !== digest) fail('ID_CONFLICT');
         return this.status(id);
       }
+      if (cost > grant.capacity) fail('INVALID_JOB');
       if (this.db.prepare('SELECT count(*) AS n FROM jobs').get().n >= grant.max_jobs)
         fail('QUEUE_FULL');
       if (dependencies.some((dep) => !this.db.prepare('SELECT id FROM jobs WHERE id=?').get(dep)))
@@ -268,25 +301,24 @@ export class Fleet {
         .prepare("SELECT cost,resources FROM jobs WHERE state IN ('running','unknown')")
         .all();
       const available = Math.min(capacity, grant.capacity) - active.reduce((n, r) => n + r.cost, 0);
+      if (available <= 0) return null;
       const held = new Set(active.flatMap((r) => JSON.parse(r.resources)));
       // Waiting time eventually dominates the bounded priority offset.
-      const rows = this.db
-        .prepare("SELECT * FROM jobs WHERE state='queued' ORDER BY created-priority*30000, rowid")
-        .all();
-      const row = rows.find(
-        (r) =>
-          r.cost <= available &&
-          JSON.parse(r.resources).every((v) => !held.has(v)) &&
-          JSON.parse(r.dependencies).every(
-            (id) =>
-              this.db.prepare('SELECT state FROM jobs WHERE id=?').get(id)?.state === 'succeeded',
-          ),
-      );
+      const row = this.db
+        .prepare(
+          `SELECT j.id,j.timeout,j.deadline FROM jobs j
+        WHERE j.state='queued' AND j.cost<=?
+        AND NOT EXISTS(SELECT 1 FROM json_each(j.resources) r WHERE r.value IN (SELECT value FROM json_each(?)))
+        AND NOT EXISTS(SELECT 1 FROM json_each(j.dependencies) d LEFT JOIN jobs dependency ON dependency.id=d.value
+          WHERE dependency.id IS NULL OR dependency.state<>'succeeded')
+        ORDER BY j.created-j.priority*30000,j.rowid LIMIT 1`,
+        )
+        .get(available, JSON.stringify([...held]));
       if (!row) return null;
       const attempt = randomUUID(),
         token = randomUUID(),
         now = Date.now(),
-        deadline = now + row.timeout;
+        deadline = row.deadline ?? now + row.timeout;
       this.db
         .prepare(
           "UPDATE jobs SET state='running',token=?,worker=?,epoch=?,expires=?,deadline=?,dispatched=0,attempt=?,evidence=NULL WHERE id=?",
@@ -306,7 +338,9 @@ export class Fleet {
         token,
         attempt,
         epoch: grant.epoch,
-        payload: JSON.parse(row.payload),
+        payload: JSON.parse(
+          this.db.prepare('SELECT payload FROM jobs WHERE id=?').get(row.id).payload,
+        ),
         deadline,
       };
     });
@@ -341,7 +375,8 @@ export class Fleet {
   }
   dispatched(lease) {
     return this.tx(() => {
-      this.checked(lease);
+      const current = this.checked(lease);
+      if (current.dispatched) fail('STALE_LEASE');
       this.db.prepare('UPDATE jobs SET dispatched=1 WHERE id=?').run(lease.id);
       this.event(lease.id, 'dispatched');
       return this.status(lease.id);
@@ -457,7 +492,7 @@ export class Fleet {
     return this.tx(() => {
       const rows = id
         ? [this.status(id)].filter(Boolean)
-        : this.db.prepare('SELECT id,state FROM jobs WHERE created<?').all(before);
+        : this.db.prepare('SELECT id,state FROM jobs WHERE terminal_at<?').all(before);
       let disposed = 0;
       for (const r of rows) {
         if (!['succeeded', 'failed', 'cancelled', 'blocked'].includes(r.state)) continue;
@@ -587,7 +622,7 @@ export class Fleet {
       // Preserve deduplication and dependency semantics until explicit retention expiry.
       const rows = this.db
         .prepare(
-          "SELECT id FROM jobs WHERE created<? AND state IN ('succeeded','failed','cancelled','blocked')",
+          "SELECT id FROM jobs WHERE terminal_at<? AND state IN ('succeeded','failed','cancelled','blocked')",
         )
         .all(before);
       let removed = 0;

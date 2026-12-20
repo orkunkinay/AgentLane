@@ -24,7 +24,7 @@ resources are capped at 16 and dependencies at 32.
 
 `claim({workerId,capacity})` atomically returns null or a lease containing
 `id`, `token`, `epoch`, `payload` and `deadline`. The stored operator-selected capacity caps all claims, including claims from
-other processes. Cost is an abstract admission unit. This module does
+other processes. Cost is an abstract admission unit and a new job cannot exceed the queue’s stored hard capacity. This module does
 not sample CPU or memory. Claims honor aggregate capacity, exclusive resources,
 successful dependencies and FIFO age adjusted by a bounded priority offset.
 Continuous high-priority submissions cannot indefinitely overtake an older job.
@@ -33,7 +33,7 @@ Call `heartbeat(lease)` before expiration and `dispatched(lease)` immediately
 before any external effect. Call `finish(lease,outcome,result)` with `succeeded`,
 `failed` or `unknown`. Successful dispatch does not establish objective success.
 The worker must verify its task postcondition before reporting success.
-Recovery runs at claim/control boundaries. An expired claim before dispatch is
+Dispatch is single-use for each lease. Calling `dispatched(lease)` twice fails with `STALE_LEASE` and emits no second dispatch event. Trusted local work may still finish successfully without calling dispatch. Recovery runs at claim/control boundaries. An expired claim before dispatch is
 requeued unless its execution deadline expired. After dispatch it becomes unknown
 and retains capacity and resource reservations until operator reconciliation.
 A paused, cancelled or revoked lease cannot heartbeat, dispatch or finish.
@@ -44,13 +44,13 @@ Cancel takes `{id}`. Reconcile takes `{id,outcome,attempt,epoch,evidenceDigest}`
 only for unknown jobs. Pause fences active leases and preserves unknown effects.
 Resume reopens admission. Revocation is permanent for that queue. Operators must
 stop old browser worker processes before reconciling uncertain effects. Jobs whose
-dependencies failed or became unknown become blocked and require a fresh explicit
+dependencies failed, were cancelled, became unknown or were blocked become blocked transitively and require a fresh explicit
 submission with a new ID after review.
 
 `status(id)` excludes private data by default. `status(id,{includePrivate:true})`
 returns payload and result to the trusted local caller. `stats()` returns only
 aggregate states and control flags. `timeline(id)` returns bounded state history.
-`cleanup({before})` removes terminal history older than a timestamp when no job
+`cleanup({before})` removes terminal history whose terminal transition predates the supplied Unix-millisecond timestamp when no job
 references it. Unknown outcomes are preserved. Removal also ends idempotency
 protection for that ID. SQLite secure deletion is enabled, but storage snapshots,
 backups and filesystem behavior remain outside this module's deletion guarantee.
@@ -70,8 +70,7 @@ validation without extending its lease, and use `heartbeat(lease)` periodically.
 
 An attempt has a new opaque identifier for every claim. Status exposes the attempt
 and epoch. Reconciliation matches both and requires a 64-character lowercase
-SHA-256 evidence digest. `dispose({id})` or `dispose({before})` removes private
-payload/result data from terminal jobs while retaining their digests and metadata.
+SHA-256 evidence digest. `dispose({id})` removes private payload/result data from the named terminal job. `dispose({before})` selects terminal jobs by their terminal transition time while retaining their digests and metadata.
 It does not remove unknown evidence or allow active payload deletion. `capacity`
 is an init option (default 1024 for the generic library, configured capacity for
 collection queues). Older queue schemas migrate to capacity one and gain exact
@@ -136,3 +135,54 @@ for incomplete reconciliation, executable payloads, hidden database access and
 unbounded purge calls. Runtime tests separately establish behavior and permission
 checks. Payload and result values are bounded JSON, with nullable private values
 after disposal and nullable attempt fields before the first claim.
+
+
+## Execution deadlines, recovery and bounded scheduling
+
+The execution deadline starts at the first claim. A lease expiring before dispatch
+can return the job to the queue, but its next claim retains that deadline. Pause and
+resume also retain it. Once that deadline expires, an undispatched queued or running
+job becomes failed. A dispatched expired attempt becomes unknown and retains its
+capacity and exclusive-resource reservations. No clock renewal or retry makes that
+attempt eligible again. Reconciliation remains an explicit operator decision.
+
+Existing stores already retain a deadline. This source reuses that value and adds
+only a scheduling index, without expiring valid work during upgrade. A pre-fix
+reclaim may already have refreshed its deadline. The bounded event log cannot prove
+its original first-claim time, so that historical limit cannot be reconstructed.
+Drain old workers before upgrading and run a matching version afterwards. Mixed
+versions can restore the old deadline-refresh and retention behavior. Old queued
+jobs with a cost above stored hard capacity fail at recovery rather than wait forever.
+Running or unknown oversized attempts retain their existing uncertainty handling.
+
+Recovery reads bounded IDs, states and dependency lists, then propagates blocked
+states using one metadata map and a queue. Each node and edge is processed at most
+once during propagation. The configured limit remains at most 10,000 retained jobs,
+with 32 dependencies per job. There is no second persistent dependency index to
+become stale. Claim eligibility uses SQL with one selected row, and only that job’s
+private payload is loaded. A saturated queue returns before fetching queued payloads.
+An idle queue with no queued jobs skips dependency propagation.
+
+All time-based private disposal, purge and cleanup use terminal transition time,
+with a strict `terminal_at < before` cutoff. A long-running job that completed just
+now is retained even if its submission is old. Historical schemas assign migration
+time when their terminal timestamp is unavailable. Named `dispose({id})` remains
+an explicit immediate private-data removal for an eligible terminal job. Cleanup
+also removes IDs and ends their deduplication. Purge and dispose preserve IDs and
+do not free job-history slots. Dependency references can keep terminal jobs from
+cleanup. Depending on removal order, another explicit cleanup may remove a parent
+after its terminal dependents have been removed. Unknown and active jobs remain
+protected by every retention path.
+
+`test/fleet-scheduler.test.js` covers transitive blocking, impossible costs, fixed
+reclaim deadlines, duplicate dispatch refusal, local completion without dispatch,
+unknown reservations and terminal-age retention. Its synthetic 10,000-job chain
+uses reversed physical row order and verifies exactly 9,999 blocked transitions.
+Local diagnostic timings are retained under
+`artifacts/platform/fleet-scheduler-2026-12-20/`. Eight saturated and idle probes
+compare the saved pre-fix module and candidate on identical private queues. These
+short, sequential trials measured saturated median claim latency at 396.0 ms before
+and 93.5 ms after the change. No-work medians were 0.107 and 0.149 ms respectively,
+so the idle path showed a small absolute regression in this trial. The trials
+run on a shared development host and establish neither a
+production latency guarantee nor a statistically controlled performance result.
