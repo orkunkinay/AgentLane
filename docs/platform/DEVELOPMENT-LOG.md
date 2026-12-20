@@ -286,3 +286,37 @@ retain previous failures. Qualification remains open.
    Update the [inventory](inventory.json), run an independent audit and
    address actionable findings. Physical Mac validation requires controlled
    participation. Public release and installation remain separate decisions.
+
+## Integration checkpoint · 20 December 2026, 07:00 UTC
+
+[Earlier checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
+retain earlier failures. Qualification remains open.
+
+1. The clean `3d18fa5` checkout passed 675 Node tests and 29 of 30 cases
+   in [the rehearsal](QUALIFICATION.md). The outstanding setup race was
+   corrected at `4c1969c`. The packaged extension passed three focused popup
+   series. Update qualification to include the concurrent receipt test.
+2. Both Chrome runs at `53606f5` with the `ec11afb` race fixture produced two
+   POSTs for a single protected key. The broker reservation at `4267ff5`
+   reduced this to one while allowing both independent operations in two
+   runs. `164926d` retains the conflicting step across objective restarts.
+   `46ed826` renews optional consent and requires the matching extension.
+   Verify the candidate in fresh private builds, record outcomes and update
+   the privacy and setup captures.
+3. [Three bounded restart trials](RESTART.md) each produced two automatic
+   restarts and one request per job. One unknown reservation stayed held.
+   The [image inputs](results/storage-images.json) are at `720cead`. Repeat
+   scans near release. Preserve sandbox, private tmpfs and tenant isolation.
+   The [amd64 guest failure](AMD64.md) needs a smaller offline test if host
+   resource headroom permits.
+4. At 07:00 UTC three [endurance trials](PRIVATE-ENDURANCE.md) had reached
+   219/240, 135/300 and 68/240 cycles. Keep `results/private-endurance.json`
+   unstaged until the first finishes near 07:42 UTC. Later trials write to
+   `artifacts/platform/al-private-*-endurance.json`. Verify ledger totals,
+   gaps, exits and cleanup. Qualify the current image separately.
+5. Run the mixed SDK and MCP private [virtual desktop](VIRTUAL-DESKTOP.md)
+   fixture. Verify source and extension archives outside Git, minimum Node,
+   website, examples, upgrade and rollback, notices, SBOM, signatures and
+   scans. Update the [inventory](inventory.json), run an independent audit
+   and address actionable findings. Physical Mac validation requires controlled
+   participation. Public release and installation remain separate decisions.

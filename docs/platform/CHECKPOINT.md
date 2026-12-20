@@ -6,39 +6,35 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 07:00 UTC
+## Current checkpoint · 20 December 2026, 07:36 UTC
 
-[Earlier checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
-retain earlier failures. Qualification remains open.
+[Prior checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
+retain earlier failures. Qualification is in progress. Do not install or publish.
 
-1. The clean `3d18fa5` checkout passed 675 Node tests and 29 of 30 cases
-   in [the rehearsal](QUALIFICATION.md). The outstanding setup race was
-   corrected at `4c1969c`. The packaged extension passed three focused popup
-   series. Update qualification to include the concurrent receipt test.
-2. Both Chrome runs at `53606f5` with the `ec11afb` race fixture produced two
-   POSTs for a single protected key. The broker reservation at `4267ff5`
-   reduced this to one while allowing both independent operations in two
-   runs. `164926d` retains the conflicting step across objective restarts.
-   `46ed826` renews optional consent and requires the matching extension.
-   Verify the candidate in fresh private builds, record outcomes and update
-   the privacy and setup captures.
-3. [Three bounded restart trials](RESTART.md) each produced two automatic
-   restarts and one request per job. One unknown reservation stayed held.
-   The [image inputs](results/storage-images.json) are at `720cead`. Repeat
-   scans near release. Preserve sandbox, private tmpfs and tenant isolation.
-   The [amd64 guest failure](AMD64.md) needs a smaller offline test if host
-   resource headroom permits.
-4. At 07:00 UTC three [endurance trials](PRIVATE-ENDURANCE.md) had reached
-   219/240, 135/300 and 68/240 cycles. Keep `results/private-endurance.json`
-   unstaged until the first finishes near 07:42 UTC. Later trials write to
-   `artifacts/platform/al-private-*-endurance.json`. Verify ledger totals,
-   gaps, exits and cleanup. Qualify the current image separately.
-5. Run the mixed SDK and MCP private [virtual desktop](VIRTUAL-DESKTOP.md)
-   fixture. Verify source and extension archives outside Git, minimum Node,
-   website, examples, upgrade and rollback, notices, SBOM, signatures and
-   scans. Update the [inventory](inventory.json), run an independent audit
-   and address actionable findings. Physical Mac validation requires controlled
-   participation. Public release and installation remain separate decisions.
+1. Both pre-fix browser trials duplicated one protected application effect.
+   [Five patched trials](results/receipt-race.json) retained one shared
+   effect and two independent ones. SDK v4 consent, `scopedReceipts:2`,
+   privacy copy, setup capture and twelve local website previews are current.
+2. [Mixed Xvfb trials](VIRTUAL-DESKTOP.md#mixed-workloads-and-capture-admission)
+   exposed rate refusals during fill and typing. `0232a9f` and `a69d6d1`
+   pace observations before dispatch. The latter passed 12 trials. Compare
+   read-only bursts using `6657132` against `07455d3` and `a69d6d1`.
+   Physical macOS input and Spaces still need controlled human participation.
+3. Clean `a69d6d1` passed 698 of 700 Node tests. `8b2883a` batches creation
+   of completed editor jobs and passed three targeted runs. Check private
+   process group cleanup after TERM and rerun the full suite. Its 31-case
+   [browser qualification](QUALIFICATION.md) is in progress.
+4. At 07:36 UTC the private worker trials were at 238/240, 148/300 and
+   80/240. Keep `results/private-endurance.json` unstaged until the first
+   finishes and the ledger, gaps, exits and cleanup are verified. Subsequent
+   reports are under `artifacts/platform/al-private-*-endurance.json`. Test
+   the current `720cead` image separately. Keep the [restart](RESTART.md)
+   evidence and [amd64 failure](AMD64.md). Check host headroom before one
+   smaller offline guest qualification. Refresh scans near release.
+5. Recheck the personal matrix, Node minimum, offline archive, SDK examples,
+   migration and rollback, extension, website, notice, SBOM and signatures.
+   Update the [inventory](inventory.json) and arrange independent review.
+   Reopen and address actionable findings before release qualification.
 
 ## Baseline
 
