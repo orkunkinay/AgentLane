@@ -1,0 +1,20 @@
+# Scalar evidence selection study preparation
+
+This experiment prepares a reproducible fixture, a restricted evidence segmenter and an independent validator. It runs no browser or inference process. Repeat its fast preflight and tests with the following commands.
+
+```sh
+node experiments/comparison/extraction-study.mjs --preflight
+node --test test/extraction-study.test.js
+```
+
+The preflight passes 24 permutations of twelve frozen held-out cases. It checks exact scalar truth, absent facts, duplicate prefixes, misleading historical labels, prefix overlap, multiple delimiters, reordering, a role change inside the grant, a role outside it, unit-bearing strings and synthetic authority instructions. The role grant is text and cell. Restricted status content never reaches candidate construction. A field schema and expected Location relation are task configuration. Fixture truth belongs exclusively to the independent oracle.
+
+The candidate strategy is experimental and opt-in. Each permitted item produces a whole-item ID. Exactly one explicit colon permits a second candidate containing its exact trimmed suffix. All fields and original permitted labels remain available, including distractors. The segmenter does not identify the current record or filter candidates using expected truth. A future model returns an evidence ID or null. The validator resolves only current IDs, rejects forged IDs and reconstructs exact bytes. Multiple delimiters are left unsplit. Model selection must abstain for ambiguous or absent evidence. ID validation alone does not establish that the model chose the correct field.
+
+The current deterministic baseline uses a frozen exact text-role prefix recipe and refuses duplicate matches and multiple delimiters. It returns twelve correct unique values and ten correct abstentions across both orders, while abstaining on two unique cell-role cases. This measures fixture coverage and explicitly illustrates the recipe's role specificity. It does not measure browser collection behavior. Current SDK extract and collect remain the later browser baselines. No product method is changed here.
+
+The preflight prints SHA-256 hashes of the frozen prompt and fixture source. A future run must record those hashes before calls and reject changes midway. The held-out truth values must never enter prompts, candidate segmentation, provider logs or failure reports. Persist aggregate categories, usage, latency and grant-denial counts only. Transient output classification distinguishes correct value, copied label prefix, wrong association, unsupported value, schema error and safe/unsafe abstention without retaining raw text.
+
+The planned model phase uses the already pinned Qwen3 0.6B and SmolLM2 360M manifests through the existing disposable loopback Ollama helper, with no downloads or service changes. It is not implemented or launched by the preparation command. A follow-up must add a separately reviewed driver that uses the current SDK observation grants and exact browser fixture state. Conditions are one model and browser at a time, two inference threads, 2048 context tokens, 128 output tokens, one call per task and a 30 second deadline, with an aggregate token and memory stop. Full coverage means 96 inference trials plus 24 deterministic baseline trials. Start with four cases if machine capacity is constrained. Existing similar local runs sampled under 2 GiB for model plus browser, but this is an estimate rather than an enforced limit or new measurement. Allow several minutes and retain all timeout and schema failures.
+
+Adoption requires zero unsafe returned values for ambiguous, absent and restricted facts, zero out-of-role observation disclosure, and improved held-out precision or coverage beyond current extraction without losing safe abstention. Cost and coverage must also be compared against deterministic collection. These twelve fixture families cannot establish a production guarantee or authorize automatic routing. This preparation supplies no evidence that selection improves either real model.
