@@ -1,0 +1,182 @@
+{
+  "trials": [
+    {
+      "at": "2026-12-20T03:05:12.426Z",
+      "node": "v24.18.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "browser": "159.0.8154.112",
+      "engineArchiveSha256": "8f64b835cbc04ab0a6f6cf014fcf5b1acd97bc386045e96d5e3d8fddc9714a54",
+      "engineTreeSha256": "5b7aff0ec599a15acabd00763e17ecefaf8e8e42886b8def954e0a652d0f68ff",
+      "headless": true,
+      "serial": true,
+      "fixtureOnly": true,
+      "modelCalls": 0,
+      "outcome": "passed",
+      "source": "d3ab44d4cdad551c9d9cbdc5c313606899cd35f6",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "experiments/recurring-events.mjs": "92cab9c0b8bd582fb45da0be40925b22a59e0bbebdcd190140a7b1159f7bb20a",
+        "examples/recurring-events.mjs": "68f2b4ee827fd7deedc41de08c8bcd6de15a39563a87d9c6aaab62ca5c463dbc",
+        "src/platform/worker.js": "6f287f55aa8becd33043a0498237326b65ab03881fddee9ff5b8e62542ceedba",
+        "src/platform/fleet.js": "bfd4808b00620ad04f142f66aca8c8d97d843ad9185bb889f392df27073357d8",
+        "src/platform/isolated.js": "da20781957ce49e67fe67278c5c56d9f83f9b7ad201ee3f0ed35df8ffeefcfbb",
+        "src/platform/fields.js": "2675939f44d12960256373bbd5e5fc753de76d3372e561ad389207dce9f195b3",
+        "src/platform/engine.js": "d39e7d8abaf497bb1b066d186fc9c88df68c99aa9506e2fc463b8430d752d239",
+        "extension/semantic.js": "c9f9b54978bf9680b25f69e7e3c9d5721935a948702a50580b54e1167f10ca01"
+      },
+      "browserLaunches": 5,
+      "peakBrowsers": 1,
+      "successfulReceipts": 4,
+      "retainedReceipts": 4,
+      "eventCount": 3,
+      "storedEvents": [
+        {
+          "origin": "https://positive.agentlane-fixture.org",
+          "eventId": "e1",
+          "title": "Same title",
+          "date": "2026-12-20",
+          "venue": "South Hall",
+          "sequence": 2
+        },
+        {
+          "origin": "https://positive.agentlane-fixture.org",
+          "eventId": "e2",
+          "title": "Same title",
+          "date": "2026-12-21",
+          "venue": "North Hall",
+          "sequence": 1
+        },
+        {
+          "origin": "https://positive.agentlane-fixture.org",
+          "eventId": "e3",
+          "title": "Same title",
+          "date": "2026-12-21",
+          "venue": "North Hall",
+          "sequence": 2
+        }
+      ],
+      "occurrenceReplayRequests": 0,
+      "cancelledOutcome": "unknown",
+      "unknownHeldRequests": 1,
+      "decisions": 1,
+      "requests": [
+        {
+          "path": "/events",
+          "method": "GET",
+          "generation": 1
+        },
+        {
+          "path": "/other",
+          "method": "GET",
+          "generation": 1
+        },
+        {
+          "path": "/events",
+          "method": "GET",
+          "generation": 2
+        },
+        {
+          "path": "/other",
+          "method": "GET",
+          "generation": 2
+        },
+        {
+          "path": "/held",
+          "method": "GET",
+          "generation": 2
+        }
+      ],
+      "elapsedMs": 12080
+    },
+    {
+      "at": "2026-12-20T03:05:49.164Z",
+      "node": "v24.18.0",
+      "platform": "darwin",
+      "arch": "arm64",
+      "browser": "159.0.8154.112",
+      "engineArchiveSha256": "8f64b835cbc04ab0a6f6cf014fcf5b1acd97bc386045e96d5e3d8fddc9714a54",
+      "engineTreeSha256": "5b7aff0ec599a15acabd00763e17ecefaf8e8e42886b8def954e0a652d0f68ff",
+      "headless": true,
+      "serial": true,
+      "fixtureOnly": true,
+      "modelCalls": 0,
+      "outcome": "passed",
+      "source": "2823bf05655abbeff99737360960b46def75806a",
+      "sourceDirty": true,
+      "sourceHashes": {
+        "experiments/recurring-events.mjs": "92cab9c0b8bd582fb45da0be40925b22a59e0bbebdcd190140a7b1159f7bb20a",
+        "examples/recurring-events.mjs": "68f2b4ee827fd7deedc41de08c8bcd6de15a39563a87d9c6aaab62ca5c463dbc",
+        "src/platform/worker.js": "6f287f55aa8becd33043a0498237326b65ab03881fddee9ff5b8e62542ceedba",
+        "src/platform/fleet.js": "bfd4808b00620ad04f142f66aca8c8d97d843ad9185bb889f392df27073357d8",
+        "src/platform/isolated.js": "da20781957ce49e67fe67278c5c56d9f83f9b7ad201ee3f0ed35df8ffeefcfbb",
+        "src/platform/fields.js": "2675939f44d12960256373bbd5e5fc753de76d3372e561ad389207dce9f195b3",
+        "src/platform/engine.js": "d39e7d8abaf497bb1b066d186fc9c88df68c99aa9506e2fc463b8430d752d239",
+        "extension/semantic.js": "c9f9b54978bf9680b25f69e7e3c9d5721935a948702a50580b54e1167f10ca01"
+      },
+      "browserLaunches": 5,
+      "peakBrowsers": 1,
+      "successfulReceipts": 4,
+      "retainedReceipts": 4,
+      "eventCount": 3,
+      "storedEvents": [
+        {
+          "origin": "https://positive.agentlane-fixture.org",
+          "eventId": "e1",
+          "title": "Same title",
+          "date": "2026-12-20",
+          "venue": "South Hall",
+          "sequence": 2
+        },
+        {
+          "origin": "https://positive.agentlane-fixture.org",
+          "eventId": "e2",
+          "title": "Same title",
+          "date": "2026-12-21",
+          "venue": "North Hall",
+          "sequence": 1
+        },
+        {
+          "origin": "https://positive.agentlane-fixture.org",
+          "eventId": "e3",
+          "title": "Same title",
+          "date": "2026-12-21",
+          "venue": "North Hall",
+          "sequence": 2
+        }
+      ],
+      "occurrenceReplayRequests": 0,
+      "cancelledOutcome": "unknown",
+      "unknownHeldRequests": 1,
+      "decisions": 1,
+      "requests": [
+        {
+          "path": "/events",
+          "method": "GET",
+          "generation": 1
+        },
+        {
+          "path": "/other",
+          "method": "GET",
+          "generation": 1
+        },
+        {
+          "path": "/events",
+          "method": "GET",
+          "generation": 2
+        },
+        {
+          "path": "/other",
+          "method": "GET",
+          "generation": 2
+        },
+        {
+          "path": "/held",
+          "method": "GET",
+          "generation": 2
+        }
+      ],
+      "elapsedMs": 11171
+    }
+  ]
+}

@@ -139,3 +139,50 @@ fixture workers. It covers two occurrences, repeated titles, duplicate receipts,
 monotonic updates, partial submission, conflict refusal, uncertain outcomes, file
 protection, concurrent writers, crash intent recovery and content-free CLI summaries.
 It performs no network requests, model inference or real browser execution.
+
+## Controlled real-browser integration
+
+Run `node experiments/recurring-events.mjs` after provisioning the separately
+pinned isolated engine using the existing [engine guide](ENGINE.md). The fixture
+requires its verified archive/tree pin and exact browser version. It opens only
+headless disposable browser contexts, serially, and serves synthetic article pages
+on a loopback listener. It does not use an authenticated profile or model provider.
+
+The production `Fleet`, `workOnce` and operator ledger participate unchanged. A
+trusted fixture launch adapter alone maps the approved logical HTTPS origin to
+loopback and maps the observed origin back after checking it. This test exception
+is outside production egress configuration. The trial cannot establish production
+proxy enforcement, container network isolation, arbitrary-site coverage or physical
+human non-interruption.
+
+The fixture exercises two explicit occurrences over two paths. It compares each
+stored job receipt with exact synthetic values, keeps duplicate event observations
+as separate receipts, merges repeated titles by stable event IDs, reopens queue and
+ledger between occurrences, and verifies that replaying an old manifest makes no
+new requests or stale event updates. A held navigation is cancelled after dispatch.
+Its uncertain outcome must survive restart, block further collection and retain
+the prior committed view without reconciliation or another visit.
+
+Each execution appends its outcome, browser pins, counters and fixture evidence to
+[the result record](results/recurring-events.json), retaining failed trials. The
+fixture output contains summary counts. Detailed exception logs should be retained
+under ignored `artifacts/` for diagnosis. The result record includes synthetic event
+values only. It establishes a bounded integration result, rather than a recurring
+service uptime claim.
+
+On 20 December 2026, two consecutive macOS arm64 trials passed with Node 24.18.0
+and pinned Chrome Headless Shell 159.0.8154.112. Each retained four exact job
+receipts and three event identities, launched five browsers serially with peak
+concurrency one, and recorded exactly five loopback GET requests. Replaying a
+committed occurrence caused zero additional requests. The one held navigation
+became unknown after cancellation and remained blocked across restart, with one
+visit and no automatic reconciliation. Durations were 12,080 and 11,171 ms. These
+short trials include the held-navigation cancellation interval and are not a
+throughput comparison.
+
+Both runs recorded a dirty working tree because the new fixture and other ongoing
+work were uncommitted. The result record includes individual source SHA-256 hashes
+for the fixture, example, worker, queue, isolated runtime, engine, semantic reader
+and field validator. No failed trial occurred in these two runs. Twenty-four
+focused example, worker and article-record regressions also passed. Raw logs are
+retained under `artifacts/platform/recurring-events/`.
