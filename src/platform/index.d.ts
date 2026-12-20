@@ -188,6 +188,10 @@ export function estimateCost(
   effectiveDate: string;
   classification: 'estimate_from_reported_usage';
 };
+export interface ExtractOptions extends ModelOptions {
+  /** Optional subset of client and every eligible model's role grants. Pixels are separately authorized. */
+  roles?: readonly Role[];
+}
 export interface ModelOptions {
   model?: string;
   fallback?: string;
@@ -281,7 +285,7 @@ export interface BrowserSession extends AsyncDisposable {
   extract<const S extends ObjectSchema>(
     instruction: string,
     schema: S,
-    options?: ModelOptions,
+    options?: ExtractOptions,
   ): Promise<Extracted<S>>;
   agent(
     instruction: string,

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { roles as readableRoles } from './roles.js';
 import { denied } from './policy.js';
 import { billingFor } from './models.js';
 
@@ -111,6 +113,41 @@ export function inference({
     const ids = max === 1 || first === second ? [first] : [first, second];
     return [...new Set(ids.flatMap((id) => adapters.get(id)?.grant.roles ?? []))];
   }
+  function extractionOptions(input = {}) {
+    const parsed = z
+      .strictObject({
+        model: z.string().min(1).max(192).optional(),
+        fallback: z.string().min(1).max(192).optional(),
+        retry: z.boolean().optional(),
+        visual: z.boolean().optional(),
+        roles: z
+          .array(z.enum(readableRoles))
+          .min(1)
+          .max(readableRoles.length)
+          .refine((xs) => new Set(xs).size === xs.length)
+          .optional(),
+      })
+      .safeParse(input);
+    if (!parsed.success) throw denied('INVALID_REQUEST');
+    const options = parsed.data;
+    const selected = route(options);
+    if (options.roles) {
+      const ids =
+        selected.max === 1 || selected.first === selected.second
+          ? [selected.first]
+          : [selected.first, selected.second];
+      if (
+        options.roles.some(
+          (role) =>
+            !policy.readRoles.includes(role) ||
+            ids.some((id) => !adapters.get(id).grant.roles.includes(role)),
+        )
+      )
+        throw denied('MODEL_DENIED');
+      Object.freeze(options.roles);
+    }
+    return Object.freeze(options);
+  }
   async function run({ task, instruction, state, options = {}, choices, extraction, checkpoint }) {
     instructionText(instruction);
     const { first, second, visual, max } = route(options);
@@ -120,7 +157,7 @@ export function inference({
       if (uncertain || calls >= policy.budgets.modelCalls) throw denied('BUDGET_EXHAUSTED');
       const id = attempt === 0 ? first : second;
       const { infer, grant } = adapters.get(id);
-      const roles = grant.roles;
+      const roles = task === 'extract' && options.roles ? options.roles : grant.roles;
       const permitted = state.items.filter((item) => roles.includes(item.role));
       const compact = (item, index) =>
         Object.freeze({ index, role: item.role, name: item.name, enabled: item.enabled });
@@ -239,7 +276,8 @@ export function inference({
   }
   return {
     run,
-    readRoles: (options) => rolesFor(route(options)),
+    extractionOptions,
+    readRoles: (options) => options.roles ?? rolesFor(route(options)),
     contextRoles: (options) => rolesFor(selection(options)),
     stats: () => ({
       calls,

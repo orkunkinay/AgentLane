@@ -209,3 +209,5 @@ also validate cross-field constraints, expiry and URL normalization.
 The browser, broker and operator still enforce live ownership and approvals.
 The schemas confer no authority. See [execution semantics](SEMANTICS.md),
 [reuse measurements](REUSE.md) and the [capability inventory](inventory.json).
+
+For one-call semantic extraction scopes, see [extraction role narrowing](EXTRACT-ROLES.md). This option can reduce permitted model inputs without changing the session grant.

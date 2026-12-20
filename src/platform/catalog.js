@@ -98,6 +98,12 @@ const methods = [
       instruction: text,
       schema: z.looseObject({ type: z.literal('object'), additionalProperties: z.literal(false) }),
       ...modelOptions,
+      roles: z
+        .array(z.enum(roles))
+        .min(1)
+        .max(roles.length)
+        .refine((xs) => new Set(xs).size === xs.length)
+        .optional(),
     },
   ],
   [

@@ -646,6 +646,26 @@
           },
           "visual": {
             "type": "boolean"
+          },
+          "roles": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "button",
+                "checkbox",
+                "link",
+                "textbox",
+                "select",
+                "text",
+                "heading",
+                "status",
+                "listitem",
+                "cell"
+              ]
+            }
           }
         },
         "required": [

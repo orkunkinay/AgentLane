@@ -713,6 +713,7 @@ export function executionSession({
     },
     extract: async (instruction, schema, options = {}) => {
       instructionText(instruction);
+      options = reasoning.extractionOptions(options);
       const extraction = compileExtraction(schema);
       return reasoning.run({
         task: 'extract',
