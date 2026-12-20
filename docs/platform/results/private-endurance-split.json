@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "revision": "7ef94ec5a021bebc2d243ee33b57e9f1c91c4fda",
+  "started": "2026-12-20T00:14:59.361Z",
+  "finished": "2026-12-20T15:15:23.658Z",
+  "measuredIntervalMs": 54000082,
+  "wallClockMs": 54024297,
+  "cycles": 300,
+  "intervalMs": 180000,
+  "images": {
+    "worker": "sha256:e392f12ccc9be966409ec6512f87d9411499e4183d482e4edd670feeee3e5ffc",
+    "gateway": "sha256:78fa0f0b60591e7c5b6f54097ccf9cdbd328b40c16860a7c558b692974d459a5",
+    "fixture": "sha256:5d0262f0a56331de77a7ab20d07f4ed7d8c9d903021c244e83bbfb256e03f8b3"
+  },
+  "substrate": {
+    "platform": "Docker Desktop 4.83.0 (234302)",
+    "engine": "29.6.2",
+    "architecture": "arm64",
+    "kernel": "6.12.76-linuxkit"
+  },
+  "limits": {
+    "cpus": 2,
+    "memoryBytes": 2147483648,
+    "pids": 256,
+    "slots": 1,
+    "networkMode": "none"
+  },
+  "security": {
+    "offHostRoutes": 0,
+    "loopbackOnly": true,
+    "readOnlySocketMount": true,
+    "directTcp": "ENETUNREACH",
+    "metadataTcp": "ENETUNREACH",
+    "udp53": "ENETUNREACH",
+    "unlistedConnect": 403
+  },
+  "results": {
+    "verifiedObjectives": 300,
+    "uniqueJobIds": 300,
+    "duplicateSubmissionsPrevented": 300,
+    "metricsChecks": 300,
+    "ledgerRootGets": 300,
+    "ledgerDelayedGets": 1,
+    "ledgerOtherRequests": 0,
+    "failures": [],
+    "recordedHostGaps": []
+  },
+  "recovery": {
+    "requestReachedFixture": true,
+    "unknownPreserved": true,
+    "duplicateRequests": 0,
+    "resolution": {
+      "id": "interrupted-read",
+      "outcome": "failed",
+      "attempt": "317a1a2d-f70f-4ce7-a4ca-8b3b0da78d0b",
+      "epoch": 0,
+      "evidenceDigest": "6611ec0508e411098843e4986fbab0d632e4958480eb6055ea580eb88c361795"
+    }
+  },
+  "resources": {
+    "scope": "Worker container cgroup includes worker/browser descendants; controller RSS is separate. Samples occur after each cycle; cgroup peak is cumulative. Gateway/fixture and whole host are excluded.",
+    "cgroupPeakBytes": 371937280,
+    "sampledCgroupCurrentBytes": {
+      "min": 124485632,
+      "max": 318754816
+    },
+    "sampledControllerRssBytes": {
+      "min": 11386880,
+      "max": 46317568
+    },
+    "sampledPids": {
+      "min": 19,
+      "max": 19
+    },
+    "cycleElapsedMs": {
+      "min": 927,
+      "max": 37019,
+      "p95": 5659
+    },
+    "lastMemoryEvents": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "lastCpuStat": "usage_usec 1058456204\nuser_usec 692905119\nsystem_usec 365551085\nnice_usec 0\nnr_periods 123459\nnr_throttled 463\nthrottled_usec 55041805\nnr_bursts 0\nburst_usec 0",
+    "lastCpuPressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=34926247\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=33685993",
+    "lastMemoryPressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=52193807\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=51737118"
+  },
+  "cleanup": {
+    "report": true,
+    "logWorkerAndGatewayRemoved": true,
+    "logStateAndGatewayVolumesRemoved": true,
+    "exitZeroAndCliAbsenceVerifiedByCoordinator": true,
+    "reviewUsedNoDockerCommands": true
+  },
+  "evidence": {
+    "report": "artifacts/platform/al-private-501b6992-197d-4cf0-90d6-c58bc846e097-endurance.json",
+    "reportSha256": "cef781f2e77181a890119f203c172108d1e0fba8f15bd2ebb9d24870097204cc",
+    "log": "artifacts/platform/candidate4-sustained.log",
+    "logSha256": "d931190b7baab188cda504cb7a67a8dedaeb8c102d4c7f011e7d6b819955db45"
+  },
+  "limitations": [
+    "Synthetic low-duty arm64 Docker Desktop qualification of these exact older images; not latest source or native Linux/amd64 qualification.",
+    "Independent HTTPS truth and controlled worker termination cover collection/reconciliation, not arbitrary Internet availability or mutation safety.",
+    "No model inference, article-record extraction, hostile-tenant isolation or physical human noninterruption was measured.",
+    "No recorded host gaps does not establish continuous service availability."
+  ]
+}
