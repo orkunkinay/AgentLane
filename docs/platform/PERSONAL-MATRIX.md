@@ -33,7 +33,10 @@ use the standalone setup and browser checks alongside this suite.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops
-the run. There is no automatic replay. The CLI prints the private directory under
+the run. The [scenario supervisor](QUALIFICATION.md#reports-cancellation-and-evidence)
+keeps its private process group alive through the three-second termination
+grace period. Separately detached groups are outside that boundary. There is
+no automatic replay. The CLI prints the private directory under
 `artifacts/personal-*`. Its `report.json` records case arguments, exit status,
 duration and build identity. Failure logs keep at most the last 64 KiB per failed
 scenario. Review them locally and delete the exact run directory after diagnosis.

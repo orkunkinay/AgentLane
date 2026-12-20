@@ -86,12 +86,17 @@ synthetic fixture data and should remain private.
 
 Cases run serially with a fixed 15-minute case budget. Ordinary assertion failures
 are recorded and remaining cases continue. Timeout, cancellation or startup error
-stops the round. The shared scenario helper signals only that fixture's separate
-process group, escalating from SIGTERM to SIGKILL after three seconds. SIGINT and
-SIGTERM produce a cancelled report after cleanup. Interrupted actions are never
-replayed. Cleanup of browser processes in their own process groups also depends on
-Playwright’s normal termination handler; the runner never scans or kills unrelated
-host processes. An overall pass requires all 31 cases to pass. Partial runs remain failed
+stops the round. On interruption the runner sends a stop request to a
+[private supervisor](../../experiments/scenario-supervisor.mjs). This process
+leads the fixture's separate group. It sends SIGTERM, stays alive through a
+three-second grace period even if the fixture exits and sends SIGKILL to its
+own group. Unexpected loss of the parent connection also starts this cleanup.
+The runner never searches for host processes or signals a saved PID.
+SIGINT and SIGTERM produce a cancelled report after cleanup. Interrupted actions
+are never replayed. Browser processes which create separate groups also depend
+on Playwright's termination handler.
+
+An overall pass requires all 31 cases to pass. Partial runs remain failed
 or cancelled. Preflight failures retain an error receipt and emit a bounded generic diagnostic
 without printing source contents or host configuration.
 
