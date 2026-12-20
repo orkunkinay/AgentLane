@@ -9,6 +9,8 @@ import { browserJournalDiagnostics } from './browser-journal-diagnostics.mjs';
 import { protectedPathAdvisory } from './protected-paths.mjs';
 import { fileURLToPath } from 'node:url';
 
+const repair =
+  'finish affected sessions, inspect and back up this registration, then follow docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge';
 const lines = [];
 let failed = false;
 const ok = (m) => lines.push(`  ok    ${m}`);
@@ -117,10 +119,7 @@ for (const [name, dir] of Object.entries(browsers())) {
   try {
     manifest = JSON.parse(await readFile(file, 'utf8'));
   } catch {
-    bad(
-      `${name}: manifest is not valid JSON (${file})`,
-      'remove it and re-run scripts/install-host.mjs',
-    );
+    bad(`${name}: manifest is not valid JSON (${file})`, repair);
     continue;
   }
   if (manifest.name !== HOST_NAME) bad(`${name}: unexpected host name ${manifest.name}`);
@@ -131,11 +130,7 @@ for (const [name, dir] of Object.entries(browsers())) {
     /^chrome-extension:\/\/[a-p]{32}\/$/.test(origins[0])
   )
     ok(`${name}: allows only ${origins[0]} (must equal the ID shown at chrome://extensions)`);
-  else
-    bad(
-      `${name}: allowed_origins is not exactly one extension ID`,
-      'reinstall with the correct ID',
-    );
+  else bad(`${name}: allowed_origins is not exactly one extension ID`, repair);
   locationTargets.push({ role: 'launcher', path: manifest.path });
   if (await exists(manifest.path, constants.X_OK)) {
     ok(`${name}: launcher ${manifest.path} is executable`);
@@ -145,13 +140,12 @@ for (const [name, dir] of Object.entries(browsers())) {
     if (node) locationTargets.push({ role: 'node', path: node });
     if (source) locationTargets.push({ role: 'source', path: source });
     if (node && !(await exists(node, constants.X_OK)))
-      warn(`${name}: recorded Node ${node} is gone; launcher will fall back to PATH`);
-    if (source && !(await exists(source)))
-      bad(
-        `${name}: ${source} is missing (checkout moved?)`,
-        'run node scripts/install-host.mjs again',
+      warn(
+        `${name}: recorded Node ${node} is gone; launcher will try its fallback. If connection fails, ${repair}`,
       );
-  } else bad(`${name}: launcher ${manifest.path} missing or not executable`, 'reinstall the host');
+    if (source && !(await exists(source)))
+      bad(`${name}: ${source} is missing (checkout moved?)`, repair);
+  } else bad(`${name}: launcher ${manifest.path} missing or not executable`, repair);
 }
 if (!manifests)
   bad('no native host manifest found', 'node scripts/install-host.mjs <extension-id>');

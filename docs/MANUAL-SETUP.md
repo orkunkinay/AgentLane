@@ -71,6 +71,45 @@ and confirm **Connected**. Leave the workspace open, unminimized and unfocused.
 If the checkout path changed, update your MCP entry to its new absolute paths.
 Use a fresh `lane_open`; interrupted actions must not be replayed.
 
+## Repair a moved or outdated bridge
+
+Use this procedure when the launcher's recorded Node executable has disappeared or
+its source checkout has moved. Repeating the installer alone is insufficient:
+it deliberately refuses an existing native-host manifest.
+
+1. Finish active sessions and stop the affected MCP clients. Reconcile uncertain
+   website effects before reconnecting. Check whether another Chrome profile or
+   browser uses the same launcher; do not replace a shared launcher during its work.
+2. Keep the matching checkout at its intended permanent path, with Node 22.13+
+   outside protected folders. Run `npm run doctor` there. Inspect the exact
+   registration it identifies and confirm that its launcher belongs to this
+   installation. Retain copies of the existing manifest and launcher for rollback.
+   Preserve a custom `AGENTLANE_STATE_DIR` when reinstalling; do not delete state,
+   journals or a live socket as a repair step.
+3. Confirm the extension ID in the intended Chrome profile. Moving an unpacked
+   extension folder can change that ID. Follow the manual loading steps above if
+   necessary, and disable the old copy before reconnecting. Keep exactly one
+   reviewed extension origin in the registration.
+4. After checking the registration, move that manifest to a backup and reinstall
+   from the current checkout. Replace both placeholders below. The manifest path
+   must be the reviewed registration, not a guessed path from another profile.
+
+   ```sh
+   AGENTLANE_MANIFEST="/absolute/path/to/reviewed/org.agentlane.browser.json"
+   mv -i "$AGENTLANE_MANIFEST" "$AGENTLANE_MANIFEST.before-repair"
+   node scripts/install-host.mjs YOUR_32_CHARACTER_EXTENSION_ID
+   npm run doctor
+   ```
+
+   The installer defaults to the standard Chrome registration directory. If the
+   reviewed registration uses another browser or an explicit directory, pass the
+   same supported `--browser` option or manifest-directory argument. Keep the backup
+   if installation fails; inspect the failure before restoring the matching old
+   manifest, launcher and source. Do not overwrite an earlier backup.
+5. Reconnect the intended extension and restart the affected clients. Confirm
+   **Connected**, then use a fresh `lane_open`. An interrupted action must not be
+   replayed automatically.
+
 ## Update a manual installation
 
 1. Finish active sessions. Preserve any local edits before updating.

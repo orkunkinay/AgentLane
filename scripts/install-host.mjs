@@ -27,7 +27,9 @@ else {
 const target = join(dir, `${HOST_NAME}.json`);
 try {
   await access(target, constants.F_OK);
-  throw Error('Manifest exists; inspect it and remove it manually before replacing');
+  throw Error(
+    'Manifest exists; inspect and back it up using docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge before replacing it',
+  );
 } catch (e) {
   if (e.code !== 'ENOENT') throw e;
 }
@@ -57,11 +59,11 @@ if [ ! -x "$NODE" ]; then
   done
 fi
 if [ ! -x "$NODE" ]; then
-  echo "AgentLane: Node.js was not found (it may have been upgraded or removed). Re-run: node scripts/install-host.mjs <extension-id>" >&2
+  echo "AgentLane: Node.js was not found (it may have been upgraded or removed). Follow docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge; review and back up the existing registration before reinstalling." >&2
   exit 127
 fi
 if [ ! -f ${quote(source)} ]; then
-  echo "AgentLane: source checkout moved. Re-run scripts/install-host.mjs from the new location." >&2
+  echo "AgentLane: source checkout moved. Follow docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge from the current checkout; review and back up the existing registration before reinstalling." >&2
   exit 127
 fi
 exec "$NODE" ${quote(source)} "$@"

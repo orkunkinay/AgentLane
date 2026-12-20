@@ -126,3 +126,17 @@ lock mismatch, traversal and symlinks. Both focused tests passed. The workflow Y
 parsed locally and all 41 run blocks passed `bash -n`. The extracted full suite and
 hosted workflow were not executed during this change; release rehearsal remains
 necessary, including its runtime budget on hosted runners.
+
+## Native-host repair advice
+
+Installer refusal, missing-Node and moved-source launcher errors, and doctor
+registration errors now point to the reviewed repair procedure in
+`docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge`. The procedure finishes
+sessions, preserves custom state and the matching launcher/manifest, reviews the
+current extension ID, and backs up the selected registration before reinstalling.
+Existing registrations are still refused; no overwrite or migration behavior changed.
+
+Three targeted tests passed using private synthetic HOME/state directories and
+filesystem registrations. They verify refusal without replacement, both launcher
+failure messages, doctor guidance for malformed/missing/incorrect registrations,
+and unchanged diagnostic inputs. These checks did not start a native host or browser.
