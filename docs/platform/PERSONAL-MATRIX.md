@@ -55,7 +55,7 @@ See [virtual desktop measurements](VIRTUAL-DESKTOP.md) and
 ## Recorded runs
 
 On 20 December 2026, macOS arm64, Node 24.18.0 and Playwright 1.65.1 ran all
-40 cases four times. [The complete reports](results/personal-matrix.json) retain
+40 cases six times. [The complete reports](results/personal-matrix.json) retain
 failed cases, flags, revisions and extension hashes.
 
 | Source | Passed | Sum of case durations | Findings |
@@ -64,6 +64,14 @@ failed cases, flags, revisions and extension hashes.
 | `7f4e471` | 40/40 | 647.803 s | All three pressure modes observed owner refusal. The restart and handoff scenario completed. |
 | `c2e4289` | 39/40 | 769.628 s | Cancellation before admission received a reply instead of the expected rejection. |
 | `0545c24` | 40/40 | 560.997 s | Both cancellation phases passed with observed queue insertion. |
+| `1c22a88` | 39/40 | 264.484 s | The prepared-tab offer did not appear before the fixture deadline. |
+| `a0cce14` | 40/40 | 239.018 s | All authority, capacity and collaboration cases passed after the offer readiness change. |
+
+The [held-document check](TAKEOVER-SCOPE.md#offering-a-prepared-tab) reproduced
+early enablement of the offer control. It passed with an unchanged receiver
+restriction after the fix. The original timeout has no document-state trace.
+The six durations span different host loads, builds and fixture revisions.
+They are not a throughput comparison.
 
 The first run did not record per-click timing for the failed burst. The original
 27 attempts could all be admitted if refill added three units over half a second.

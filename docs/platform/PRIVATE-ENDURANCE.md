@@ -78,8 +78,8 @@ qualification or general eight-hour service availability.
 
 The split worker and gateway pilot also passed a controlled termination and
 recovery, three verified collections, three duplicate suppressions and three
-metrics checks. A longer trial at `7ef94ec` started on 20 December 2026 at
-00:14 UTC, targeting 300 cycles at a 180-second interval. It uses the locked
-arm64 packages and stable browser. Keep it separate from the earlier
-combined-image run. Only an observed completion, verified ledger and cleanup
-count as a pass.
+metrics checks. The [completed split-image checks](SPLIT-ENDURANCE.md)
+verified 300 objectives over 15 hours and 240 over 12 hours on separate
+builds. Both reconciled the controlled worker loss without duplicate requests.
+Keep the results separate from the superseded combined image and from
+production availability measurements.
