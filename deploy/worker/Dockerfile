@@ -31,8 +31,9 @@ CMD ["node", "scripts/egress.mjs", "/config/fleet.json"]
 
 FROM common AS runtime
 COPY deploy/worker/runtime.apk.lock ./deploy/worker/
-RUN xargs apk add --no-cache < deploy/worker/runtime.apk.lock && \
-    sed 's/=/-/' deploy/worker/runtime.apk.lock | LC_ALL=C sort > /tmp/expected && \
+RUN awk -v arch="$(apk --print-arch)" 'NF == 1 {print $1} NF == 2 && $1 == arch {print $2}' deploy/worker/runtime.apk.lock > /tmp/selection && \
+    xargs apk add --no-cache < /tmp/selection && \
+    sed 's/=/-/' /tmp/selection | LC_ALL=C sort > /tmp/expected && rm /tmp/selection && \
     apk info -v | LC_ALL=C sort > /tmp/installed && \
     diff -u /tmp/expected /tmp/installed && rm /tmp/expected /tmp/installed
 COPY --from=browser /app/artifacts/isolated ./artifacts/isolated/
