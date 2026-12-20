@@ -96,13 +96,15 @@
       "tests": [
         "experiments/human-friction.mjs",
         "experiments/attention-latency.mjs",
-        "deploy/attention-test/run.mjs"
+        "deploy/attention-test/run.mjs",
+        "test/native-editor.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
-        "docs/platform/results/virtual-desktop.json"
+        "docs/platform/results/virtual-desktop.json",
+        "docs/platform/APPKIT.md"
       ],
       "limitations": "Sandboxed Linux virtual desktop measurements cover synthetic keyboard, pointer, clipboard, focus and tab activity. Physical macOS controls and Spaces require controlled human participation."
     },
@@ -146,12 +148,16 @@
       "tests": [
         "test/fleet.test.js",
         "test/fleet-worker.test.js",
-        "experiments/fleet.mjs"
+        "experiments/fleet.mjs",
+        "test/platform-pool.test.js"
       ],
       "benchmarks": [
-        "docs/platform/FLEET.md"
+        "docs/platform/FLEET.md",
+        "docs/platform/POOL.md",
+        "docs/platform/results/pool-hol.json",
+        "docs/platform/results/pool-hol-initial.json"
       ],
-      "limitations": "One SQLite authority per local tenant shard. Unknown outcomes keep reservations until reconciled."
+      "limitations": "Independent slots refill under cgroup-aware admission. The timing comparison used a deterministic executor. There is one SQLite authority per local tenant shard. Unknown outcomes retain reservations until reconciled."
     },
     {
       "id": "DET-01",
@@ -344,14 +350,17 @@
         "test/platform-session.test.js",
         "experiments/comparison/learned.mjs",
         "test/platform-usage.test.js",
-        "integrations/cost/test_meter.py"
+        "integrations/cost/test_meter.py",
+        "experiments/comparison/local-routing.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/local-models-initial.json",
         "docs/platform/results/local-models-choice.json",
-        "docs/platform/MODELS.md"
+        "docs/platform/MODELS.md",
+        "docs/platform/results/local-routing.json",
+        "docs/platform/results/local-routing-interrupted.json"
       ],
-      "limitations": "Real local models and mocked hosted adapters. Offline calculator 1.3.1 validated with synthetic disjoint counts. No hosted inference or invoices. Token admission uses estimates."
+      "limitations": "Two real local models plus mocked hosted adapters. Offline calculator 1.3.1 uses explicit disjoint counts. No invoices or hosted inference. Extra examples did not improve either small model. Token admission uses estimates."
     },
     {
       "id": "DUR-01",
@@ -412,14 +421,19 @@
         "experiments/isolated.mjs",
         "deploy/worker/https-smoke.mjs",
         "deploy/worker/network-smoke.mjs",
-        "experiments/fleet-soak.mjs"
+        "experiments/fleet-soak.mjs",
+        "test/platform-engine.test.js",
+        "deploy/worker/sandbox-smoke.mjs",
+        "deploy/worker/collection-smoke.mjs"
       ],
       "benchmarks": [
         "docs/platform/ISOLATED.md",
         "docs/platform/DEPLOYMENT.md",
-        "docs/platform/results/fleet-soak.json"
+        "docs/platform/results/fleet-soak.json",
+        "docs/platform/ENGINE.md",
+        "docs/platform/results/private-gateway.json"
       ],
-      "limitations": "Private HTTPS, one controlled proxy and Linux arm64 exercised. Public DNS, arbitrary environments and adversarial co-tenants unqualified."
+      "limitations": "Pinned stable shell and controlled HTTPS receipt qualified on Linux arm64. Native AMD64 runtime and arbitrary production DNS require separate checks."
     },
     {
       "id": "HOST-02",
@@ -439,13 +453,20 @@
         "examples/public-collection.json",
         "deploy/worker/https-smoke.mjs",
         "deploy/worker/network-smoke.mjs",
-        "experiments/fleet-soak.mjs"
+        "experiments/fleet-soak.mjs",
+        "deploy/worker/private-smoke.mjs",
+        "deploy/worker/private-endurance.mjs",
+        "test/platform-metrics.test.js",
+        "test/image-qualification.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
-        "docs/platform/results/fleet-soak.json"
+        "docs/platform/results/fleet-soak.json",
+        "docs/platform/results/endurance.json",
+        "docs/platform/results/private-endurance-short.json",
+        "docs/platform/results/image-qualification.json"
       ],
-      "limitations": "One tenant per trusted OS and network boundary. Linux arm64 container verified, scaling uses independent queue shards. Sustained service test pending."
+      "limitations": "Linux arm64 Compose worker and gateway qualified in a test namespace. Native AMD64 execution remains unqualified. Multi-hour controlled trials are in progress. Scale via disjoint queue shards and independent tenant boundaries."
     },
     {
       "id": "DX-01",
@@ -481,7 +502,7 @@
         "SCH-02",
         "PLAN-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/platform-session.test.js",
         "test/fleet.test.js",
@@ -491,7 +512,9 @@
         "experiments/fleet-soak.mjs",
         "test/platform-fleet-retention.test.js",
         "test/platform-usage.test.js",
-        "integrations/cost/test_meter.py"
+        "integrations/cost/test_meter.py",
+        "test/platform-metrics.test.js",
+        "deploy/worker/private-endurance.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -499,9 +522,11 @@
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/reuse.json",
         "docs/platform/results/fleet-soak.json",
-        "docs/platform/MODELS.md"
+        "docs/platform/MODELS.md",
+        "docs/platform/OPERATIONS.md",
+        "docs/platform/PRIVATE-ENDURANCE.md"
       ],
-      "limitations": "Local callbacks and operator CLI cover aggregate usage and status. Fleet memory and CPU samples are external synthetic process measurements. Ongoing dashboards and provider billing require trusted downstream sinks."
+      "limitations": "Prometheus text is a local one-shot snapshot. Cgroup pressure metrics are advisory. One target per queue. Application-specific dashboards, actual provider billing and backup retention belong to trusted downstream operators."
     },
     {
       "id": "BENCH-01",
@@ -548,7 +573,11 @@
         "experiments/reuse.mjs",
         "experiments/fleet-soak.mjs",
         "deploy/attention-test/run.mjs",
-        "experiments/admission-refill.mjs"
+        "experiments/admission-refill.mjs",
+        "deploy/worker/private-endurance.mjs",
+        "deploy/worker/private-smoke.mjs",
+        "experiments/platform-files.mjs",
+        "experiments/comparison/local-routing.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -558,9 +587,13 @@
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/fleet-soak.json",
         "docs/platform/results/reuse.json",
-        "docs/platform/results/admission-refill.json"
+        "docs/platform/results/admission-refill.json",
+        "docs/platform/results/private-gateway.json",
+        "docs/platform/results/endurance.json",
+        "docs/platform/results/private-endurance-short.json",
+        "docs/platform/results/local-routing.json"
       ],
-      "limitations": "Virtual human input, explicit refusal tests, 34 browser jobs and cost accounting executed. Physical macOS qualification and sustained service endurance remain open."
+      "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
     {
       "id": "DOC-01",
@@ -597,12 +630,16 @@
         "test/release.test.js",
         "scripts/release-artifacts.mjs",
         "test/migration.test.js",
-        ".github/workflows/test.yml"
+        ".github/workflows/test.yml",
+        "test/release-secrets.test.js",
+        "test/image-qualification.test.js",
+        "scripts/qualify-images.mjs"
       ],
       "benchmarks": [
-        "docs/platform/RELEASE.md"
+        "docs/platform/RELEASE.md",
+        "docs/platform/results/image-qualification.json"
       ],
-      "limitations": "Rebuild fully committed candidate and verify extracted artifacts. Hosted CI, publication, store review and installation are outside this task."
+      "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
     {
       "id": "SEC-001",
@@ -724,12 +761,14 @@
         "test/platform-host.test.js",
         "test/models.test.js",
         "experiments/platform-safety.mjs",
-        "test/browser-safety.test.js"
+        "test/browser-safety.test.js",
+        "test/personal-privacy.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/platform-safety.json",
-        "docs/platform/results/reuse.json"
+        "docs/platform/results/reuse.json",
+        "docs/platform/SAFETY-TESTS.md"
       ],
       "limitations": "Explicit access to visible text and pixels can include secrets. There is no general redaction guarantee or control over a recipient after disclosure."
     },
@@ -767,12 +806,16 @@
         "test/egress.test.js",
         "experiments/isolated.mjs",
         "deploy/worker/https-smoke.mjs",
-        "deploy/worker/network-smoke.mjs"
+        "deploy/worker/network-smoke.mjs",
+        "test/private-egress.test.js",
+        "deploy/worker/private-smoke.mjs",
+        "deploy/worker/private-endurance.mjs"
       ],
       "benchmarks": [
-        "docs/platform/DEPLOYMENT.md"
+        "docs/platform/DEPLOYMENT.md",
+        "docs/platform/results/private-gateway.json"
       ],
-      "limitations": "Namespace-only positive HTTPS and private network denials passed. Host gateway, external DNS and hostile-tenant coverage remain limited. Require a dedicated egress firewall."
+      "limitations": "Worker network_mode none and a read-only Unix socket were tested on Linux arm64. Direct TCP, metadata and UDP failed with no route. The egress process still requires a trusted resolver, host firewall and tenant isolation. Live DNS, arbitrary deployments and hostile tenants remain unqualified."
     },
     {
       "id": "SEC-009",
@@ -855,12 +898,15 @@
       "tests": [
         "test/lane.test.js",
         "experiments/browser.mjs",
-        "experiments/isolated.mjs"
+        "experiments/isolated.mjs",
+        "test/platform-files.test.js",
+        "experiments/platform-files.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/baseline.json"
+        "docs/platform/results/baseline.json",
+        "docs/platform/FILES.md"
       ],
-      "limitations": "No file API on scoped SDK. Legacy transfers retain existing controls and require explicit human authorization."
+      "limitations": "Personal MCP returns bounded bytes only, with a declared origin and visible control. The caller must independently authorize transfers. No scoped SDK or worker file API. Same-origin site handlers and downstream client retention remain outside control. Repeat the integrated packaged fixture."
     },
     {
       "id": "SEC-013",
@@ -900,12 +946,18 @@
         "test/release.test.js",
         "test/migration.test.js",
         "scripts/release-check.mjs",
-        "test/release-packaging.test.js"
+        "test/release-packaging.test.js",
+        "test/release-secrets.test.js",
+        "test/image-qualification.test.js",
+        "scripts/qualify-images.mjs",
+        "test/platform-engine.test.js"
       ],
       "benchmarks": [
-        "docs/platform/RELEASE.md"
+        "docs/platform/RELEASE.md",
+        "docs/platform/IMAGES.md",
+        "docs/platform/results/image-qualification.json"
       ],
-      "limitations": "Final release scans and archive gate pending."
+      "limitations": "Arm64 and amd64 image package scans passed the recorded snapshot. The superseded combined worker is not suitable for deployment. New advisories and external components require ongoing review. Final source, extension, and migration checks pending."
     },
     {
       "id": "SEC-015",

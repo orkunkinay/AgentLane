@@ -153,3 +153,38 @@ assertions.
   points. Rerun the full packaged candidate and independent inventory audit after
   integration. Previous extracted ZIPs predate the updated consent and controls.
   No push, install, publication or physical desktop observation was performed.
+
+## Integration checkpoint · 20 December 2026, 00:31 UTC
+
+The original AppKit timeout was reproduced in 3 of 30 requests. The
+[CoreText replacement](APPKIT.md) at `07a855c` passed 60 repeated calls and
+eight MCP control scenarios at the same three-second cap. Rebuild the
+checkout's native helpers for final tests. Do not change the installed helper.
+`68ef1a7` tightened isolated approval expiry and bound the dynamic condition.
+`f254ee5` rechecks tab and document authority on observation return.
+`6a50dff` added private, one-shot fleet metrics. The [model routing trials](LOCAL-MODELS.md)
+retained the wrong effects and the first interrupted run. No general-purpose
+router was inferred from this sample.
+
+* The earlier combined worker matched 20 critical and 601 high package
+  findings. Do not deploy that image. The locked [worker and gateway](IMAGES.md)
+  recipe at `15d2906` passed both package scans with Trivy 0.77.0. The Linux
+  arm64 sandbox and private HTTPS fixture passed. The amd64 binary refused
+  Docker user-mode emulation. Native amd64 remains unqualified. Run the
+  [release checks](RELEASE.md) again for the final candidate and refresh the
+  advisory DB once it reaches its next update.
+* The [earlier trial](PRIVATE-ENDURANCE.md) writes its synthetic running
+  report to `docs/platform/results/private-endurance.json`. Preserve that live
+  file. A separate 15-hour trial began on 20 December at 00:14:59 UTC,
+  revision `7ef94ec`, targeting 300 cycles with 180 seconds between starts.
+  It writes `artifacts/platform/al-private-501b6992-197d-4cf0-90d6-c58bc846e097-endurance.json`.
+  Its raw log is `artifacts/platform/candidate4-sustained.log`. Verify both
+  reports, their exact independent request ledgers, exits, host gaps and
+  cleanup before recording endurance results. Do not relaunch interrupted
+  objectives without reconciliation.
+* Continue with SDK usage, examples, public documentation, security and
+  integration review. Rebuild store assets and inspect actual rendered output.
+  Rebuild the packaged extension after all extension changes. Retest archived
+  source outside the checkout, including type declarations, release checks,
+  scans and a full serial browser pass. Update every remaining inventory row
+  and commission an independent final audit. No releases were published.
