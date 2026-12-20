@@ -68,7 +68,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/lane.test.js",
         "test/client.test.js",
@@ -81,9 +81,10 @@
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
         "docs/platform/PERSONAL-MATRIX.md",
-        "docs/platform/results/personal-matrix.json"
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/results/takeover-scope.json"
       ],
-      "limitations": "Selected-tab interference reproduced after trusted handback on Xvfb. See OWN-04. Separate tabs still share application effects."
+      "limitations": "The selected-tab handback issue was corrected and verified on private Xvfb. Focus events can race the final browser call. Separate tabs still share application effects."
     },
     {
       "id": "OWN-02",
@@ -713,7 +714,9 @@
         "docs/platform/RESOLVER.md",
         "docs/platform/results/resolver.json",
         "docs/platform/results/restart.json",
-        "docs/platform/RESTART.md"
+        "docs/platform/RESTART.md",
+        "docs/platform/results/private-endurance-split.json",
+        "docs/platform/results/private-endurance-protected.json"
       ],
       "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
     },
@@ -925,7 +928,10 @@
         "docs/platform/results/receipt-race.json",
         "docs/platform/REVIEW-RECEIPTS.md",
         "docs/platform/results/virtual-desktop-mixed.json",
-        "docs/platform/results/visual-read-burst.json"
+        "docs/platform/results/visual-read-burst.json",
+        "docs/platform/results/private-endurance-split.json",
+        "docs/platform/results/private-endurance-protected.json",
+        "docs/platform/results/takeover-scope.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -1319,7 +1325,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "experiments/scoped-chrome.mjs",
         "experiments/setup.mjs",
@@ -1335,9 +1341,10 @@
         "docs/platform/results/shared.json",
         "docs/platform/results/browser-stop.json",
         "docs/platform/PERSONAL-MATRIX.md",
-        "docs/platform/results/personal-matrix.json"
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/results/takeover-scope.json"
       ],
-      "limitations": "Handoff suspends owned work. After handback the selected tab can still pull focus on input. OWN-04 is a release gate."
+      "limitations": "One explicitly opened tab pauses the whole shared window. Return requires trusted control and fresh observation. Chrome flags and synthetic fixtures do not establish physical isolation."
     },
     {
       "id": "SEC-012",
@@ -1590,15 +1597,18 @@
         "SEC-005",
         "SEC-011"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "experiments/takeover-scope.mjs",
-        "docs/platform/TAKEOVER-SCOPE.md"
+        "docs/platform/TAKEOVER-SCOPE.md",
+        "test/lane.test.js",
+        "test/platform-engine.test.js",
+        "extension/selection.js"
       ],
       "benchmarks": [
         "docs/platform/results/takeover-scope.json"
       ],
-      "limitations": "Release blocker reproduced at 6383d3a on private Xvfb. A mouse press in the selected owner tab raised the shared window after handback. Release was correctly fenced but a press had already reached the renderer. Full mitigation and retest pending."
+      "limitations": "The reproduced failure was fenced before input and resolved in three private Xvfb trials. Chrome does not offer an atomic conditional select. Missing evidence requires human recovery. Physical desktops remain unqualified."
     },
     {
       "id": "AUDIT-01",

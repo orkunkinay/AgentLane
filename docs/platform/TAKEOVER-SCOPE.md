@@ -62,3 +62,42 @@ one press, one release and one click. The lane remained unfocused after the
 person returned to their usual window. The task still failed because the
 resumed owner could not progress. This check distinguishes a safe refusal
 from a successful handback.
+
+## Return to the background
+
+`ef7b32e` added a notice before explicit handback and offer, and before
+opening a tab for a witnessed sign-in return. Only that trusted setup
+path can request the switch. The held surface stays under human control
+while the extension verifies a [live extension context](https://developer.chrome.com/docs/extensions/reference/api/runtime#method-getContexts)
+for its own start page. It checks the exact document, tab membership,
+selection, authority, navigation, focus and generation around the
+[tab update](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-update).
+A failed update is never replayed. A person can select the start page
+manually, switch back to their usual window and review the handback
+again. A disconnected tab remains disconnected until recovery.
+
+`eb72a94` also restricts optional capture staging to a round trip from
+that same start page, with the eventual frame acquired in the background.
+Another agent's selected tab cannot be borrowed. Chrome exposes no
+atomic select-if-still-in-window operation here. A competing change
+can race the API call. Guards fence continuation instead of compensating
+by moving another tab or refocusing a window.
+
+Both subsequent preflights and all three consecutive
+[qualification runs](results/takeover-scope.json) passed. At `525363b`,
+an instrumented private Linux arm64 image with 1,024 MiB, two CPUs,
+no external network and Chrome 159.0.8154.6 checked the popup notice and
+Chrome's active tab separately from the window focus. Each trial saw
+the held tab still selected after the person switched away. The start
+page was selected at handback and after the clicks. The usual window
+kept focus through both actions. Each owner recorded exactly one press,
+one release, one click and one server effect. No interrupted action was
+retried. The field called `input.active` in the reports is document
+visibility under browser emulation. Only the Chrome tab flags establish
+selection. See the [unit races](../../test/lane.test.js) for missing
+anchors, revoked authority, ambiguous updates and expired sign-in proof.
+
+These results close the reproduced failure on this fixture. The browser
+and OS can still change state between a guard and dispatch. The
+headless limitation, physical desktop behavior and arbitrary websites
+remain separate qualifications.
