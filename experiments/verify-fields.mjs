@@ -415,8 +415,7 @@ export async function runVerifyFields(mode) {
           defaultOperations: control?.counts?.sdkOperations ?? null,
           measuredOperations: measured?.counts?.sdkOperations ?? null,
         });
-        if (mode === 'together' && matched && extraReads !== 0)
-          measured.targetContractPassed = false;
+        if (matched && extraReads !== 0) measured.targetContractPassed = false;
       }
     report.setupOrGlobalCleanupFailed = setupFailed;
     report.completedRows = report.rows.filter((row) => row.fixtureChecksPassed).length;
