@@ -21,7 +21,7 @@ Sensitive operations require fresh SDK review on every fresh session.
 
 The runner must be strictly opt-in, sequential, synthetic, loopback-only and
 sandboxed. Importing or requesting help must launch nothing. Pure Node tests may
-run during implementation. The coordinator executes browser trials after review.
+run during implementation. Use a separate disposable environment for the browser run.
 Reports belong in new private ignored directories and contain bounded synthetic
 counts and classifications, with all failures retained. Fixture hashes bind each
 run. No private persistent route store, alternative authorization channel, model
@@ -36,7 +36,7 @@ cannot establish unfamiliar-language understanding or real model savings.
 
 The prototype is deliberately small. `compilePhrases` validates exact trusted
 phrase/action pairs, computes a digest of the entire normalized policy and runtime
-boundary, and requires an application authorizer to return that binding. Every
+boundary and exact phrase table, and requires an application authorizer to return that binding. Every
 known-phrase call checks the current binding before delegating to SDK execute.
 Missing authorizers and unknown phrases return unresolved. Conflicting phrases,
 undeclared actions and changed bindings fail closed. SDK errors propagate without
@@ -52,20 +52,50 @@ another explicit application authorization, even for an identical phrase.
 ```sh
 node --test test/verified-phrases.test.js
 node experiments/verified-phrases.mjs --help
-# Coordinator-authorized browser execution only
+# After provisioning the pinned isolated browser
 node experiments/verified-phrases.mjs --run
 ```
 
-Six pure Node tests pass without browser or model execution. The browser runner is
-prepared for nine frozen rows, using one isolated browser at a time. Its matched
-baseline is a scripted callback selecting the authorized action, not a measured
-language model. Setup milliseconds cover configuration validation and binding;
-human phrase authoring effort is unmeasured. Call milliseconds include review and
-application verification. A relocated case changes the target position between
-fresh sessions, requiring current SDK resolution rather than saved coordinates.
+## Evidence and decision
 
-Browser acceptance remains unexecuted in this implementation task. The coordinator
-must retain the private report and examine every failed row before adopting even
-this application-specific example. Existing execute already supplies the browser
-mechanics. This experiment adds exact task wording, with no evidence of general
-language understanding or a need for a new production API.
+[All ten attempts and ledger medians](results/verified-phrases.json) include
+failures, the diagnostic variant and the missing-engine check. All use the
+same case definitions frozen before routing was implemented. Seven pure Node
+tests passed. The browser tests used sandboxed isolated Chrome Headless
+Shell 159.0.8154.112 on macOS arm64 with Node 24.18.0. Use the [pinned
+engine procedure](ENGINE.md) to prepare the checkout.
+
+1. `5d4e499` used an invalid objective containing spaces. Binding rejected it
+   before launch. `abac1b1` corrected the ID and covered the phrase table
+   itself in the authorization digest. The first corrected run stopped in
+   the first case with `OPERATION_FAILED`. **Its effect count is unknown.**
+   The old report did not identify the stage or retain the server ledger.
+2. An instrumented local copy based on that revision passed 9/9 with code-only
+   diagnostics. Three unmodified repeats at `4bbd5e4` each passed 9/9.
+   These independent synthetic runs cannot establish the earlier cause.
+3. `0377e3a` retains the failure stage, reviews, callbacks and final ledger
+   after shutdown. A deliberate run without the pinned engine failed at
+   launch with zero effects. With the engine available, all three runs
+   passed 9/9. Each run starts a fresh server. Each case has its own new
+   browser, authorization scope and independent ledger entry.
+
+| Final three runs | Cases | Reviews | Browser effects | Application verified | Scripted calls | Median binding ms | Median call ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Known phrase | 6 | 6 | 6 | 6 | 0 | 5.373 | 292.319 |
+| Matched callback | 6 | 6 | 6 | 6 | 6 | 0.600 | 360.346 |
+| Relocated target | 3 | 3 | 3 | 3 | 0 | 1.012 | 297.860 |
+| Pending receipt | 3 | 3 | 3 | 0 | 0 | 0.489 | 417.063 |
+| Unknown, unauthorized or page instruction | 9 | 0 | 0 | 0 | 0 | 0.546 | 0.032 |
+
+No pending case dispatched again. Every received effect had exactly one
+preflight and one verification check. Every approved case had a fresh
+synthetic review. The relocated button moved between sessions. Binding
+includes configuration validation on both paths. Human authoring time and
+real inference remain unmeasured. Call times include review and verification.
+Fixed order and first-use costs prevent a latency claim.
+
+**Keep this as an application experiment.** The existing SDK already
+executes a named rule with fresh target checks. A reviewed exact phrase
+table needs no additional SDK primitive or shared memory. Its successful
+coverage here says nothing about unfamiliar wording or paid model savings.
+Never treat a remembered phrase or a previous review as current permission.

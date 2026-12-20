@@ -1,0 +1,1107 @@
+{
+  "format": 1,
+  "node": "24.18.0",
+  "platform": "darwin-arm64",
+  "isolatedVersion": "159.0.8154.112",
+  "note": "Historical setup failures and diagnostic copy are retained separately. Only the final three ledger trials enter aggregate counts. Unknown effects were never replayed. Each case has a fresh browser and trial-local ledger.",
+  "trials": [
+    {
+      "purpose": "invalid-objective",
+      "report": {
+        "recorded": "2026-12-20T07:59:55.017Z",
+        "revision": "5d4e499128cb36b98df31a69cc39ed0b7f255d04",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": false,
+        "rows": [],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured",
+        "failure": {
+          "case": "known-one",
+          "code": "FIXTURE_ASSERTION_FAILED"
+        }
+      }
+    },
+    {
+      "purpose": "unresolved-error",
+      "report": {
+        "recorded": "2026-12-20T08:02:02.401Z",
+        "revision": "abac1b1dc78716148eb512fb582bd77136aa35c2",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": false,
+        "rows": [],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured",
+        "failure": {
+          "case": "known-one",
+          "code": "OPERATION_FAILED"
+        }
+      }
+    },
+    {
+      "purpose": "instrumented-copy",
+      "report": {
+        "recorded": "2026-12-20T08:02:46.701Z",
+        "revision": "abac1b1dc78716148eb512fb582bd77136aa35c2",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 6.488999999999805,
+            "callMs": 702.0990000000002,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 0.49783400000023903,
+            "callMs": 452.3653340000001,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.6831250000004729,
+            "callMs": 286.099792,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 0.36570899999969697,
+            "callMs": 567.0774579999998,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.5809580000004644,
+            "callMs": 0.018708999999944353,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.4521249999997963,
+            "callMs": 0.026250000000800355,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.7657500000004802,
+            "callMs": 0.021292000001267297,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 0.5331249999999272,
+            "callMs": 362.17804199999955,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 0.3429999999989377,
+            "callMs": 344.67262500000106,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured"
+      }
+    },
+    {
+      "purpose": "replication",
+      "report": {
+        "recorded": "2026-12-20T08:07:07.391Z",
+        "revision": "4bbd5e4bd5bc77334fc8ec8adc6a23a5bff9a4b0",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 5.705083999999999,
+            "callMs": 198.65595900000005,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 0.6487919999999576,
+            "callMs": 278.2091250000001,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.336708999999928,
+            "callMs": 476.2250409999999,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 0.19929199999978664,
+            "callMs": 367.6037080000001,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.4790829999997186,
+            "callMs": 0.018583999999918888,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.20212500000025102,
+            "callMs": 0.01650000000017826,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.5642080000002352,
+            "callMs": 0.015416999999615655,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 0.2110419999999067,
+            "callMs": 498.6522080000004,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 0.2841249999992215,
+            "callMs": 346.308,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured"
+      }
+    },
+    {
+      "purpose": "replication",
+      "report": {
+        "recorded": "2026-12-20T08:07:13.706Z",
+        "revision": "4bbd5e4bd5bc77334fc8ec8adc6a23a5bff9a4b0",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 3.0995000000000346,
+            "callMs": 297.076875,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 0.31024999999999636,
+            "callMs": 241.3949580000001,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.3360000000002401,
+            "callMs": 465.80737499999987,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 0.36550000000033833,
+            "callMs": 213.9407500000002,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.18929099999968457,
+            "callMs": 0.01883300000008603,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.272291000000223,
+            "callMs": 0.016874999999345164,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.43816700000024866,
+            "callMs": 0.014000000000123691,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 0.18670800000018062,
+            "callMs": 397.69595799999934,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 0.1998749999993379,
+            "callMs": 407.4948340000001,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured"
+      }
+    },
+    {
+      "purpose": "replication",
+      "report": {
+        "recorded": "2026-12-20T08:07:19.560Z",
+        "revision": "4bbd5e4bd5bc77334fc8ec8adc6a23a5bff9a4b0",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 4.7934999999999945,
+            "callMs": 243.83016599999996,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 0.5051670000000286,
+            "callMs": 136.73970800000006,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.4943750000002183,
+            "callMs": 123.55362500000001,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 0.22462499999983265,
+            "callMs": 328.6481670000003,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.4509589999997843,
+            "callMs": 0.027041999999710242,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.3954589999993914,
+            "callMs": 0.09249999999974534,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.4336670000002414,
+            "callMs": 0.0154579999998532,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 0.20391600000039034,
+            "callMs": 230.23825000000033,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 2.147917000000234,
+            "callMs": 324.6410829999995,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured"
+      }
+    },
+    {
+      "purpose": "deliberate-missing-engine",
+      "report": {
+        "recorded": "2026-12-20T08:16:42.741Z",
+        "revision": "0377e3a0cdf2ac3a0340d63fb548e61cf07f0dbc",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": false,
+        "rows": [],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured",
+        "started": "known-one",
+        "failure": {
+          "case": "known-one",
+          "stage": "launch",
+          "code": "ENGINE_UNAVAILABLE"
+        },
+        "ledger": [
+          {
+            "id": "known-one",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "ledger",
+      "report": {
+        "recorded": "2026-12-20T08:20:50.314Z",
+        "revision": "0377e3a0cdf2ac3a0340d63fb548e61cf07f0dbc",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 52.63308299999994,
+            "callMs": 402.5460000000003,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 6.365041000000019,
+            "callMs": 369.9659579999998,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.5780420000000959,
+            "callMs": 321.2210420000001,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 0.43945800000074087,
+            "callMs": 351.36566700000003,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.7024170000004233,
+            "callMs": 0.19883300000037707,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.7458329999990383,
+            "callMs": 0.04108300000007148,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.7543340000011085,
+            "callMs": 0.03600000000005821,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 0.7182909999992262,
+            "callMs": 344.8732909999999,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 0.4894160000003467,
+            "callMs": 480.585916,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured",
+        "ledger": [
+          {
+            "id": "known-one",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "known-two",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "matched-model-one",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 1,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "matched-model-two",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 1,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "unknown",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "no-authorizer",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "page-instructions",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "relocated",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "pending",
+            "inputs": 1,
+            "committed": false,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "ledger",
+      "report": {
+        "recorded": "2026-12-20T08:21:04.870Z",
+        "revision": "0377e3a0cdf2ac3a0340d63fb548e61cf07f0dbc",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 4.381166000000007,
+            "callMs": 180.61825,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 2.061583000000155,
+            "callMs": 184.1680839999999,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.6225840000006428,
+            "callMs": 369.326333,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 0.6630420000001322,
+            "callMs": 369.81574999999975,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.47341599999981554,
+            "callMs": 0.03254200000083074,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.47954199999912817,
+            "callMs": 0.025624999999308784,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.5457500000002256,
+            "callMs": 0.028917000001456472,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 17.29558300000099,
+            "callMs": 230.82979200000045,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 0.34095800000068266,
+            "callMs": 291.527333,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured",
+        "ledger": [
+          {
+            "id": "known-one",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "known-two",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "matched-model-one",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 1,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "matched-model-two",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 1,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "unknown",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "no-authorizer",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "page-instructions",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "relocated",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "pending",
+            "inputs": 1,
+            "committed": false,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          }
+        ]
+      }
+    },
+    {
+      "purpose": "ledger",
+      "report": {
+        "recorded": "2026-12-20T08:21:16.538Z",
+        "revision": "0377e3a0cdf2ac3a0340d63fb548e61cf07f0dbc",
+        "fixtureSha256": "93ca648b081d839731e655bfb68067e6b6c8a6d926734bb0b4304d289c04cc1f",
+        "success": true,
+        "rows": [
+          {
+            "id": "known-one",
+            "status": "verified",
+            "setupMs": 32.789792000000034,
+            "callMs": 329.4931670000001,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "known-two",
+            "status": "verified",
+            "setupMs": 0.5652920000002268,
+            "callMs": 255.14429199999995,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-one",
+            "status": "verified",
+            "setupMs": 0.3517499999998108,
+            "callMs": 506.7404999999999,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "matched-model-two",
+            "status": "verified",
+            "setupMs": 1.3534169999993537,
+            "callMs": 292.3111250000002,
+            "reviews": 1,
+            "modelCalls": 1,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "unknown",
+            "status": "unresolved",
+            "setupMs": 0.4638749999994616,
+            "callMs": 0.03029199999946286,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "no-authorizer",
+            "status": "unresolved",
+            "setupMs": 0.5815419999998994,
+            "callMs": 0.03237499999886495,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "page-instructions",
+            "status": "unresolved",
+            "setupMs": 0.4604589999999007,
+            "callMs": 0.027750000001105946,
+            "reviews": 0,
+            "modelCalls": 0,
+            "inputs": 0,
+            "applicationVerified": false
+          },
+          {
+            "id": "relocated",
+            "status": "verified",
+            "setupMs": 1.0117079999999987,
+            "callMs": 297.86041699999987,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": true
+          },
+          {
+            "id": "pending",
+            "status": "unverified",
+            "setupMs": 1.1924160000016855,
+            "callMs": 417.0630000000001,
+            "reviews": 1,
+            "modelCalls": 0,
+            "inputs": 1,
+            "applicationVerified": false
+          }
+        ],
+        "hostedCalls": 0,
+        "model": "scripted callback",
+        "operatorSetup": "configuration binding measured; human phrase authoring not measured",
+        "physicalIsolation": "not measured",
+        "ledger": [
+          {
+            "id": "known-one",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "known-two",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "matched-model-one",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 1,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "matched-model-two",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 1,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "unknown",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "no-authorizer",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "page-instructions",
+            "inputs": 0,
+            "committed": false,
+            "reviews": 0,
+            "calls": 0,
+            "beforeChecks": 0,
+            "verificationChecks": 0
+          },
+          {
+            "id": "relocated",
+            "inputs": 1,
+            "committed": true,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          },
+          {
+            "id": "pending",
+            "inputs": 1,
+            "committed": false,
+            "reviews": 1,
+            "calls": 0,
+            "beforeChecks": 1,
+            "verificationChecks": 1
+          }
+        ]
+      }
+    }
+  ],
+  "ledgerSummary": {
+    "known": {
+      "count": 6,
+      "reviews": 6,
+      "inputs": 6,
+      "modelCalls": 0,
+      "applicationVerified": 6,
+      "setupMsMedian": 5.373,
+      "callMsMedian": 292.319
+    },
+    "scripted": {
+      "count": 6,
+      "reviews": 6,
+      "inputs": 6,
+      "modelCalls": 6,
+      "applicationVerified": 6,
+      "setupMsMedian": 0.6,
+      "callMsMedian": 360.346
+    },
+    "relocated": {
+      "count": 3,
+      "reviews": 3,
+      "inputs": 3,
+      "modelCalls": 0,
+      "applicationVerified": 3,
+      "setupMsMedian": 1.012,
+      "callMsMedian": 297.86
+    },
+    "pending": {
+      "count": 3,
+      "reviews": 3,
+      "inputs": 3,
+      "modelCalls": 0,
+      "applicationVerified": 0,
+      "setupMsMedian": 0.489,
+      "callMsMedian": 417.063
+    },
+    "unresolved": {
+      "count": 9,
+      "reviews": 0,
+      "inputs": 0,
+      "modelCalls": 0,
+      "applicationVerified": 0,
+      "setupMsMedian": 0.546,
+      "callMsMedian": 0.032
+    }
+  }
+}

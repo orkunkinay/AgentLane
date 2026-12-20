@@ -1529,15 +1529,17 @@
         "PLAN-01",
         "SEC-007"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/verified-phrases.test.js",
-        "experiments/verified-phrases-fixture.mjs"
+        "experiments/verified-phrases-fixture.mjs",
+        "experiments/verified-phrases.mjs"
       ],
       "benchmarks": [
-        "docs/platform/PHRASES.md"
+        "docs/platform/PHRASES.md",
+        "docs/platform/results/verified-phrases.json"
       ],
-      "limitations": "Trusted application experiment only. Browser runs pending."
+      "limitations": "Trusted application experiment only. Three final 9-case ledgers pass. One initial failure had no effect counts. No general language claim, shared route store or paid inference."
     },
     {
       "id": "MODEL-02",
