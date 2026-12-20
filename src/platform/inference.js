@@ -88,11 +88,15 @@ export function inference({
     if (tokens > policy.budgets.tokens || outputTokens > policy.budgets.outputTokens)
       throw denied('BUDGET_EXHAUSTED');
   }
-  function route(options) {
+  function selection(options) {
     const first = options.model ?? adapters.keys().next().value;
-    const second = options.fallback ?? first;
-    const visual = options.visual === true;
     const max = options.retry === false ? 1 : 2;
+    const second = options.fallback ?? first;
+    return { first, second, max };
+  }
+  function route(options) {
+    const { first, second, max } = selection(options);
+    const visual = options.visual === true;
     if (options.visual !== undefined && typeof options.visual !== 'boolean') throw denied();
     for (const id of [first, second]) {
       const adapter = adapters.get(id);
@@ -101,12 +105,11 @@ export function inference({
     }
     return { first, second, visual, max };
   }
-  function readRoles(options) {
-    const { first, second, max } = route(options);
-    const roles = adapters.get(first).grant.roles;
-    return max === 1 || first === second
-      ? roles
-      : [...new Set([...roles, ...adapters.get(second).grant.roles])];
+  // An already satisfied goal needs no adapter. Request optional planning
+  // context only for models on this route, then enforce route() on inference.
+  function rolesFor({ first, second, max }) {
+    const ids = max === 1 || first === second ? [first] : [first, second];
+    return [...new Set(ids.flatMap((id) => adapters.get(id)?.grant.roles ?? []))];
   }
   async function run({ task, instruction, state, options = {}, choices, extraction, checkpoint }) {
     instructionText(instruction);
@@ -236,7 +239,8 @@ export function inference({
   }
   return {
     run,
-    readRoles,
+    readRoles: (options) => rolesFor(route(options)),
+    contextRoles: (options) => rolesFor(selection(options)),
     stats: () => ({
       calls,
       tokens,

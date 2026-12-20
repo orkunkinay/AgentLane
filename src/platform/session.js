@@ -366,6 +366,18 @@ export function executionSession({
   const choiceRoles = [
     ...new Set(policy.actions.flatMap((rule) => actionRoles(rule, rule.expect))),
   ];
+  // Retry an incomplete *read* at most once, dropping optional context.
+  // Never merge two document snapshots or let a partial view seed the cache.
+  async function planningView(essential, context, goal) {
+    let state = await read(context);
+    const incomplete = state.truncated;
+    if (incomplete) cache.clear();
+    if (incomplete && essential.length < context.length && !observed(state, goal)) {
+      state = await read(essential);
+      emit('observation.narrowed');
+    }
+    return { state, incomplete };
+  }
   async function dispatch(choice, options = {}, checkpoint, current) {
     allowMutation();
     const { rule } = choice;
@@ -473,16 +485,17 @@ export function executionSession({
     requireOpen();
     if (!choiceRoles.length || matches.length > 1) throw denied('NO_ELIGIBLE_ACTION');
     const expected = matches.length === 1 ? expectation(matches[0], options) : undefined;
-    const state = await read(
-      matches.length === 1 ? actionRoles(matches[0], expected) : policy.readRoles,
-    );
+    const exactRoles = matches.length === 1 && actionRoles(matches[0], expected);
+    const context = exactRoles || (options.reuse === false ? choiceRoles : policy.readRoles);
+    const { state, incomplete } = await planningView(exactRoles || choiceRoles, context);
     if (matches.length === 1 && observed(state, expected)) {
       const rule = matches[0];
       return { ...outcome(rule, 'already_satisfied'), reused: false };
     }
+    if (state.truncated && !matches.length) throw denied('OBSERVATION_INCOMPLETE');
     const choices = candidates(state);
     const key = cacheKey(instruction, choices, options, state);
-    const mayReuse = options.reuse !== false && !state.truncated && !matches.length;
+    const mayReuse = options.reuse !== false && !incomplete && !matches.length;
     const cached = mayReuse ? choices.find((c) => c.rule.id === cache.get(key)) : undefined;
     if (cached) {
       totals.cacheHits++;
@@ -537,12 +550,19 @@ export function executionSession({
           void close('BUDGET_EXHAUSTED').catch(() => {});
         }, remaining).unref();
       }
+      const essential = [...new Set([goal.role, ...choiceRoles])];
+      const context = choiceRoles.length
+        ? [...new Set([...essential, ...reasoning.contextRoles(options)])]
+        : essential;
       for (;;) {
-        const state = await read();
+        const { state } = await planningView(essential, context, goal);
         if (observed(state, goal)) {
           checkpoint?.verified();
           return finish('verified', { evidence: 'observation' });
         }
+        // A missing goal or alternative cannot be inferred from a partial
+        // list. The caller can inspect a narrower scope before continuing.
+        if (state.truncated) return finish('blocked', { stopReason: 'OBSERVATION_INCOMPLETE' });
         const awaiting = checkpoint?.awaiting;
         if (awaiting) {
           const expected = ruleFor(policy, awaiting).expect ?? goal;
@@ -627,7 +647,14 @@ export function executionSession({
       if (instruction !== undefined) instructionText(instruction);
       requireOpen();
       if (!choiceRoles.length) return [];
-      const state = await read(choiceRoles);
+      const matches =
+        instruction === undefined ? [] : policy.actions.filter((rule) => exact(instruction, rule));
+      if (matches.length > 1) return [];
+      const state = await read(
+        matches.length ? actionRoles(matches[0], matches[0].expect) : choiceRoles,
+      );
+      if (state.truncated && instruction !== undefined && !matches.length)
+        throw denied('OBSERVATION_INCOMPLETE');
       const choices = candidates(state);
       if (instruction === undefined) return choices.map(proposal);
       const selected = await plan('observe', instruction, state, choices, options);

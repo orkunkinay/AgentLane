@@ -226,7 +226,7 @@ test('scroll needs a dedicated grant, consumes steps and leaves uncertain outcom
   }
 });
 test('decision reuse never crosses routing, truncated context or multi-document revisions', async (t) => {
-  const { session, state, calls } = harness(t, {
+  const { session, state, calls, backend, events } = harness(t, {
     policy: { urls: [url, origin + '/other'], actions: [{ ...button, limit: 8 }] },
   });
   await session.open();
@@ -242,12 +242,48 @@ test('decision reuse never crosses routing, truncated context or multi-document 
   assert.equal(await request({ retry: false }), false);
   await session.navigate(origin + '/other');
   assert.equal(await request(), false);
-  state.truncated = true;
+  // A broad context no longer fits. Narrow reads recover the exact control
+  // without treating a reduced fingerprint as a reusable full observation.
+  backend.read = async ({ readRoles }) =>
+    readRoles.includes('text') ? { ...state, items: [state.items[2]], truncated: true } : state;
   assert.equal(await request(), false);
   assert.equal(await request(), false);
-  state.truncated = false;
+  assert.equal(events.filter((e) => e.event === 'observation.narrowed').length, 2);
+  backend.read = async () => state;
   assert.equal(await request(), false);
   assert.equal(calls.length, 6);
+});
+test('a partial control list cannot silently decide between model choices', async (t) => {
+  const { session, state, actions, calls } = harness(t);
+  await session.open();
+  state.truncated = true;
+  await assert.rejects(session.act('Reveal details'), cause('OBSERVATION_INCOMPLETE'));
+  await assert.rejects(session.observe('Reveal details'), cause('OBSERVATION_INCOMPLETE'));
+  const result = await session.agent('Finish', { goal: done });
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.stopReason, 'OBSERVATION_INCOMPLETE');
+  assert.equal(calls.length, 0);
+  assert.equal(actions.length, 0);
+  assert.equal(session.stats().captures, 0);
+});
+test('agent finds an existing goal beyond unrelated labels without planning a duplicate effect', async (t) => {
+  const { session, state, backend, actions, calls } = harness(t);
+  const scopes = [];
+  backend.read = async ({ readRoles }) => {
+    scopes.push([...readRoles]);
+    if (readRoles.includes('heading')) return { ...state, truncated: true };
+    return { ...state, items: [item(done.role, done.name)] };
+  };
+  await session.open();
+  const result = await session.agent('Finish', { goal: done });
+  assert.equal(result.status, 'verified');
+  assert.equal(result.steps, 0);
+  assert.deepEqual(scopes, [
+    ['status', 'button', 'heading'],
+    ['status', 'button'],
+  ]);
+  assert.equal(calls.length, 0);
+  assert.equal(actions.length, 0);
 });
 test('verified routine choices may be reused only after resolving a new observation and checking the outcome', async (t) => {
   const { session, actions, calls, state, backend } = harness(t);

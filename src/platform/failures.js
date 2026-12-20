@@ -20,6 +20,8 @@ const recovery = {
   FOCUS_ISOLATION_UNSUPPORTED: 'Wait for a safe background workspace or request a human handoff.',
   SESSION_BUSY: 'Finish the current operation or use another independent session.',
   OBSERVATION_REQUIRED: 'Read the current page again before choosing another action.',
+  OBSERVATION_INCOMPLETE:
+    'Inspect fewer roles or a simpler view. Do not infer a missing action or outcome from a partial list.',
   NO_ELIGIBLE_ACTION: 'Inspect current targets and preconditions. Do not widen the grant.',
   TARGET_CHANGED: 'Resolve the action again using a current observation.',
   DOCUMENT_BLOCKED_BY_BROWSER:
