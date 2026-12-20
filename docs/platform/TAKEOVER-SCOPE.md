@@ -53,3 +53,12 @@ These trials demonstrate that checking only window focus before dispatch
 was insufficient. They establish a specific failure after opening the
 held surface. They do not establish identical behavior across platforms
 or input methods.
+
+## Refusal before the first press
+
+In the fourth private preflight, `03b2254` returned `BACKGROUND_TAB_REQUIRED`
+before dispatch. The held owner's counters were all zero. The peer delivered
+one press, one release and one click. The lane remained unfocused after the
+person returned to their usual window. The task still failed because the
+resumed owner could not progress. This check distinguishes a safe refusal
+from a successful handback.

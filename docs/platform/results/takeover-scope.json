@@ -469,6 +469,125 @@
           }
         ]
       }
+    },
+    {
+      "commit": "03b2254b8b0fab8ae184694a5731140af549540c",
+      "sourceListSha256": "061d72d7fae87a6232aaf168c3a390cd1eb8ec9e4586a9d321efdd41b2a7d249",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "2f4d4d9d91592c5e5ab131d65e75f60bd8bbd3b14c74a82df1fafe939817c537",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-0",
+      "image": "sha256:c513177e985dc2ebebee58a5d5f893c79a5d1e0f8c9444a03f819e1479025499",
+      "network": "none",
+      "headroomKiB": 2100804,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          1.525,
+          "206.4MiB / 1GiB 68.71% 14"
+        ],
+        [
+          3.933,
+          "676.1MiB / 1GiB 191.26% 217"
+        ],
+        [
+          7.154,
+          "0B / 0B 0.00% 0"
+        ]
+      ],
+      "elapsedSeconds": 8.539,
+      "exit": 1,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "owner-click",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "settled",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "stalePeerFrameRefused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "owner-click",
+            "code": "FIXTURE_CHECK_FAILED",
+            "broker": "BACKGROUND_TAB_REQUIRED",
+            "refusedBeforeDispatch": true
+          },
+          {
+            "stage": "confirm",
+            "code": "UNPAIRED_OR_MISSING_INPUT"
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6",
+        "input": [
+          {
+            "active": true,
+            "press": 0,
+            "release": 0,
+            "click": 0
+          },
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          }
+        ]
+      }
     }
   ]
 }

@@ -350,3 +350,36 @@ retain earlier failures. Qualification is in progress. Do not install or publish
    migration and rollback, extension, website, notice, SBOM and signatures.
    Update the [inventory](inventory.json) and arrange independent review.
    Reopen and address actionable findings before release qualification.
+
+## Integration checkpoint · 20 December 2026, 08:16 UTC
+
+[Prior checkpoints](DEVELOPMENT-LOG.md) and [release rehearsals](INTEGRATION.md)
+retain failures. Source qualification continues. Keep all work local.
+
+1. `a69d6d1` passed all 31 qualification cases. Two Node failures led to
+   `8b2883a` and `164ccf3`. [Mixed virtual desktop trials](VIRTUAL-DESKTOP.md)
+   passed 12/12 after pacing fixes. Read bursts and failed attempts are retained.
+   No physical macOS claim. `c2e4289` preserves uncertain operations even on
+   checkpoint cleanup failure.
+2. [Both field comparisons](VERIFY-FIELDS.md) passed their 24 fixture checks.
+   Report the stricter isolated pair failure too. `498de25` now rejects unknown
+   mutation options before input. Verify the revised `examples/event-details.mjs`
+   and its packaged copy during qualification.
+3. Personal matrix `c2e4289` passed 39/40. The cause of an early response
+   in the queued cancellation case is unknown. Six targeted runs with
+   `0545c24` passed and the matrix rerun reached case 31. Keep both reports.
+4. Phrase studies at `5d4e499` and `abac1b1` stopped in case one. The latter
+   has unknown effects. Three trials at `4bbd5e4` passed. `0377e3a` records
+   bounded failure stages and effect counts. A deliberate missing-engine
+   trial refused before launch. Verify and record all runs. Independent
+   ambiguity cases were frozen at `0c56fe6` before designing the comparison.
+5. [Historical combined](PRIVATE-ENDURANCE.md) trial passed 240/240.
+   At 08:16 the split, protected and locked arm64 runs reached 161/300,
+   93/240 and 13/240. Check every `artifacts/platform/al-private-*-endurance.json`
+   against its worker ledger, gaps, exit code and resource cleanup. Check
+   available Docker VM memory before one guarded offline x64 rehearsal of
+   the locked image. Retain the [prior failure](AMD64.md).
+6. Repeat full Node and browser checks, verify offline extracted packages,
+   Node minimum, upgrade and rollback, CI inputs, notices, site, SBOM,
+   [inventory](inventory.json) and refreshed security scans. Arrange
+   independent review and address actionable findings before qualification.
