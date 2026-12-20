@@ -25,8 +25,11 @@ automatic address pool is exhausted. The default is `10.253.241.0/28`; override
 `AGENTLANE_ENDURANCE_SUBNET` for an available Docker-only private subnet. Docker
 refuses overlaps. No unrelated network is deleted to free capacity.
 
-Cycle receipts appear in the worker container logs. The final aggregate is saved to
-`docs/platform/results/endurance.json`. Process RSS measures the Node controller.
+Cycle receipts appear in the worker container logs. The host prints a private
+`reportPath` on stderr under `artifacts/platform/https-endurance-*/`.
+Outside Git, the revision is null. Check the exit status as well as the final
+aggregate. A request count mismatch fails the fixture even if the report exists.
+Process RSS measures the Node controller.
 Cgroup memory, memory events, CPU accounting and pressure cover the whole worker
 container. These are distinct measurements. Post-cycle samples can miss transient
 browser peaks; cgroup memory.peak retains its lifetime peak. The test records the

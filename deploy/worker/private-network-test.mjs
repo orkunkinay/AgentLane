@@ -236,6 +236,10 @@ if (!entry) {
   egressImage &&
   process.argv.length === 6
 ) {
+  // The same file runs as a standalone probe inside the isolated namespace.
+  // Only the host orchestrator sees a checkout and a report directory.
+  const { createReportOutput, gitText } = await import('../../experiments/report-output.mjs');
+  const output = createReportOutput(recordsMode ? 'private-network-records' : 'private-network');
   const project = 'al-network-' + randomUUID();
   const context = process.env.AGENTLANE_DOCKER_CONTEXT || 'desktop-linux';
   const directory = mkdtempSync(join(tmpdir(), project + '-'));
@@ -597,21 +601,13 @@ networks: !reset {}
   const result = {
     schema: 1,
     at: new Date().toISOString(),
-    revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    revision: gitText(['rev-parse', 'HEAD']),
     harnessSha256: createHash('sha256').update(readFileSync(script)).digest('hex'),
     ...cleanup[0],
     ...cleanup[1],
     cleanup: true,
   };
-  mkdirSync(resolve('docs/platform/results'), { recursive: true });
-  writeFileSync(
-    resolve(
-      recordsMode
-        ? 'docs/platform/results/private-network-records.json'
-        : 'docs/platform/results/private-network.json',
-    ),
-    JSON.stringify(result, null, 2) + '\n',
-  );
+  output.write(result);
   console.log(JSON.stringify(result));
 } else
   throw Error(

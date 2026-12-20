@@ -37,8 +37,10 @@ the test. The synthetic certificate, namespace-only server and one short-lived
 namespace setup helper follow the existing private fixture protocol. No public
 endpoint, host route, personal browser or active endurance resource is used.
 
-The result is written to `docs/platform/results/private-network-records.json`,
-including image digests, test hash, metadata and the independent TLS ledger. Cleanup
+The host announces a private `reportPath` on stderr under
+`artifacts/platform/private-network-records-*/`. It writes image digests,
+test hash, metadata and the independent TLS ledger there after cleanup and
+prints the same JSON to stdout. The revision is null outside Git. Cleanup
 removes only the uniquely named test project and its synthetic state volumes.
 
 ## Measured on 20 December 2026

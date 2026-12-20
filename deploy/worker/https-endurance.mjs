@@ -1,6 +1,6 @@
 // Dedicated synthetic namespace only. Never expose this fixture to external networks.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, readFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -147,6 +147,8 @@ if (mode === 'server') {
     rmSync(directory, { recursive: true, force: true });
   }
 } else if (mode === 'orchestrate') {
+  const { createReportOutput, gitText } = await import('../../experiments/report-output.mjs');
+  const output = createReportOutput('https-endurance');
   const prefix = 'al-endurance-' + process.pid + '-' + Date.now(),
     dir = mkdtempSync(join(tmpdir(), 'al-https-'));
   const context = process.env.AGENTLANE_DOCKER_CONTEXT || 'desktop-linux';
@@ -284,8 +286,7 @@ if (mode === 'server') {
       'AGENTLANE_ENDURANCE_INTERVAL_MS=' +
         String(process.env.AGENTLANE_ENDURANCE_INTERVAL_MS || 45000),
       '--env',
-      'AGENTLANE_TESTED_REVISION=' +
-        execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+      'AGENTLANE_TESTED_REVISION=' + (gitText(['rev-parse', 'HEAD']) ?? ''),
       '--env',
       'AGENTLANE_TESTED_IMAGE=' + docker(['image', 'inspect', image, '--format', '{{.Id}}']),
       '--name',
@@ -319,11 +320,11 @@ if (mode === 'server') {
     );
     const expected = String(process.env.AGENTLANE_ENDURANCE_CYCLES || 60);
     const hits = docker(['exec', names[1], 'cat', '/tmp/https-hits']);
-    mkdirSync(resolve('docs/platform/results'), { recursive: true });
-    writeFileSync(
-      resolve('docs/platform/results/endurance.json'),
-      JSON.stringify(finalReport, null, 2) + '\n',
-    );
+    output.write({
+      ...finalReport,
+      revision: finalReport.revision || null,
+      fixtureRequests: Number(hits),
+    });
     assert.equal(hits, expected);
     console.log(
       JSON.stringify({

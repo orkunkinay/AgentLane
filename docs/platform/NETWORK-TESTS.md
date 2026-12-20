@@ -15,7 +15,12 @@ node deploy/worker/private-network-test.mjs orchestrate "$worker" "$gateway" "$f
 node --test test/network-resolution.test.js
 ```
 
-The actual runtime images, source revision and test-script digest are retained in
+Each run announces a private `reportPath` on stderr under
+`artifacts/platform/private-network-*/`. A completed run also prints the report
+to stdout. Outside Git, the revision is null. Compare the new report with
+the published evidence before considering a refresh.
+
+The measured runtime images, source revision and test-script digest are retained in
 [private-network.json](results/private-network.json). The fixture preserves the
 production non-root identity, capability drop, read-only root, namespace seccomp,
 private Unix gateway and Chromium sandbox. Its only test additions are the script,
