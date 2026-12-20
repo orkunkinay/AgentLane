@@ -39,6 +39,80 @@ export function semanticDocument(request) {
       projection.some((role) => !allowedRoles.includes(role)))
   )
     return denied;
+  const records = request.mode === 'read' ? request.records : undefined;
+  const groupedEmpty = (truncated) => ({
+    origin: location.origin,
+    items: [],
+    groupSizes: [],
+    truncated,
+  });
+  let articles;
+  if (records !== undefined) {
+    if (
+      !records ||
+      typeof records !== 'object' ||
+      Array.isArray(records) ||
+      Object.keys(records).some((k) => !['container', 'limit'].includes(k)) ||
+      records.container !== 'article' ||
+      !Number.isInteger(records.limit) ||
+      records.limit < 1 ||
+      records.limit > 16 ||
+      !projection?.includes('heading')
+    )
+      return denied;
+    articles = [];
+    const scan = document.createTreeWalker(document.body || document.documentElement, 1);
+    let current = scan.currentNode,
+      count = 0;
+    while (current && ++count <= 4096) {
+      if (current instanceof HTMLElement && current.tagName === 'ARTICLE') {
+        const rect = current.getBoundingClientRect();
+        if (
+          rect.width > 0 &&
+          rect.height > 0 &&
+          rect.bottom > 0 &&
+          rect.right > 0 &&
+          rect.top < 760 &&
+          rect.left < 1100
+        ) {
+          if (
+            current.parentElement?.closest('article') ||
+            current.querySelector('article') ||
+            rect.top < 0 ||
+            rect.left < 0 ||
+            rect.bottom > Math.min(760, innerHeight) ||
+            rect.right > Math.min(1100, innerWidth)
+          )
+            return groupedEmpty(true);
+          for (let parent = current; parent; parent = parent.parentElement) {
+            const css = getComputedStyle(parent);
+            if (
+              parent.matches('[hidden],[inert],[aria-hidden=true]') ||
+              css.display === 'none' ||
+              css.visibility !== 'visible' ||
+              Number(css.opacity) !== 1 ||
+              css.clipPath !== 'none' ||
+              css.transform !== 'none'
+            )
+              return groupedEmpty(true);
+          }
+          for (const [x, y] of [
+            [rect.left + 1, rect.top + 1],
+            [rect.right - 1, rect.bottom - 1],
+            [rect.left + rect.width / 2, rect.top + rect.height / 2],
+          ]) {
+            const hit = document.elementFromPoint(x, y);
+            if (!hit || !current.contains(hit)) return groupedEmpty(true);
+          }
+          articles.push(current);
+          if (articles.length > records.limit) return groupedEmpty(true);
+        }
+      }
+      current = scan.nextNode();
+    }
+    if (current) return groupedEmpty(true);
+    if (!articles.length) return groupedEmpty(false);
+  }
   const key = '__agentlaneSemanticReferences';
   if (!Object.hasOwn(globalThis, key))
     Object.defineProperty(globalThis, key, { value: new WeakMap() });
@@ -136,10 +210,22 @@ export function semanticDocument(request) {
     if (element.getAttribute('role') === 'status' && !(element instanceof HTMLInputElement))
       role = 'status';
     if (
+      articles &&
+      role &&
+      projection.includes(role) &&
+      articles.includes(element.closest('article')) &&
+      (sensitive ||
+        element.querySelector(
+          'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
+        ))
+    )
+      return groupedEmpty(true);
+    if (
       !sensitive &&
       element instanceof HTMLElement &&
       role &&
       (!projection || projection.includes(role)) &&
+      (!articles || articles.includes(element.closest('article'))) &&
       !element.querySelector(
         'input, textarea, [contenteditable]:not([contenteditable=false]), [hidden], [aria-hidden=true]',
       )
@@ -157,10 +243,25 @@ export function semanticDocument(request) {
         }
       }
       const rect = element.getBoundingClientRect();
+      if (
+        articles &&
+        (rect.top < 0 ||
+          rect.left < 0 ||
+          rect.bottom > Math.min(760, innerHeight) ||
+          rect.right > Math.min(1100, innerWidth))
+      )
+        return groupedEmpty(true);
       const x = Math.floor(rect.left + rect.width / 2),
         y = Math.floor(rect.top + rect.height / 2);
       const style = getComputedStyle(element);
       const hit = x >= 0 && x < 1100 && y >= 0 && y < 760 ? document.elementFromPoint(x, y) : null;
+      if (
+        articles &&
+        rect.width > 0 &&
+        rect.height > 0 &&
+        (!visible || !hit || !(hit === element || element.contains(hit)))
+      )
+        return groupedEmpty(true);
       if (
         visible &&
         rect.width > 0 &&
@@ -192,6 +293,8 @@ export function semanticDocument(request) {
         const name = clean(
           label || (['textbox', 'select', 'checkbox'].includes(role) ? '' : visibleText(element)),
         );
+        if (articles && (!name || name.length > 160 || /[\p{Cc}\p{Cf}]/u.test(name)))
+          return groupedEmpty(true);
         if (name && name.length <= 160 && !/[\p{Cc}\p{Cf}]/u.test(name)) {
           // Some action semantics can change without changing the pixels.
           // Keep the binding inside this isolated document. Never send URLs,
@@ -255,6 +358,19 @@ export function semanticDocument(request) {
       }
     }
     element = walker.nextNode();
+  }
+  if (articles) {
+    if (exhausted || element || candidates.length > 96) return groupedEmpty(true);
+    const groups = articles.map((article) =>
+      candidates.filter((c) => c.element.closest('article') === article),
+    );
+    if (groups.some((group) => !group.length)) return groupedEmpty(true);
+    return {
+      origin: location.origin,
+      items: groups.flat().map(({ element, ...item }) => item),
+      groupSizes: groups.map((group) => group.length),
+      truncated: false,
+    };
   }
   if (request.mode === 'read')
     return {
