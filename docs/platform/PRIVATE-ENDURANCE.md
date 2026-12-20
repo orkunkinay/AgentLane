@@ -51,20 +51,30 @@ and named state/gateway volumes. Those volumes contain synthetic fixture jobs on
 Three short pilots passed actual kill/restart, unknown preservation, exact evidence
 reconciliation, two later verified objectives and duplicate prevention. The final
 pilot report is retained in `results/private-endurance-short.json`. No application
-side effect was replayed. The long run remains pending until its completed report
-and cleanup receipts exist. This qualification does not establish hostile-tenant
+side effect was replayed. The earlier combined-image long run completed as described
+below; later split-image trials remain independent. This qualification does not establish hostile-tenant
 isolation, Internet service availability, physical noninterruption or model quality.
 
 The earlier combined-image trial started at 23:41:24 UTC on 2026-12-19 with harness revision
 `ec5a7810d5c496f0293f51f808bb79cb80d290b6` and worker image
 `sha256:5fa25f8a63392cacda80b69c1209a953ee82ae6d62d41a51a5dc4294d205f248`.
-Its live project is `al-private-d85761db-c4b3-4fe8-8a81-a543fdda7140` and foreground
-tool session is `1001`. The expected finish is approximately 07:42 UTC on December
-20, extended by any host-sleep gaps. The controlled kill/restart/reconciliation and
-first safe objective passed. The report is in progress. It gives no eight-hour
-acceptance yet. Read the atomic JSON for current completion,
-resource measurements and failure state. The raw log is retained under ignored
-`artifacts/platform/private-endurance-240.log`.
+The completed report covers 240 verified objectives and 240 duplicate submissions
+prevented over 28,800,201 ms, finishing at 07:41:48 UTC on December 20. Its
+independent TLS ledger contains exactly 240 root GETs and the one deliberately
+interrupted delayed GET. The interrupted job remained unknown until exact
+attempt/epoch/evidence reconciliation; it was not replayed. No run failures or
+host scheduling gaps were recorded. Peak cgroup memory was 374,255,616 bytes;
+maximum sampled controller RSS was 46,186,496 bytes. Cgroup OOM kills were zero.
+These samples are not per-browser allocation measurements.
+
+At 07:43 UTC, the foreground session had exited. Review confirmed all 240 unique
+successful job IDs and ledger totals, plus zero remaining containers, helper
+containers or volumes belonging to this exact disposable project. The finalized
+[receipt](results/private-endurance.json) retains all samples, recovery evidence
+and the ledger. The raw log remains under ignored
+`artifacts/platform/private-endurance-240.log`. This is evidence for the recorded
+older combined image and synthetic low-duty workload, not current split-image
+qualification or general eight-hour service availability.
 
 The split worker and gateway pilot also passed a controlled termination and
 recovery, three verified collections, three duplicate suppressions and three
