@@ -196,8 +196,7 @@ same-profile sign-in button may help cookie-based sites. See
 
 **Popup, file picker, passkey or permission UI:** unsupported isolation boundary in
 v0.1. Stop the workflow and report it. Dialog dismissal through CDP is not a guarantee
-that browser chrome never appeared. File choosers are intercepted; uploads are not
-implemented. Downloads are not blocked by this build.
+that browser chrome never appeared. Historical 0.1.1 has no source file-transfer options. Matching 0.2.0 guards ordinary download UI and supports explicit bounded supplied-data uploads and same-origin downloads. Neither route authorizes arbitrary local-file reads.
 
 **Worker restart:** source 0.2.0 reconciles only a Chrome-session witness plus live
 target/window/policy identity, then requires human handback. A Chrome restart or
@@ -268,3 +267,28 @@ native output. A failure does not authorize retrying an uncertain edit. Inspect 
 workspace version and obtain a fresh frame before considering another operation.
 See the [native editor investigation](platform/APPKIT.md) for historical timeouts,
 the CoreText change and finite validation limits.
+
+## Source profile stop and native startup
+
+**Stop browser access** in the source popup withdraws consent and disconnects
+AgentLane agents for that Chrome profile. Already dispatched actions can still
+finish. A held tab is release-only. Inspect incomplete effects, use **Open this
+tab** when offered, then **Release tab to me**. Release held tabs before a new
+consent decision and reconnection. If saving the stop failed, choose **Retry saving
+stop**. Recovery or automatic handback cannot override the stop. Separate worker
+fleets require their own operator cancellation controls.
+
+The matching source requires visual consent version 4 and optional SDK version 3.
+Reaccept the SDK disclosure after older acceptance only when you intend to enable
+its expanded reads and controls. Explicit role, model, image and action grants
+still apply. Use the trusted application SDK path for scoped execution, or the
+MCP route for the eight visual tools. Neither route inherits the other's permissions.
+
+If the native process starts but no ready message arrives, check the Node executable,
+checkout and launcher targets for Desktop, Documents or Downloads locations. Controlled
+macOS arm64 trials reproduced pre-entry stalls there with identical bytes succeeding
+in a private location. See [MINIMUM-NODE.md](platform/MINIMUM-NODE.md). This observation
+identifies a location constraint on the tested machine, not a universal OS diagnosis.
+Finish sessions and review existing registrations before relocating installed files.
+Do not delete a live socket, grant Full Disk Access, or change Chrome security flags
+as a shortcut. Use Node >=22.13.0 and preserve absolute path consistency.

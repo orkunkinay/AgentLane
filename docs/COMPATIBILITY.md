@@ -78,3 +78,19 @@ Local synthetic results do not establish hostile-tenant isolation, arbitrary-sit
 reliability or a production service-level guarantee. Windows remains unsupported.
 See [migration](MIGRATION.md#source-upgrade-and-rollback) before upgrading or reverting
 components, and [operations](platform/OPERATIONS.md) for worker recovery.
+
+## Runtime and version qualification
+
+The minimum is Node.js 22.13.0. [Minimum-runtime evidence](platform/MINIMUM-NODE.md)
+records the exact macOS arm64 snapshot, vendor binary and retained startup failures.
+It does not certify every newer revision, Intel macOS, another OS or a different
+container host. Keep both checkout and Node runtime outside protected macOS user
+folders. Isolated Linux execution and personal authenticated Chrome have separate
+qualification and security boundaries.
+
+Source installation uses `npm ci --ignore-scripts`. The complete macOS validation
+builds helpers with `npm run build:native` before `npm test`, requiring Xcode Command
+Line Tools. This builds local helper artifacts without installing the extension or
+changing native registrations. Visual MCP and trusted SDK applications are separate
+entry points. Source visual consent is version 4, optional SDK consent version 3.
+Neither consent nor a successful dispatch establishes task completion.

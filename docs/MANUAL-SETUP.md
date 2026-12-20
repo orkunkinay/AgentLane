@@ -6,14 +6,14 @@ release. Those changes may not have completed Chrome Web Store review and can be
 less stable. Manual installs do not update automatically.
 
 Both options require macOS, Chrome 134+, Node.js 22.13.0 or newer, the local native bridge and
-an MCP client. Installing the extension alone is not enough.
+a trusted local client. Visual use needs an MCP client. SDK applications use a separate scoped API and do not need an MCP conversation. Installing the extension alone is not enough.
 
 ## Download and load
 
 1. [Download the main-branch ZIP](https://github.com/orkunkinay/AgentLane/archive/refs/heads/main.zip)
    and extract it, or clone the repository. Keep the extracted checkout in a permanent
-   location: Chrome, the native launcher and MCP configuration refer to its files.
-2. In a terminal in the checkout root, run `npm ci` and `npm test`.
+   location such as `~/Developer/AgentLane`. Keep the checkout and Node executable outside Desktop, Documents and Downloads. A Chrome-launched host stalled before reading protected-location files in controlled macOS trials. See the [minimum-runtime and startup evidence](platform/MINIMUM-NODE.md). Chrome, the native launcher and MCP configuration refer to the chosen paths.
+2. In a terminal in the checkout root, run `npm ci --ignore-scripts`. For the complete macOS source validation, build helpers with `npm run build:native` before `npm test`. This requires Xcode Command Line Tools. Helpers are local build artifacts and are separate from the visual extension/native messaging bridge.
 3. In the Chrome profile you want to use, open `chrome://extensions`, turn on
    **Developer mode**, choose **Load unpacked**, and select the checkout's
    **`extension/` folder**, not its root.
@@ -74,7 +74,7 @@ Use a fresh `lane_open`; interrupted actions must not be replayed.
 ## Update a manual installation
 
 1. Finish active sessions. Preserve any local edits before updating.
-2. For a Git checkout, run `git pull --ff-only`, `npm ci` and `npm test` from its root.
+2. For a Git checkout, run `git pull --ff-only`, `npm ci --ignore-scripts`, `npm run build:native` and `npm test` from its root.
    For a ZIP installation, download a fresh ZIP and update the existing permanent
    folder after preserving local edits. Keep the same folder path; selecting a new
    folder can change the unpacked extension ID and break bridge/MCP paths.
@@ -94,8 +94,8 @@ The [SDK guide](platform/SDK.md) describes deterministic semantic operations,
 model adapters and objective execution. This is optional alongside the eight visual
 MCP tools. Use matching 0.2.0 extension, bridge and SDK source with scoped protocol
 v2. In **Browser settings → Optional SDK access**, read and accept the separate
-page text, control label, screenshot and input disclosure. Keep this disabled when
-only visual MCP access is needed. SDK permission is separate from the original
+version 3 disclosure for page text, control labels, screenshots, bounded scrolling, grouped article fields and named input. Earlier optional acceptance requires a new decision. The visual disclosure is version 4. Keep this disabled when
+only visual MCP access is needed. The trusted SDK application supplies an exact environment and explicit role, model and action grants. Consent alone does not grant label reads or model access. SDK permission is separate from the original
 screenshot/input acceptance and does not authorize reading unrelated tabs.
 
 Existing source processes keep their loaded code until restarted. An SDK bridge

@@ -34,7 +34,9 @@ In a terminal:
 ```sh
 git clone https://github.com/orkunkinay/AgentLane.git
 cd AgentLane
-npm ci
+npm ci --ignore-scripts
+# Complete source validation on macOS requires Xcode Command Line Tools.
+npm run build:native
 npm test
 node scripts/install-host.mjs mpiigaljakpfmmihkahppdaaccmpgmmk
 npm run doctor
@@ -181,3 +183,17 @@ with matching source components when testing the [SDK](platform/SDK.md), and kee
 the store and unpacked extension IDs distinct. Building a source ZIP does not
 update the store installation. Follow [migration and rollback](MIGRATION.md#source-upgrade-and-rollback)
 before changing an existing installation.
+
+## Source location and consent boundaries
+
+Use a permanent checkout and Node runtime outside Desktop, Documents and Downloads,
+for example `~/Developer/AgentLane`. Controlled macOS trials found that Chrome-launched
+Node could stall before reading protected-location files. The precise OS cause is
+unconfirmed. See [runtime qualification](platform/MINIMUM-NODE.md). Do not grant broad
+filesystem permissions or weaken Chrome security to recover.
+
+Matching 0.2.0 source uses visual disclosure version 4 and optional SDK disclosure
+version 3. The latter covers bounded page reads, scrolling and grouped article
+fields. An explicitly trusted SDK application supplies its own scoped grants and
+model configuration. This differs from the visual MCP client route. Updating a
+checkout does not update installed extension code, an active host or MCP process.
