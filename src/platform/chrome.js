@@ -39,7 +39,14 @@ export async function chromeBackend({ policy, environment, signal }) {
   }
   const call = async (op, args, ctx) => {
     ctx.check();
-    const reply = await client.call(op, args, { signal: ctx.signal });
+    const withdraw = grant?.permit?.(op, args);
+    let reply;
+    try {
+      ctx.check();
+      reply = await client.call(op, args, { signal: ctx.signal });
+    } finally {
+      withdraw?.();
+    }
     // Keep the broker's authenticated mutation receipt even if cancellation
     // arrived in the same turn. Reads must still pass the post-reply fence.
     if (!['semanticAction', 'open', 'navigate'].includes(op)) ctx.check();

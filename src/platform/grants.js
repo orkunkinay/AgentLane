@@ -51,7 +51,7 @@ function writeOnce(path, data) {
     closeSync(fd);
   }
 }
-function readRecord(path) {
+function readRecord(path, maxAge) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const f = fstatSync(fd);
@@ -63,6 +63,10 @@ function readRecord(path) {
       f.size !== 64
     )
       throw denied();
+    if (maxAge !== undefined) {
+      const age = Date.now() - Math.floor(f.mtimeMs);
+      if (age < 0 || age >= maxAge) throw denied();
+    }
     return readFileSync(fd, 'utf8');
   } finally {
     closeSync(fd);
@@ -81,11 +85,15 @@ function sweep(directory) {
   const cutoff = Date.now() - 25 * 3600000;
   const names = readdirSync(directory);
   for (const name of names) {
-    if (!/^[0-9a-f]{64}(\.used)?$/.test(name)) continue;
+    if (!/^[0-9a-f]{64}(\.(used|permit))?$/.test(name)) continue;
     const path = join(directory, name);
     const file = lstatSync(path, { throwIfNoEntry: false });
     if (!file?.isFile() || file.uid !== process.getuid() || file.mtimeMs >= cutoff) continue;
-    if (name.endsWith('.used') && lstatSync(path.slice(0, -5), { throwIfNoEntry: false })) continue;
+    if (
+      name.includes('.') &&
+      lstatSync(join(directory, name.slice(0, 64)), { throwIfNoEntry: false })
+    )
+      continue;
     remove(path);
   }
   if (names.length >= 4096 && readdirSync(directory).length >= 4096) throw denied('GRANT_CAPACITY');
@@ -99,9 +107,43 @@ export function issueGrant(dir, environment, source, current) {
   const directory = root(dir, true);
   sweep(directory);
   const path = join(directory, hash(token));
-  writeOnce(path, digest(token, environment, policy, binding.data));
-  return Object.freeze({ token, policy, bindingVersion: 1, revoke: () => remove(path) });
+  const witness = digest(token, environment, policy, binding.data);
+  writeOnce(path, witness);
+  const gated = policy.actions.some((rule) => rule.receipt);
+  // Local only. The socket receives neither this capability nor a reusable
+  // secret to make it. The trusted operator process serializes each session.
+  const permit = (op, raw) => {
+    if (!requiresPermit.has(op)) return;
+    try {
+      if (
+        Date.now() >= policy.expiresAt ||
+        readRecord(path) !== witness ||
+        readRecord(path + '.used') !== hash(token)
+      )
+        throw denied();
+      const args = schema.get(op).parse(raw);
+      writeOnce(path + '.permit', authorization(witness, op, args));
+    } catch {
+      throw denied();
+    }
+    return () => remove(path + '.permit');
+  };
+  return Object.freeze({
+    token,
+    policy,
+    bindingVersion: 1,
+    ...(gated ? { permit } : {}),
+    revoke() {
+      remove(path);
+      if (gated) remove(path + '.permit');
+    },
+  });
 }
+
+// While external verification is pending, another operation in the same
+// grant must not navigate, consume a frame or solicit another approval.
+const requiresPermit = new Set(['open', 'navigate', 'semanticReview', 'semanticAction']);
+const authorization = (witness, op, args) => hash(JSON.stringify([witness, op, args]));
 
 const none = z.strictObject({});
 const url = z.strictObject({ url: z.string().max(2048) });
@@ -151,6 +193,7 @@ export function claimGrant(dir, environment, request, currentBinding) {
     const id = hash(token),
       path = join(root(dir), id);
     const witness = digest(token, environment, policy, binding);
+    const gated = policy.actions.some((rule) => rule.receipt);
     if (readRecord(path) !== witness) throw denied();
     // Exclusive ticket survives a host crash. Losing a connection never revives it.
     writeOnce(path + '.used', id);
@@ -193,6 +236,7 @@ export function claimGrant(dir, environment, request, currentBinding) {
       check,
       cleanup() {
         remove(path);
+        if (gated) remove(path + '.permit');
         remove(path + '.used');
       },
       allow(op, raw) {
@@ -203,6 +247,17 @@ export function claimGrant(dir, environment, request, currentBinding) {
         check();
         if (--remaining < 0) throw denied('BUDGET_EXHAUSTED');
         if (op === 'open' ? opened : !opened) throw denied();
+        if (gated && requiresPermit.has(op)) {
+          try {
+            if (readRecord(path + '.permit', 5000) !== authorization(witness, op, args))
+              throw denied();
+            // Only a successful unlink consumes an exact, live authorization.
+            unlinkSync(path + '.permit');
+          } catch {
+            throw denied();
+          }
+          check();
+        }
         if (op === 'open' || op === 'navigate') {
           if (!policy.urls.includes(args.url)) throw denied();
           opened = true;
