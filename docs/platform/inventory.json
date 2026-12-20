@@ -187,13 +187,17 @@
         "test/fleet-worker.test.js",
         "experiments/fleet.mjs",
         "test/platform-pool.test.js",
-        "test/fleet-scheduler.test.js"
+        "test/fleet-scheduler.test.js",
+        "experiments/fleet-fairness.mjs",
+        "test/fleet-fairness.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
         "docs/platform/POOL.md",
         "docs/platform/results/pool-hol.json",
-        "docs/platform/results/pool-hol-initial.json"
+        "docs/platform/results/pool-hol-initial.json",
+        "docs/platform/FAIRNESS.md",
+        "docs/platform/results/fleet-fairness.json"
       ],
       "limitations": "Independent slots refill under cgroup-aware admission. The timing comparison used a deterministic executor. There is one SQLite authority per local tenant shard. Unknown outcomes retain reservations until reconciled."
     },

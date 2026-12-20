@@ -27,7 +27,21 @@ resources are capped at 16 and dependencies at 32.
 other processes. Cost is an abstract admission unit and a new job cannot exceed the queue’s stored hard capacity. This module does
 not sample CPU or memory. Claims honor aggregate capacity, exclusive resources,
 successful dependencies and FIFO age adjusted by a bounded priority offset.
-Continuous high-priority submissions cannot indefinitely overtake an older job.
+After one 30-second priority interval, the first feasible job in that order
+can reserve what it needs while earlier claims drain. This prevents smaller
+arrivals or alternating locks from continually bypassing it. Capacity that
+will be released by a conflicting running holder counts toward the reservation
+once per holder. Unrelated work can still claim spare capacity. A new claim
+recomputes the decision inside the same SQLite transaction. There is no
+separate persistent reservation to leak on crash.
+
+Feasibility excludes unsatisfied dependencies, unknown resource holders,
+and work exceeding the caller's current ceiling after unknown costs. An unknown
+attempt can require human reconciliation indefinitely. Progress depends on
+workers continuing to claim with a sufficient stable limit, a progressing
+clock and running claims eventually settling. A 30-second wait is a decision
+threshold. It cannot promise a start time. See the
+[matched scheduling trials](FAIRNESS.md).
 
 Call `heartbeat(lease)` before expiration and `dispatched(lease)` immediately
 before any external effect. Call `finish(lease,outcome,result)` with `succeeded`,

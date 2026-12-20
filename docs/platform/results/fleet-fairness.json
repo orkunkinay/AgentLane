@@ -1,0 +1,104 @@
+{
+  "baseline": {
+    "version": 1,
+    "sourceCommit": "247be4c6781046afcdda851f70d61c871c600027",
+    "schedulerSha256": "47487e3a6e12291a4727c28dbca8badabc49ccc8c8ba3891562384cd8110ef90",
+    "fixtureSha256": "161e1dd92fcf9013015ecde2d9e2495f2141f1e621cf36395baa1cd1419bf632",
+    "node": "v24.18.0",
+    "capacity": 3,
+    "horizon": 60,
+    "unit": "virtual seconds",
+    "runs": [
+      {
+        "kind": "weighted",
+        "completed": 63,
+        "targetWait": 62,
+        "admittedDuringArrivals": false,
+        "lastFinish": 65,
+        "p95Wait": 0,
+        "maxWait": 62,
+        "independentMaxWait": null,
+        "peakCost": 3,
+        "used": 192,
+        "idle": 3
+      },
+      {
+        "kind": "locks",
+        "completed": 92,
+        "targetWait": 61,
+        "admittedDuringArrivals": false,
+        "lastFinish": 64,
+        "p95Wait": 0,
+        "maxWait": 61,
+        "independentMaxWait": 0,
+        "peakCost": 3,
+        "used": 184,
+        "idle": 8
+      },
+      {
+        "kind": "ordinary",
+        "completed": 63,
+        "targetWait": 0,
+        "admittedDuringArrivals": true,
+        "lastFinish": 63,
+        "p95Wait": 1,
+        "maxWait": 1,
+        "independentMaxWait": null,
+        "peakCost": 3,
+        "used": 186,
+        "idle": 3
+      }
+    ]
+  },
+  "candidate": {
+    "version": 1,
+    "sourceCommit": "31440bce329b5821df697f50eda8d436a2ed3f13",
+    "schedulerSha256": "82c684a05fe932ee813904192689e0424665f233fa57373c2d85d6f99007d1b2",
+    "fixtureSha256": "161e1dd92fcf9013015ecde2d9e2495f2141f1e621cf36395baa1cd1419bf632",
+    "node": "v24.18.0",
+    "capacity": 3,
+    "horizon": 60,
+    "unit": "virtual seconds",
+    "runs": [
+      {
+        "kind": "weighted",
+        "completed": 63,
+        "targetWait": 32,
+        "admittedDuringArrivals": true,
+        "lastFinish": 65,
+        "p95Wait": 5,
+        "maxWait": 32,
+        "independentMaxWait": null,
+        "peakCost": 3,
+        "used": 192,
+        "idle": 3
+      },
+      {
+        "kind": "locks",
+        "completed": 92,
+        "targetWait": 31,
+        "admittedDuringArrivals": true,
+        "lastFinish": 64,
+        "p95Wait": 4,
+        "maxWait": 31,
+        "independentMaxWait": 0,
+        "peakCost": 3,
+        "used": 184,
+        "idle": 8
+      },
+      {
+        "kind": "ordinary",
+        "completed": 63,
+        "targetWait": 0,
+        "admittedDuringArrivals": true,
+        "lastFinish": 63,
+        "p95Wait": 1,
+        "maxWait": 1,
+        "independentMaxWait": null,
+        "peakCost": 3,
+        "used": 186,
+        "idle": 3
+      }
+    ]
+  }
+}
