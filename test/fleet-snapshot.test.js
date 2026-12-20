@@ -316,9 +316,11 @@ test('standalone built-in-only CLI preserves current worker default fingerprint 
   writeFileSync(f.configPath, JSON.stringify(minimal), { mode: 0o600 });
   const standalone = join(f.root, 'fleet-snapshot.mjs');
   writeFileSync(standalone, readFileSync('scripts/fleet-snapshot.mjs'), { mode: 0o600 });
+  const launcher = join(f.root, 'operator.mjs');
+  symlinkSync(standalone, launcher);
   const result = spawnSync(
     process.execPath,
-    [standalone, 'backup', f.configPath, f.queue, f.snapshot, '--stopped'],
+    [launcher, 'backup', f.configPath, f.queue, f.snapshot, '--stopped'],
     { cwd: f.root, encoding: 'utf8' },
   );
   assert.equal(result.status, 0, result.stderr);

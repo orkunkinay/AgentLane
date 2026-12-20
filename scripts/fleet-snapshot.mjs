@@ -8,6 +8,7 @@ import {
   lstatSync,
   readdirSync,
   mkdirSync,
+  realpathSync,
   mkdtempSync,
   rmSync,
   chmodSync,
@@ -19,7 +20,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve, isAbsolute, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 const fail = () => {
   throw Error('SNAPSHOT_REFUSED');
@@ -335,7 +335,14 @@ export function fleetSnapshot({ action, configPath, source, target, expectedDige
     syncDirectory(target);
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// This stopped-queue recovery utility must also work as a standalone file.
+const entry = process.argv[1];
+if (
+  import.meta.main ??
+  (entry &&
+    isAbsolute(entry) &&
+    (entry === import.meta.filename || realpathSync(entry) === import.meta.filename))
+) {
   const [action, configPath, source, target, digestOrFlag, flag, ...extra] = process.argv.slice(2);
   try {
     if (extra.length) fail();
