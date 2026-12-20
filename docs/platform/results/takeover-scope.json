@@ -1,0 +1,474 @@
+{
+  "format": 1,
+  "base": "sha256:85ef1710e2120dee7e71f30e99a503fb8888f7de574f5d593ac8a63154181f35",
+  "note": "Independent disposable projects, including all failures. Instrumented-copy trace records only focus flags. The Xvfb trials use a network-none container, private tmpfs and Chromium sandbox. Setup and app effects are synthetic.",
+  "headless": [
+    {
+      "commit": "6e8e9d0067b3e8c68c3440355dcb5258c2c15785",
+      "modifiedTrace": false,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "return",
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 0,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "return",
+            "code": "FIXTURE_CHECK_FAILED"
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Headless Chrome window flags and actual MCP requests only; no physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ]
+      }
+    },
+    {
+      "commit": "6e8e9d0067b3e8c68c3440355dcb5258c2c15785",
+      "modifiedTrace": true,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "await-returned-focus",
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 0,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "await-returned-focus",
+            "code": "FIXTURE_CHECK_FAILED"
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Headless Chrome window flags and actual MCP requests only; no physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "focusTrace": [
+          {
+            "lane": false,
+            "usual": true,
+            "count": 1,
+            "epoch": 0
+          },
+          {
+            "lane": true,
+            "usual": true,
+            "count": 2,
+            "epoch": 1
+          },
+          {
+            "lane": true,
+            "usual": true,
+            "count": 2,
+            "epoch": 1
+          }
+        ],
+        "conditionTimeout": true
+      }
+    },
+    {
+      "commit": "4d18141141a6ec0c9cef4164e9420868b2cebd97",
+      "modifiedTrace": false,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "return-focus",
+        "mode": "headless",
+        "flags": [
+          {
+            "phase": "held",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "agent": true,
+            "usual": true,
+            "focused": 2,
+            "epoch": 1
+          },
+          {
+            "phase": "return-timeout",
+            "agent": true,
+            "usual": true,
+            "focused": 2,
+            "epoch": 1
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 0,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "return-focus",
+            "code": "SIMULTANEOUS_FOCUS_REPORTED"
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6"
+      }
+    }
+  ],
+  "preflight": [
+    {
+      "commit": "1a7886fd34238ea3093ab1e91fcdec2a3683d5ba",
+      "sourceListSha256": "7e3dfae29f976f8e21dca176c2b58cc0dde9798ea4370e14f67f637859e444b4",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "4a20e384c6e03edd3c3f9810e3440f0286f985bc8b8e1f540037ae2d55b896a6",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-0",
+      "image": "sha256:caf676e6b80158a997daba14e8223226956cfa2031428a5cab80713debf3b030",
+      "network": "none",
+      "headroomKiB": 2143296,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          2.22,
+          "294.7MiB / 1GiB 99.73% 15"
+        ],
+        [
+          4.721,
+          "538.6MiB / 1GiB 99.23% 160"
+        ],
+        [
+          7.098,
+          "798.6MiB / 1GiB 142.23% 228"
+        ],
+        [
+          10.418,
+          "0B / 0B 0.00% 0"
+        ]
+      ],
+      "elapsedSeconds": 11.849,
+      "exit": 1,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "fresh-input",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "stalePeerFrameRefused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "fresh-input",
+            "code": "FIXTURE_CHECK_FAILED"
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6"
+      }
+    },
+    {
+      "commit": "1b3116a06eaece6062a2300aca9987f44d1d312a",
+      "sourceListSha256": "41a179281f27d1d178463e845bd0597f2a3ac87bbd29a62aa6f6dd770c7baae8",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "4a20e384c6e03edd3c3f9810e3440f0286f985bc8b8e1f540037ae2d55b896a6",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-0",
+      "image": "sha256:7ef0f5dff09c0f913e60a741b181368dbccfcfcf5b8d2572f779a4a421675fcf",
+      "network": "none",
+      "headroomKiB": 2017772,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          1.573,
+          "203.3MiB / 1GiB 87.51% 76"
+        ],
+        [
+          4.064,
+          "446.7MiB / 1GiB 163.69% 222"
+        ],
+        [
+          7.159,
+          "0B / 0B 0.00% 0"
+        ]
+      ],
+      "elapsedSeconds": 8.493,
+      "exit": 1,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "owner-click",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "stalePeerFrameRefused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "owner-click",
+            "code": "FIXTURE_CHECK_FAILED",
+            "broker": "OPERATION_OUTCOME_UNKNOWN",
+            "refusedBeforeDispatch": false
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6"
+      }
+    },
+    {
+      "commit": "6383d3aa2b844a668b01198272fe3718361ad6db",
+      "sourceListSha256": "de6468ff43907cbc5f0a9bdd2627561c9f17ca060f2fed18a51dd84bbedce7b4",
+      "binaries": {
+        "attention-observer": "fca8f3a362e58c0cd504544e403fde04db3039b5313e158ece9cd9a0bd3496d6",
+        "attention-editing-observer": "4a20e384c6e03edd3c3f9810e3440f0286f985bc8b8e1f540037ae2d55b896a6",
+        "attention-native-host": "15df9e67bb7c7b9110dfe9fa515fbfc627b7e2e438e379929d85a3f4f3003aa5"
+      },
+      "mode": "handoff-0",
+      "image": "sha256:7fc8809083b5ee6a119ff5b5bffbbeee0716fd45bb36ed2e56c7cf38ba335077",
+      "network": "none",
+      "headroomKiB": 2077568,
+      "policy": "conserve",
+      "cpus": 2,
+      "memoryMiB": 1024,
+      "pids": 512,
+      "removed": true,
+      "measurements": [
+        [
+          1.676,
+          "119.1MiB / 1GiB 86.50% 14"
+        ],
+        [
+          4.105,
+          "427.4MiB / 1GiB 166.99% 211"
+        ],
+        [
+          6.593,
+          "0B / 0B 0.00% 0"
+        ]
+      ],
+      "elapsedSeconds": 7.972,
+      "exit": 1,
+      "oom": false,
+      "report": {
+        "schema": 1,
+        "success": false,
+        "stage": "owner-click",
+        "mode": "private-xvfb",
+        "flags": [
+          {
+            "phase": "held",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 0
+          },
+          {
+            "phase": "opened",
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "returned",
+            "agent": false,
+            "usual": true,
+            "focused": 1,
+            "epoch": 1
+          },
+          {
+            "phase": "settled",
+            "agent": true,
+            "usual": false,
+            "focused": 1,
+            "epoch": 2
+          }
+        ],
+        "checks": {
+          "independentOwners": true,
+          "peerProgressWhileHeld": true,
+          "priorWarning": true,
+          "peerBlockedWhileWindowFocused": true,
+          "stalePeerFrameRefused": true
+        },
+        "effects": {
+          "owner": 0,
+          "peer": 1,
+          "unexpected": 0
+        },
+        "failures": [
+          {
+            "stage": "owner-click",
+            "code": "FIXTURE_CHECK_FAILED",
+            "broker": "OPERATION_OUTCOME_UNKNOWN",
+            "interruptedFocus": true,
+            "refusedBeforeDispatch": false
+          },
+          {
+            "stage": "confirm",
+            "code": "UNEXPECTED_FOCUS"
+          },
+          {
+            "stage": "confirm",
+            "code": "UNPAIRED_OR_MISSING_INPUT"
+          }
+        ],
+        "physicalKeyboard": null,
+        "physicalPointer": null,
+        "clipboard": null,
+        "spaces": null,
+        "limitations": [
+          "Chrome window flags and actual MCP requests only. No physical desktop evidence.",
+          "One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.",
+          "Deliberate Chrome focus changes occur only inside the rig-owned disposable profile."
+        ],
+        "browser": "Chrome/159.0.8154.6",
+        "input": [
+          {
+            "active": true,
+            "press": 1,
+            "release": 0,
+            "click": 0
+          },
+          {
+            "active": true,
+            "press": 1,
+            "release": 1,
+            "click": 1
+          }
+        ]
+      }
+    }
+  ]
+}

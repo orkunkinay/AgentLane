@@ -68,7 +68,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "verified",
+      "status": "partial",
       "tests": [
         "test/lane.test.js",
         "test/client.test.js",
@@ -83,7 +83,7 @@
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json"
       ],
-      "limitations": "No proof of isolation from account effects or arbitrary websites."
+      "limitations": "Selected-tab interference reproduced after trusted handback on Xvfb. See OWN-04. Separate tabs still share application effects."
     },
     {
       "id": "OWN-02",
@@ -1319,7 +1319,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "verified",
+      "status": "partial",
       "tests": [
         "experiments/scoped-chrome.mjs",
         "experiments/setup.mjs",
@@ -1337,7 +1337,7 @@
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json"
       ],
-      "limitations": "Explicit handback cannot verify human identity against a compromised browser or OS user."
+      "limitations": "Handoff suspends owned work. After handback the selected tab can still pull focus on input. OWN-04 is a release gate."
     },
     {
       "id": "SEC-012",
@@ -1571,6 +1571,36 @@
       "limitations": "Candidate rejected after 96 controlled real local-model trials. Wrong synthetic effects fell from 41 to 5 but clear completions from 7 to 1. Results are specific to this frozen set and two model manifests."
     },
     {
+      "id": "OWN-04",
+      "scope": [
+        5,
+        6,
+        9,
+        12,
+        13,
+        17,
+        18,
+        22
+      ],
+      "acceptance": "Prevent effect dispatch to selected targets, including after handback, staging, movement, worker recovery and selection races. On trusted return only, select an exact packaged blank anchor without focusing the shared window. Verify no unexpected focus or unmatched presses in private window-manager trials.",
+      "dependencies": [
+        "OWN-01",
+        "DET-01",
+        "SEC-001",
+        "SEC-005",
+        "SEC-011"
+      ],
+      "status": "partial",
+      "tests": [
+        "experiments/takeover-scope.mjs",
+        "docs/platform/TAKEOVER-SCOPE.md"
+      ],
+      "benchmarks": [
+        "docs/platform/results/takeover-scope.json"
+      ],
+      "limitations": "Release blocker reproduced at 6383d3a on private Xvfb. A mouse press in the selected owner tab raised the shared window after handback. Release was correctly fenced but a press had already reached the renderer. Full mitigation and retest pending."
+    },
+    {
       "id": "AUDIT-01",
       "scope": [
         23,
@@ -1620,7 +1650,8 @@
         "SEC-015",
         "DATA-03",
         "CACHE-02",
-        "MODEL-02"
+        "MODEL-02",
+        "OWN-04"
       ],
       "status": "planned",
       "tests": [],

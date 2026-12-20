@@ -28,3 +28,28 @@ offline with no host mounts. Retain development preflights and then run
 three consecutive trials on one image. A missing handback, extra input,
 changed draft or unsupported focus state fails a trial. No desktop-wide
 observer runs in this mode. Physical macOS input and Spaces are unmeasured.
+
+## Reproduced release blocker
+
+[The initial reports](results/takeover-scope.json) retain three failed
+headless runs and three private window-manager preflights. The original
+focus return timed out at `6e8e9d0`. An instrumented diagnostic copy
+and `4d18141` showed two simultaneous focused windows despite the return
+request. The peer correctly stayed blocked.
+
+With a fresh Linux Xvfb display, Openbox, Chrome 159.0.8154.6 and two
+independent clients, the first preflight reached handback. The peer
+recorded one effect but the resumed owner recorded none. `1b3116a`
+identified an uncertain owner click. `6383d3a` recorded one mouse-down,
+no corresponding mouse-up and no click in that owner. Focus returned
+to the agent window after the human had switched away. The peer's press,
+release and click were all delivered. The broker fenced remaining input
+as soon as focus changed. The original owner had already received the
+press. No compensating input or interrupted click was replayed.
+
+Chrome distinguishes [a selected tab within a window](https://developer.chrome.com/docs/extensions/reference/api/tabs#type-Tab)
+from [focus of the window itself](https://developer.chrome.com/docs/extensions/reference/api/windows#event-onFocusChanged).
+These trials demonstrate that checking only window focus before dispatch
+was insufficient. They establish a specific failure after opening the
+held surface. They do not establish identical behavior across platforms
+or input methods.
