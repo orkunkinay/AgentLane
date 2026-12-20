@@ -275,3 +275,159 @@ test('a process killed during model inference leaves an outstanding cost reserva
   a.close();
   store.close();
 });
+
+test('operator retirement frees details while permanently blocking prior IDs', (t) => {
+  const directory = fixture(t),
+    spec = input();
+  let store = openCheckpoints({ directory, secret });
+  let a = store.begin(spec);
+  const attempt = a.attempt;
+  assert.throws(() => store.retire({ id: spec.id, attempt, evidenceSha256: '0'.repeat(64) }));
+  assert.throws(() => store.compact());
+  a.verified();
+  a.close();
+  assert.throws(() =>
+    store.retire({ id: spec.id, attempt: 'stale', evidenceSha256: '0'.repeat(64) }),
+  );
+  assert.equal(
+    store.retire({ id: spec.id, attempt, evidenceSha256: '0'.repeat(64) }).replayBlocked,
+    true,
+  );
+  assert.deepEqual(store.retention(), {
+    detail: 0,
+    tombstones: 1,
+    live: 0,
+    detailLimit: 512,
+    identityLimit: 65536,
+  });
+  assert.throws(() => store.begin(spec));
+  assert.deepEqual(store.compact(), { compacted: true });
+  store.close();
+  store = openCheckpoints({ directory, secret });
+  assert.throws(() => store.begin(spec));
+  assert.throws(() => store.begin({ ...spec, objective: 'changed' }));
+  store.begin({ ...spec, id: 'new-task' }).close();
+  store.close();
+});
+test('unknown dispatch and outstanding inference require explicit abandonment evidence', (t) => {
+  const directory = fixture(t),
+    store = openCheckpoints({ directory, secret }),
+    spec = input();
+  let a = store.begin(spec);
+  a.before('save');
+  const attempt = a.attempt;
+  a.close();
+  assert.throws(() => store.retire({ id: spec.id, attempt, evidenceSha256: '0'.repeat(64) }));
+  store.retire({
+    id: spec.id,
+    attempt,
+    evidenceSha256: '0'.repeat(64),
+    disposition: 'abandoned_unknown',
+  });
+  assert.throws(() => store.begin(spec));
+  a = store.begin({ ...spec, id: 'inference' });
+  a.reserveModel(10);
+  const inferenceAttempt = a.attempt;
+  a.close();
+  assert.throws(() =>
+    store.retire({ id: 'inference', attempt: inferenceAttempt, evidenceSha256: '0'.repeat(64) }),
+  );
+  store.retire({
+    id: 'inference',
+    attempt: inferenceAttempt,
+    evidenceSha256: '0'.repeat(64),
+    disposition: 'abandoned_unknown',
+  });
+  assert.equal(store.retention().tombstones, 2);
+  store.close();
+});
+test('retirement migrates old metadata and compacts safe WAL stores', async (t) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const directory = fixture(t),
+    spec = input();
+  let store = openCheckpoints({ directory, secret }),
+    a = store.begin(spec);
+  const attempt = a.attempt;
+  a.close();
+  store.close();
+  let db = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  const originalScope = db.prepare('SELECT scope FROM objective').get().scope;
+  db.exec('DROP TABLE retired; PRAGMA user_version=0; PRAGMA journal_mode=WAL;');
+  db.close();
+  store = openCheckpoints({ directory, secret });
+  store.retire({ id: spec.id, attempt, evidenceSha256: '0'.repeat(64) });
+  store.compact();
+  store.close();
+  db = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
+  assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'delete');
+  const oldReader = db.prepare('SELECT scope,state FROM objective').get();
+  assert.equal(oldReader.state, 'retired');
+  assert.notEqual(oldReader.scope, originalScope);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM budget').get().n, 0);
+  db.close();
+});
+
+test('retired identities survive actual worker death and reject old-reader scope', async (t) => {
+  const directory = fixture(t),
+    spec = input();
+  const child = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import {openCheckpoints} from './src/platform/checkpoints.js'; const s=openCheckpoints({directory:process.argv[1],secret:Buffer.alloc(32,7)}); const a=s.begin(JSON.parse(process.argv[2])); const attempt=a.attempt;a.verified();a.close();s.retire({id:'task',attempt,evidenceSha256:'0'.repeat(64)});process.send('retired');setInterval(()=>{},1000);`,
+      directory,
+      JSON.stringify(spec),
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] },
+  );
+  t.after(() => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+  });
+  await once(child, 'message', { signal: AbortSignal.timeout(15000) });
+  const end = once(child, 'exit');
+  child.kill('SIGKILL');
+  await end;
+  const store = openCheckpoints({ directory, secret });
+  assert.throws(() => store.begin(spec));
+  assert.equal(store.retention().tombstones, 1);
+  store.close();
+});
+test('identity cap remains closed after all detailed rows are retired', async (t) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const directory = fixture(t),
+    spec = input();
+  let store = openCheckpoints({ directory, secret });
+  store.close();
+  const db = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  db.exec('BEGIN IMMEDIATE');
+  const insert = db.prepare(
+    "INSERT INTO objective(id,scope,attempt,state,steps) VALUES(?,'sentinel','fixture','retired',0)",
+  );
+  for (let i = 0; i < 65536; i++) insert.run('synthetic-' + i);
+  db.exec('COMMIT');
+  db.close();
+  store = openCheckpoints({ directory, secret });
+  assert.equal(store.retention().detail, 0);
+  assert.equal(store.retention().tombstones, 65536);
+  assert.throws(() => store.begin(spec));
+  store.close();
+});
+
+test('unsafe SQLite sidecars and future schemas fail closed without dropping metadata', async (t) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { writeFileSync, unlinkSync } = await import('node:fs');
+  const directory = fixture(t);
+  let store = openCheckpoints({ directory, secret });
+  store.close();
+  const sidecar = join(directory, 'checkpoints.sqlite-wal');
+  writeFileSync(sidecar, 'unsafe', { mode: 0o644 });
+  assert.throws(() => openCheckpoints({ directory, secret }));
+  assert.equal(readFileSync(sidecar, 'utf8'), 'unsafe');
+  unlinkSync(sidecar);
+  const db = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  db.exec('PRAGMA user_version=2');
+  db.close();
+  assert.throws(() => openCheckpoints({ directory, secret }));
+});

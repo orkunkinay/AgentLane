@@ -43,9 +43,31 @@ export function openCheckpoints({ directory, secret }) {
       stat.mode & 0o077
     )
       fail();
+    for (const suffix of ['-wal', '-shm', '-journal']) {
+      try {
+        const sidecar = lstatSync(path + suffix);
+        if (
+          !sidecar.isFile() ||
+          sidecar.isSymbolicLink() ||
+          sidecar.nlink !== 1 ||
+          sidecar.uid !== process.getuid() ||
+          sidecar.mode & 0o077
+        )
+          fail();
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+    }
     const db = new DatabaseSync(path);
-    db.exec('PRAGMA busy_timeout=0; PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE;');
-    return db;
+    try {
+      db.exec(
+        'PRAGMA busy_timeout=0; PRAGMA synchronous=FULL; PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON;',
+      );
+      return db;
+    } catch (error) {
+      db.close();
+      throw error;
+    }
   }
   let lock,
     db,
@@ -59,12 +81,16 @@ export function openCheckpoints({ directory, secret }) {
     lock = open('checkpoint-lock.sqlite');
     lock.exec('BEGIN EXCLUSIVE; CREATE TABLE IF NOT EXISTS owner(id INTEGER);');
     db = open('checkpoints.sqlite');
+    const version = db.prepare('PRAGMA user_version').get().user_version;
+    if (![0, 1].includes(version)) fail();
     db.exec(`CREATE TABLE IF NOT EXISTS keycheck(value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS objective(id TEXT PRIMARY KEY,scope TEXT NOT NULL,attempt TEXT NOT NULL,state TEXT NOT NULL,steps INTEGER NOT NULL,pending TEXT);
       CREATE TABLE IF NOT EXISTS action(id TEXT, action TEXT, PRIMARY KEY(id,action));
       CREATE TABLE IF NOT EXISTS budget(id TEXT PRIMARY KEY, deadline INTEGER NOT NULL,
         operations INTEGER NOT NULL, attempts INTEGER NOT NULL, modelCalls INTEGER NOT NULL,
         tokens INTEGER NOT NULL, outstanding TEXT);
-      CREATE TABLE IF NOT EXISTS evidence(id TEXT,attempt TEXT,digest TEXT,state TEXT,recorded INTEGER);`);
+      CREATE TABLE IF NOT EXISTS evidence(id TEXT,attempt TEXT,digest TEXT,state TEXT,recorded INTEGER);
+      CREATE TABLE IF NOT EXISTS retired(id TEXT PRIMARY KEY,attempt TEXT NOT NULL,
+        evidence TEXT NOT NULL,disposition TEXT NOT NULL,recorded INTEGER NOT NULL);`);
     const marker = mac('keycheck', 'agentlane-checkpoints-v1');
     const priorKey = db.prepare('SELECT value FROM keycheck').get();
     if (priorKey && priorKey.value !== marker) fail();
@@ -84,6 +110,7 @@ export function openCheckpoints({ directory, secret }) {
           WHERE state IN ('dispatched','unknown');
         COMMIT;`);
     }
+    db.exec('PRAGMA user_version=1');
     db.exec("UPDATE objective SET state='unknown' WHERE pending IS NOT NULL");
   } catch {
     db?.close();
@@ -130,10 +157,14 @@ export function openCheckpoints({ directory, secret }) {
       });
     if (live.has(identity)) fail();
     transaction(() => {
-      const prior = db.prepare('SELECT scope FROM objective WHERE id=?').get(identity);
-      if (prior && prior.scope !== scope) fail();
+      const prior = db.prepare('SELECT scope,state FROM objective WHERE id=?').get(identity);
+      if (prior && (prior.state === 'retired' || prior.scope !== scope)) fail();
       if (!prior) {
-        if (db.prepare('SELECT count(*) AS n FROM objective').get().n >= 512) fail();
+        if (
+          db.prepare("SELECT count(*) AS n FROM objective WHERE state<>'retired'").get().n >= 512 ||
+          db.prepare('SELECT count(*) AS n FROM objective').get().n >= 65536
+        )
+          fail();
         db.prepare(
           "INSERT INTO objective(id,scope,attempt,state,steps) VALUES(?,?,?,'ready',0)",
         ).run(identity, scope, randomUUID());
@@ -327,6 +358,65 @@ export function openCheckpoints({ directory, secret }) {
   }
   return {
     begin,
+    retention() {
+      if (closed) fail();
+      const detail = db
+        .prepare("SELECT count(*) AS n FROM objective WHERE state<>'retired'")
+        .get().n;
+      const tombstones = db
+        .prepare("SELECT count(*) AS n FROM objective WHERE state='retired'")
+        .get().n;
+      return Object.freeze({
+        detail,
+        tombstones,
+        live: live.size,
+        detailLimit: 512,
+        identityLimit: 65536,
+      });
+    },
+    retire({ id, attempt, evidenceSha256, disposition = 'retired' }) {
+      if (
+        typeof id !== 'string' ||
+        !/^[A-Za-z0-9_.-]{1,100}$/.test(id) ||
+        !/^[0-9a-f]{64}$/.test(evidenceSha256) ||
+        !['retired', 'abandoned_unknown'].includes(disposition)
+      )
+        fail();
+      const identity = mac('id', id);
+      if (live.has(identity)) fail();
+      transaction(() => {
+        const current = db.prepare('SELECT * FROM objective WHERE id=?').get(identity);
+        if (!current || current.state === 'retired' || current.attempt !== attempt) fail();
+        const budget = db.prepare('SELECT outstanding FROM budget WHERE id=?').get(identity);
+        const unresolved =
+          current.state === 'unknown' ||
+          current.pending ||
+          current.verification ||
+          budget?.outstanding ||
+          !['ready', 'verified'].includes(current.state);
+        if (unresolved && disposition !== 'abandoned_unknown') fail();
+        db.prepare('INSERT INTO retired VALUES(?,?,?,?,?)').run(
+          identity,
+          attempt,
+          evidenceSha256,
+          disposition,
+          Date.now(),
+        );
+        for (const table of ['action', 'budget', 'evidence'])
+          db.prepare('DELETE FROM ' + table + ' WHERE id=?').run(identity);
+        // Older readers compare scope before allowing a run. Retaining this
+        // sentinel row makes them reject the old ID even without migration support.
+        db.prepare(
+          "UPDATE objective SET scope=?,state='retired',steps=0,pending=NULL,verification=NULL WHERE id=?",
+        ).run(mac('retired', identity), identity);
+      });
+      return Object.freeze({ attempt, disposition, replayBlocked: true });
+    },
+    compact() {
+      if (closed || live.size) fail();
+      db.exec('VACUUM');
+      return Object.freeze({ compacted: true });
+    },
     reconcile({ id, attempt, evidenceSha256, state }) {
       if (!/^[0-9a-f]{64}$/.test(evidenceSha256) || !['dispatched', 'verified'].includes(state))
         fail();

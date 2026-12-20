@@ -10,7 +10,7 @@ An attempt exposes `attempt`, `state`, `steps` and `used(actionId)`. Call `befor
 
 After closing the attempt, the operator can call `reconcile({id, attempt, evidenceSha256, state})`. Supply the exact unknown attempt UUID, an opaque external evidence SHA-256 and either `dispatched` or `verified`. This records an operator assertion and retains the action as used. Reconciliation cannot requeue or remove an action. It cannot establish application truth independently. The evidence stays outside the store.
 
-Call attempt `close()` to release its in-process handle and store `close()` to release the kernel lock. The store retains at most 512 objectives. Action history is bounded by the policy action list and step budget. There is no automatic eviction, since removing history would remove duplicate protection. Archive a reviewed store through operator retention procedures. SQLite holds only HMACs, UUIDs, states, counts, timestamps and evidence digests. It holds no objective text, labels, action values, URLs, instructions or model prompts. It uses rollback journals with full commits. The operator key and same-UID filesystem remain within the trusted boundary.
+Call attempt `close()` to release its in-process handle and store `close()` to release the kernel lock. The store retains at most 512 objectives with execution details and at most 65,536 objective identities including retirement tombstones. Action history is bounded by the policy action list and step budget. Operator retirement below reclaims execution details while preserving duplicate protection. There is no automatic eviction. SQLite holds only HMACs, UUIDs, states, counts, timestamps and evidence digests. It holds no objective text, labels, action values, URLs, instructions or model prompts. It uses rollback journals with full commits. The operator key and same-UID filesystem remain within the trusted boundary.
 
 The tests include actual SIGKILL before and after dispatch acknowledgement, duplicate prevention, expiry renewal, changed authorization rejection, concurrent-store rejection, exact reconciliation and raw-file scans for synthetic private values. These tests establish checkpoint behavior on the test machine and do not prove recovery of a browser target or successful external effects.
 
@@ -67,3 +67,55 @@ the provider. With the same trusted checkpoint handle, match the request to
 or enter zero to unblock execution. If usage cannot be established, retire the
 run for review. Stores predating budget accounting permit verification of
 existing objectives but cannot authorize a new action or inference for them.
+
+
+## Operator retention and retirement
+
+`retention()` returns `{detail, tombstones, live, detailLimit, identityLimit}`.
+Operators can retire a closed objective using
+`retire({id, attempt, evidenceSha256, disposition})`. Bind the exact last attempt
+UUID and a SHA-256 digest of private external evidence or a retention decision.
+Keep that evidence outside this store. The returned receipt is
+`{attempt, disposition, replayBlocked: true}`. It is an operator assertion.
+
+The default disposition is `"retired"`. It accepts verified objectives and unused
+ready objectives only when they have no pending dispatch, required verification or
+outstanding inference usage. A stale attempt UUID, live handle or previously retired
+ID is refused. Expiry never establishes that a side effect failed or an inference
+request was unbilled. Reconcile those receipts first. If reconciliation is impossible,
+the operator may explicitly choose `"abandoned_unknown"` with exact attempt and
+evidence digest. This records abandonment without claiming a successful task or
+known provider usage. No automated retention process should choose that disposition.
+It cannot resume the objective or recover provider charges. It permanently blocks
+that run ID just like ordinary retirement.
+
+Retirement transactionally removes action history, budgets, usage reservations and
+prior evidence rows. It retains the keyed identity, a deliberately incompatible scope
+sentinel, last attempt, disposition, evidence digest and retirement timestamp. The
+objective becomes a tombstone. `begin()` refuses its ID under any policy, objective
+or renewal. Do not create another store or ID to repeat an uncertain objective.
+Retirement frees one of the 512 detailed slots. The 65,536 identity ceiling includes
+tombstones and fails closed. Exact duplicate prevention for unlimited arbitrary IDs
+cannot use bounded storage. Long-lived services must retain this ledger and plan an
+explicit new namespace with application reconciliation when reaching that ceiling.
+Deleting the directory, losing the secret or restoring an older backup loses newer
+duplicate protection. Retention is not authorization to do any of those things.
+
+`compact()` requires no live handles and returns `{compacted: true}` after SQLite
+`VACUUM`. It preserves all tombstones. The store enables SQLite secure deletion and
+uses full synchronous commits with rollback journals. Compaction rewrites live pages
+and can need temporary disk space comparable to the database. It is an operator
+maintenance action, with no automatic retry. Logical deletion and compaction cannot
+guarantee erasure from SSD wear leveling, filesystem snapshots or backups. Apply
+private backup retention separately. No webpage text, inputs or URLs were stored in
+these tables in the first place.
+
+Opening a safe existing WAL-mode database converts it to rollback-journal mode
+through SQLite. Existing WAL, shared-memory and rollback-journal files must also be
+regular, singly linked, owner-only files before opening. Never remove SQLite sidecars
+to force recovery. Schema version zero migrates to version one without inferring
+missing execution or budget evidence. Unknown future versions fail closed. Older
+readers still see a retained objective row with an incompatible scope and therefore
+refuse a retired ID. They may count tombstones toward their older 512-row ceiling,
+which safely prevents additional work. Use matching upgraded clients for reclaimed
+capacity. Keep the database, sidecars and secret together during recovery.
