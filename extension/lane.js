@@ -39,6 +39,8 @@ function stopped() {
   });
 }
 
+class PendingDocument extends CoordinationError {}
+
 // Only this module holds real Chrome tab IDs. Never accept one from an agent.
 export class Lane {
   constructor(api, commandTimeoutMs = 10000) {
@@ -102,6 +104,9 @@ export class Lane {
   }
   // One marker per live owner, including when a broker waiter disconnects.
   captureFences = new WeakMap();
+  // Ephemeral, per-owner grace after an acknowledged direct navigation.
+  // No URL, image, or authority survives in this map.
+  initialCaptures = new WeakMap();
   markCapture(session, id) {
     const owner = this.sessions.get(session);
     if (owner)
@@ -174,7 +179,11 @@ export class Lane {
         };
         // The shared window has one selected-tab slot. Only staging/management
         // holds this mutex; renderer-targeted input on independent tabs may overlap.
+        const initial = this.initialCaptures.get(owner);
+        if (message.op !== 'status') this.initialCaptures.delete(owner);
         if (message.op === 'screenshot' && message.args?.allowLaneSelection !== true) {
+          if (initial && !message.args?.guardPoint && !message.inspectionOnly)
+            return this.captureAfterNavigation(execute, context, initial);
           // Allow two acquired images to settle concurrently. Actual readback remains exclusive.
           return this.scheduleCapture(execute);
         }
@@ -237,6 +246,38 @@ export class Lane {
       if (this.capturesActive < 2) void start();
       else this.captureQueue.push(start);
     });
+  }
+  async captureAfterNavigation(execute, context, initial) {
+    // Chrome may acknowledge Page.navigate before tabs.get drops pendingUrl.
+    // Yield the compositor slot while waiting. Re-enter the complete preflight
+    // on the same queued operation. Once ownership was acquired or a protocol
+    // read began, this wait is no longer available.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.scheduleCapture(execute);
+      } catch (error) {
+        const delay = 30 * 2 ** attempt;
+        if (
+          !(error instanceof PendingDocument) ||
+          context.epoch !== undefined ||
+          context.dispatched ||
+          attempt >= 3 ||
+          performance.now() + delay > initial.until ||
+          context.expectedEpoch !== initial.epoch ||
+          context.focusEpoch !== initial.focusEpoch
+        )
+          throw error;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        if (this.accessStopped || context.expectedOwner.releaseOnly) throw stopped();
+        if (this.focusEpoch !== context.focusEpoch)
+          throw new CoordinationError(
+            'FOCUS_ISOLATION_UNSUPPORTED',
+            'Human focus changed while waiting for the first observation.',
+            { humanActionRequired: true },
+          );
+        if (performance.now() > initial.until) throw error;
+      }
+    }
   }
   assertOwner(s) {
     const owner = s.owner || s;
@@ -469,7 +510,7 @@ export class Lane {
   assertDocumentSettled(tab) {
     if (!tab.pendingUrl) return;
     this.invalidate(tab.id, 'Chrome reported a pending document');
-    throw new CoordinationError(
+    throw new PendingDocument(
       'OBSERVATION_REQUIRED',
       'Chrome is still navigating. Observe again after the pending document settles.',
     );
@@ -639,6 +680,12 @@ export class Lane {
     const result = await this.command(s, 'Page.navigate', { url }, revision);
     if (!s.safetyBlock && result.errorText === 'net::ERR_BLOCKED_BY_CLIENT')
       s.safetyBlock = 'DOCUMENT_BLOCKED_BY_BROWSER';
+    if (!result.errorText && ['open', 'navigate'].includes(s.operation?.op))
+      this.initialCaptures.set(s, {
+        until: performance.now() + 2000,
+        epoch: s.operation.epoch,
+        focusEpoch: s.operation.focusEpoch,
+      });
     return result;
   }
   assertNavigationResult(s, result) {

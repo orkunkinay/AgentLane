@@ -86,9 +86,15 @@ A process sharing the operator's OS identity remains inside the local trust boun
    tabs need no selection edit. Explicit Chrome tab-drag edit refusals wait boundedly.
    Every debugger dispatch rechecks ownership, cancellation, control/focus generations
    and window state. No windows are created during task execution.
-6. Capture tracks navigation revisions and waits 150 ms for late navigation events.
-   If navigation spans capture/settling, it recaptures, up to eight attempts; ongoing
-   navigation returns an observation error instead of granting a token. The returned
+6. If Chrome still reports a pending document after acknowledging a direct
+   navigation, the next plain capture can wait for three short intervals of
+   30, 60 and 120 ms within the first two seconds. It releases its capture
+   slot between checks and rechecks ownership, focus and permissions. This
+   preflight never issues a navigation or input. An unresolved document
+   cannot produce a frame. Capture then tracks navigation revisions and waits
+   150 ms for late navigation events. It allows at most eight attempts
+   when navigation spans acquisition. Continuing navigation returns an
+   observation error instead of granting a token. The returned
    metadata includes revision and capture attempt count, without page URLs or content.
    Screenshots return actual Page.captureScreenshot PNGs plus a single-use random
    frame token. Input requires that token; navigation events invalidate it. There

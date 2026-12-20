@@ -1525,3 +1525,130 @@ test('idle staging keeps no resolved screenshot payload', async () => {
   assert.equal(await lane.stage(() => image), image);
   assert.equal(await lane.stagingTail, undefined);
 });
+
+test('a first plain capture waits for the acknowledged document outside the capture slots', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  await f.run('b', 'open', { url: 'https://example.com/peer' });
+  const tab = f.tabs.get(1);
+  tab.pendingUrl = tab.url;
+  let refused = 0;
+  const scheduled = f.lane.scheduleCapture.bind(f.lane);
+  f.lane.scheduleCapture = async (execute) => {
+    try {
+      return await scheduled(execute);
+    } catch (error) {
+      assert.equal(error.details.code, 'OBSERVATION_REQUIRED');
+      assert.equal(f.lane.capturesActive, 0);
+      assert.equal(f.lane.sessions.get('a').frame, null);
+      if (++refused === 1) {
+        assert((await f.run('b', 'screenshot')).frame);
+        assert.deepEqual(
+          f.calls.filter(([m]) => m === 'Page.captureScreenshot').map(([, id]) => id),
+          [2],
+        );
+      } else delete tab.pendingUrl;
+      throw error;
+    }
+  };
+  const shot = await f.run('a', 'screenshot');
+  assert.equal(refused, 2);
+  assert(shot.frame);
+  assert.deepEqual(
+    f.calls.filter(([m]) => m === 'Page.captureScreenshot').map(([, id]) => id),
+    [2, 1],
+  );
+  assert.equal(f.calls.filter(([m]) => m === 'Page.navigate').length, 2);
+  assert(!f.calls.some(([m]) => m.startsWith('Input.')));
+});
+test('a permanently pending first document never grants a frame and uses one bounded grace period', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const tab = f.tabs.get(1);
+  tab.pendingUrl = tab.url;
+  let starts = 0;
+  const original = f.lane.scheduleCapture.bind(f.lane);
+  f.lane.scheduleCapture = (execute) => {
+    starts++;
+    return original(execute);
+  };
+  const refused = (error) =>
+    error.details.code === 'OBSERVATION_REQUIRED' && error.details.mayHaveExecuted === false;
+  await assert.rejects(f.run('a', 'screenshot'), refused);
+  assert.equal(starts, 4);
+  await assert.rejects(f.run('a', 'screenshot'), refused);
+  assert.equal(starts, 5);
+  assert.equal(f.lane.sessions.get('a').frame, null);
+  assert(!f.calls.some(([m]) => m === 'Page.captureScreenshot'));
+  delete tab.pendingUrl;
+  assert((await f.run('a', 'screenshot')).frame);
+});
+
+test('pending capture rechecks the original owner and cannot cross pause, focus, stop or movement', async () => {
+  for (const change of ['pause', 'focus', 'stop', 'move', 'replace']) {
+    const f = fixture();
+    await f.run('a', 'open', { url: 'https://example.com/' });
+    await f.run('a', 'navigate', { url: 'https://example.com/new' });
+    const tab = f.tabs.get(1);
+    tab.pendingUrl = tab.url;
+    const scheduled = f.lane.scheduleCapture.bind(f.lane);
+    let rechecked = false;
+    f.lane.scheduleCapture = async (execute) => {
+      try {
+        return await scheduled(execute);
+      } catch (error) {
+        if (!rechecked) {
+          rechecked = true;
+          assert.equal(error.details.code, 'OBSERVATION_REQUIRED');
+          delete tab.pendingUrl;
+          if (change === 'pause') await f.lane.pause('a');
+          if (change === 'focus') f.lane.focusChanged(7);
+          if (change === 'stop') await f.lane.stopAccess();
+          if (change === 'move') tab.windowId = 98;
+          if (change === 'replace') {
+            f.lane.windowRemoved(7);
+            f.lane.configure(8, ['https://example.com']);
+          }
+        }
+        throw error;
+      }
+    };
+    const expected = {
+      pause: 'OPERATION_CANCELLED',
+      focus: 'FOCUS_ISOLATION_UNSUPPORTED',
+      stop: 'GRANT_REVOKED',
+      move: 'TARGET_OWNERSHIP_CONFLICT',
+      replace: 'SESSION_RECOVERY_REQUIRED',
+    };
+    await assert.rejects(
+      f.run('a', 'screenshot'),
+      (error) =>
+        error.details?.code === expected[change] && error.details.mayHaveExecuted === false,
+    );
+    assert(rechecked);
+    assert(!f.calls.some(([m]) => m === 'Page.captureScreenshot'), change);
+    assert.equal(f.calls.filter(([m]) => m === 'Page.navigate').length, 2);
+    assert(!f.lane.sessions.get('a')?.frame);
+    if (change === 'move') assert.equal(f.tabs.get(1).windowId, 98);
+  }
+});
+test('the initial wait never restarts a capture whose pixel read already began', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const original = f.lane.api.debugger.sendCommand;
+  f.lane.api.debugger.sendCommand = async (target, method, ...args) => {
+    const reply = await original(target, method, ...args);
+    if (method === 'Page.captureScreenshot') f.tabs.get(1).pendingUrl = 'https://example.com/next';
+    return reply;
+  };
+  let starts = 0;
+  const schedule = f.lane.scheduleCapture.bind(f.lane);
+  f.lane.scheduleCapture = (execute) => {
+    starts++;
+    return schedule(execute);
+  };
+  await assert.rejects(f.run('a', 'screenshot'), (e) => e.details.code === 'OBSERVATION_REQUIRED');
+  assert.equal(starts, 1);
+  assert.equal(f.calls.filter(([m]) => m === 'Page.captureScreenshot').length, 1);
+  assert.equal(f.lane.sessions.get('a').frame, null);
+});
