@@ -171,5 +171,73 @@ test(
     assert.equal(disconnect.session, idleOpen.session);
     assert.equal((await peer('__hello', {})).result.browserEnvironmentId, environmentId);
     assert.equal((await (await connect())('__grant', short)).details.code, 'CAPABILITY_DENIED');
+
+    const articles = issueGrant(root, environmentId, {
+      ...ticket.policy,
+      readRoles: ['heading', 'text'],
+      actions: [],
+      records: { container: 'article', limit: 2 },
+    });
+    const reader = await connect();
+    assert.equal(
+      (await reader('__grant', articles)).details.code,
+      'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+    );
+    send({
+      event: 'disclosure',
+      version: 2,
+      collaboration: 1,
+      captureFence: 1,
+      scopedBrowser: 2,
+      scopedRecords: 1,
+      environmentId,
+    });
+    assert.equal((await next()).event, 'disclosureAccepted');
+    assert.equal((await reader('__hello', {})).result.scopedRecords, 1);
+    assert.equal((await reader('__grant', articles)).result.bound, true);
+    const started = reader('open', { url });
+    const articleOpen = await next();
+    assert.deepEqual(articleOpen.scope.records, { container: 'article', limit: 2 });
+    send({ id: articleOpen.id, result: { id: randomUUID(), opened: true } });
+    assert((await started).result.opened);
+    const roles = ['heading', 'text'];
+    assert.equal(
+      (await reader('semantic', { roles, records: { container: 'article', limit: 10 } })).details
+        .code,
+      'CAPABILITY_DENIED',
+    );
+    const articleRead = async (grouped, result) => {
+      const reply = reader('semantic', { roles, ...(grouped ? { records: true } : {}) });
+      assert.equal((await next()).event, 'captureFence');
+      const frame = await next();
+      assert.equal(frame.args.records, grouped ? true : undefined);
+      send({ id: frame.id, result });
+      return reply;
+    };
+    const items = [
+      { role: 'heading', name: 'Event' },
+      { role: 'text', name: 'Price 12' },
+    ];
+    assert.equal(
+      (await articleRead(false, { items, groupSizes: [2] })).result.groupSizes,
+      undefined,
+    );
+    assert.deepEqual((await articleRead(true, { items, groupSizes: [2] })).result.groupSizes, [2]);
+    for (const data of [
+      { items },
+      { items, groupSizes: [1] },
+      { items, groupSizes: [1, 0, 1] },
+      { items: [...items, { role: 'button', name: 'private reply' }], groupSizes: [3] },
+    ]) {
+      const refused = await articleRead(true, data);
+      assert.equal(refused.details.code, 'OBSERVATION_INVALID');
+      assert.equal(refused.result, undefined);
+      assert.ok(!JSON.stringify(refused).includes('private reply'));
+    }
+    const closeArticles = reader('close', {});
+    const articleClose = await next();
+    assert.equal(articleClose.session, articleOpen.session);
+    send({ id: articleClose.id, result: { closed: true } });
+    assert((await closeArticles).result.closed);
   },
 );

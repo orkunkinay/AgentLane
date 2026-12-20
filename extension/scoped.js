@@ -152,7 +152,23 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
       roles.some((role) => !owner.scope.readRoles.includes(role))
     )
       fail();
-    request = { ...request, roles };
+    const records = owner.scope.records;
+    if (
+      request.records !== undefined &&
+      (request.records !== true ||
+        !roles.includes('heading') ||
+        roles.length < 2 ||
+        roles.some(
+          (role) => !['heading', 'text', 'link', 'listitem', 'cell', 'status'].includes(role),
+        ) ||
+        records?.container !== 'article' ||
+        !Number.isInteger(records.limit) ||
+        records.limit < 1 ||
+        records.limit > 16)
+    )
+      fail();
+    // Only the host's original grant can choose a container or limit.
+    request = { mode: 'read', roles, ...(request.records ? { records } : {}) };
   }
   const { frameTree } = await lane.command(owner, 'Page.getFrameTree', {}, navigationRevision);
   const url = frameTree.frame.url + (frameTree.frame.urlFragment || '');
@@ -187,9 +203,20 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
     lane.assertOwner(owner);
     if (result.origin !== owner.scope.origin || owner.navigationRevision !== navigationRevision)
       fail('OBSERVATION_REQUIRED');
+    const items = result.items.filter((item) => roles.includes(item.role));
+    // Filtering a grouped projection would shift its record boundaries.
+    if (
+      request.records &&
+      (items.length !== result.items.length ||
+        !Array.isArray(result.groupSizes) ||
+        result.groupSizes.length > request.records.limit)
+    )
+      fail('OBSERVATION_REQUIRED');
     return {
-      ...result,
-      items: result.items.filter((item) => roles.includes(item.role)),
+      origin: result.origin,
+      truncated: result.truncated,
+      items,
+      ...(request.records ? { groupSizes: result.groupSizes } : {}),
       revision: revision(owner),
     };
   }

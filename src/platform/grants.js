@@ -116,6 +116,7 @@ const schema = new Map([
   [
     'semantic',
     z.strictObject({
+      records: z.literal(true).optional(),
       roles: z
         .array(z.enum(roles))
         .min(1)
@@ -164,6 +165,7 @@ export function claimGrant(dir, environment, request) {
         pixels: policy.pixels,
         scroll: Boolean(policy.maxScrolls),
         readRoles: policy.readRoles,
+        ...(policy.records ? { records: policy.records } : {}),
         agent: policy.agent,
         objective: policy.objective,
         tenant: policy.tenant,
@@ -193,7 +195,17 @@ export function claimGrant(dir, environment, request) {
           const requested = args.roles ?? policy.readRoles;
           if (!requested.length || requested.some((role) => !policy.readRoles.includes(role)))
             throw denied();
-          return { roles: [...requested] };
+          if (
+            args.records &&
+            (!policy.records ||
+              !requested.includes('heading') ||
+              requested.length < 2 ||
+              requested.some(
+                (role) => !['heading', 'text', 'link', 'listitem', 'cell', 'status'].includes(role),
+              ))
+          )
+            throw denied();
+          return { roles: [...requested], ...(args.records ? { records: true } : {}) };
         }
         if (op === 'semanticAction' && args.direction) {
           if (scrolls < 1) throw denied();

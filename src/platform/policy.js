@@ -75,6 +75,11 @@ export const policySchema = z.strictObject({
   // Opening a URL does not grant access to its contents. The operator must
   // name the categories of labels the client and each model may receive.
   readRoles: readableRoles.default([]),
+  // Group membership is additional structure. A grant for labels alone is
+  // insufficient even if it includes the roles used by a record recipe.
+  records: z
+    .strictObject({ container: z.literal('article'), limit: z.number().int().min(1).max(16) })
+    .optional(),
   pixels: z.boolean().default(false),
   // Omission keeps the original deny-by-default policy and checkpoint digest.
   maxScrolls: z.number().int().min(1).max(100).optional(),
@@ -136,6 +141,11 @@ export function policyFor(input, now = Date.now()) {
       throw denied();
     if (
       !distinct(p.urls) ||
+      (p.records &&
+        (!p.readRoles.includes('heading') ||
+          !p.readRoles.some((role) =>
+            ['text', 'link', 'listitem', 'cell', 'status'].includes(role),
+          ))) ||
       p.actions.some((a) => a.destination !== undefined && !p.urls.includes(a.destination)) ||
       p.actions.some((a) =>
         [a, a.when, a.expect].some((x) => x && !p.readRoles.includes(x.role)),
@@ -159,6 +169,7 @@ export function policyFor(input, now = Date.now()) {
     p.budgets,
     p.urls,
     p.readRoles,
+    p.records,
     p.actions,
     p.models,
   ])

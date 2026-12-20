@@ -72,7 +72,14 @@ export async function chromeBackend({ policy, environment, signal }) {
     navigate: (url, ctx) => call('navigate', { url }, ctx),
     capture: (ctx) => call('screenshot', {}, ctx),
     read: (ctx) =>
-      call('semantic', ctx.readRoles === undefined ? {} : { roles: ctx.readRoles }, ctx),
+      call(
+        'semantic',
+        {
+          ...(ctx.readRoles === undefined ? {} : { roles: ctx.readRoles }),
+          ...(ctx.records ? { records: true } : {}),
+        },
+        ctx,
+      ),
     review,
     perform: (action, ctx) =>
       call(

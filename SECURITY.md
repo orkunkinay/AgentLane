@@ -55,6 +55,12 @@ profile copying and unrestricted storage reads are absent from the public interf
 When pixel access is disabled, trusted browser processes can still capture internal
 images to validate an action. Those images are withheld from the scoped client.
 
+Article grouping needs a separate `records` policy bound, SDK consent
+version 3 and matching protocol support. The executor computes article
+membership in one read and validates field roles before use. Missing or
+ambiguous required labels prevent a result. Misleading site markup or text can
+still make a grouping incorrect. See [record limits](docs/platform/RECORDS.md).
+
 Actions bind exact role, label, mode, operator-supplied value, destination where
 applicable, target reference, coordinates, frame and revision. Sensitive actions
 require trusted extension-popup approval by default. An operator may preauthorize

@@ -8,7 +8,7 @@ import {
   restoreAccessPolicies,
 } from './starting-websites.js';
 export const lane = new Lane(chrome);
-const semanticConsentVersion = 2;
+const semanticConsentVersion = 3;
 let preparing = false;
 const confirmations = new Map();
 lane.confirmScope = (owner, { id }) =>
@@ -217,6 +217,7 @@ function connect() {
             readOnlyObservation: 1,
             captureFence: 1,
             scopedBrowser: 2,
+            scopedRecords: 1,
           });
         } catch (error) {
           fail(error.message);

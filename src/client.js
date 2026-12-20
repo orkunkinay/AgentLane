@@ -163,7 +163,11 @@ export class BrowserClient {
           );
         this.scopedBrowser = greeting.scopedBrowser === 2;
         if (this.grant) {
-          if (!this.scopedBrowser || !this.environment)
+          if (
+            !this.scopedBrowser ||
+            !this.environment ||
+            (this.grant.policy?.records && greeting.scopedRecords !== 1)
+          )
             throw new CoordinationError(
               'BROWSER_BRIDGE_UPGRADE_REQUIRED',
               'Use a source build with scoped browser support.',

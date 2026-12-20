@@ -212,9 +212,10 @@ handback does not relax CSP. A human reload after release may be required.
 ## Optional SDK diagnostics
 
 `BROWSER_BRIDGE_UPGRADE_REQUIRED` means the SDK needs matching scoped protocol v2
-components. Check extension and source versions, finish old sessions, reload the
+components. Article grouping also needs `scopedRecords: 1` and an explicit
+`records` grant. Check extension and source versions, finish old sessions, reload the
 source extension and restart the bridge. Open a new SDK session after accepting
-**Browser settings → Optional SDK access**. The historical 0.1.1 archive supports
+**Browser settings → Optional SDK access** version 3. The historical 0.1.1 archive supports
 the visual MCP route, without this SDK capability. See [SDK setup](platform/SDK.md).
 
 `CAPABILITY_DENIED` requires checking the operator policy, exact destination,

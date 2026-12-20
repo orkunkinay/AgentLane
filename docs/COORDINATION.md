@@ -141,8 +141,9 @@ Screenshots can be recaptured; clicks, text, keys and navigation are not automat
 repeated. MCP cancellation before dispatch is safe; after dispatch it is uncertain
 and fences the socket/session. Cancellation is not rollback.
 
-The 0.2.0 extension requires disclosure version 2 before normal setup and enables
-journal retention through its handshake. Legacy extensions remain usable without
+The 0.2.0 extension requires visual disclosure version 4 before normal setup.
+The separate SDK disclosure is version 3 and is off by default. The native
+handshake uses disclosure protocol 2 to enable journal retention. Legacy extensions remain usable without
 new journal retention (`coordination.journal: false`); persistent sessions require
 the updated extension. Upgrading the checkout does not reload an installed extension.
 

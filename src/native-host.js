@@ -142,6 +142,7 @@ let companionAdoptFence = false;
 let readOnlyObservation = false;
 let captureFenceSupported = false;
 let scopedBrowser = false;
+let scopedRecords = false;
 let environmentId;
 decoder.on('data', (m) => {
   if (m.event === 'scopeCheck') {
@@ -178,6 +179,7 @@ decoder.on('data', (m) => {
     captureFenceSupported = collaboration && m.captureFence === 1;
     readOnlyObservation = collaboration && m.readOnlyObservation === 1;
     scopedBrowser = captureFenceSupported && m.scopedBrowser === 2;
+    scopedRecords = scopedBrowser && m.scopedRecords === 1;
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -260,19 +262,37 @@ decoder.on('data', (m) => {
   // A pending read must not outlive a grant. Do not release captured pixels to
   // a client that was only authorized to consume an input frame.
   if (p.client.grant && m.result && p.op !== 'close') {
+    let accepted = false;
     try {
       p.client.grant.check();
+      accepted = true;
       if (p.op === 'screenshot' && !p.client.grant.scope.pixels) delete m.result.data;
-      if (p.op === 'semantic')
+      if (p.op === 'semantic') {
+        const delivered = m.result.items?.length;
         m.result.items = m.result.items.filter((item) =>
           (p.semanticRoles ?? p.client.grant.scope.readRoles).includes(item.role),
         );
+        if (!p.semanticRecords) delete m.result.groupSizes;
+        else {
+          const sizes = m.result.groupSizes;
+          if (
+            delivered !== m.result.items.length ||
+            delivered > 96 ||
+            !Array.isArray(sizes) ||
+            sizes.length > p.client.grant.scope.records.limit ||
+            sizes.some((size) => !Number.isInteger(size) || size <= 0 || size > 96) ||
+            sizes.reduce((sum, size) => sum + size, 0) !== delivered
+          )
+            throw Error('Invalid grouped observation');
+        }
+      }
       if (p.op === 'status') m.result.offers = [];
     } catch {
       const effect = interruptedState(p.op) === 'OUTCOME_UNKNOWN';
+      const invalid = accepted && p.op === 'semantic';
       const error = new CoordinationError(
-        effect ? 'OPERATION_OUTCOME_UNKNOWN' : 'GRANT_REVOKED',
-        'Browser grant ended before acknowledgement.',
+        invalid ? 'OBSERVATION_INVALID' : effect ? 'OPERATION_OUTCOME_UNKNOWN' : 'GRANT_REVOKED',
+        invalid ? 'Invalid scoped observation.' : 'Browser grant ended before acknowledgement.',
         { mayHaveExecuted: effect },
       );
       m = { error: error.message, details: error.details };
@@ -478,6 +498,7 @@ const server = net.createServer((socket) => {
                 companionOpenFence,
                 companionAdoptFence,
                 ...(scopedBrowser ? { scopedBrowser: 2 } : {}),
+                ...(scopedRecords ? { scopedRecords: 1 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
             }) + '\n',
@@ -495,6 +516,11 @@ const server = net.createServer((socket) => {
             throw new CoordinationError(
               'CAPABILITY_DENIED',
               'A new scoped browser connection is required.',
+            );
+          if (m.args?.policy?.records !== undefined && !scopedRecords)
+            throw new CoordinationError(
+              'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+              'Article grouping needs a matching extension.',
             );
           client.grant = claimGrant(stateDir, environmentId, m.args);
           // Expiry belongs to the host, including when the client goes idle.
@@ -658,7 +684,10 @@ const server = net.createServer((socket) => {
             op: m.op,
             priorOpened,
             ...(m.op === 'semantic' && client.grant
-              ? { semanticRoles: [...(m.args.roles ?? client.grant.scope.readRoles)] }
+              ? {
+                  semanticRoles: [...(m.args.roles ?? client.grant.scope.readRoles)],
+                  semanticRecords: m.args.records === true,
+                }
               : {}),
             releaseRecovery: recoveryOnly ? endWithReply : undefined,
             journaled,

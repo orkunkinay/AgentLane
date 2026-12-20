@@ -29,9 +29,12 @@ Node.js 22.13.0 or newer is required. The eight legacy `lane_*` tools remain ava
 Scoped protocol v2 and the [optional SDK](platform/SDK.md) require matching source
 components and separate consent in **Browser settings → Optional SDK access**.
 An older extension cannot provide those SDK operations.
-SDK consent version 2 discloses bounded scrolling. Version 1 does not carry
-forward. Check the optional box again only after reviewing the new disclosure.
-Existing SDK grants omit `maxScrolls` and still cannot scroll.
+SDK consent version 3 discloses article grouping and bounded scrolling.
+Versions 1 and 2 leave SDK access disabled. Review the new optional disclosure
+before accepting. The existing visual disclosure and starting policy are
+preserved. Existing grants without `maxScrolls` or `records` cannot use those
+operations. The [record collector](platform/RECORDS.md) requires a matching
+extension and native broker with `scopedRecords: 1`. Flat collection is unchanged.
 
 In earlier development builds an omitted `readRoles` field allowed a broad
 observation. It now means no label access. Declare the minimum roles for

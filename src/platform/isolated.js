@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { randomUUID, createHash } from 'node:crypto';
 import { roles as semanticRoles } from './roles.js';
+import { validateRecords } from './fields.js';
 import { semanticDocument } from '../../extension/semantic.js';
 import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 import { isolatedEngine, engineVersion } from './engine.js';
@@ -280,12 +281,27 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
             roles.some((role) => !semanticRoles.includes(role))
           )
             throw Error('Semantic read scope required');
-          const result = await semantic({ origin, mode: 'read', roles }, ctx);
+          const records = ctx.records === undefined ? undefined : validateRecords(ctx.records);
+          if (records && !roles.includes('heading')) throw Error('Record heading required');
+          const result = await semantic(
+            { origin, mode: 'read', roles, ...(records ? { records } : {}) },
+            ctx,
+          );
           if (!result || before !== revision) throw Error('Observation stale');
+          const items = result.items.filter((item) => roles.includes(item.role));
+          if (
+            records &&
+            (items.length !== result.items.length ||
+              !Array.isArray(result.groupSizes) ||
+              result.groupSizes.length > records.limit)
+          )
+            throw Error('Observation stale');
           counts.reads++;
           return {
-            ...result,
-            items: result.items.filter((item) => roles.includes(item.role)),
+            origin: result.origin,
+            truncated: result.truncated,
+            items,
+            ...(records ? { groupSizes: result.groupSizes } : {}),
             revision,
           };
         }),

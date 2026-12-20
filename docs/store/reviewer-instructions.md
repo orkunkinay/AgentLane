@@ -150,7 +150,8 @@ the historical 0.1.1 submitted ZIP. Do not submit a rebuilt archive under its ol
 The Optional SDK access checkbox is separate and disabled by default. Enable it
 only for a trusted test application. It allows bounded page text and control-label
 reads, screenshots, bounded scrolling and named-control operations in that application's owned tabs.
-SDK disclosure version 2 requires fresh consent if version 1 was accepted.
+SDK disclosure version 3 covers grouping visible labels by article and requires
+fresh consent for versions 1 and 2. Test with `node experiments/platform-records.mjs`.
 Scrolling is disabled unless an operator sets a positive per-grant limit.
 Input values, credential controls and editable contents are excluded from semantic
 reads. Screenshots and ordinary page text can contain sensitive information.
@@ -184,7 +185,7 @@ asserts that the historical submitted 0.1.1 archive includes these features.
 
 ## Source scope and retention checks
 
-For the candidate 0.2.0 source, verify the separate Optional SDK access version 2 disclosure. Accepting the visual disclosure alone or a prior version 1 SDK disclosure must leave SDK access disabled. A grant without readRoles must return no labels. Each configured model must explicitly list its permitted roles and any image permission. Scrolling starts disabled and requires an explicit positive per-grant limit. The eight visual MCP names retain their existing contract.
+For the candidate 0.2.0 source, verify the separate Optional SDK access version 3 disclosure. Accepting the visual disclosure alone or an earlier SDK disclosure must leave SDK access disabled. A grant without readRoles must return no labels. Each configured model must explicitly list its permitted roles and any image permission. Scrolling starts disabled and requires an explicit positive per-grant limit. The eight visual MCP names retain their existing contract.
 
 Use synthetic labels to verify incomplete control lists stop planning. Proposal execution resolves the current authorized control. It must reject a stale reference, changed destination or changed precondition. A popup approval lasts at most 60 seconds or grant expiry. Decision expiry and deletion are distinct. Review data can remain in extension memory until invalidation, consumption, cleanup or session termination. Internal screenshot rechecks still occur for action grants that withhold returned pixels. They compare the page and do not redact it or verify server success.
 

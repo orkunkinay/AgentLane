@@ -1313,7 +1313,11 @@ export class Lane {
       return readSemantic(
         this,
         s,
-        { mode: 'read', ...(args.roles === undefined ? {} : { roles: args.roles }) },
+        {
+          mode: 'read',
+          ...(args.roles === undefined ? {} : { roles: args.roles }),
+          ...(args.records === undefined ? {} : { records: args.records }),
+        },
         s.navigationRevision,
       );
     }
