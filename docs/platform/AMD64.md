@@ -33,6 +33,28 @@ would reserve 288 MiB more headroom, but must independently pass both smokes. A
 larger outer ceiling would require separate authorization and a distinct result.
 No follow-up guest was launched as part of this receipt.
 
+The measured smaller-guest follow-up was authorized but deferred after resource
+preflight: the shared Docker VM reported 7.75 GiB total RAM and 37 running
+containers with substantial active memory use. No already-installed macOS
+`qemu-system-x86_64` executable was found on PATH, and no software was installed.
+To preserve existing workloads, no guest or waiting automation was started.
+Private one-shot scripts are retained under
+`artifacts/platform/amd64-guest/protected-measured-202612200351/`. After a fresh
+headroom check and explicit continuation, run from the repository root:
+
+```sh
+sh artifacts/platform/amd64-guest/protected-measured-202612200351/resume.sh
+```
+
+That script checks the retained archive digest, reconstructs a new test disk
+offline and runs one guest with a 1280 MiB guest allocation and 32 MiB TCG cache.
+It retains the original outer limits and security controls, samples outer cgroup
+memory and QEMU RSS every two seconds and guest `/proc/meminfo` every five seconds,
+then retains the inspection receipt and removes only its unique test container.
+It refuses an existing container name or prior receipt. Script SHA-256:
+`791a5afc84352401d04de19eb9b706c1412e9074dbd439ec5c6117e88a8dc265`.
+The scripts passed shell syntax checks; this smaller configuration is untested.
+
 On 2026-12-20, the exact locally built Linux amd64 runtime passed sandbox startup
 and synthetic collection inside a full-system x86_64 guest on the arm64 development
 host. This supplements the retained Docker user-mode emulation failure. Native
