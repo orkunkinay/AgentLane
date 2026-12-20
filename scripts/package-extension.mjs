@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { resolve, join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { extensionFiles as files } from './extension-files.mjs';
 import { regularReleaseFile } from './release-artifacts.mjs';
 
 const root = resolve('extension');
@@ -37,30 +38,6 @@ if (
 const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));
 if (lock.version !== pkg.version || lock.packages[''].version !== pkg.version)
   throw Error('Lockfile release versions must match');
-const files = [
-  'manifest.json',
-  'worker.js',
-  'lane.js',
-  'errors.js',
-  'browser-safety.js',
-  'frame-witness.js',
-  'document-actions.js',
-  'semantic.js',
-  'scoped.js',
-  'continuity.js',
-  'select-picker.js',
-  'starting-websites.js',
-  'setup.html',
-  'setup.css',
-  'setup.js',
-  'anchor.html',
-  'anchor.css',
-  'icons/icon-16.png',
-  'icons/icon-32.png',
-  'icons/icon-48.png',
-  'icons/icon-128.png',
-  'icons/logo.png',
-].sort();
 for (const path of [
   'package.json',
   'package-lock.json',

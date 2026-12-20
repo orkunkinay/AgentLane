@@ -27,6 +27,7 @@ test('extracted extension uses its own provenance inside another repository and 
   for (const file of ['package.json', 'package-lock.json']) await copyFile(file, join(root, file));
   for (const file of [
     'package-extension.mjs',
+    'extension-files.mjs',
     'release-artifacts.mjs',
     'release-check.mjs',
     'archive-reader.mjs',

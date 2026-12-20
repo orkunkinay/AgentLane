@@ -1,0 +1,27 @@
+// One allowlist for store packaging and disposable browser qualification.
+export const extensionFiles = Object.freeze(
+  [
+    'manifest.json',
+    'worker.js',
+    'lane.js',
+    'errors.js',
+    'browser-safety.js',
+    'frame-witness.js',
+    'document-actions.js',
+    'semantic.js',
+    'scoped.js',
+    'continuity.js',
+    'select-picker.js',
+    'starting-websites.js',
+    'setup.html',
+    'setup.css',
+    'setup.js',
+    'anchor.html',
+    'anchor.css',
+    'icons/icon-16.png',
+    'icons/icon-32.png',
+    'icons/icon-48.png',
+    'icons/icon-128.png',
+    'icons/logo.png',
+  ].sort(),
+);
