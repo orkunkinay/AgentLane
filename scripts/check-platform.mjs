@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { capabilities, grantSchema } from '../src/platform/catalog.js';
 import { executionSession } from '../src/platform/session.js';
 
@@ -71,11 +72,23 @@ try {
   await session.close();
 }
 const declarations = await read('src/platform/index.d.ts');
-for (const op of operations)
+const sdkPath = join('docs/platform', catalog.docs);
+const guide = await read(sdkPath);
+for (const op of operations) {
   assert(
     new RegExp('\\b' + op.name + '(?:<[^>]+>)?\\(').test(declarations),
     'Missing SDK type for ' + op.name,
   );
+  assert(guide.includes(op.name + '('), 'Missing guide entry for ' + op.name);
+}
+for (const path of [sdkPath, 'docs/platform/STAGEHAND.md', 'docs/platform/CHECKPOINT.md']) {
+  const links = [...(await read(path)).matchAll(/\]\(([^)\s#]+)(?:#[^\s)]*)?\)/g)];
+  for (const [, name] of links) {
+    if (/^https?:/.test(name)) continue;
+    const target = join(dirname(path), name);
+    assert(!target.startsWith('../') && (await stat(target)).isFile(), path + ' links to ' + name);
+  }
+}
 const mcp = await read('src/mcp.js');
 assert.deepEqual(
   [...mcp.matchAll(/^\s*'(lane_[a-z]+)',\s*$/gm)].map((match) => match[1]).sort(),
