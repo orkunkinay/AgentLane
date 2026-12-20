@@ -158,7 +158,7 @@ test('a replayed request number after success never repeats its effect', async (
   assert.equal(s.calls.filter((c) => c[0] === 'execute').length, 1);
   assert.equal(report.successful, 1);
 });
-test('oversized frames and stalled readers revoke within bounded time', async (t) => {
+test('oversized frames and blocked response writes revoke within bounded time', async (t) => {
   const huge = peer(t, `process.stdout.write('x'.repeat(300));setInterval(()=>{},1000);`);
   const first = await createPort({
     session: session(),
@@ -167,10 +167,11 @@ test('oversized frames and stalled readers revoke within bounded time', async (t
     limits: { frameBytes: 128 },
   }).closed;
   assert.equal(first.reason, 'input-limit');
-  const child = peer(
-    t,
-    `let n=0;setInterval(()=>{console.log(JSON.stringify({n:++n,action:'read'}));},100);`,
-  );
+  const child = peer(t, `console.log('{"n":1,"action":"read"}');setInterval(()=>{},1000);`);
+  // Hold the real child pipe's write callback deterministically. An unread pipe
+  // alone depends on OS buffer capacity, and repeated timed requests race the
+  // write deadline against the separate (correct) pipelining rejection.
+  child.stdin.cork();
   const s = session();
   s.stats = () => ({ payload: 'x'.repeat(60000) });
   const start = Date.now();
@@ -181,6 +182,9 @@ test('oversized frames and stalled readers revoke within bounded time', async (t
     limits: { resultBytes: 65536, writeMs: 40, lifetimeMs: 3000 },
   }).closed;
   assert.equal(report.reason, 'operation-failed');
+  assert.equal(report.requests, 1);
+  assert.equal(report.successful, 0);
+  assert(report.outputBytes > 60000);
   assert(Date.now() - start < 4000);
   assert.equal(report.mayHaveExecuted, false);
   assert(report.cleanupComplete);
