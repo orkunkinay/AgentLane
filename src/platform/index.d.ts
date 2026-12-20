@@ -227,7 +227,10 @@ export interface ActionReceipt {
 export interface ObjectiveReceipt {
   status: 'verified' | 'unknown' | 'blocked' | 'refused' | 'unverified' | 'budget_exhausted';
   verified: boolean;
+  /** Lower bound when checkpoint metadata is unavailable. */
   steps: number;
+  /** Inspect durable state before continuing. This never authorizes a retry. */
+  checkpointError?: 'CHECKPOINT_REFUSED';
   attempt?: string;
   evidence?: 'checkpoint' | 'observation' | 'application';
   verificationError?: string;

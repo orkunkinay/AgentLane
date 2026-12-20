@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { executionSession } from '../src/platform/session.js';
 import { openCheckpoints, connectChrome, createIsolatedSession } from '../src/platform/index.js';
 import { denied } from '../src/platform/policy.js';
@@ -688,6 +689,95 @@ test('uncertain dispatch stays fenced across sessions, operator reconciliation c
   assert(historical.verified);
   assert.equal(historical.evidence, 'checkpoint');
   assert.equal(reopened.calls.length, 0);
+});
+test('SQLite contention at objective close cannot change a lost input into a refusal', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'platform-blocked-'));
+  const checkpoints = openCheckpoints({ directory, secret: randomBytes(32) });
+  t.after(() => {
+    checkpoints.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const reader = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  const h = harness(t, { checkpoints });
+  h.backend.perform = async (request) => {
+    h.actions.push(request);
+    reader.exec('BEGIN');
+    reader.prepare('SELECT pending FROM objective').get();
+    throw Error('lost private acknowledgement');
+  };
+  const go = (session) => session.agent('Do it', { goal: done, runId: 'blocked-close' });
+  await h.session.open();
+  let receipt;
+  try {
+    receipt = await go(h.session);
+  } finally {
+    reader.close();
+  }
+  assert.equal(h.actions.length, 1);
+  assert.equal(receipt.status, 'unknown');
+  assert.equal(receipt.checkpointError, 'CHECKPOINT_REFUSED');
+  assert.equal(h.session.stats().unknown, true);
+  assert.equal(h.events.filter((e) => e.event === 'checkpoint.close.failed').length, 1);
+  assert.doesNotMatch(JSON.stringify([receipt, h.events]), /private acknowledgement|SQLITE|locked/);
+  await assert.rejects(h.session.execute('show'), cause('OPERATION_OUTCOME_UNKNOWN'));
+  const second = harness(t, { checkpoints });
+  await second.session.open();
+  const next = await go(second.session);
+  assert.equal(next.status, 'unknown');
+  assert.equal(next.attempt, receipt.attempt);
+  assert.equal(next.checkpointError, undefined);
+  assert.equal(second.calls.length + second.actions.length, 0);
+});
+test('an unavailable checkpoint cannot erase primary receipt or failure information', async (t) => {
+  for (const scenario of ['prior', 'verified', 'unverified', 'denied']) {
+    const backing = store(t);
+    const checkpoints = {
+      begin(input) {
+        const handle = backing.begin(input);
+        const wrapped = Object.create(handle);
+        wrapped.close = () => {
+          handle.close();
+          throw Error('private cleanup failure');
+        };
+        if (scenario === 'prior') {
+          Object.defineProperty(wrapped, 'state', { value: 'unknown' });
+          Object.defineProperty(wrapped, 'budget', {
+            get() {
+              throw Error('private receipt failure');
+            },
+          });
+        }
+        return wrapped;
+      },
+    };
+    const h = harness(t, { checkpoints });
+    if (scenario === 'unverified') h.backend.perform = async () => ({ performed: true });
+    if (scenario === 'denied')
+      h.backend.read = async () => {
+        throw denied('CAPABILITY_DENIED');
+      };
+    await h.session.open();
+    const run = h.session.agent('Finish', { goal: done, runId: scenario, timeoutMs: 0 });
+    if (scenario === 'denied') {
+      await assert.rejects(run, cause('CAPABILITY_DENIED'));
+    } else {
+      const result = await run;
+      assert.equal(result.status, scenario === 'prior' ? 'unknown' : scenario);
+      assert.equal(result.checkpointError, 'CHECKPOINT_REFUSED');
+      if (scenario === 'prior') {
+        assert.equal(result.budget, undefined);
+        assert.equal(h.calls.length, 0);
+        assert.equal(h.events.filter((e) => e.event === 'checkpoint.receipt.failed').length, 1);
+      }
+      if (scenario === 'unverified') {
+        assert.equal(result.steps, 1);
+        assert.equal(result.verificationError, 'TIMEOUT');
+        await assert.rejects(h.session.execute('show'), cause('VERIFICATION_REQUIRED'));
+      }
+    }
+    assert.equal(h.events.filter((e) => e.event === 'checkpoint.close.failed').length, 1);
+    assert.doesNotMatch(JSON.stringify(h.events), /private (receipt|cleanup)/);
+  }
 });
 test('bounded autonomous steps, acknowledged outcomes and explicit no-effect refusal', async (t) => {
   const checkpoints = store(t);

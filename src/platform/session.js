@@ -614,15 +614,27 @@ export function executionSession({
       goal,
       boundary,
     });
-    let deadlineTimer;
+    let deadlineTimer, result;
     const local = new Set();
-    const finish = (status, details = {}) => ({
-      status,
-      verified: status === 'verified',
-      steps: checkpoint?.steps ?? local.size,
-      ...(checkpoint ? { attempt: checkpoint.attempt, budget: checkpoint.budget } : {}),
-      ...details,
-    });
+    function checkpointFailure(event) {
+      if (result) result.checkpointError = 'CHECKPOINT_REFUSED';
+      emit(event, { code: 'CHECKPOINT_REFUSED' });
+    }
+    function finish(status, details = {}) {
+      // The browser outcome is primary. A failed metadata read or handle
+      // release cannot turn an acknowledged or uncertain effect into a refusal.
+      result = { status, verified: status === 'verified', steps: local.size, ...details };
+      if (checkpoint) {
+        try {
+          result.attempt = checkpoint.attempt;
+          result.steps = checkpoint.steps;
+          result.budget = checkpoint.budget;
+        } catch {
+          checkpointFailure('checkpoint.receipt.failed');
+        }
+      }
+      return result;
+    }
     try {
       if (checkpoint?.state === 'unknown') {
         uncertain = true;
@@ -716,7 +728,11 @@ export function executionSession({
       clearTimeout(deadlineTimer);
       activeCheckpoint = undefined;
       objectiveDeadline = undefined;
-      checkpoint?.close();
+      try {
+        checkpoint?.close();
+      } catch {
+        checkpointFailure('checkpoint.close.failed');
+      }
     }
   }
   async function visit(url, first) {

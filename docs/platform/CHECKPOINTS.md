@@ -16,6 +16,22 @@ The tests include actual SIGKILL before and after dispatch acknowledgement, dupl
 
 ## Dispatch and evidence across sessions
 
+If the store cannot return metadata or finish closing an attempt, the SDK
+keeps the primary objective outcome. It adds
+`checkpointError: "CHECKPOINT_REFUSED"` to a returned receipt and emits
+`checkpoint.receipt.failed` or `checkpoint.close.failed` with a fixed code.
+If the operation already threw, the original error survives. A missing
+checkpoint budget or attempt means those fields could not be read. Treat
+the step count as a lower bound and stop scheduling new work for that run.
+
+Restore storage access and inspect the same run with its original policy
+and trusted store. A SQLite reader can block the final state update. The
+failed handle is retired locally and the durable dispatch intent remains.
+Opening the same objective again converts a pending dispatch to `unknown`
+before offering the handle. This also applies without a process restart.
+Reconcile the exact attempt with independent evidence before continuation.
+A cleanup warning never authorizes replay.
+
 A successful input acknowledgement can outlive cancellation, memory pressure,
 expiry or a failed read. If a required follow-up observation fails, the session
 returns `performed: true`, `verified: false`, `status: "unverified"` and a safe
