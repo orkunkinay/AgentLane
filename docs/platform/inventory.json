@@ -230,15 +230,19 @@
         "test/platform-session.test.js",
         "test/models.test.js",
         "experiments/platform-safety.mjs",
-        "experiments/reuse.mjs"
+        "experiments/reuse.mjs",
+        "test/semantic-projection.test.js",
+        "experiments/semantic-projection.mjs",
+        "examples/try-objective.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/capture-methods.json",
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/platform-safety.json",
-        "docs/platform/results/reuse.json"
+        "docs/platform/results/reuse.json",
+        "docs/platform/results/model-comparison.json"
       ],
-      "limitations": "Authorized pixels may contain sensitive material. Delta size measures SDK transport. A scripted hybrid test does not establish a visual accuracy advantage."
+      "limitations": "Role projections default to no labels and separately restrict model reads. Global traversal limits still apply. Authorized pixels may contain sensitive data. Hybrid tests use scripted vision and establish no accuracy advantage."
     },
     {
       "id": "PLAN-01",
@@ -254,13 +258,17 @@
       "status": "verified",
       "tests": [
         "test/platform-session.test.js",
-        "experiments/scoped-chrome.mjs"
+        "experiments/scoped-chrome.mjs",
+        "test/semantic-projection.test.js",
+        "examples/try-objective.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/paired-fast.json",
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/model-comparison-first.json",
+        "docs/platform/results/model-comparison.json"
       ],
-      "limitations": "Model choices can be wrong even inside an explicit grant. Visible markers are only application evidence, not external receipts."
+      "limitations": "A permitted action can be wrong. Ambiguous, missing and truncated targets can abstain. Marker observations are application evidence. Consequential effects require independent receipts."
     },
     {
       "id": "PLAN-02",
@@ -281,13 +289,14 @@
         "test/platform-checkpoints.test.js",
         "test/platform-session.test.js",
         "experiments/platform-safety.mjs",
-        "docs/platform/CHECKPOINTS.md"
+        "docs/platform/CHECKPOINTS.md",
+        "examples/try-objective.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/platform-safety.json"
       ],
-      "limitations": "One rule ID per objective. Recovery needs the same policy, fresh browser authority and application evidence. Unknown effects cannot auto-resume."
+      "limitations": "Multi-step objectives can use each rule ID once. Recovery requires the original policy, fresh browser authority and application evidence. Uncertain outcomes cannot resume automatically. Retired IDs stay reserved."
     },
     {
       "id": "DATA-01",
@@ -304,12 +313,16 @@
       "tests": [
         "test/platform-fields.test.js",
         "test/platform-session.test.js",
-        "experiments/fleet-browser.mjs"
+        "experiments/fleet-browser.mjs",
+        "examples/try-objective.mjs",
+        "examples/try-port.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/paired-fast.json",
         "docs/platform/results/local-models-initial.json",
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/model-comparison.json",
+        "docs/platform/results/port.json"
       ],
       "limitations": "A literal match is necessary but insufficient for semantic truth. Small models misidentified venues."
     },
@@ -351,14 +364,17 @@
         "experiments/comparison/learned.mjs",
         "test/platform-usage.test.js",
         "integrations/cost/test_meter.py",
-        "experiments/comparison/local-routing.mjs"
+        "experiments/comparison/local-routing.mjs",
+        "examples/try-objective.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/local-models-initial.json",
         "docs/platform/results/local-models-choice.json",
         "docs/platform/MODELS.md",
         "docs/platform/results/local-routing.json",
-        "docs/platform/results/local-routing-interrupted.json"
+        "docs/platform/results/local-routing-interrupted.json",
+        "docs/platform/results/model-comparison-first.json",
+        "docs/platform/results/model-comparison.json"
       ],
       "limitations": "Two real local models plus mocked hosted adapters. Offline calculator 1.3.1 uses explicit disjoint counts. No invoices or hosted inference. Extra examples did not improve either small model. Token admission uses estimates."
     },
@@ -397,7 +413,9 @@
         "test/platform-checkpoints.test.js",
         "test/fleet-worker.test.js",
         "test/fleet.test.js",
-        "experiments/fleet-browser.mjs"
+        "experiments/fleet-browser.mjs",
+        "examples/try-objective.mjs",
+        "docs/platform/CHECKPOINTS.md"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md"
@@ -457,16 +475,20 @@
         "deploy/worker/private-smoke.mjs",
         "deploy/worker/private-endurance.mjs",
         "test/platform-metrics.test.js",
-        "test/image-qualification.test.js"
+        "test/image-qualification.test.js",
+        "deploy/worker/private-network-test.mjs",
+        "test/network-resolution.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
         "docs/platform/results/fleet-soak.json",
         "docs/platform/results/endurance.json",
         "docs/platform/results/private-endurance-short.json",
-        "docs/platform/results/image-qualification.json"
+        "docs/platform/results/image-qualification.json",
+        "docs/platform/results/private-network.json",
+        "docs/platform/AMD64.md"
       ],
-      "limitations": "Linux arm64 Compose worker and gateway qualified in a test namespace. Native AMD64 execution remains unqualified. Multi-hour controlled trials are in progress. Scale via disjoint queue shards and independent tenant boundaries."
+      "limitations": "Linux arm64 Compose and full-system emulated amd64 in a private namespace. Native amd64, real public egress, hostile tenants and the current long-run candidates require separate qualification."
     },
     {
       "id": "DX-01",
@@ -485,12 +507,43 @@
         "test/types/fleet.ts",
         "examples/try-platform.mjs",
         "examples/event-details.mjs",
-        "docs/MIGRATION.md"
+        "docs/MIGRATION.md",
+        "docs/platform/SDK.md",
+        "examples/try-objective.mjs",
+        "test/protected-paths.test.js",
+        "experiments/native-startup-probe.mjs",
+        "llms.txt"
       ],
       "benchmarks": [
-        "docs/platform/capabilities.json"
+        "docs/platform/capabilities.json",
+        "docs/platform/MINIMUM-NODE.md"
       ],
-      "limitations": "17 scoped methods and a trusted queue operator import are available in source. No published SDK. Full integration guide and packaged rerun pending."
+      "limitations": "17 scoped methods, typed queue and port imports and CLI catalog are in source. No registry release. Confirm the matching source build and packaged examples before qualification."
+    },
+    {
+      "id": "DX-02",
+      "scope": [
+        4,
+        12,
+        16
+      ],
+      "acceptance": "Expose a language-neutral, bounded fixed-call interface. Verify a separately confined child, rejection of undeclared or repeated calls, disconnection revocation and independent application evidence.",
+      "dependencies": [
+        "DX-01",
+        "SEC-003"
+      ],
+      "status": "verified",
+      "tests": [
+        "test/platform-port.test.js",
+        "test/types/port.ts",
+        "integrations/python/test_port.py",
+        "examples/try-port.mjs",
+        "docs/platform/PORT.md"
+      ],
+      "benchmarks": [
+        "docs/platform/results/port.json"
+      ],
+      "limitations": "One dedicated supervised child per scoped session. No remote port, general Python browser SDK or native Go binding. The operator must deny alternate authority, isolate and reap the child. The amd64 Python client ran under translation on an arm64 host."
     },
     {
       "id": "OBSERV-01",
@@ -548,9 +601,11 @@
         "docs/platform/results/paired.json",
         "docs/platform/results/paired-fast.json",
         "docs/platform/results/local-models-initial.json",
-        "docs/platform/results/local-models-choice.json"
+        "docs/platform/results/local-models-choice.json",
+        "docs/platform/results/model-comparison-first.json",
+        "docs/platform/results/model-comparison.json"
       ],
-      "limitations": "Small synthetic sample, one host. Browser infrastructure and model output quality are separate outcomes."
+      "limitations": "Small controlled samples on one host. Scripted and real small-model trials are separate. Neither a public leaderboard result nor hosted-provider performance."
     },
     {
       "id": "BENCH-02",
@@ -577,7 +632,9 @@
         "deploy/worker/private-endurance.mjs",
         "deploy/worker/private-smoke.mjs",
         "experiments/platform-files.mjs",
-        "experiments/comparison/local-routing.mjs"
+        "experiments/comparison/local-routing.mjs",
+        "deploy/worker/private-network-test.mjs",
+        "examples/try-port.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -591,7 +648,10 @@
         "docs/platform/results/private-gateway.json",
         "docs/platform/results/endurance.json",
         "docs/platform/results/private-endurance-short.json",
-        "docs/platform/results/local-routing.json"
+        "docs/platform/results/local-routing.json",
+        "docs/platform/results/private-network.json",
+        "docs/platform/results/port.json",
+        "docs/platform/results/model-comparison.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -611,10 +671,16 @@
         "docs/index.html",
         "privacy/index.html",
         "docs/store/reviewer-instructions.md",
-        "scripts/check-site.mjs"
+        "scripts/check-site.mjs",
+        "llms.txt",
+        "docs/platform/SDK.md",
+        "docs/platform/PORT.md",
+        "test/site-preview.test.js",
+        "experiments/site-preview.mjs",
+        "scripts/site.mjs"
       ],
       "benchmarks": [],
-      "limitations": "Static pages updated. Source installation, migration, troubleshooting and complete visual pass pending."
+      "limitations": "Responsive visual inspection and 12 Chromium checks passed. Historical store screenshots and source previews differ. Refresh remaining installation, migration and contributor entry points."
     },
     {
       "id": "REL-01",
@@ -633,11 +699,15 @@
         ".github/workflows/test.yml",
         "test/release-secrets.test.js",
         "test/image-qualification.test.js",
-        "scripts/qualify-images.mjs"
+        "scripts/qualify-images.mjs",
+        "test/site-preview.test.js",
+        "scripts/site.mjs",
+        "test/protected-paths.test.js"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
-        "docs/platform/results/image-qualification.json"
+        "docs/platform/results/image-qualification.json",
+        "docs/platform/MINIMUM-NODE.md"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
@@ -655,10 +725,13 @@
         "test/platform-host.test.js",
         "test/platform-grants.test.js",
         "test/lane.test.js",
-        "test/fleet-worker.test.js"
+        "test/fleet-worker.test.js",
+        "test/platform-port.test.js",
+        "examples/try-port.mjs"
       ],
       "benchmarks": [
-        "docs/platform/results/shared.json"
+        "docs/platform/results/shared.json",
+        "docs/platform/results/port.json"
       ],
       "limitations": "Same UID local processes are trusted. Personal profiles cannot separate hostile tenants."
     },
@@ -698,12 +771,15 @@
       "tests": [
         "test/platform-host.test.js",
         "test/platform-grants.test.js",
-        "test/framing.test.js"
+        "test/framing.test.js",
+        "test/platform-port.test.js",
+        "integrations/python/test_port.py"
       ],
       "benchmarks": [
-        "docs/platform/SEMANTICS.md"
+        "docs/platform/SEMANTICS.md",
+        "docs/platform/results/port.json"
       ],
-      "limitations": "Chrome debugger and the broker remain privileged trusted code."
+      "limitations": "Enforced within the supplied scoped connection. The Chrome debugger and broker remain trusted. A same-UID process can issue independent grants or open a separate legacy connection. Confinement must exclude those paths."
     },
     {
       "id": "SEC-004",
@@ -739,12 +815,13 @@
       "tests": [
         "experiments/scoped-chrome.mjs",
         "experiments/semantic-document.mjs",
-        "test/platform-session.test.js"
+        "test/platform-session.test.js",
+        "test/semantic-projection.test.js"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md"
       ],
-      "limitations": "UI review cannot predict arbitrary site event handlers. Manual review required by default."
+      "limitations": "Exact request, state and review checks constrain the proposed operation. Site handlers can cause unexpected authenticated effects after an authorized click. Confirm consequential outcomes independently."
     },
     {
       "id": "SEC-006",
@@ -762,15 +839,19 @@
         "test/models.test.js",
         "experiments/platform-safety.mjs",
         "test/browser-safety.test.js",
-        "test/personal-privacy.test.js"
+        "test/personal-privacy.test.js",
+        "test/semantic-projection.test.js",
+        "experiments/semantic-projection.mjs",
+        "examples/try-port.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/reuse.json",
-        "docs/platform/SAFETY-TESTS.md"
+        "docs/platform/SAFETY-TESTS.md",
+        "docs/platform/results/port.json"
       ],
-      "limitations": "Explicit access to visible text and pixels can include secrets. There is no general redaction guarantee or control over a recipient after disclosure."
+      "limitations": "Mediated SDK and browser paths only. Authorized text and pixels can contain secrets. No universal redaction or control over custom adapters, other tools, client retention or provider copies after disclosure."
     },
     {
       "id": "SEC-007",
@@ -809,11 +890,14 @@
         "deploy/worker/network-smoke.mjs",
         "test/private-egress.test.js",
         "deploy/worker/private-smoke.mjs",
-        "deploy/worker/private-endurance.mjs"
+        "deploy/worker/private-endurance.mjs",
+        "deploy/worker/private-network-test.mjs",
+        "test/network-resolution.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
-        "docs/platform/results/private-gateway.json"
+        "docs/platform/results/private-gateway.json",
+        "docs/platform/results/private-network.json"
       ],
       "limitations": "Worker network_mode none and a read-only Unix socket were tested on Linux arm64. Direct TCP, metadata and UDP failed with no route. The egress process still requires a trusted resolver, host firewall and tenant isolation. Live DNS, arbitrary deployments and hostile tenants remain unqualified."
     },
@@ -856,14 +940,15 @@
         "test/capture-memory.test.js",
         "test/fleet.test.js",
         "test/platform-session.test.js",
-        "experiments/admission-refill.mjs"
+        "experiments/admission-refill.mjs",
+        "test/platform-port.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/responsiveness.json",
         "docs/platform/results/admission-refill.json"
       ],
-      "limitations": "Resource sampling is advisory. OS pressure can cause abstention and longer delays."
+      "limitations": "Bounded admission and explicit observation limits. Renderer CPU, GPU and arbitrary site layout cost cannot be bounded in shared Chrome. Advisory resource samples can cause delays or abstention."
     },
     {
       "id": "SEC-011",
@@ -923,14 +1008,16 @@
         "test/platform-host.test.js",
         "test/fleet-worker.test.js",
         "experiments/platform-safety.mjs",
-        "test/platform-fleet-retention.test.js"
+        "test/platform-fleet-retention.test.js",
+        "docs/platform/CHECKPOINTS.md",
+        "test/platform-port.test.js"
       ],
       "benchmarks": [
         "docs/platform/OPERATIONS.md",
         "docs/platform/results/platform-safety.json",
         "docs/platform/FLEET.md"
       ],
-      "limitations": "Purge on eligible live records verified against the primary database and WAL, including blocked checkpoints. Copies, backups, external providers, snapshots and physical media need their own retention policy."
+      "limitations": "SQL purge and checkpoint retirement are bounded and preserve replay evidence. Unknown retirement needs operator evidence. External snapshots, backups, copies, model retention and physical media require separate handling."
     },
     {
       "id": "SEC-014",
@@ -950,12 +1037,16 @@
         "test/release-secrets.test.js",
         "test/image-qualification.test.js",
         "scripts/qualify-images.mjs",
-        "test/platform-engine.test.js"
+        "test/platform-engine.test.js",
+        "test/protected-paths.test.js",
+        "test/site-preview.test.js"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
         "docs/platform/IMAGES.md",
-        "docs/platform/results/image-qualification.json"
+        "docs/platform/results/image-qualification.json",
+        "docs/platform/MINIMUM-NODE.md",
+        "docs/platform/results/port.json"
       ],
       "limitations": "Arm64 and amd64 image package scans passed the recorded snapshot. The superseded combined worker is not suitable for deployment. New advisories and external components require ongoing review. Final source, extension, and migration checks pending."
     },

@@ -188,3 +188,41 @@ router was inferred from this sample.
   source outside the checkout, including type declarations, release checks,
   scans and a full serial browser pass. Update every remaining inventory row
   and commission an independent final audit. No releases were published.
+
+## Integration checkpoint · 20 December 2026, 01:34 UTC
+
+Start from the 42-row [inventory](inventory.json). Source qualification at
+`1e48902` uses a separate private checkout. The integrated extension contains
+22 files and has SHA-256
+`cf4f3e9adef3bd64ab8d99c94617b5cdf6f4c3f4b51429d16ad68cc59986bb2e`.
+This is a local candidate. Confirm a fresh digest after further changes.
+Do not install or publish the build.
+
+* [Stagehand evidence](STAGEHAND.md) distinguishes the annotated tag object
+  from its peeled release commit. The [paired model comparison](MODEL-COMPARISON.md)
+  retains the failed assertion in the first run, incorrect choices and both
+  incorrect venue extractions. New scoped reads default to zero roles. The
+  [objective example](../../examples/try-objective.mjs) verifies two site
+  effects, proceeds through a narrow projection and reopens a completed run.
+  [Retirement](CHECKPOINTS.md) preserves permanent replay exclusions.
+* The [minimum runtime](MINIMUM-NODE.md) passed 428 tests in its recorded
+  snapshot. On this Mac, identical Node binaries and synthetic scripts could
+  stall when launched from Desktop by Chrome. Use a private checkout and
+  runtime outside protected folders. Do not change security settings, trust
+  attributes or timeouts. The installer and doctor now give advisory warnings.
+* The [Python client](PORT.md) passed with arm64 and translated amd64 clients
+  on the extracted bundle. The [network fixture](NETWORK-TESTS.md) and
+  [full-system amd64 guest](AMD64.md) have distinct qualifications. Native
+  amd64, a real multi-tenant deployment and physical macOS remain unverified.
+* The website and consent captures are current. `npm run test:site` verified
+  12 local layouts and keyboard controls. `npm run package:site` emitted 33
+  public members. Never serve the repository root or include private artifacts.
+* At 01:30 UTC the two private trials above were running with 55 and 26
+  completions and no recorded failures. Preserve the first report until exit.
+  Do not infer endurance from this intermediate count. Review final ledgers,
+  scheduling gaps, resource samples and cleanup. Requalify the release images
+  separately because both trials use earlier revisions.
+* Continue the integrated browser and source-archive rehearsal, deployment
+  and image checks, user entry points, current security evidence and final
+  review. Refresh the inventory after each verified change. Preserve failed
+  trials and record the precise scope of every claim.
