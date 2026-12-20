@@ -100,7 +100,7 @@ test('extracted extension uses its own provenance inside another repository and 
 });
 
 test('clean source archives reproduce notices and member order and preserve a prior archive on failure', async (t) => {
-  const { buildRelease } = await import('../scripts/release-artifacts.mjs');
+  const { buildRelease, regularReleaseFile } = await import('../scripts/release-artifacts.mjs');
   const parent = await mkdtemp(join(tmpdir(), 'al-source-fixture-'));
   t.after(() => rm(parent, { recursive: true, force: true }));
   const root = join(parent, 'repo');
@@ -150,10 +150,23 @@ test('clean source archives reproduce notices and member order and preserve a pr
   const archive = join(parent, 'first', a.archive);
   const names = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' }).trim().split('\n');
   assert.deepEqual(names, [...names].sort());
-  await symlink(join(root, 'extension/scoped.js'), join(root, 'src/linked.js'));
+  const privateFixture = 'SYNTHETIC_PRIVATE_SYMLINK_CONTENT';
+  const outside = join(parent, 'outside-source.txt');
+  await writeFile(outside, privateFixture);
+  await symlink(outside, join(root, 'src/linked.js'));
   git('add', '.');
   git('commit', '-qm', 'Linked fixture');
-  await assert.rejects(buildRelease(root, join(parent, 'first')), /regular/);
+  await assert.rejects(regularReleaseFile(root, 'src/linked.js'), /regular files and directories/);
+  await assert.rejects(
+    buildRelease(root, join(parent, 'first')),
+    /regular files and directories|Unsupported filesystem entry in release scan/,
+  );
+  assert(!execFileSync('unzip', ['-p', archive]).includes(Buffer.from(privateFixture)));
+  assert(
+    !execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8' })
+      .split('\n')
+      .includes('src/linked.js'),
+  );
   assert.equal(
     createHash('sha256')
       .update(await readFile(archive))
