@@ -34,6 +34,44 @@
       "mainDocumentRequests": 1,
       "externalNetwork": false,
       "cleanup": true
+    },
+    {
+      "phase": "stable-browser-minimal-gateway",
+      "baseRevision": "6a50dff",
+      "recipeInProgress": true,
+      "workerImage": "sha256:a808257f5d230f8104b5c6d64d466878078cb69a6e224e48040d94a9fb4fc7d8",
+      "gatewayImage": "sha256:b7b89ac100f060900315570ba9386d4e44241e2849a7a2515c780fff06e50c79",
+      "helperImage": "sha256:41654271a0a7e78e0312a06ba304ddd37176d06c189510b63d33fdfb749c2fed",
+      "offHostRoutes": 0,
+      "loopbackOnly": true,
+      "readOnlySocketMount": true,
+      "directTcp": "ENETUNREACH",
+      "metadataTcp": "ENETUNREACH",
+      "udp53": "ENETUNREACH",
+      "unlistedConnect": 403,
+      "verifiedExtractions": 1,
+      "mainDocumentRequests": 1,
+      "externalNetwork": false,
+      "cleanup": true
+    },
+    {
+      "phase": "split-package-locks",
+      "baseRevision": "60c33f0",
+      "recipeInProgress": false,
+      "workerImage": "sha256:e392f12ccc9be966409ec6512f87d9411499e4183d482e4edd670feeee3e5ffc",
+      "gatewayImage": "sha256:78fa0f0b60591e7c5b6f54097ccf9cdbd328b40c16860a7c558b692974d459a5",
+      "helperImage": "sha256:5d0262f0a56331de77a7ab20d07f4ed7d8c9d903021c244e83bbfb256e03f8b3",
+      "offHostRoutes": 0,
+      "loopbackOnly": true,
+      "readOnlySocketMount": true,
+      "directTcp": "ENETUNREACH",
+      "metadataTcp": "ENETUNREACH",
+      "udp53": "ENETUNREACH",
+      "unlistedConnect": 403,
+      "verifiedExtractions": 1,
+      "mainDocumentRequests": 1,
+      "externalNetwork": false,
+      "cleanup": true
     }
   ]
 }

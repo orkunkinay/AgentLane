@@ -21,8 +21,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const [mode, image, toolsImage = 'agentlane-platform-https-fixture:20261219'] =
-  process.argv.slice(2);
+const [mode, image, toolsImage, gateway] = process.argv.slice(2);
 const site = 'positive.agentlane-fixture.org',
   address = '11.0.0.1';
 const configPath = '/config/fleet.json';
@@ -116,7 +115,7 @@ if (mode === 'serve') {
       unlistedConnect: 403,
     }),
   );
-} else if (mode === 'orchestrate' && image) {
+} else if (mode === 'orchestrate' && image && toolsImage && gateway && process.argv.length === 6) {
   const project = 'al-private-' + randomUUID();
   const context = process.env.AGENTLANE_DOCKER_CONTEXT || 'desktop-linux';
   const directory = mkdtempSync(join(tmpdir(), project + '-'));
@@ -148,9 +147,12 @@ if (mode === 'serve') {
     duplicatesPrevented: 0,
     hostGaps: [],
   };
-  mkdirSync(resolve('docs/platform/results'), { recursive: true });
+  mkdirSync(resolve('artifacts/platform'), { recursive: true });
+  const path = resolve('artifacts/platform', project + '-endurance.json');
+  console.log(
+    JSON.stringify({ event: 'private_endurance_report', path: project + '-endurance.json' }),
+  );
   const save = () => {
-    const path = resolve('docs/platform/results/private-endurance.json');
     writeFileSync(path + '.tmp', JSON.stringify(report, null, 2) + '\n');
     renameSync(path + '.tmp', path);
   };
@@ -208,13 +210,15 @@ if (mode === 'serve') {
   let running = false,
     created = false;
   try {
-    const workerImage = id(image),
-      helperImage = id(toolsImage);
     // This fixture expects local Docker and never configures a remote daemon.
     assert.match(
       docker(['context', 'inspect', context, '-f', '{{.Endpoints.docker.Host}}']),
       /^unix:\/\//,
     );
+    const workerImage = id(image),
+      gatewayImage = id(gateway),
+      helperImage = id(toolsImage);
+    assert.equal(new Set([workerImage, gatewayImage, helperImage]).size, 3);
     mkdirSync(test);
     execFileSync(
       'openssl',
@@ -261,7 +265,7 @@ if (mode === 'serve') {
     image: ${JSON.stringify(image)}
     volumes: [${JSON.stringify(script + ':/probe.mjs:ro')}]
   egress:
-    image: ${JSON.stringify(image)}
+    image: ${JSON.stringify(gateway)}
     extra_hosts: [${JSON.stringify(site + ':' + address)}]
     networks: !reset []
     network_mode: none
@@ -274,8 +278,17 @@ networks: !reset {}
     created = true;
     compose('up', '--no-build', '--pull', 'never', '--wait', '--wait-timeout', '45', 'egress');
     const egress = compose('ps', '-q', 'egress');
-    assert.equal(inspect(egress, 'Image'), workerImage);
+    assert.equal(inspect(egress, 'Image'), gatewayImage);
     assert.deepEqual(inspect(egress, 'HostConfig.CapDrop'), ['ALL']);
+    assert.equal(inspect(egress, 'Config.User'), '1000:1000');
+    assert.equal(inspect(egress, 'HostConfig.ReadonlyRootfs'), true);
+    docker([
+      'exec',
+      egress,
+      'node',
+      '-e',
+      "const fs=require('node:fs'); for(const path of ['/app/artifacts/isolated','/app/node_modules/playwright','/usr/local/bin/npm'])if(fs.existsSync(path))process.exit(1)",
+    ]);
     assert.equal(inspect(egress, 'HostConfig.NetworkMode'), 'none');
     const namespace = ['--network', 'container:' + egress];
     docker([
@@ -365,6 +378,7 @@ networks: !reset {}
         docker(['exec', worker, 'node', 'scripts/fleet.mjs', action, configPath, ...args]),
       );
     report.workerImage = workerImage;
+    report.gatewayImage = gatewayImage;
     report.helperImage = helperImage;
     report.substrate = JSON.parse(docker(['version', '--format', '{{json .Server}}']));
     report.security = receipt;
@@ -467,6 +481,16 @@ networks: !reset {}
       assert.equal(entries.filter((e) => e.path === '/delayed').length, 1);
       report.completed++;
       report.duplicatesPrevented++;
+      const metrics = docker(['exec', worker, 'node', 'scripts/fleet.mjs', 'metrics', configPath]);
+      assert(
+        !metrics.includes(id) && !metrics.includes(site) && !metrics.includes('interrupted-read'),
+      );
+      const lines = new Set(metrics.split('\n'));
+      assert(lines.has('agentlane_fleet_jobs{state="succeeded"} ' + report.completed));
+      assert(
+        lines.has('agentlane_fleet_lifecycle_events_total{event="recovery_after_dispatch"} 1'),
+      );
+      report.metricsChecks = report.completed;
       const monitor = cli('monitor');
       const observedJobRows = monitor.jobs.length;
       delete monitor.jobs;
@@ -503,10 +527,11 @@ networks: !reset {}
     report.ledger = ledger();
     report.finished = new Date().toISOString();
     report.elapsedMs = Date.now() - began;
-    report.status = 'passed';
+    report.status = 'cleaning';
     save();
     cleanup.push({
       workerImage,
+      gatewayImage,
       helperImage,
       ...receipt,
       verifiedExtractions: cycles,
@@ -517,7 +542,7 @@ networks: !reset {}
     report.status = 'failed';
     report.failures.push({
       code: error.code || error.name,
-      message: String(error.message).slice(0, 200),
+      step: report.completed,
     });
     save();
     throw error;
@@ -530,8 +555,9 @@ networks: !reset {}
       process.removeListener('SIGTERM', stop);
       process.removeListener('SIGINT', stop);
       report.cleanup = true;
+      if (report.status === 'cleaning') report.status = 'passed';
       save();
     }
   }
   console.log(JSON.stringify({ ...cleanup[0], cleanup: true }));
-} else throw Error('Run with orchestrate and a prebuilt worker image tag');
+} else throw Error('Use orchestrate WORKER_IMAGE FIXTURE_IMAGE GATEWAY_IMAGE');
