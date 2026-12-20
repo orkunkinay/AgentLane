@@ -1,4 +1,4 @@
-// Chrome-only deliberate focus changes in a disposable headless fixture.
+// Chrome-only deliberate focus changes in a disposable fixture.
 // This fixture cannot establish physical keyboard, pointer, clipboard or Space safety.
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -6,7 +6,6 @@ import { pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { createRig } from './benchmark/rig.mjs';
 import { createReportOutput } from './report-output.mjs';
 
 const check = (condition, code) => {
@@ -20,13 +19,16 @@ async function until(predicate) {
   } while (performance.now() < deadline);
   throw Error('FIXTURE_CONDITION_TIMEOUT');
 }
-export async function runTakeoverScope() {
-  const output = createReportOutput('takeover-scope');
+export async function runTakeoverScope(virtualRig) {
+  const createRig = virtualRig ?? (await import('./benchmark/rig.mjs')).createRig;
+  const output = createReportOutput('takeover-scope', virtualRig ? { root: '/tmp' } : undefined);
   const effects = { owner: 0, peer: 0, unexpected: 0 };
   const report = {
     schema: 1,
     success: false,
     stage: 'setup',
+    mode: virtualRig ? 'private-xvfb' : 'headless',
+    flags: [],
     checks: {},
     effects,
     failures: [],
@@ -35,7 +37,7 @@ export async function runTakeoverScope() {
     clipboard: null,
     spaces: null,
     limitations: [
-      'Headless Chrome window flags and actual MCP requests only; no physical desktop evidence.',
+      'Chrome window flags and actual MCP requests only. No physical desktop evidence.',
       'One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.',
       'Deliberate Chrome focus changes occur only inside the rig-owned disposable profile.',
     ],
@@ -77,12 +79,29 @@ export async function runTakeoverScope() {
       timeout: 15000,
       resourceMode: 'conserve',
     });
+    report.browser = rig.metadata.browserVersion.product;
+    const flags = async (phase) => {
+      const value = await rig.worker.evaluate(async (human) => {
+        const lane = globalThis.benchLane;
+        const windows = await chrome.windows.getAll();
+        return {
+          agent: windows.find((w) => w.id === lane.windowId)?.focused,
+          usual: windows.find((w) => w.id === human)?.focused,
+          focused: windows.filter((w) => w.focused).length,
+          epoch: lane.focusEpoch,
+        };
+      }, rig.metadata.humanWindow);
+      report.flags.push({ phase, ...value });
+      return value;
+    };
+    report.stage = 'consent';
     const popup = rig.human2;
     await popup.goto(new URL('setup.html', rig.worker.url()).href);
     await popup.locator('#origins').fill(origin);
     await popup.locator('#consent').check();
     await popup.locator('#prepare').click();
     await popup.locator('#access-consent').waitFor({ state: 'hidden' });
+    report.stage = 'open-owners';
     await rig.call('open', { url: origin + '/agent' });
     const page = await rig.ready();
     await rig.call('screenshot');
@@ -152,6 +171,7 @@ export async function runTakeoverScope() {
       'WARNING_NOT_BEFORE_FOCUS_ACTION',
     );
     report.checks.priorWarning = true;
+    await flags('held');
     const focusEpoch = await rig.worker.evaluate(() => globalThis.benchLane.focusEpoch);
     await row.getByRole('button', { name: 'Open this tab', exact: true }).click();
     await until(() =>
@@ -164,31 +184,46 @@ export async function runTakeoverScope() {
       rig.worker.evaluate((epoch) => globalThis.benchLane.focusEpoch > epoch, focusEpoch),
     );
     report.stage = 'focused';
+    await flags('opened');
     await callPeer('screenshot', {}, 'FOCUS_ISOLATION_UNSUPPORTED');
     await callPeer('click', { frame: old.frame, x: 100, y: 140 }, 'FOCUS_ISOLATION_UNSUPPORTED');
     check(effects.peer === 0 && effects.owner === 0, 'FOCUSED_INPUT_EFFECT');
     report.checks.peerBlockedWhileWindowFocused = true;
     const focusedPeer = await callPeer('open', { action: 'status' });
     check(focusedPeer.surface.control === 'AGENT_CONTROL', 'PEER_CONTROL_CHANGED');
-    report.stage = 'return';
+    report.stage = 'return-focus';
     // Simulated human returns to the fixture-owned usual window, then explicitly hands back.
     await rig.worker.evaluate(
       (id) => chrome.windows.update(id, { focused: true }),
       rig.metadata.humanWindow,
     );
-    await until(() =>
-      rig.worker.evaluate(
-        async () => !(await chrome.windows.get(globalThis.benchLane.windowId)).focused,
-      ),
-    );
+    try {
+      await until(() =>
+        rig.worker.evaluate(async (human) => {
+          const windows = await chrome.windows.getAll();
+          return (
+            windows.find((w) => w.id === human)?.focused === true &&
+            windows.find((w) => w.id === globalThis.benchLane.windowId)?.focused === false
+          );
+        }, rig.metadata.humanWindow),
+      );
+    } catch {
+      const final = await flags('return-timeout');
+      check(final.focused !== 2, 'SIMULTANEOUS_FOCUS_REPORTED');
+      throw Error('Focus did not return');
+    }
+    await flags('returned');
+    report.stage = 'handback';
     await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
     await until(
       async () =>
         (await rig.call('open', { action: 'status' })).surface.control === 'AGENT_CONTROL',
     );
+    report.stage = 'stale-frame';
     await callPeer('click', { frame: old.frame, x: 100, y: 140 }, 'OBSERVATION_REQUIRED');
     check(effects.peer === 0 && effects.owner === 0, 'STALE_INPUT_EFFECT');
     report.checks.stalePeerFrameRefused = true;
+    report.stage = 'fresh-input';
     const freshPeer = await callPeer('screenshot', { guardPoint: { x: 100, y: 140 } });
     await callPeer('click', { frame: freshPeer.frame, x: 100, y: 140 });
     await peerTarget.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
@@ -216,6 +251,7 @@ export async function runTakeoverScope() {
     report.checks.explicitHandbackAndFreshObservationRecovered = true;
     report.checks.ownershipPreserved = true;
     report.checks.humanDraftUnchanged = true;
+    report.stage = 'complete';
   } catch (error) {
     // Only fixture-authored codes may leave this process.
     const code =
@@ -236,6 +272,11 @@ export async function runTakeoverScope() {
     }
     server.closeAllConnections();
     if (server.listening) await new Promise((done) => server.close(done));
+    if (
+      report.checks.humanDraftUnchanged &&
+      (effects.peer !== 1 || effects.owner !== 1 || effects.unexpected !== 0)
+    )
+      report.failures.push({ stage: 'cleanup', code: 'LATE_EFFECT' });
     report.success = report.checks.humanDraftUnchanged === true && report.failures.length === 0;
     output.write(report);
   }
