@@ -1,4 +1,4 @@
-# Architecture: visual capability lanes
+# Browser execution architecture
 
 The ownership unit is an interaction surface, not a macOS keyboard or a copy of a
 user's credentials. A lane is a dedicated normal Chrome window in the existing
@@ -19,6 +19,45 @@ flowchart LR
   T --> S
 ```
 
+## Execution paths
+
+This is unreleased 0.2.0 source. The historical store 0.1.1 archive has a smaller
+visual contract. Installed extensions and running hosts retain their own code
+until upgraded. [Migration](MIGRATION.md) describes component matching.
+
+The personal visual path has eight public MCP names in `src/mcp.js`. Each name
+has a bounded schema; source options include handoff/recovery, structural
+observation and explicit file transfers. These names are not the native broker's
+operation set. The broker routes host-assigned identities and enforces admission,
+queue limits and private journal semantics. Raw CDP, executable page code,
+credential extraction and unrelated-tab selection are absent from the public API.
+
+The [SDK](platform/SDK.md) in `src/platform` adds a trusted application path to the
+same personal Chrome boundary. A private one-use grant binds the browser
+environment, exact destinations, observation roles, named actions and budgets.
+`chrome.js` mediates a scoped ephemeral connection. `policy.js` and `grants.js`
+validate authority at broker dispatch. `session.js` composes deterministic work,
+observation proposals, model planning, extraction and objective execution.
+`inference.js` restricts each adapter's role/image inputs and usage budget.
+No label reads, model authority or scrolling are enabled by default. Separate
+optional SDK disclosure version 3 accompanies visual disclosure version 4.
+
+`isolated.js` implements the compatible isolated execution path in fresh sandboxed
+Chromium without the personal profile. `pool.js`, `fleet.js` and `worker.js`
+provide bounded allocation, durable claims and collection. The public worker uses
+exact public HTTPS origins and GET/HEAD requests through a constrained proxy.
+OS/container networking must prevent direct egress around that proxy. Separate
+private-network configurations require explicit operator setup and evidence.
+This is a separate isolation boundary, with no inherited personal credentials.
+See [deployment](platform/DEPLOYMENT.md), [fleet](platform/FLEET.md),
+[pool](platform/POOL.md) and [egress](platform/EGRESS.md).
+
+[Delegated ports](platform/PORT.md) expose fixed supervisor aliases over inherited
+child pipes. `port.js` accepts increasing request numbers and fixed operations;
+it does not grant arbitrary SDK access or create an OS sandbox. The supervisor
+must confine the child away from profiles, sockets, grants and provider secrets.
+A process sharing the operator's OS identity remains inside the local trust boundary.
+
 ## Lifecycle
 
 1. Human installs the recommended Chrome Web Store extension or an optional manual
@@ -31,8 +70,7 @@ flowchart LR
 2. A native port starts `src/native-host.js`. It creates a 0700 directory and 0600
    Unix socket, then sends a readiness handshake. Setup reports a connection only
    after that handshake; failed connection attempts can reuse the same lane window.
-   It refuses an existing socket instead of stealing another profile's
-   connection. Chrome's host manifest allows only the installed extension ID.
+   It refuses a live socket and only reclaims a proven stale socket under a kernel-held lock, preserving another profile's connection. Chrome's host manifest allows only the installed extension ID.
 3. Each socket gets a host-assigned random session ID. Persistent sessions prove a
    private capability bound to a browser environment; one live socket lease is allowed.
    Caller-supplied session/tab IDs are ignored. Updated source exposes explicit, exact-origin offers for extension-prepared tabs. Other tabs are outside the MCP interface.
@@ -212,3 +250,33 @@ frame before computation. A helper timeout or invalid response produces no autom
 retry. CoreText geometry differs from the historical TextKit renderer, so an upgrade
 requires a fresh observation. [Runtime setup](BACKGROUND-RUNTIME.md#native-staged-text-editor)
 and the [measured investigation](platform/APPKIT.md) describe build steps and limits.
+
+## Verification, recovery and emergency stop
+
+A dispatch receipt establishes that an operation ran. Application postconditions
+and independent receipts establish the narrower task outcome. Semantic references
+bind document identity and action semantics; internal screenshot checks detect
+many visual changes. A browser still has a final check/dispatch race. An arbitrary
+page handler or shared authenticated server can have effects beyond its visible label.
+The executor cannot make a transaction out of those effects.
+
+Objective checkpoints persist keyed scope, attempt, action and budget metadata
+without raw page text or goals. Unknown effects block automatic replay. Retirement
+can remove details while retaining replay tombstones. Fleet state retains collection
+jobs and results under explicit operator cleanup. These stores have different
+retention properties. [Checkpoints](platform/CHECKPOINTS.md),
+[operations](platform/OPERATIONS.md) and the [threat model](platform/THREATS.md)
+describe the enforcement and residual risks.
+
+The trusted popup's **Stop browser access** withdraws stored consent and disconnects
+AgentLane agents for that profile. Existing targets become release-only. The person
+reviews incomplete effects and releases held tabs before a new consent decision.
+Commands already entering Chrome may finish. Automatic handback and ordinary
+recovery cannot override the stop. Separately hosted workers use their own controls.
+
+Use the [implementation inventory](platform/inventory.json) and
+[capability catalog](platform/capabilities.json) from the reviewed checkout. Fixture
+success does not certify every website, browser version, desktop Space transition,
+provider, tenant deployment or physical non-interruption. Model output, page content
+and cached choices remain untrusted data. No release or hosted CI status follows
+from local test results.
