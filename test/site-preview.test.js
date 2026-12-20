@@ -18,7 +18,7 @@ test('preview serves only reviewed public bytes through a loopback host', async 
     assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile(path));
   }
-  for (const path of ['/', '/docs', '/privacy/', '/assets/style.css?v=10']) {
+  for (const path of ['/', '/docs', '/privacy/', '/assets/style.css?v=11']) {
     const head = await fetch(base + path, { method: 'HEAD' });
     assert.equal(head.status, 200, path);
     assert.equal(await head.text(), '');

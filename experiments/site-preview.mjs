@@ -82,6 +82,18 @@ try {
         // Playwright's animation suppression forces a restart even on paused elements.
         // Exercise the site's pause control before any screenshot with that option.
         await page.screenshot({ path: join(output, name + '.png') });
+        if (path === '/docs/') {
+          const access = page.locator('#sdk-consent');
+          await access.locator('summary').press('Enter');
+          await access.locator('img').waitFor();
+          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+            record('Expanded SDK disclosure overflows');
+          await access.screenshot({
+            path: join(output, 'access-' + width + '.png'),
+            animations: 'disabled',
+            style: '.top {position:static !important}',
+          });
+        }
         if (path === '/') {
           await checkDemo(page, reduce);
           await page.locator('#platform').screenshot({

@@ -1,6 +1,6 @@
 // Generate real UI screenshots using only a disposable Chrome for Testing profile.
 import { chromium } from 'playwright';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { copyFile, cp, mkdtemp, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
@@ -32,7 +32,10 @@ try {
     if (attempt === 99) throw Error('Disposable demo server did not become ready');
     await delay(50);
   }
-  const extension = resolve('extension');
+  // Chrome derives unpacked IDs from the path. Give the screenshot its own
+  // disposable ID even when this checkout is also a personal installation.
+  const extension = join(profile, 'extension');
+  await cp(resolve('extension'), extension, { recursive: true });
   context = await chromium.launchPersistentContext(profile, {
     chromiumSandbox: true,
     headless: true,
@@ -62,6 +65,11 @@ try {
   await page.locator('#origins').fill('https://www.google.com\nhttp://127.0.0.1:8741');
   await page.locator('#origins').blur();
   await page.locator('body').screenshot({ path: join(directory, 'lane-setup.png') });
+  await page.locator('#sdk-access > summary').click();
+  await page.locator('#semantic-consent').waitFor();
+  if (await page.locator('#semantic-consent').isChecked()) throw Error('Expected SDK opt-in');
+  await page.locator('body').screenshot({ path: join(directory, 'lane-setup-sdk.png') });
+  await page.locator('#sdk-access > summary').click();
   await page.getByRole('radio', { name: 'Any website', exact: true }).check();
   await page.locator('body').screenshot({ path: join(directory, 'lane-setup-any.png') });
 
@@ -79,7 +87,14 @@ try {
   await agent.getByRole('button', { name: 'Save note', exact: true }).click();
   await agent.locator('#result').getByText('Saved: independent visual input').waitFor();
   await agent.screenshot({ path: join(directory, 'agent-workspace.png') });
-  console.log(`Captured six disposable-profile screenshots in ${directory}`);
+  for (const file of [
+    'agent-window.png',
+    'agent-workspace.png',
+    'human-workspace.png',
+    'lane-setup.png',
+  ])
+    await copyFile(join(directory, file), resolve('assets/img', file));
+  console.log(`Captured seven disposable-profile screenshots in ${directory}`);
   console.log(`Browser: ${context.browser()?.version() || 'Chrome for Testing'}`);
 } finally {
   await context?.close();

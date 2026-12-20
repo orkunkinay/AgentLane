@@ -52,6 +52,7 @@ export const sitePaths = Object.freeze(
     'docs/images/how-agentlane-works.svg',
     'docs/images/isolated-terminal.png',
     'docs/images/lane-setup-any.png',
+    'docs/images/lane-setup-sdk.png',
     'docs/images/lane-setup.png',
     'docs/images/store-first-task.png',
   ].sort(),

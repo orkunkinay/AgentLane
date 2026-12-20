@@ -15,7 +15,7 @@
     <meta property="og:url" content="https://orkunkinay.github.io/AgentLane/docs/" />
     <meta property="og:image" content="https://orkunkinay.github.io/AgentLane/assets/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="../assets/style.css?v=10" />
+    <link rel="stylesheet" href="../assets/style.css?v=11" />
   </head>
   <body class="docpage">
     <a class="skip" href="#content">Skip to content</a>
@@ -75,6 +75,18 @@
           <p>The unreleased 0.2.0 source adds scoped SDK sessions alongside the eight existing MCP tools. Use deterministic operations for known targets, observe to propose an action, act to resolve an instruction, extract to validate structured results, and agent for a bounded objective. A dispatched action still needs an application outcome check.</p>
           <div class="platform-doc-grid"><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/SDK.md"><strong>SDK quickstart</strong><span>Sessions, model adapters and explicit grants</span></a><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/OPERATIONS.md"><strong>Production operations</strong><span>Queues, recovery, monitoring and cancellation</span></a><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/DEPLOYMENT.md"><strong>Self-hosted workers</strong><span>Sandboxed Chromium and constrained egress</span></a><a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/THREATS.md"><strong>Security boundaries</strong><span>Assets, controls and residual risks</span></a></div>
           <p>In personal Chrome, separately enable Optional SDK access in Browser settings. A grant lists exact documents, allowed actions, roles, models and budgets. Version 3 of the optional disclosure covers grouping visible fields by article. Each <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/RECORDS.md">record collection</a> also needs an explicit article limit. It exposes no labels or images by default. The popup reviews actions unless the operator has preauthorized a routine rule. Sensitive labels can still trigger review. Private credential entry suspends conflicting execution until explicit handback.</p>
+          <details id="sdk-consent">
+            <summary>Review optional SDK access in Chrome</summary>
+            <div class="sdk-choice">
+              <figure class="docfig"><a href="images/lane-setup-sdk.png"><img src="images/lane-setup-sdk.png" width="384" height="679" loading="lazy" alt="Source setup with the separate SDK disclosure expanded and both consent boxes unchecked." /></a><figcaption>Full setup contents. Scroll in the Chrome popup to see the complete disclosure.</figcaption></figure>
+              <div>
+                <p>Leave this option off for visual MCP tasks. Enable it only for a trusted local application. Text, images and files can contain private data.</p>
+                <p>Review each grant and its model permissions separately. Check the exact action, destination and supplied value before approving a request.</p>
+                <p>Use <b>Take control</b> to pause one tab. <b>Stop browser access</b> disconnects this profile’s AgentLane clients. Check any action that might still finish before you release a tab.</p>
+                <p><a href="../privacy/">Read the privacy policy</a> · <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/STOP.md">Stop and recovery guide</a></p>
+              </div>
+            </div>
+          </details>
           <div class="code"><pre><code>npm ci --ignore-scripts
 node node_modules/playwright/cli.js install chromium
 npm run example:platform
@@ -157,7 +169,7 @@ npm test</code></pre><button type="button" class="copy" data-copy>Copy</button><
           <p>Click <b>AgentLane</b> in Chrome's toolbar (or the puzzle-piece menu), choose where the agent may start browsing (see <a href="#websites">Starting websites</a>), review and affirm the screenshot/input disclosure (see <a href="../privacy/">privacy</a>), and click <b>Create agent window</b>. A separate window titled <b>AgentLane workspace</b> appears. Keep it <b>restored and unfocused</b>; switch back to your own window. <b>Connected</b> only appears once the local connection is confirmed; otherwise the popup shows <b>Not connected</b> with a retry.</p>
           <p>Setup images show the unreleased 0.2.0 source in a disposable profile. The store build has different controls and disclosures.</p>
           <div class="pair">
-            <img src="images/lane-setup.png" width="384" height="649" loading="lazy" alt="AgentLane setup popup with Selected websites chosen." />
+            <img src="images/lane-setup.png" width="384" height="597" loading="lazy" alt="AgentLane setup popup with Selected websites chosen." />
             <img src="images/agent-window.png" width="1280" height="800" loading="lazy" alt="The empty AgentLane workspace window." />
           </div>
           <h3 id="install-5">5. Connect your agent</h3>
@@ -184,7 +196,7 @@ Show me the result, then close your owned tab.</code></pre><button type="button"
 http://127.0.0.1:8741</code></pre><button type="button" class="copy" data-copy>Copy</button></div>
           <p>Settings persist across popup reopening and browser restarts and can only be changed when no agent sessions are active. Empty or invalid older settings stay in Selected websites mode and never enable Any website. <b>Store 0.1.1 restricts direct tool opening/navigation only.</b> Unreleased 0.2.0 also checks document redirects, links/forms and child documents through tab-scoped browser rules. Other page requests remain unfiltered.</p>
           <div class="pair">
-            <img src="images/lane-setup-any.png" width="384" height="519" loading="lazy" alt="AgentLane setup with Any website chosen." />
+            <img src="images/lane-setup-any.png" width="384" height="481" loading="lazy" alt="AgentLane setup with Any website chosen." />
           </div>
         </section>
 

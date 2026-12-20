@@ -1179,6 +1179,9 @@ html:not(.js) .motion-toggle {display: none;}
   .stage-note {
     display: none;
   }
+  .shared::before {
+    content: 'Illustration · ';
+  }
   .track {
     grid-template-columns: 44px 1fr;
   }
@@ -2524,6 +2527,21 @@ html:not(.js) button.copy {
 .platform-contract p,.platform-status {font-size:13px;line-height:1.7;color:#4a4538;margin:0;}
 .platform-dot {width:9px;height:9px;flex-shrink:0;background:#db5a25;border-radius:50%;margin-top:7px;}
 .platform-status {border-top:1px solid #d2cbbb;padding-top:18px;}
+.sdk-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 296px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px;
+  align-items: start;
+}
+.sdk-choice .docfig {margin: 0;}
+.sdk-choice img {display: block; width: 100%;}
+.doc .sdk-choice p {padding: 0; margin: 0 0 1em;}
+.doc .sdk-choice p:last-child {margin: 0;}
+@media (max-width: 740px) {
+  .sdk-choice {grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px;}
+  .sdk-choice .docfig {max-width: 384px; margin-inline: auto;}
+}
 .platform-doc-grid {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0;}
 .platform-doc-grid a {border:1px solid #d2cbbb;border-radius:8px;padding:18px;text-decoration:none;}
 .platform-doc-grid strong,.platform-doc-grid span {display:block;}
