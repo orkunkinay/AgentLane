@@ -2,6 +2,15 @@
 
 ## 0.2.0 — unreleased source
 
+- [Background handback](docs/platform/TAKEOVER-SCOPE.md) now refuses
+  input and navigation on selected tabs. An explicit return can switch
+  from the held tab to the verified workspace start page. Offers wait
+  for the displayed origin to finish loading. Capture staging returns
+  to the start page before issuing a fresh input frame.
+- [Source verification](docs/platform/SOURCE-INTEGRITY.md) checks the
+  exact extracted tree, generated notices, software bill of materials
+  and expected revision before installation.
+
 - [Browser admission](docs/platform/ADMISSION.md) now waits briefly for
   rate capacity before capture. A ready peer can pass an owner waiting for
   its own refill. Scoped sessions report their own admission waits.

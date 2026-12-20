@@ -97,6 +97,14 @@ but the broker continues to accept separate legacy connections for compatibility
 Do not give an untrusted client direct same-UID broker access and claim that a scoped
 session limits all of its authority.
 
+A tab may still be selected inside an unfocused window. In the current source,
+the extension checks both states before each input phase. An activation revokes
+that owner's observation and pending review. A person handing a selected tab
+back can authorize switching to the live workspace start page. A competing
+window or tab change can race Chrome's asynchronous checks. Reconcile a
+[partly delivered input](docs/platform/TAKEOVER-SCOPE.md) before proceeding.
+Never inject a compensating release into a tab the person may now control.
+
 A trusted supervisor can [delegate fixed operations](docs/platform/PORT.md)
 over two inherited pipes. Each alias has a use cap. Calls carry a sequence
 number and no user parameters. Pipe loss closes the dedicated scoped session.

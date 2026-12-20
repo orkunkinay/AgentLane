@@ -15,6 +15,17 @@ Both directions require the exact destination extension ID and finished sessions
 
 ## Source upgrade and rollback
 
+For a source ZIP, first [verify the fresh extraction](platform/SOURCE-INTEGRITY.md)
+from a trusted checkout using the expected revision. Format 2 includes the generated
+notices and software bill of materials. Regenerate older distributions from their
+reviewed source before applying the new integrity check.
+
+A selected task tab can now produce `BACKGROUND_TAB_REQUIRED`. Keep the existing
+**AgentLane workspace** start tab available. Select that start tab, switch back
+to your usual window and let the agent observe again. Clear stale client code
+that repeatedly tries input or selects a peer after a refusal. The eight MCP
+tool names remain unchanged.
+
 The repository contains version 0.2.0 source. The recorded store submission is
 version 0.1.1 in [submission-status.json](store/submission-status.json), dated
 2026-11-17. That record and the later installation captures are historical evidence.
