@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "buildInputs": "720ceadababc418b38846c6d4049d6ba248ba358",
+  "runtime": {
+    "image": "sha256:9e1cb4c3a2ebfb57ecfbd4642cc5d42e676ff7eea6ce391da4f42e03ba709f27",
+    "architecture": "amd64"
+  },
+  "runnerImage": "sha256:6c88b35d7d2378584fb49ee07423beeedba9ced14ca1c790aa81953e4e5ee7c7",
+  "started": "2026-12-20T17:08:01.439041334Z",
+  "finished": "2026-12-20T17:10:09.648155879Z",
+  "wallMs": 128209,
+  "substrate": {
+    "hostArchitecture": "arm64",
+    "guestArchitecture": "x86_64",
+    "emulator": "QEMU 7.2.22 software TCG",
+    "kernel": "6.1.0-59-cloud-amd64"
+  },
+  "guest": {
+    "memoryMiB": 1280,
+    "vcpus": 1,
+    "tcgCacheMiB": 32,
+    "cpu": "Nehalem",
+    "machine": "q35",
+    "nic": "none",
+    "uid": 1000,
+    "gid": 1000,
+    "allFiveCapabilityMasksZero": true,
+    "chromiumSandbox": true
+  },
+  "outer": {
+    "memoryBytes": 1879048192,
+    "memoryPlusSwapBytes": 1879048192,
+    "cpus": 2,
+    "pids": 128,
+    "user": "1000:1000",
+    "network": "none",
+    "capabilities": [],
+    "noNewPrivileges": true,
+    "readOnly": true,
+    "qemuSeccompSandbox": true,
+    "tmpfsMiB": {
+      "temporary": 64,
+      "snapshot": 128
+    },
+    "qemuTimeoutSeconds": 900,
+    "wrapperTimeoutSeconds": 930,
+    "killGraceSeconds": 5
+  },
+  "headroom": {
+    "recordedKiB": 2572916,
+    "requiredKiB": 2359296,
+    "rule": "1792 MiB outer limit plus at least 512 MiB VM available margin"
+  },
+  "metrics": {
+    "scope": "Outer QEMU container cgroup includes guest RAM, emulator, backing-file cache and tmpfs; guest Chromium is within guest RAM. Guest meminfo is distinct from outer cgroup accounting. Concurrent console output can interleave samples.",
+    "outerIntervalSeconds": 2,
+    "guestIntervalSeconds": 5,
+    "parsedPeakSamples": 63,
+    "cgroupPeakBytes": 1116659712,
+    "sampledCgroupCurrentMaxBytes": 1114562560,
+    "sampledQemuRssMaxKiB": 821436,
+    "sampledGuestAvailableMinKiB": 924588,
+    "sampledGuestAvailableMaxKiB": 1145000,
+    "sampledOuterSwapBytes": 0,
+    "nonzeroSampledOomEvents": false
+  },
+  "results": {
+    "sandboxEvent": "sandbox_fixture_passed",
+    "browser": "159.0.8154.112",
+    "collectionEvent": "synthetic_collection_passed",
+    "verifiedCollections": 1,
+    "duplicateRequests": 0,
+    "unauthorizedPathDenied": true,
+    "productionEgressTested": false,
+    "sandboxExitMarker": 0,
+    "collectionExitMarker": 0,
+    "outerExitMarker": 0,
+    "dockerExit": 0,
+    "dockerOomKilled": false,
+    "normalGuestPoweroff": true
+  },
+  "integrity": {
+    "allEightRetainedInputHashesMatched": true,
+    "hashes": {
+      "rootfs.tar": "8f3626f49af32f9c599217f39df82b197d9054c9a9563b1bbac65900eb8bb574",
+      "guest.ext4": "55aea1f01d9f2b7a68aeb3be3cf4a56437ad9d2e365bb5698eed22678bca734d",
+      "vmlinuz": "6e571b30ca2dee3ec868c8515ddd6a66bc60d2f2ed16f7b83c4aca02950f2597",
+      "initrd": "9de6b34515e3b4ee80d7ba665bdbd24c2d38c4aa06cb35284ee83a769a25b1aa",
+      "guest-busybox": "b01eaede758499526db8c8ccd159b0f773ef0ecb29c25952e5c1042f5168e4ec",
+      "guest-launch": "dd679c68e1a068da16e36e5161d75f99bb3df52e70eba6ea3ee0073b391ac28f",
+      "guest-init": "29ec337648c33f5a2b02eebbcafb5e3f288027b1194f06d607a2f41607d8baea",
+      "measure.sh": "9d46665a11d86bd3bd6874ff20b4bcdb39a60ed0f0d921e41ddd152da154378b"
+    },
+    "limitedScriptSha256": "830f70c0fb74f64e40b0264314fbe237c039e6c8187857c4be08cff50e18def6",
+    "guestLogSha256": "8565c4bc72d0e26b8213a039dc1eedc501724fe8e5c86d194965bdc8a2ceacb2",
+    "limitedResultSha256": "d29fb0f698fccc1c00434dceaf840b221d87ec60621015184e1302e75f9dd402"
+  },
+  "cleanup": {
+    "immutableCreatedContainerAbsenceIndependentlyVerifiedByCoordinator": true,
+    "cleanupBoundToSuccessfulCreateId": true,
+    "reviewWasReadOnly": true
+  },
+  "commands": {
+    "qemu": "qemu-system-x86_64 -accel tcg,thread=single,tb-size=32 -machine q35 -cpu Nehalem -smp 1 -m 1280 -nic none -display none -serial stdio -no-reboot -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny -kernel <retained-kernel> -initrd <retained-initrd> -append <offline-guest-boot> -drive <read-only-backed-snapshot>",
+    "dockerCreate": "--pull never --network none --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true --read-only --memory 1792m --memory-swap 1792m --cpus 2 --pids-limit 128"
+  },
+  "limitations": [
+    "Full-system emulated smoke on a reconstructed image filesystem; not native amd64 or actual amd64 Compose qualification.",
+    "Synthetic loopback collection uses an injected logical-origin adapter; production HTTPS egress and deployment isolation are not established.",
+    "One passing run is not a performance, endurance, multi-tenant security or human noninterruption guarantee.",
+    "Earlier OOM and other failed attempts remain separate evidence; this result does not explain their precise allocation causes."
+  ]
+}

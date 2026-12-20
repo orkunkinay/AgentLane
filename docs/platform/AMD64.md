@@ -1,5 +1,35 @@
 # amd64 runtime qualification
 
+The locked `720cead` runtime passed both smokes on 2026-12-20 at 17:08–17:10 UTC
+in one full-system x86_64 TCG guest. The exact runtime was
+`sha256:9e1cb4c3a2ebfb57ecfbd4642cc5d42e676ff7eea6ce391da4f42e03ba709f27`.
+The retained input hash checks all matched. With a 1280 MiB guest, 32 MiB TCG cache
+and one guest vCPU, the outer container had a **1792 MiB memory and memory-plus-swap
+ceiling**, two CPUs and 128 PIDs. Recorded VM available memory was 2,572,916 KiB,
+above the required outer limit plus 512 MiB margin. Network-none, capability drops,
+no-new-privileges, read-only mounts and QEMU's seccomp sandbox remained enabled.
+
+Chromium `159.0.8154.112` passed sandbox startup under UID/GID 1000 with all five
+capability masks zero. Collection verified one synthetic result, zero duplicate
+requests and unauthorized-path denial. Both smoke exit markers and the outer exit
+were zero. The guest powered off normally after about 126 guest seconds; container
+wall time was 128,209 ms. Docker recorded no OOM kill, and the coordinator verified
+absence of the exact successfully created container after cleanup.
+
+Parsed outer cgroup peak memory was 1,116,659,712 bytes and sampled QEMU RSS peaked
+at 821,436 KiB. Sampled guest available memory ranged from 924,588 to 1,145,000 KiB;
+outer swap samples were zero. These are different accounting scopes: guest browser
+memory is already inside QEMU's guest RAM. Console output can interleave metric
+samples. The [sanitized receipt](results/amd64-locks.json) records hashes, bounds,
+commands and measurement limits. This read-only review used retained data and
+issued no Docker or guest commands.
+
+This establishes an emulated smoke result for the recorded filesystem, not native
+amd64 or actual amd64 Compose qualification. Production HTTPS egress was not tested:
+the collection fixture uses loopback with an injected logical-origin adapter. No
+production isolation, performance, endurance or physical noninterruption claim
+follows. Earlier failures below remain valid evidence.
+
 The protected runtime image was retested on 2026-12-20 at 03:46 UTC using only
 the retained offline guest resources. Image
 `sha256:d78f6ff757dbc2ab3c872eb6c582b7b02bbfa9c7e67ecd08903c82e2df0b1804`
@@ -33,27 +63,11 @@ would reserve 288 MiB more headroom, but must independently pass both smokes. A
 larger outer ceiling would require separate authorization and a distinct result.
 No follow-up guest was launched as part of this receipt.
 
-The measured smaller-guest follow-up was authorized but deferred after resource
-preflight: the shared Docker VM reported 7.75 GiB total RAM and 37 running
-containers with substantial active memory use. No already-installed macOS
-`qemu-system-x86_64` executable was found on PATH, and no software was installed.
-To preserve existing workloads, no guest or waiting automation was started.
-Private one-shot scripts are retained under
-`artifacts/platform/amd64-guest/protected-measured-202612200351/`. After a fresh
-headroom check and explicit continuation, run from the repository root:
-
-```sh
-sh artifacts/platform/amd64-guest/protected-measured-202612200351/resume.sh
-```
-
-That script checks the retained archive digest, reconstructs a new test disk
-offline and runs one guest with a 1280 MiB guest allocation and 32 MiB TCG cache.
-It retains the original outer limits and security controls, samples outer cgroup
-memory and QEMU RSS every two seconds and guest `/proc/meminfo` every five seconds,
-then retains the inspection receipt and removes only its unique test container.
-It refuses an existing container name or prior receipt. Script SHA-256:
-`791a5afc84352401d04de19eb9b706c1412e9074dbd439ec5c6117e88a8dc265`.
-The scripts passed shell syntax checks; this smaller configuration is untested.
+The smaller-guest follow-up was initially deferred because the shared Docker VM
+had insufficient headroom. No native macOS QEMU executable was available, and no
+software was installed. Those deferred private scripts are historical inputs,
+not current launch instructions. Any later qualification needs a fresh exact image
+export, explicit headroom authorization, bounded execution and a new receipt.
 
 On 2026-12-20, the exact locally built Linux amd64 runtime passed sandbox startup
 and synthetic collection inside a full-system x86_64 guest on the arm64 development
