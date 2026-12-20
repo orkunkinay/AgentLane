@@ -4,29 +4,55 @@
 
 **Your AI agent wants to use Chrome. So do you.**
 
-Keep using your logged-in Chrome while agents work in their own visual lanes.
+Keep working in your signed-in Chrome while several agents use their own tabs.
+They share the profile's logins and account effects. You can pause a single tab,
+take over for private input, or [stop access for this profile](docs/platform/STOP.md).
 
-The unreleased background runtime also lets an agent edit a separate Git worktree,
-run tests in an offline terminal, or finish a queued browser workflow after its
-client disconnects. Review changes, inspect progress and pause managed activity
-from VS Code. [Runtime setup](docs/BACKGROUND-RUNTIME.md) ·
-[Engineering report and measured limits](docs/RUNTIME-VALIDATION.md).
+> **0.2.0 source preview.** Review the [security model](SECURITY.md) before
+> loading this extension. It requests broad debugger, HTTP(S) host and
+> declarativeNetRequest permissions. The [recorded store submission](docs/store/submission-status.json)
+> was 0.1.1. Check the installed version in `chrome://extensions` before
+> relying on source-only controls.
 
-> **0.2.0 source is unreleased.** It adds per-owner scheduling, same-tab bridge
-> recovery, opt-in adapter restart recovery, guarded documents, a metadata journal,
-> explicit tab sharing and contextual human handoff. It adds broad HTTP(S) host access and
-> declarativeNetRequest permission; review before loading source. The verified store version
-> is still 0.1.1. [Coordination, setup and exact recovery limits](docs/COORDINATION.md).
+| I want to… | Start here |
+| --- | --- |
+| Give a trusted coding agent a visual task | [Connect a local MCP client](#first-time-installation). Eight tools operate on the assigned tab in a separate window. |
+| Build an application with explicit grants | [Use the typed JavaScript SDK](docs/platform/SDK.md). Combine deterministic actions, instruction resolution, visual checks, structured extraction and bounded objectives. |
+| Collect public listings on a server | [Deploy isolated Chromium workers](docs/platform/DEPLOYMENT.md) with a private queue and restricted HTTPS access. [Run two event batches](docs/platform/RECURRING-EVENTS.md) with private receipts. |
+| Recover an interrupted objective | [Inspect checkpoints](docs/platform/CHECKPOINTS.md) and [reconcile uncertain outcomes](docs/platform/OPERATIONS.md). A dispatched click alone does not establish success. |
+| Integrate a separately confined client | [Delegate fixed operations over pipes](docs/platform/PORT.md) with a Python example. |
+| Run offline terminal or staged editor jobs | [Use the optional background runtime](docs/BACKGROUND-RUNTIME.md) and [review its measured limits](docs/RUNTIME-VALIDATION.md). |
 
-**Website and documentation:** open [`index.html`](index.html) (static; served by GitHub Pages) or run `npm run site` and visit <http://localhost:4173>. Check it with `npm run check:site`.
+## Try the SDK without a personal profile
 
-AgentLane is a Chrome extension and local MCP server. It gives the agent a separate
-interaction surface inside your existing Chrome profile: real screenshots, clicks,
-scrolling and typing, with no profile copy or cookie export.
+From this checkout with Node.js 22.13.0 or newer, run the disposable
+Chrome examples. They use local fixtures and need no account, installed
+extension or hosted model. The personal browser route is tested on macOS.
+
+```sh
+npm ci --ignore-scripts
+node node_modules/playwright/cli.js install chromium
+npm run example:platform
+npm run example:objective
+```
+
+The [first example](examples/try-platform.mjs) opens a synthetic event,
+[checks a heading, finds a button and verifies the result](examples/event-details.mjs)
+before collecting three typed fields without model calls. The
+[second](examples/try-objective.mjs) uses scripted model adapters, two
+independent effects and a checkpoint. Try `node scripts/platform.mjs capabilities`
+for machine-readable operations or `node scripts/platform.mjs schema` for
+the grant format. Start coding agents at [llms.txt](llms.txt).
+
+[Architecture](docs/ARCHITECTURE.md) · [Capability comparison](docs/platform/STAGEHAND.md) ·
+[Validation and limitations](docs/VALIDATION.md) · [Implementation inventory](docs/platform/inventory.json)
+
+Preview the static [website](index.html) with `npm run site` at
+<http://127.0.0.1:4173>. Check it with `npm run check:site`.
 
 ![Diagram: your keyboard and mouse control your usual Chrome window; the agent uses screenshots and tab-targeted input in a separate restored window, sharing the existing profile.](docs/images/how-agentlane-works.svg)
 
-**Experimental, with a working tested path.** Normal Chrome 157 passed a visual
+**Historical personal-browser result.** Normal Chrome 157 passed a visual
 workflow, an existing Google sign-in check and 138 workflow rounds / 2,208 tool calls
 in 120.7 seconds. The human confirmed active Chrome use without interference during
 that run. Native dialogs, popups, individual Space transitions and arbitrary sites
@@ -77,22 +103,27 @@ server enabled. Do not switch to native Computer Use as a fallback for this task
 
 ## First-time installation
 
-You need **macOS, Google Chrome 134+ and Node.js 22.13+**. The supported integration is MCP;
-AgentLane does not replace Codex's native Computer Use backend. Linux and other browser
-support remain unverified; Windows is not supported in this build.
+For the personal browser, use **macOS, Google Chrome 134+ and Node.js 22.13+**.
+The following steps connect a visual MCP client. A trusted SDK application uses
+the [matching source build](docs/MANUAL-SETUP.md) and its own grants. The
+[Linux worker](docs/platform/DEPLOYMENT.md) runs a separate disposable
+browser. Windows and other personal browser configurations are unqualified.
+AgentLane does not replace a client's native desktop tools.
 
 ### 1. Prepare this checkout and the agent skill
 
-Download or clone this repository, then open a terminal in its root directory:
+Keep the checkout and Node executable outside Desktop, Documents and Downloads
+on macOS. Chrome can stall before the host starts in those locations.
+[Startup evidence and diagnostics](docs/platform/MINIMUM-NODE.md).
+From a permanent checkout such as `~/Developer/AgentLane`, run
 
 ```sh
-npm ci
-npm test
+npm ci --ignore-scripts
 node scripts/install-skill.mjs
 ```
 
-Keep the checkout at this location after installation: the native launcher and MCP
-configuration point to its files.
+The native launcher and MCP configuration point to this location.
+For full local source validation, see [development checks](#development-and-reproducibility).
 
 ### 2. Choose an extension installation
 
@@ -108,12 +139,10 @@ is not the whole setup: the checkout, local bridge and MCP server below are stil
 required. Follow the [illustrated store setup guide](docs/STORE-SETUP.md), including
 [repairing an older unpacked installation](docs/STORE-SETUP.md#switching-from-an-unpacked-extension).
 
-**Manual download (latest repository changes).** To try updates before they reach
-the store, [download the main-branch ZIP](https://github.com/orkunkinay/AgentLane/archive/refs/heads/main.zip)
-and follow the [manual installation and update guide](docs/MANUAL-SETUP.md).
+**Manual source build.** To try this checkout, follow the [manual installation and update guide](docs/MANUAL-SETUP.md) using its exact revision and matching helper.
 This route uses Developer mode and Load unpacked, requires manual updates, and may
 include changes that have not completed store review. Register its own extension ID,
-not the store ID. Both routes need the local bridge and MCP server.
+which differs from the store ID. Both routes require the local bridge. Visual MCP use also requires the local MCP server.
 
 Extension developers can also use the [contributor setup](CONTRIBUTING.md#extension-development).
 
@@ -164,20 +193,23 @@ The protocol, hostname and port must match; `localhost` and `127.0.0.1` differ.
 
 <img src="docs/images/lane-setup-any.png" alt="AgentLane setup with Any website chosen and the existing-logins explanation." width="384">
 
-Review and accept the screenshot/input disclosure. The [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/) explains the data path through your MCP client and AI provider.
+Review the screenshot and input disclosure before accepting it. Leave **Optional
+SDK access** off for visual MCP use. SDK applications need a separate decision
+and a grant. The [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/) explains the data path through your MCP client and AI provider.
 
 Click **Create agent window**. You should see a separate Chrome window titled
 **AgentLane workspace**. Keep that window restored and switch back to your own window.
-The screenshot above is the real extension UI, populated with example websites.
+These setup images show the unreleased source in a disposable profile with example websites.
 **Connected** appears only after the local connection is confirmed. If installation
 is incomplete, the panel shows **Not connected** and offers a retry.
 
 ![The redesigned empty agent window with instructions to keep it open and return to your usual window.](docs/images/agent-window.png)
 
-**Store 0.1.1:** Selected websites restricts direct opening/navigation; links,
-redirects and iframes can leave the list. **Unreleased 0.2.0 source:** browser-held
-rules also restrict main/subframe document destinations and suppress popup/modal/
-download capabilities. Ordinary subresource traffic and account effects remain shared.
+In 0.1.1, Selected websites restricts direct opening and navigation. Links,
+redirects and iframes can leave the list. Source 0.2.0 also restricts main
+and embedded document destinations and suppresses common popup, modal and
+download UI. Authorized [bounded file transfers](docs/platform/FILES.md)
+remain available. Ordinary subresource traffic and account effects remain shared.
 Read [browser boundaries](docs/BROWSER-BOUNDARIES.md), [session continuity](docs/SESSION-CONTINUITY.md)
 and [physical acceptance](docs/PHYSICAL-ACCEPTANCE.md) for exact behavior and limits.
 
@@ -274,6 +306,7 @@ pointer, window/Space, authentication, visual workflow, durability and ownership
 | Changing browsing policy | Finish/close agent sessions, open AgentLane, choose **Selected websites** or **Any website**, edit the list if selected, and click **Save starting websites**. The existing window is reused; no reload is needed. |
 | Lane window was closed | Reopen AgentLane, click **Create agent window**, leave it unfocused, then ask for `lane_open` in the same conversation. Previous tabs and screenshot tokens are gone. |
 | Browser bridge disconnected | With source 0.2.0, the agent checks `lane_open` status, resumes its surviving tab, and takes a fresh screenshot. Click **Connect browser** if automatic recovery fails. Store 0.1.1 uses the earlier open flow. |
+| Stop all clients in this profile | Choose **Stop browser access**. Inspect incomplete actions and release the held tabs to yourself. New consent is required to reconnect. [Recovery steps](docs/platform/STOP.md) |
 | Agent reports stale frame | Take a fresh screenshot before the next input. |
 | Missing host or renderer timeout | Follow [troubleshooting](docs/TROUBLESHOOTING.md); do not copy cookies or switch to desktop input. |
 | Sign-in or another manual step | In updated source, the agent requests a handoff. In AgentLane, click **Open this tab**, finish the step, switch to your usual Chrome window and click **Hand back to agent**. |
@@ -292,8 +325,9 @@ AgentLane supplies `lane_open`, `lane_screenshot`, `lane_click`, `lane_type`, `l
 `lane_scroll`, `lane_navigate` and `lane_close`. Each logical owner controls at most one tab. Updated source adds status, explicit adoption,
 contextual handoff and same-tab resume under `lane_open`. See
 [Browser session collaboration](docs/BROWSER-COLLABORATION.md).
-Screenshots are 1100 × 760 pixels at scale 1. Every input consumes its latest
-screenshot's frame token. `Tab` is deliberately unavailable after a headed test
+The full viewport is 1100 × 760 pixels at scale 1. Input consumes a fresh
+single-use screenshot token. Observation-only screenshots and accessibility
+role summaries grant no input token. `Tab` is deliberately unavailable after a headed test
 showed it could focus browser chrome; click the next field instead. The
 [agent skill](skills/agentlane-browser/SKILL.md) gives the complete operating contract.
 
@@ -303,7 +337,7 @@ original select/options and form events remain in place; their appearance may
 change. Native select support requires Chrome with `appearance: base-select`
 (Chrome 134+). Other native pickers and dialogs remain unsupported.
 
-## What is—and is not—isolated
+## Isolation boundaries
 
 AgentLane separates the input surface from the authentication store. It avoids OS input
 injection and exposes no arbitrary JS, raw CDP, cookie extraction or human-tab
@@ -314,14 +348,14 @@ Read the [security model](SECURITY.md) before using sensitive workflows.
 
 ## Chrome Web Store release materials
 
-Version 0.1.1 is [available in the Chrome Web Store](https://chromewebstore.google.com/detail/agentlane/mpiigaljakpfmmihkahppdaaccmpgmmk)
-(public listing verified on 2026-11-18). See the [store setup guide](docs/STORE-SETUP.md).
-The [recorded submission](docs/store/submission-status.json) remains the historical
-2026-11-17 submission snapshot, not a current dashboard status.
+The [public listing](https://chromewebstore.google.com/detail/agentlane/mpiigaljakpfmmihkahppdaaccmpgmmk)
+showed 0.1.1 on 2026-11-18. The [submission snapshot](docs/store/submission-status.json)
+records the previous day's status. Consult [store setup](docs/STORE-SETUP.md)
+and check the actual installed version.
 
-
-The beta submission package contains only extension files; the local native bridge
-and MCP server remain separate prerequisites. Build and review the upload bundle:
+The upload ZIP contains only extension files. The native helper and visual
+MCP server are separate installation steps. Build and review the candidate
+using the following commands.
 
 ```sh
 npm run package:extension
@@ -337,11 +371,20 @@ A prepared package is not a claim that the item is submitted or approved.
 ## Development and reproducibility
 
 ```sh
+npm ci --ignore-scripts
+# macOS with Xcode Command Line Tools, for the optional native helpers
+npm run build:native
 npm test
 npm run format:check
-npx playwright install chromium
-npm run test:browser
+npm run typecheck
+npm run check:platform
+node node_modules/playwright/cli.js install chromium
+AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
 ```
+
+[Release checks](docs/platform/RELEASE.md) cover dependency validation, offline
+archive inspection, notices, the SBOM and rollback. [Deployment checks](docs/platform/IMAGES.md)
+cover locked worker packages, separate image scans and qualified environments.
 
 The browser experiment uses a disposable Chrome for Testing profile. It does not
 open your normal Chrome profile. For the headed macOS observer:
@@ -412,7 +455,7 @@ arbitrary-site isolation or an advantage over other browser tools.
 
 To give a coding agent a persistent copy of selected text files, initialize a new
 directory under a trusted parent. Run these commands from the checkout after
-`npm ci`. Replace the paths with your own.
+`npm ci --ignore-scripts`. Replace the paths with your own.
 
 ```sh
 node scripts/workspace.mjs init /private/path/task-a /path/to/example.txt
