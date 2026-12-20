@@ -96,6 +96,8 @@ test('recursive syntax checks include CJS and nested failures while excluding in
     'extension/manifest.json',
   ])
     await writeFile(join(root, file), '{}');
+  await mkdir(join(root, 'assets'));
+  await writeFile(join(root, 'assets/app.js'), 'void 0;');
   await mkdir(join(root, 'src/nested'));
   await mkdir(join(root, 'src/node_modules'));
   await writeFile(join(root, 'src/node_modules/ignored.js'), 'invalid source {{{');
@@ -103,8 +105,14 @@ test('recursive syntax checks include CJS and nested failures while excluding in
   const script = resolve('scripts/check.mjs');
   assert.match(
     execFileSync(process.execPath, [script], { cwd: root, encoding: 'utf8' }),
-    /Syntax checked 1 JavaScript/,
+    /Syntax checked 2 JavaScript/,
   );
+  await writeFile(join(root, 'assets/app.js'), 'invalid site script {{{');
+  assert.throws(
+    () => execFileSync(process.execPath, [script], { cwd: root, stdio: 'pipe' }),
+    (error) => error.stderr.toString().includes('assets/app.js'),
+  );
+  await writeFile(join(root, 'assets/app.js'), 'void 0;');
   await writeFile(join(root, 'src/nested/example.cjs'), 'module.exports = {;');
   assert.throws(() => execFileSync(process.execPath, [script], { cwd: root, stdio: 'pipe' }));
 });
