@@ -109,3 +109,30 @@ make that trial pass. Any revised protocol requires a new source/version record.
 Evaluate optional tab-switch diagnostics separately, without pooling them into the
 zero-tab primary acceptance count. Pure checks run with
 `node --test test/virtual-editing-plan.test.js` and do not open a display.
+
+## Predeclared response to the five-owner refusal
+
+On `525363b` all three three-owner trials passed. The third five-owner
+trial stopped one owner before its second-round click, with a shared
+`RESOURCE_BUSY` refusal. Other owners continued. This is an incomplete
+workload even though it was correctly stopped before dispatch. Keep
+that series and the two optional tab-switch trials intact.
+
+Test whether waiting for **two** spare shared units before reading an
+ordinary visual frame when at least three clients are connected can
+address the overlap. The extension can settle two ordinary reads at
+once. Keep the existing one-unit owner margin, debit only the actual
+frame cost, keep the same refill deadlines and never hold a reserved
+credit or queue input. Extra connections could slow a read-only burst.
+A deterministic interleaving must show that only the later frame waits
+while both independent inputs can pass their ordinary checks.
+
+Run three fresh pairs with five owners in automatic mode, alternating
+order starting with the control. Use `525363b` as control and the same
+1,280 MiB, two-CPU, private network-disabled setup on both sides. Require
+all 120 candidate effects, every observer check and no lost agent, with
+median workload time at most 20% above the control. Require three more
+successful three-owner trials for the candidate. An unsuccessful control
+remains in the timing comparison. If the outcome or latency bar fails,
+do not retain the change on the strength of a unit test. If both sides
+pass, report the tie and limit any claim to the deterministic race.
