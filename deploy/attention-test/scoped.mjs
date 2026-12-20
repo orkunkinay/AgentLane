@@ -144,6 +144,7 @@ export async function createScopedOwner(rig, origin, rounds = scopedRounds) {
         return metadata;
       },
       async close() {
+        metadata.captureAdmission = session.stats().captureAdmission;
         controller.abort();
         await session.close();
       },

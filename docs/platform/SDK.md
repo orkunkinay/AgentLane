@@ -180,6 +180,15 @@ close settles. The latter includes a safe error code. An event sink can miss
 events. Always await `close()` and follow [shutdown guidance](TEARDOWN.md)
 if it rejects.
 
+On a matching Chrome broker, `stats().captureAdmission` becomes available
+after the first accepted queued operation. `admitted` counts those operations,
+`rateLimited` counts how many waited for a refill and `rateDeferrals` counts
+all refill waits. `queueMs` totals the rounded admission waits and
+`maxQueueMs` is the longest. The counters cover this connection only.
+They exclude refusals before admission and say nothing about browser success.
+See [capacity and limits](ADMISSION.md). The isolated executor has its own
+worker metrics.
+
 ## Interpret outcomes
 
 `verified` means the requested evidence was observed. A protected rule needs

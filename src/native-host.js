@@ -672,7 +672,7 @@ const server = net.createServer((socket) => {
             competing: establishedClients > Number(!provisional),
           });
         };
-        const dispatch = () => {
+        const dispatch = (admission) => {
           let journaled = journalEnabled;
           let inspectionOnly = false;
           const priorOpened = client.opened;
@@ -735,7 +735,14 @@ const server = net.createServer((socket) => {
           });
           if (recoveryStatus) recoveryStatuses.add(id);
           if (m.protocol === 2 && journaled)
-            socket.write(JSON.stringify({ id: m.id, event: 'accepted', operationId: id }) + '\n');
+            socket.write(
+              JSON.stringify({
+                id: m.id,
+                event: 'accepted',
+                operationId: id,
+                ...(client.grant && admission ? { admission } : {}),
+              }) + '\n',
+            );
           send({
             id,
             session,

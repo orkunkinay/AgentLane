@@ -389,3 +389,71 @@ test('a receipt grant never crosses an older broker handshake', async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('scoped admission totals ignore stale, duplicated, unbounded or unrelated events', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  const environment = 'test-environment';
+  const samples = [
+    { queueMs: 22, rateDeferrals: 1, secret: 'private label' },
+    { queueMs: 0, rateDeferrals: 0 },
+    { queueMs: 105, rateDeferrals: 2 },
+    { queueMs: -1, rateDeferrals: 2 },
+    { queueMs: '23', rateDeferrals: 1 },
+    { queueMs: 13000, rateDeferrals: 0 },
+    { queueMs: 11, rateDeferrals: -1 },
+    { queueMs: 12, rateDeferrals: 99999999 },
+    { queueMs: 10, rateDeferrals: 1.5 },
+    null,
+  ];
+  const server = net.createServer((socket) =>
+    socket.on('data', (chunk) => {
+      const { op, id } = JSON.parse(chunk.toString());
+      const respond = (message) => socket.write(JSON.stringify({ id, ...message }) + '\n');
+      if (op === '__hello')
+        return respond({
+          result: {
+            protocol: 2,
+            journal: true,
+            browserEnvironmentId: environment,
+            scopedBrowser: 2,
+            grantBinding: {},
+          },
+        });
+      if (op === '__grant') return respond({ result: { bound: true } });
+      const receipt = {
+        event: 'accepted',
+        operationId: id,
+        admission: { queueMs: 500, rateDeferrals: 3 },
+      };
+      respond({ ...receipt, id: 'unrelated' });
+      respond({ ...receipt, admission: op === 'open' ? receipt.admission : samples.shift() });
+      respond(receipt);
+      respond({ result: { ok: true } });
+    }),
+  );
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  const client = new BrowserClient({
+    environment,
+    ephemeral: true,
+    grant: { token: 'fixture', bindingVersion: 1, policy: { actions: [] } },
+  });
+  try {
+    assert.equal((await client.call('open')).ok, true);
+    assert.equal(client.captureAdmission(), undefined);
+    const n = samples.length;
+    for (let i = 0; i < n; i++) assert.equal((await client.call('semantic')).ok, true);
+    assert.deepEqual(client.captureAdmission(), {
+      admitted: 3,
+      rateLimited: 2,
+      rateDeferrals: 3,
+      queueMs: 127,
+      maxQueueMs: 105,
+    });
+    client.captureAdmission().admitted = 0;
+    assert.equal(client.captureAdmission().admitted, 3);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});

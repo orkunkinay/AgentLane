@@ -199,3 +199,53 @@ test('admission ignores untrusted or ambiguous errors, and dispatch is never rep
   assert.deepEqual(h.errors.slice(0, -1), failures);
   assert.equal(attempts, 1);
 });
+
+test('admission reports only the wait and refill count for this request', async () => {
+  let now = 10,
+    limited = true;
+  const queue = new CaptureQueue(
+    () => 0,
+    async () => 2,
+    500,
+    () => now,
+  );
+  const admissions = [];
+  queue.enqueue(
+    { private: true },
+    (stats) => admissions.push(stats),
+    assert.fail,
+    1,
+    () => {
+      if (limited) throw refill('owner', 100);
+    },
+  );
+  queue.enqueue({}, (stats) => admissions.push(stats), assert.fail);
+  await tick();
+  limited = false;
+  now += 101;
+  queue.wake();
+  await tick();
+  assert.deepEqual(admissions, [
+    { queueMs: 0, rateDeferrals: 0 },
+    { queueMs: 101, rateDeferrals: 1 },
+  ]);
+  assert.equal(queue.stats().waiting, 0);
+});
+
+test('a final policy read that finishes after the deadline cannot reach dispatch', async () => {
+  let now = 0;
+  const queue = new CaptureQueue(
+    () => 0,
+    async () => 2,
+    500,
+    () => now,
+  );
+  const refusal = await new Promise((resolve) =>
+    queue.enqueue({}, assert.fail, resolve, 1, () => {
+      now += 500;
+    }),
+  );
+  assert.equal(refusal.details.resource.waitExpired, true);
+  assert.equal(refusal.details.mayHaveExecuted, false);
+  assert.equal(queue.stats().admitted, 0);
+});

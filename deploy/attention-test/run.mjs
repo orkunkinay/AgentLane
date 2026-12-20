@@ -100,6 +100,7 @@ const report = {
     ),
   ),
   environment: 'private Linux Xvfb container',
+  requestedPolicy: process.env.AGENTLANE_RESOURCE_MODE || 'automatic',
   physicalMacOS: false,
   network: 'none',
   sandboxRequired: true,

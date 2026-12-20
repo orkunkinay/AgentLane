@@ -87,6 +87,7 @@ export class CaptureQueue {
       cost,
       admit,
       enqueued,
+      rateDeferrals: 0,
       deadline: enqueued + this.waitMs,
     });
     this.wake();
@@ -101,6 +102,19 @@ export class CaptureQueue {
     if (this.running || !this.waiting.size) return;
     clearTimeout(this.timer);
     void this.drain();
+  }
+
+  expire(socket, entry) {
+    this.waiting.delete(socket);
+    this.counters.expired++;
+    if (entry.rateScope) this.counters.rateExpired++;
+    const error = new CoordinationError(
+      'RESOURCE_BUSY',
+      'Browser capacity unavailable before deadline. Nothing was dispatched.',
+      { retrySafe: true },
+    );
+    error.details.resource = { scope: entry.rateScope ?? 'shared', waitExpired: true };
+    entry.fail(error);
   }
 
   async drain() {
@@ -122,16 +136,7 @@ export class CaptureQueue {
         }
         const now = this.clock();
         if (now >= entry.deadline) {
-          this.waiting.delete(socket);
-          this.counters.expired++;
-          if (entry.rateScope) this.counters.rateExpired++;
-          const error = new CoordinationError(
-            'RESOURCE_BUSY',
-            'Browser capacity unavailable before deadline. Nothing was dispatched.',
-            { retrySafe: true },
-          );
-          error.details.resource = { scope: entry.rateScope ?? 'shared', waitExpired: true };
-          entry.fail(error);
+          this.expire(socket, entry);
           continue;
         }
         // An owner waiting for its private refill cannot block a ready peer.
@@ -153,6 +158,7 @@ export class CaptureQueue {
             if (!entry.rateScope) entry.deadline = Math.min(entry.deadline, now + refillWaitMs);
             entry.rateScope = rate.scope;
             entry.readyAt = now + rate.retryAfterMs;
+            entry.rateDeferrals++;
             this.counters.rateDeferrals++;
             blocked = rate.scope === 'shared';
             continue;
@@ -161,12 +167,18 @@ export class CaptureQueue {
           entry.fail(error);
           continue;
         }
+        // A slow local policy read can itself exhaust the remaining budget.
+        const accepted = this.clock();
+        if (accepted >= entry.deadline) {
+          this.expire(socket, entry);
+          continue;
+        }
         this.waiting.delete(socket);
-        const waited = this.clock() - entry.enqueued;
+        const waited = accepted - entry.enqueued;
         this.counters.waitMs += waited;
         this.counters.maxWaitMs = Math.max(this.counters.maxWaitMs, waited);
         try {
-          entry.dispatch();
+          entry.dispatch({ queueMs: Math.round(waited), rateDeferrals: entry.rateDeferrals });
           this.counters.admitted++;
         } catch (error) {
           entry.fail(error);

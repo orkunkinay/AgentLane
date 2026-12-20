@@ -1,8 +1,32 @@
 # Browser admission and telemetry
 
-The broker preserves strict FIFO among weighted observation requests. Screenshots consume one reservation and bounded structure or document reads consume half. One pending observation per connection prevents a caller from replacing an existing waiter. Cancellation removes that waiter. Memory pressure expires the request after twelve seconds without dispatch. Rejected or invalid capacity samples count as zero capacity and preserve deadline processing and later recovery.
+The broker admits weighted requests in arrival order among eligible owners.
+Screenshots and scoped input with a screenshot recheck consume one reservation.
+Bounded structure, semantic and document reads consume half. One pending
+request per connection prevents replacement of an existing waiter.
+Cancellation removes the waiter. Memory pressure expires the request after
+twelve seconds without dispatch. An invalid capacity sample counts as zero.
 
-`CaptureQueue.stats()` exposes aggregate admissions, cancellations, expiration, sampler failures, admitted wait total and maximum, oldest current wait, queue length and active weight. It contains no identities, URLs, images, text or arguments. These are process lifetime counters and reflect dispatch admission, which does not prove a completed observation or website effect. The broker's pending map remains the reservation authority.
+When the shared allowance is exhausted, newer requests cannot pass an older
+queued request. An owner waiting only for its own allowance keeps its place
+while ready peers proceed. The first refill wait starts a 1,750 ms deadline
+inside the original twelve seconds. A new refusal cannot extend either limit.
+Every wake rechecks memory, the original pause generation, connection,
+applicable grant and current rate. No reservation is held while waiting.
+An operation can still expire, lose approval or be refused after a wait.
+Ordinary MCP clicks and typing are never held in the capture queue.
+
+Only a trusted pre-dispatch rate refusal can trigger this wait. The broker
+does not retry a journal write or a forwarded command. Frame lifetime and
+application verification rules still apply. The rate allowance is unchanged.
+The [mixed desktop fixture](VIRTUAL-DESKTOP.md) exercises this path.
+
+`CaptureQueue.stats()` exposes aggregate admissions, cancellations, expiration,
+refill waits, sampler failures, admitted wait total and maximum, oldest wait,
+queue length and active weight. It contains no identities, URLs, images, text
+or arguments. These process counters measure admission only. The broker's
+pending map remains the reservation authority. A scoped SDK session receives
+only its own [admission timing and refill counts](SDK.md).
 
 Power and memory telemetry no longer execute synchronous child processes on the shared Node event loop. Battery samples use a bounded asynchronous `pmset`, at most one in flight, demand refreshed every sixty seconds and expired after ninety seconds. Under low free memory, purgeable memory samples use bounded asynchronous `vm_stat`, refresh after one second and expire after 1.5 seconds. Missing memory credit contributes zero. Native thermal and network samples retain their existing bounded asynchronous collection and forty-five second expiry.
 

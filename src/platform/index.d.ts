@@ -244,6 +244,13 @@ export interface SessionStats {
   elapsedMs: number;
   unknown: boolean;
   pendingVerification: boolean;
+  captureAdmission?: {
+    admitted: number;
+    rateLimited: number;
+    rateDeferrals: number;
+    queueMs: number;
+    maxQueueMs: number;
+  };
   reads: number;
   captures: number;
   scrollAttempts: number;

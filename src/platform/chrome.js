@@ -80,6 +80,7 @@ export async function chromeBackend({ policy, environment, signal }) {
       if (!result.opened) throw denied('SESSION_RECOVERY_REQUIRED');
       opened = true;
     },
+    captureAdmission: () => client.captureAdmission(),
     navigate: (url, ctx) => call('navigate', { url }, ctx),
     capture: (ctx) => call('screenshot', {}, ctx),
     read: (ctx) =>

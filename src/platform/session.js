@@ -889,6 +889,7 @@ export function executionSession({
       elapsedMs: elapsed(),
       unknown: uncertain,
       pendingVerification: !!pendingVerification,
+      ...(backend.captureAdmission ? { captureAdmission: backend.captureAdmission() } : {}),
       ...totals,
       inference: reasoning.stats(),
     }),

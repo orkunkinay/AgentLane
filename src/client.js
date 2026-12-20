@@ -31,6 +31,36 @@ function requireUncancelled(signal) {
 }
 
 export class BrowserClient {
+  #queue;
+
+  captureAdmission() {
+    return this.#queue && { ...this.#queue };
+  }
+
+  #recordAdmission({ queueMs, rateDeferrals } = {}) {
+    if (
+      !Number.isSafeInteger(queueMs) ||
+      queueMs < 0 ||
+      queueMs > captureWaitMs ||
+      !Number.isSafeInteger(rateDeferrals) ||
+      rateDeferrals < 0 ||
+      rateDeferrals > captureWaitMs
+    )
+      return;
+    const totals = (this.#queue ??= {
+      admitted: 0,
+      rateLimited: 0,
+      rateDeferrals: 0,
+      queueMs: 0,
+      maxQueueMs: 0,
+    });
+    totals.admitted++;
+    if (rateDeferrals) totals.rateLimited++;
+    totals.rateDeferrals += rateDeferrals;
+    totals.queueMs += queueMs;
+    totals.maxQueueMs = Math.max(totals.maxQueueMs, queueMs);
+  }
+
   constructor({ environment, ephemeral = false, transient = false, grant } = {}) {
     if (grant && (!ephemeral || transient || !environment))
       throw Error('Scoped connections require an exact ephemeral environment.');
@@ -90,6 +120,8 @@ export class BrowserClient {
             continue;
           }
           if (m.event === 'accepted') {
+            if (p.operationId || typeof m.operationId !== 'string' || !m.operationId) continue;
+            if (p.capture && m.admission) this.#recordAdmission(m.admission);
             p.operationId = m.operationId;
             continue;
           }
@@ -325,6 +357,7 @@ export class BrowserClient {
             timer,
             socket,
             id,
+            capture: Boolean(this.grant && captureCost(op)),
             readOnly: ['screenshot', 'structure', 'semantic', 'semanticReview', 'status'].includes(
               op,
             ),
