@@ -181,3 +181,13 @@ Run `node experiments/semantic-document.mjs` for the bounded semantic fixture.
 Source consent tests, scoped Chrome integration and worker deployment validation
 must be reviewed alongside the candidate's exact build evidence. No result here
 asserts that the historical submitted 0.1.1 archive includes these features.
+
+## Source scope and retention checks
+
+For the candidate 0.2.0 source, verify the separate Optional SDK access version 2 disclosure. Accepting the visual disclosure alone or a prior version 1 SDK disclosure must leave SDK access disabled. A grant without readRoles must return no labels. Each configured model must explicitly list its permitted roles and any image permission. Scrolling starts disabled and requires an explicit positive per-grant limit. The eight visual MCP names retain their existing contract.
+
+Use synthetic labels to verify incomplete control lists stop planning. Proposal execution resolves the current authorized control. It must reject a stale reference, changed destination or changed precondition. A popup approval lasts at most 60 seconds or grant expiry. Decision expiry and deletion are distinct. Review data can remain in extension memory until invalidation, consumption, cleanup or session termination. Internal screenshot rechecks still occur for action grants that withhold returned pixels. They compare the page and do not redact it or verify server success.
+
+Read SDK.md and CHECKPOINTS.md under docs/platform for the optional objective journal. It stores protected scope and operation metadata. Operator retirement removes execution details while preserving permanent duplicate-prevention tombstones. SQLite deletion does not promise secure erasure. The store extension does not install this journal, the worker pool, Chromium or its network isolation. Same-user local processes and shared authenticated account effects remain within the trusted operator boundary.
+
+Before release, run the documented source consent, scoped Chrome, planner and checkpoint tests against the exact candidate checkout. Preserve raw failures and bind evidence to the candidate hash. This checklist does not establish live provider quality, physical desktop non-interruption or published store status.

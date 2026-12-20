@@ -25,16 +25,16 @@ and data policies depend on the user's chosen client/provider.
 
 ## Current 0.2.0 source preparation
 
-The 0.2.0 build is not submitted or published. Its extension-only ZIP contains 16
-allowlisted files, including errors.js; the historical 0.1.1 submission had 15.
-Review the updated metadata disclosure (acceptance version 2), local SQLite journal,
+The 0.2.0 build is not submitted or published. Its extension-only ZIP contains a script-defined
+allowlist, including packaged semantic and scope enforcement; the historical 0.1.1 submission had 15.
+Review the updated metadata disclosure (acceptance version 4, plus separate SDK version 2), local SQLite journal,
 Node 22.13+ requirement and human/policy controls before a future submission. Do not
 replace the old submission hash with a newly built archive hash.
 
 ## Prepared materials
 
 - `npm run package:extension`: extension-only ZIP, SHA-256 and build-info.json in
-  `artifacts/chrome-store/`. The current script verifies an exact 16-file allowlist.
+  `artifacts/chrome-store/`. The current script verifies the exact allowlist recorded in build-info.json.
 - `npm run assets:store`: three opaque 1280x800 screenshots, 440x280 promo tile and
   128px icon. Screenshots show disposable-profile UI and synthetic data, with setup
   prerequisites and experimental limitations visible in the artwork.
@@ -44,9 +44,12 @@ replace the old submission hash with a newly built archive hash.
   workflow with no real-account credentials or paid model calls required.
 - Public privacy page: https://orkunkinay.github.io/AgentLane/privacy/
 - The first-run checkbox is required before native bridge connection and acceptance
-  is stored locally as accessConsentVersion=1. Old configurations also require it.
+  is stored locally as accessConsentVersion=4, with optional SDK semanticConsentVersion=2. Old configurations also require it.
 
-## Validation performed
+## Earlier validation record
+
+These results describe an earlier preparation pass. They do not qualify the current
+0.2.0 candidate. Consult the current implementation inventory and exact build evidence.
 
 - 37 unit/transport/migration/installer tests passed.
 - Setup integration passed first-run disclosure enforcement and persistence,
@@ -104,3 +107,9 @@ continuity.js. It requests declarativeNetRequest and HTTP(S) host permissions;
 review source listing/privacy/setup and permission prompts before any submission.
 The historical 0.1.1 submitted archive/hash is unchanged. Browser enforcement,
 worker continuity and physical acceptance matrices are in the main docs.
+
+## Candidate copy and privacy gate
+
+The source description is prepared for unreleased 0.2.0 and requires the matching local host and dependencies. Verify zero label reads and zero model access by default, explicit per-model roles and images, bounded opt-in scrolling, the popup decision lifetime and its separate memory-retention behavior. Verify internal screenshot rechecks without claiming redaction. Review SDK checkpoint retirement and permanent replay tombstones separately from extension storage. Keep self-hosted Chromium, network isolation and job/result retention clearly outside the store ZIP.
+
+Copy limits were checked on 20 December 2026 against Google's [listing guidance](https://developer.chrome.com/docs/webstore/best-listing) and [official repository guidance](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/chrome-extensions/references/webstore/store-listing.md). The summary allows 132 characters and detailed copy allows 16,000. Recheck the dashboard before submission. Use plain text, accurate setup requirements and no unsupported ranking, security or performance claims.
