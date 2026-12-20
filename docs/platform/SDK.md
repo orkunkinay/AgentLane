@@ -138,6 +138,13 @@ The [worker queue](FLEET.md) offers collection only.
   reviews consume operations. Token reservations are estimates. Missing usage
   stops further inference. A session and a durable objective have separate
   counters. The tighter remaining limit wins.
+- Chrome can acknowledge a navigation while document events are still arriving.
+  When the next operation is a semantic read, the SDK may repeat that exact
+  projection up to twice after an explicit `OBSERVATION_REQUIRED` refusal with
+  `mayHaveExecuted: false`. Each attempt spends an operation. The SDK emits
+  `observation.retry` before each wait and checks cancellation and grant expiry.
+  This never repeats navigation, screenshots, input or model calls.
+  `waitFor` uses its own timeout and polling loop.
 
 ## Choose an operation
 

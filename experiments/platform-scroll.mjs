@@ -7,6 +7,9 @@ import { executionSession } from '../src/platform/session.js';
 import { createRig } from './benchmark/rig.mjs';
 
 let effects = 0;
+let visits = 0;
+const lateInvalidation = process.argv.includes('--late-invalidation');
+const retries = [];
 const server = createServer((req, res) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -15,6 +18,7 @@ const server = createServer((req, res) => {
     return res.end('recorded');
   }
   if (req.url !== '/agent') return res.end('<input value="Human draft">');
+  visits++;
   res.end(`<!doctype html>
     <style>body{margin:0; height:1300px} html{scroll-behavior:smooth} section{position:absolute;top:980px}</style>
     <h1>Start</h1>
@@ -30,9 +34,31 @@ const results = [];
 const denied = (e) => e.code === 'CAPABILITY_DENIED';
 async function run(session, mode) {
   const initial = effects;
+  const priorVisits = visits;
   try {
     await session.open();
+    if (mode === 'chrome' && lateInvalidation) {
+      // Reproduce the event-order race at a deterministic boundary in the
+      // disposable test worker, without navigating again or faking a receipt.
+      await rig.worker.evaluate(() => {
+        const lane = globalThis.benchLane;
+        const command = lane.command;
+        lane.command = async function (owner, method, ...args) {
+          const reply = await command.call(this, owner, method, ...args);
+          if (method === 'Runtime.callFunctionOn' && owner.operation?.op === 'semantic') {
+            lane.command = command;
+            lane.invalidate(owner.tabId, 'synthetic late navigation event');
+            globalThis.invalidatedRead = true;
+          }
+          return reply;
+        };
+      });
+    }
     const top = await session.inspect();
+    if (mode === 'chrome' && lateInvalidation) {
+      assert.equal(await rig.worker.evaluate(() => globalThis.invalidatedRead), true);
+      assert(retries.length >= 1 && retries.length <= 2);
+    }
     assert.deepEqual(
       top.items.map((x) => x.name),
       ['Start'],
@@ -71,8 +97,11 @@ async function run(session, mode) {
     assert.equal(stats.steps, 4);
     assert.equal(stats.captures, 4);
     assert.equal(stats.inference.calls, 0);
+    assert.equal(visits - priorVisits, 1);
     results.push({
       mode,
+      visits: visits - priorVisits,
+      settlingReads: retries.length,
       scrolls: [down.status, atBottom.status, up.status],
       captures: stats.captures,
       click: receipt.status,
@@ -123,12 +152,16 @@ try {
   await popup.locator('#prepare').click();
   await popup.locator('#access-consent').waitFor({ state: 'hidden' });
   const environment = await chromeEnvironment();
-  await run(await connectChrome({ environment, policy }), 'chrome');
+  const onEvent = ({ event, attempt }) => {
+    if (event === 'observation.retry') retries.push(attempt);
+  };
+  await run(await connectChrome({ environment, policy, onEvent }), 'chrome');
   assert.equal(await rig.human.locator('input').inputValue(), 'Human draft');
   assert.equal(await rig.human.evaluate(() => scrollY), 0);
   console.log(
     JSON.stringify({
       browser: rig.metadata.browserVersion.product,
+      lateInvalidation,
       results,
       humanDraft: 'intact',
       humanScrollY: 0,

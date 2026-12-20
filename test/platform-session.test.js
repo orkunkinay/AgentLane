@@ -938,3 +938,99 @@ test('an unavailable exact control cannot redirect a model to a different author
   assert.equal(actions.length, 1);
   assert.equal(calls.length, 0);
 });
+
+test('only the next semantic read can settle after acknowledged navigation', async (t) => {
+  const { session, backend, events, actions, captures } = harness(t);
+  const requests = [];
+  const original = backend.read;
+  let opened = 0,
+    visits = 0;
+  backend.open = async () => {
+    opened++;
+  };
+  backend.navigate = async () => {
+    visits++;
+  };
+  backend.read = async (ctx) => {
+    requests.push(ctx);
+    if (requests.length !== 3 && requests.length !== 6) throw denied('OBSERVATION_REQUIRED');
+    return original(ctx);
+  };
+  await session.open();
+  const first = await session.inspect({ roles: ['heading'] });
+  assert.deepEqual(
+    first.items.map((i) => i.role),
+    ['heading'],
+  );
+  assert.equal(requests[0], requests[1]);
+  assert.equal(requests[1], requests[2]);
+  assert.deepEqual(requests[0].readRoles, ['heading']);
+  await assert.rejects(session.inspect(), cause('OBSERVATION_REQUIRED'));
+  assert.equal(requests.length, 4);
+  await session.navigate(url);
+  await session.inspect();
+  assert.equal(requests.length, 6);
+  assert.equal(opened, 1);
+  assert.equal(visits, 1);
+  assert.equal(session.stats().operations, 8);
+  assert.equal(session.stats().reads, 2);
+  assert.equal(captures(), 0);
+  assert.equal(actions.length, 0);
+  assert.deepEqual(
+    events.filter((e) => e.event === 'observation.retry').map((e) => e.attempt),
+    [1, 2, 1],
+  );
+});
+
+test('settling stops on its retry cap, exhausted budget, cancellation or zero wait', async (t) => {
+  for (const [mode, calls, expected] of [
+    ['cap', 3, 'OBSERVATION_REQUIRED'],
+    ['cost', 1, 'BUDGET_EXHAUSTED'],
+    ['abort', 1, 'OPERATION_CANCELLED'],
+    ['once', 1, false],
+  ]) {
+    const controller = new AbortController();
+    const { session, backend } = harness(t, {
+      policy: mode === 'cost' ? { budgets: { operations: 2 } } : {},
+      signal: controller.signal,
+      onEvent: (e) => {
+        if (mode === 'abort' && e.event === 'observation.retry') controller.abort();
+      },
+    });
+    let count = 0;
+    backend.read = async () => {
+      count++;
+      throw denied('OBSERVATION_REQUIRED');
+    };
+    await session.open();
+    if (mode === 'once') assert.equal(await session.waitFor(done, 0), false);
+    else await assert.rejects(session.inspect(), cause(expected));
+    assert.equal(count, calls);
+    assert.equal(session.stats().operations, calls + 1);
+  }
+});
+
+test('no additional read after missing or uncertain evidence, policy or human refusal', async (t) => {
+  for (const [code, mayHaveExecuted] of [
+    ['OBSERVATION_REQUIRED', true],
+    ['OBSERVATION_REQUIRED', undefined],
+    ['CAPABILITY_DENIED', false],
+    ['GRANT_REVOKED', false],
+    ['HUMAN_CONTROL', false],
+  ]) {
+    for (const method of ['inspect', 'waitFor']) {
+      const { session, backend } = harness(t);
+      let calls = 0;
+      backend.read = async () => {
+        calls++;
+        throw Object.assign(new Error('private'), { details: { code, mayHaveExecuted } });
+      };
+      await session.open();
+      await assert.rejects(
+        method === 'inspect' ? session.inspect() : session.waitFor(done, 500),
+        cause(mayHaveExecuted ? 'OPERATION_OUTCOME_UNKNOWN' : code),
+      );
+      assert.equal(calls, 1);
+    }
+  }
+});

@@ -33,6 +33,8 @@ const outcome = (rule, status) => ({
 const normalize = (value) => value.toLowerCase().replace(/\s+/gu, ' ').trim();
 const exact = (instruction, rule) =>
   [rule.name, rule.mode + ' ' + rule.name].some((s) => normalize(s) === normalize(instruction));
+const refusedRead = (error) =>
+  error?.details?.code === 'OBSERVATION_REQUIRED' && error.details.mayHaveExecuted === false;
 
 // Only trusted factories choose a backend or operator approval channel. The
 // returned object contains no protocol client, grant file, model key or CDP ID.
@@ -55,6 +57,7 @@ export function executionSession({
   let busy = false,
     opened = false,
     operations = 0,
+    navigationOperation,
     steps = 0,
     acknowledgements = 0,
     pendingVerification,
@@ -156,13 +159,27 @@ export function executionSession({
     if (prior && (Date.now() >= prior.expiresAt || performance.now() >= prior.deadline))
       throw denied('TARGET_CHANGED');
   }
-  async function read(roles, records) {
+  async function read(roles, records, settle = true) {
     requireOpen();
     const readRoles = observationRoles(policy, roles);
-    charge();
-    const raw = await backend.read(
-      Object.freeze({ ...ctx, readRoles, ...(records ? { records } : {}) }),
-    );
+    const request = Object.freeze({ ...ctx, readRoles, ...(records ? { records } : {}) });
+    // Chrome can acknowledge navigation before its last document event.
+    // Only the immediately following read can settle. Never repeat the visit,
+    // a capture, or any part of input, and keep the exact original projection.
+    const settling = settle && operations === navigationOperation;
+    let raw;
+    for (let attempt = 0; ; attempt++) {
+      charge();
+      try {
+        raw = await backend.read(request);
+        break;
+      } catch (error) {
+        if (!settling || attempt >= 2 || !refusedRead(error)) throw error;
+        check();
+        emit('observation.retry', { attempt: attempt + 1 });
+        await sleep(60 * (attempt + 1), undefined, { signal });
+      }
+    }
     check();
     totals.reads++;
     const state = validateObservation(raw, { origin: policy.origin, readRoles });
@@ -203,9 +220,9 @@ export function executionSession({
     do {
       let state;
       try {
-        state = await read([expected.role]);
+        state = await read([expected.role], undefined, false);
       } catch (e) {
-        if (e?.details?.code !== 'OBSERVATION_REQUIRED') throw e;
+        if (!refusedRead(e)) throw e;
       }
       if (state && observed(state, expected)) return true;
       if (performance.now() >= stop) return false;
@@ -633,6 +650,7 @@ export function executionSession({
       await (first ? backend.open(url, ctx) : backend.navigate(url, ctx));
       acknowledgements++;
       opened = true;
+      navigationOperation = operations;
       history.clear();
     } catch (error) {
       if (error?.details?.mayHaveExecuted === false) throw error;
