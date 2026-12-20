@@ -18,7 +18,42 @@ const site = 'positive.agentlane-fixture.org',
   address = '11.0.0.1';
 const configPath = '/config/fleet.json';
 const hostname = 'https://' + site;
-if (mode === 'serve') {
+const recordsMode = mode === 'orchestrate-records';
+export function articleJob(id, path) {
+  if (
+    typeof id !== 'string' ||
+    !/^[a-zA-Z0-9_-]{1,128}$/.test(id) ||
+    !['/events', '/events-incomplete'].includes(path)
+  )
+    throw Error('Invalid article fixture job');
+  return {
+    id,
+    path,
+    timeoutMs: 30000,
+    records: { container: 'article', limit: 2 },
+    fields: [
+      { name: 'title', role: 'heading', type: 'string' },
+      { name: 'venue', role: 'text', type: 'string', prefix: 'Venue' },
+      { name: 'price', role: 'text', type: 'number', prefix: 'Price' },
+      { name: 'date', role: 'text', type: 'string', prefix: 'Date' },
+    ],
+  };
+}
+export function articleHTML(path) {
+  if (!['/events', '/events-incomplete'].includes(path)) return undefined;
+  const venue = path === '/events' ? '<p>Venue South Hall</p>' : '';
+  return (
+    '<!doctype html><style>body{font:16px system-ui}article{padding:8px;margin:8px;border:1px solid #888}h2,p{margin:4px}</style><h1>Event listing fixture</h1><article><h2>Jazz</h2><p>Venue North Hall</p><p>Price 12</p><p>Date 2026-12-20</p></article><article><h2>Jazz</h2><p>Date 2026-12-21</p><p>Price 19</p>' +
+    venue +
+    '</article>'
+  );
+}
+const entry = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (!entry) {
+  // Pure fixture recipes can be imported by bounded unit tests.
+} else if (mode === 'record-job') {
+  console.log(JSON.stringify(articleJob(image, egressImage)));
+} else if (mode === 'serve') {
   let hits = 0;
   const entries = [];
   let upgrades = 0;
@@ -49,6 +84,11 @@ if (mode === 'serve') {
         return;
       }
       res.setHeader('Content-Type', 'text/html');
+      const article = articleHTML(req.url);
+      if (article !== undefined) {
+        res.end(article);
+        return;
+      }
       if (req.url === '/network') {
         res.end(`<!doctype html><h1>Network fixture</h1><p id=status>Pending</p><iframe src="/outside"></iframe><iframe src="https://denied.agentlane-fixture.org/frame"></iframe><img src="/asset-redirect"><script>
       let results=[];const done=()=>{document.getElementById('status').textContent=results.join(' | ')};
@@ -190,7 +230,7 @@ if (mode === 'serve') {
     }),
   );
 } else if (
-  mode === 'orchestrate' &&
+  (mode === 'orchestrate' || recordsMode) &&
   image &&
   toolsImage &&
   egressImage &&
@@ -292,7 +332,12 @@ if (mode === 'serve') {
         proxy: 'http://egress:8080',
         directory: '/state/fleet',
         capacity: 1,
-        paths: ['/', '/network', '/redirect'],
+        paths: [
+          '/',
+          '/network',
+          '/redirect',
+          ...(recordsMode ? ['/events', '/events-incomplete'] : []),
+        ],
       }),
       { mode: 0o444 },
     );
@@ -428,6 +473,67 @@ networks: !reset {}
     }
     assert.equal(state, 'succeeded');
     assert.deepEqual(cli('result', 'private-test').result, { title: 'Private gateway event' });
+    let articleRecords;
+    if (recordsMode) {
+      const terminal = async (id) => {
+        for (let attempt = 0; attempt < 90; attempt++) {
+          const row = cli('status', id);
+          if (['succeeded', 'failed', 'unknown', 'cancelled'].includes(row.state)) return row;
+          await delay(250);
+        }
+        throw Error('Article fixture deadline');
+      };
+      const submitArticle = (id, path) => {
+        docker(
+          [
+            'exec',
+            '-i',
+            worker,
+            'sh',
+            '-ec',
+            'cat > /tmp/article-job.json; chmod 600 /tmp/article-job.json',
+          ],
+          { input: JSON.stringify(articleJob(id, path)) },
+        );
+        const first = cli('submit', '/tmp/article-job.json');
+        const duplicate = cli('submit', '/tmp/article-job.json');
+        assert.equal(first.id, duplicate.id);
+      };
+      submitArticle('records-valid', '/events');
+      assert.equal((await terminal('records-valid')).state, 'succeeded');
+      const result = cli('result', 'records-valid').result;
+      assert.deepEqual(result, {
+        extent: 'viewport',
+        records: [
+          { title: 'Jazz', venue: 'North Hall', price: 12, date: '2026-12-20' },
+          { title: 'Jazz', venue: 'South Hall', price: 19, date: '2026-12-21' },
+        ],
+      });
+      cli('submit', '/tmp/article-job.json');
+      assert.equal(cli('status', 'records-valid').state, 'succeeded');
+      submitArticle('records-incomplete', '/events-incomplete');
+      assert.equal((await terminal('records-incomplete')).state, 'failed');
+      const failed = cli('result', 'records-incomplete').result;
+      assert.deepEqual(failed, { failure: 'FIELDS_NOT_READY' });
+      assert(!Object.hasOwn(failed, 'records'));
+      cli('submit', '/tmp/article-job.json');
+      assert.equal(cli('status', 'records-incomplete').state, 'failed');
+      const monitor = cli('monitor');
+      assert(!/Jazz|North Hall|South Hall/.test(JSON.stringify(monitor)));
+      const observed = JSON.parse(docker(['exec', container, 'cat', '/tmp/network-ledger']));
+      assert.equal(observed.entries.filter((e) => e.path === '/events').length, 1);
+      assert.equal(observed.entries.filter((e) => e.path === '/events-incomplete').length, 1);
+      articleRecords = {
+        verifiedRecords: 2,
+        repeatedTitlePreserved: true,
+        fieldOrderIndependent: true,
+        duplicateSubmissionsSuppressed: true,
+        incompleteState: 'failed',
+        incompleteResult: failed,
+        articleDocumentRequests: 2,
+        monitor,
+      };
+    }
     const browser = JSON.parse(docker(['exec', worker, 'node', '/probe.mjs', 'browser-probe']));
     const ledger = JSON.parse(docker(['exec', container, 'cat', '/tmp/network-ledger']));
     assert.equal(ledger.upgrades, 0);
@@ -461,15 +567,21 @@ networks: !reset {}
       JSON.parse(docker(['exec', container, 'cat', '/tmp/network-ledger'])).entries.length,
       beforeRefusal,
     );
-    cleanup.push({ browser, ledger, sidecarImage, gatewayUnavailableRefused: true });
+    cleanup.push({
+      browser,
+      ledger,
+      sidecarImage,
+      gatewayUnavailableRefused: true,
+      ...(articleRecords ? { articleRecords } : {}),
+    });
     cleanup.push({
       workerImage,
       gatewayImage,
       helperImage,
       ...receipt,
-      verifiedExtractions: 1,
+      verifiedExtractions: recordsMode ? 2 : 1,
       mainDocumentRequests: ledger.entries.filter((e) =>
-        ['/', '/network', '/redirect'].includes(e.path),
+        ['/', '/network', '/redirect', '/events', '/events-incomplete'].includes(e.path),
       ).length,
       allFixtureHTTPRequests: ledger.entries.length,
       externalNetwork: false,
@@ -493,8 +605,15 @@ networks: !reset {}
   };
   mkdirSync(resolve('docs/platform/results'), { recursive: true });
   writeFileSync(
-    resolve('docs/platform/results/private-network.json'),
+    resolve(
+      recordsMode
+        ? 'docs/platform/results/private-network-records.json'
+        : 'docs/platform/results/private-network.json',
+    ),
     JSON.stringify(result, null, 2) + '\n',
   );
   console.log(JSON.stringify(result));
-} else throw Error('Use orchestrate WORKER_IMAGE GATEWAY_IMAGE FIXTURE_IMAGE');
+} else
+  throw Error(
+    'Use orchestrate or orchestrate-records WORKER_IMAGE GATEWAY_IMAGE FIXTURE_IMAGE; record-job ID PATH prints a recipe',
+  );
