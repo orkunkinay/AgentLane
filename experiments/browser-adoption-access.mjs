@@ -8,10 +8,20 @@ import { createRig } from './benchmark/rig.mjs';
 
 const required = process.argv.includes('--require-preserved-access');
 const restart = process.argv.includes('--restart');
+const hold = process.argv.includes('--hold-offer-document');
+const loading = Promise.withResolvers();
+const finishLoad = Promise.withResolvers();
 let freshOpenRequests = 0;
 const server = createServer((request, reply) => {
   if (request.url === '/reopened') freshOpenRequests++;
   reply.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (hold && request.url === '/operator-prepared') {
+    // Commit the main document but keep Chrome's tab status at loading.
+    reply.write('<!doctype html><title>Preparing shared draft</title><p>Preparing</p>');
+    loading.resolve();
+    finishLoad.promise.then(() => reply.end('<input aria-label="Draft">'));
+    return;
+  }
   reply.end('<title>Shared draft fixture</title><input aria-label="Draft">');
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -144,6 +154,25 @@ try {
     await setup.getByText('Prepare a tab to share', { exact: true }).click();
     await setup.locator('#share-url').fill(origin + '/operator-prepared');
     await button('Prepare tab').click();
+    if (hold) {
+      await Promise.race([
+        loading.promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(Error('No staged request')), 6000).unref(),
+        ),
+      ]);
+      await button('Offer tab to agent').waitFor();
+      assert.equal(
+        await button('Offer tab to agent').isDisabled(),
+        true,
+        'Premature offer while document loading',
+      );
+      assert.equal(
+        (await receiver.call('open', { action: 'status' })).structuredContent.offers.length,
+        0,
+      );
+      finishLoad.resolve();
+    }
     await button('Offer tab to agent').click();
     await setup.getByText(/Offered to agent/).waitFor();
     const [replacement] = (await receiver.call('open', { action: 'status' })).structuredContent
@@ -188,6 +217,7 @@ try {
       freshOpen,
       freshOpenRequests,
       operatorPreparedSurfaceAdopted,
+      heldLoadChecked: hold && operatorPreparedSurfaceAdopted,
       afterReopen,
       afterExplicitGrant,
       exactAdoptedSurface: true,
@@ -196,6 +226,7 @@ try {
     }),
   );
 } finally {
+  finishLoad.resolve();
   await Promise.allSettled(clients.map(({ client }) => client.close()));
   await rig?.close();
   await new Promise((resolve) => server.close(resolve));
