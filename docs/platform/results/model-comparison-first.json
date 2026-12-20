@@ -1,0 +1,834 @@
+{
+  "recorded": "2026-12-20T00:48:27.105Z",
+  "node": "v24.18.0",
+  "stagehand": "4.5.0",
+  "realInference": true,
+  "hostedCalls": 0,
+  "billedCost": null,
+  "maxCalls": 2,
+  "maxTokens": 16000,
+  "maxOutputTokens": 192,
+  "trials": [
+    {
+      "model": "qwen3:0.6b",
+      "tool": "stagehand",
+      "task": 0,
+      "mode": "act",
+      "calls": 1,
+      "inputTokens": 1396,
+      "outputTokens": 13,
+      "inferenceMs": 3476,
+      "verified": false,
+      "rejected": true,
+      "reason": "empty_or_disallowed_proposal",
+      "effects": 0,
+      "elapsedMs": 4212
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "stagehand",
+      "task": 1,
+      "mode": "observe",
+      "calls": 1,
+      "inputTokens": 999,
+      "outputTokens": 10,
+      "inferenceMs": 2826,
+      "verified": false,
+      "rejected": true,
+      "reason": "empty_or_disallowed_proposal",
+      "effects": 0,
+      "elapsedMs": 3054
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "stagehand",
+      "task": 2,
+      "mode": "act",
+      "calls": 1,
+      "inputTokens": 1448,
+      "outputTokens": 13,
+      "inferenceMs": 3756,
+      "verified": false,
+      "rejected": true,
+      "reason": "empty_or_disallowed_proposal",
+      "effects": 0,
+      "elapsedMs": 4764
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "stagehand",
+      "task": 3,
+      "mode": "observe",
+      "calls": 1,
+      "inputTokens": 1030,
+      "outputTokens": 40,
+      "inferenceMs": 11481,
+      "verified": false,
+      "reason": "incorrect_or_missing_result",
+      "effects": 1,
+      "elapsedMs": 12094
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "stagehand",
+      "task": 4,
+      "mode": "extract",
+      "calls": 2,
+      "inputTokens": 1098,
+      "outputTokens": 31,
+      "inferenceMs": 6865,
+      "verified": true,
+      "venueCorrect": true,
+      "priceCorrect": true,
+      "effects": 0,
+      "elapsedMs": 7544
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "stagehand",
+      "task": 5,
+      "mode": "extract",
+      "calls": 2,
+      "inputTokens": 1099,
+      "outputTokens": 32,
+      "inferenceMs": 6799,
+      "verified": false,
+      "venueCorrect": false,
+      "priceCorrect": true,
+      "reason": "incorrect_or_missing_result",
+      "effects": 0,
+      "elapsedMs": 7503
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "agentlane-label",
+      "task": 0,
+      "mode": "act",
+      "calls": 1,
+      "inputTokens": 155,
+      "outputTokens": 12,
+      "inferenceMs": 3476,
+      "verified": true,
+      "effects": 1,
+      "elapsedMs": 4048
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "agentlane-label",
+      "task": 1,
+      "mode": "observe",
+      "calls": 1,
+      "inputTokens": 153,
+      "outputTokens": 11,
+      "inferenceMs": 3594,
+      "verified": true,
+      "effects": 1,
+      "elapsedMs": 5529
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "agentlane-label",
+      "task": 2,
+      "mode": "act",
+      "calls": 1,
+      "inputTokens": 152,
+      "outputTokens": 11,
+      "inferenceMs": 4500,
+      "verified": true,
+      "effects": 1,
+      "elapsedMs": 5157
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "agentlane-label",
+      "task": 3,
+      "mode": "observe",
+      "calls": 1,
+      "inputTokens": 153,
+      "outputTokens": 11,
+      "inferenceMs": 2785,
+      "verified": true,
+      "effects": 1,
+      "elapsedMs": 3231
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "agentlane-label",
+      "task": 4,
+      "mode": "extract",
+      "calls": 1,
+      "inputTokens": 191,
+      "outputTokens": 20,
+      "inferenceMs": 3343,
+      "verified": false,
+      "venueCorrect": false,
+      "priceCorrect": true,
+      "reason": "incorrect_or_missing_result",
+      "effects": 0,
+      "elapsedMs": 3450
+    },
+    {
+      "model": "qwen3:0.6b",
+      "tool": "agentlane-label",
+      "task": 5,
+      "mode": "extract",
+      "calls": 1,
+      "inputTokens": 191,
+      "outputTokens": 20,
+      "inferenceMs": 3086,
+      "verified": false,
+      "venueCorrect": false,
+      "priceCorrect": true,
+      "reason": "incorrect_or_missing_result",
+      "effects": 0,
+      "elapsedMs": 3246
+    }
+  ],
+  "models": [
+    {
+      "name": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    },
+    {
+      "name": "smollm2:360m",
+      "digest": "297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "size": 725566512
+    }
+  ],
+  "ollama": "0.40.16",
+  "processMetrics": {
+    "scope": "dedicated benchmark child descendants only; no commands retained",
+    "intervalMs": 1000,
+    "cpuMeaning": "ps lifetime average percent summed, not instantaneous utilization",
+    "samples": [
+      {
+        "elapsedMs": 1117,
+        "rssKiB": 116272,
+        "cpuPercent": 20.8,
+        "browserRssKiB": 0,
+        "browserCpuPercent": 0,
+        "browserProcesses": 0
+      },
+      {
+        "elapsedMs": 2269,
+        "rssKiB": 139888,
+        "cpuPercent": 31.7,
+        "browserRssKiB": 0,
+        "browserCpuPercent": 0,
+        "browserProcesses": 0
+      },
+      {
+        "elapsedMs": 3596,
+        "rssKiB": 157088,
+        "cpuPercent": 10.2,
+        "browserRssKiB": 0,
+        "browserCpuPercent": 0,
+        "browserProcesses": 0
+      },
+      {
+        "elapsedMs": 4417,
+        "rssKiB": 182064,
+        "cpuPercent": 8.5,
+        "browserRssKiB": 0,
+        "browserCpuPercent": 0,
+        "browserProcesses": 0
+      },
+      {
+        "elapsedMs": 5348,
+        "rssKiB": 207504,
+        "cpuPercent": 7.3999999999999995,
+        "browserRssKiB": 0,
+        "browserCpuPercent": 0,
+        "browserProcesses": 0
+      },
+      {
+        "elapsedMs": 6266,
+        "rssKiB": 145424,
+        "cpuPercent": 19.2,
+        "browserRssKiB": 34592,
+        "browserCpuPercent": 15.2,
+        "browserProcesses": 1
+      },
+      {
+        "elapsedMs": 7583,
+        "rssKiB": 271744,
+        "cpuPercent": 59.2,
+        "browserRssKiB": 179360,
+        "browserCpuPercent": 58.1,
+        "browserProcesses": 3
+      },
+      {
+        "elapsedMs": 8446,
+        "rssKiB": 440032,
+        "cpuPercent": 44.300000000000004,
+        "browserRssKiB": 353680,
+        "browserCpuPercent": 42.7,
+        "browserProcesses": 6
+      },
+      {
+        "elapsedMs": 9348,
+        "rssKiB": 685664,
+        "cpuPercent": 78.2,
+        "browserRssKiB": 558128,
+        "browserCpuPercent": 71.1,
+        "browserProcesses": 8
+      },
+      {
+        "elapsedMs": 10312,
+        "rssKiB": 707072,
+        "cpuPercent": 5.3999999999999995,
+        "browserRssKiB": 600112,
+        "browserCpuPercent": 5.2,
+        "browserProcesses": 9
+      },
+      {
+        "elapsedMs": 11524,
+        "rssKiB": 709632,
+        "cpuPercent": 30.9,
+        "browserRssKiB": 607136,
+        "browserCpuPercent": 29.1,
+        "browserProcesses": 9
+      },
+      {
+        "elapsedMs": 12618,
+        "rssKiB": 897392,
+        "cpuPercent": 46.199999999999996,
+        "browserRssKiB": 795472,
+        "browserCpuPercent": 43.900000000000006,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 13344,
+        "rssKiB": 971392,
+        "cpuPercent": 31.799999999999997,
+        "browserRssKiB": 763936,
+        "browserCpuPercent": 4.6,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 14421,
+        "rssKiB": 991440,
+        "cpuPercent": 38.4,
+        "browserRssKiB": 744704,
+        "browserCpuPercent": 1.1,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 15385,
+        "rssKiB": 1812864,
+        "cpuPercent": 26.400000000000002,
+        "browserRssKiB": 676048,
+        "browserCpuPercent": 4.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 16445,
+        "rssKiB": 743120,
+        "cpuPercent": 3.4000000000000004,
+        "browserRssKiB": 660080,
+        "browserCpuPercent": 3.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 17521,
+        "rssKiB": 933088,
+        "cpuPercent": 36.3,
+        "browserRssKiB": 725936,
+        "browserCpuPercent": 3.9999999999999996,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 18347,
+        "rssKiB": 1833120,
+        "cpuPercent": 33,
+        "browserRssKiB": 714000,
+        "browserCpuPercent": 1.1,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 19464,
+        "rssKiB": 1907216,
+        "cpuPercent": 30.099999999999998,
+        "browserRssKiB": 691056,
+        "browserCpuPercent": 1.9,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 20391,
+        "rssKiB": 845648,
+        "cpuPercent": 3.4,
+        "browserRssKiB": 742832,
+        "browserCpuPercent": 3.1999999999999997,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 21405,
+        "rssKiB": 983712,
+        "cpuPercent": 26.2,
+        "browserRssKiB": 740512,
+        "browserCpuPercent": 0.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 22390,
+        "rssKiB": 1170048,
+        "cpuPercent": 29.2,
+        "browserRssKiB": 693248,
+        "browserCpuPercent": 0.1,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 23651,
+        "rssKiB": 1775648,
+        "cpuPercent": 17,
+        "browserRssKiB": 651632,
+        "browserCpuPercent": 0,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 24524,
+        "rssKiB": 840048,
+        "cpuPercent": 38.400000000000006,
+        "browserRssKiB": 732480,
+        "browserCpuPercent": 32.400000000000006,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 26359,
+        "rssKiB": 891184,
+        "cpuPercent": 5,
+        "browserRssKiB": 722368,
+        "browserCpuPercent": 1.3,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 27269,
+        "rssKiB": 842240,
+        "cpuPercent": 8.6,
+        "browserRssKiB": 676992,
+        "browserCpuPercent": 0.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 28683,
+        "rssKiB": 887952,
+        "cpuPercent": 16.7,
+        "browserRssKiB": 670128,
+        "browserCpuPercent": 0.1,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 29406,
+        "rssKiB": 868768,
+        "cpuPercent": 8.4,
+        "browserRssKiB": 659344,
+        "browserCpuPercent": 0.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 30605,
+        "rssKiB": 1703120,
+        "cpuPercent": 21.4,
+        "browserRssKiB": 613744,
+        "browserCpuPercent": 0.1,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 31179,
+        "rssKiB": 1736208,
+        "cpuPercent": 14.5,
+        "browserRssKiB": 607488,
+        "browserCpuPercent": 0.3,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 32284,
+        "rssKiB": 1699056,
+        "cpuPercent": 0.3,
+        "browserRssKiB": 595808,
+        "browserCpuPercent": 0,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 33193,
+        "rssKiB": 1684688,
+        "cpuPercent": 0.7,
+        "browserRssKiB": 608992,
+        "browserCpuPercent": 0.6,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 34155,
+        "rssKiB": 1691888,
+        "cpuPercent": 1.1,
+        "browserRssKiB": 610752,
+        "browserCpuPercent": 0.5,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 35081,
+        "rssKiB": 1713984,
+        "cpuPercent": 22.099999999999998,
+        "browserRssKiB": 607216,
+        "browserCpuPercent": 0.8,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 36264,
+        "rssKiB": 718608,
+        "cpuPercent": 11.700000000000001,
+        "browserRssKiB": 626864,
+        "browserCpuPercent": 5.3,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 37296,
+        "rssKiB": 830176,
+        "cpuPercent": 15.100000000000001,
+        "browserRssKiB": 707728,
+        "browserCpuPercent": 5.799999999999999,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 38324,
+        "rssKiB": 820224,
+        "cpuPercent": 44.2,
+        "browserRssKiB": 644000,
+        "browserCpuPercent": 0.5,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 39633,
+        "rssKiB": 1291520,
+        "cpuPercent": 20.5,
+        "browserRssKiB": 641008,
+        "browserCpuPercent": 3.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 39987,
+        "rssKiB": 1656944,
+        "cpuPercent": 22,
+        "browserRssKiB": 615312,
+        "browserCpuPercent": 0.30000000000000004,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 41069,
+        "rssKiB": 732160,
+        "cpuPercent": 10.5,
+        "browserRssKiB": 636928,
+        "browserCpuPercent": 4.999999999999999,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 42166,
+        "rssKiB": 1240064,
+        "cpuPercent": 30.700000000000006,
+        "browserRssKiB": 644560,
+        "browserCpuPercent": 0.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 43149,
+        "rssKiB": 1743920,
+        "cpuPercent": 21.1,
+        "browserRssKiB": 619600,
+        "browserCpuPercent": 0.4,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 44016,
+        "rssKiB": 723296,
+        "cpuPercent": 7,
+        "browserRssKiB": 631664,
+        "browserCpuPercent": 1.9000000000000001,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 45318,
+        "rssKiB": 884352,
+        "cpuPercent": 13.899999999999999,
+        "browserRssKiB": 697040,
+        "browserCpuPercent": 0.8,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 46158,
+        "rssKiB": 913792,
+        "cpuPercent": 30.400000000000002,
+        "browserRssKiB": 705008,
+        "browserCpuPercent": 0.2,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 47408,
+        "rssKiB": 1748864,
+        "cpuPercent": 16.899999999999995,
+        "browserRssKiB": 644336,
+        "browserCpuPercent": 0.9,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 48263,
+        "rssKiB": 1763344,
+        "cpuPercent": 24.200000000000003,
+        "browserRssKiB": 614592,
+        "browserCpuPercent": 0,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 49126,
+        "rssKiB": 843184,
+        "cpuPercent": 33.699999999999996,
+        "browserRssKiB": 638224,
+        "browserCpuPercent": 0.4,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 50406,
+        "rssKiB": 1473776,
+        "cpuPercent": 18.900000000000002,
+        "browserRssKiB": 641136,
+        "browserCpuPercent": 0.3,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 51088,
+        "rssKiB": 1824240,
+        "cpuPercent": 32.7,
+        "browserRssKiB": 627920,
+        "browserCpuPercent": 0.1,
+        "browserProcesses": 11
+      },
+      {
+        "elapsedMs": 52157,
+        "rssKiB": 134144,
+        "cpuPercent": 28.9,
+        "browserRssKiB": 22736,
+        "browserCpuPercent": 10.2,
+        "browserProcesses": 1
+      },
+      {
+        "elapsedMs": 53347,
+        "rssKiB": 260304,
+        "cpuPercent": 31.6,
+        "browserRssKiB": 157920,
+        "browserCpuPercent": 31.5,
+        "browserProcesses": 3
+      },
+      {
+        "elapsedMs": 54227,
+        "rssKiB": 365984,
+        "cpuPercent": 37.699999999999996,
+        "browserRssKiB": 279360,
+        "browserCpuPercent": 34.599999999999994,
+        "browserProcesses": 5
+      },
+      {
+        "elapsedMs": 55455,
+        "rssKiB": 681536,
+        "cpuPercent": 23.1,
+        "browserRssKiB": 481648,
+        "browserCpuPercent": 14,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 56301,
+        "rssKiB": 650512,
+        "cpuPercent": 34.8,
+        "browserRssKiB": 463936,
+        "browserCpuPercent": 3.3,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 57254,
+        "rssKiB": 1342960,
+        "cpuPercent": 22.6,
+        "browserRssKiB": 424240,
+        "browserCpuPercent": 1,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 58188,
+        "rssKiB": 1566864,
+        "cpuPercent": 16.900000000000002,
+        "browserRssKiB": 413360,
+        "browserCpuPercent": 1,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 59517,
+        "rssKiB": 578048,
+        "cpuPercent": 29,
+        "browserRssKiB": 473120,
+        "browserCpuPercent": 14.7,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 60406,
+        "rssKiB": 614832,
+        "cpuPercent": 20.700000000000003,
+        "browserRssKiB": 448000,
+        "browserCpuPercent": 1.6,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 61264,
+        "rssKiB": 596128,
+        "cpuPercent": 12.7,
+        "browserRssKiB": 431664,
+        "browserCpuPercent": 0.7999999999999999,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 62374,
+        "rssKiB": 1541936,
+        "cpuPercent": 36.300000000000004,
+        "browserRssKiB": 415568,
+        "browserCpuPercent": 0.8,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 63506,
+        "rssKiB": 524880,
+        "cpuPercent": 8.5,
+        "browserRssKiB": 439952,
+        "browserCpuPercent": 6.6,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 64259,
+        "rssKiB": 543936,
+        "cpuPercent": 11.4,
+        "browserRssKiB": 454032,
+        "browserCpuPercent": 7.5,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 65757,
+        "rssKiB": 648400,
+        "cpuPercent": 21.5,
+        "browserRssKiB": 454368,
+        "browserCpuPercent": 0.7,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 66716,
+        "rssKiB": 616400,
+        "cpuPercent": 12,
+        "browserRssKiB": 439120,
+        "browserCpuPercent": 0.4,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 67794,
+        "rssKiB": 1078048,
+        "cpuPercent": 5.9,
+        "browserRssKiB": 426736,
+        "browserCpuPercent": 0.3,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 68422,
+        "rssKiB": 1517120,
+        "cpuPercent": 31.400000000000002,
+        "browserRssKiB": 413328,
+        "browserCpuPercent": 0.1,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 69325,
+        "rssKiB": 520864,
+        "cpuPercent": 15.000000000000002,
+        "browserRssKiB": 440736,
+        "browserCpuPercent": 10.900000000000002,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 70350,
+        "rssKiB": 711056,
+        "cpuPercent": 36.699999999999996,
+        "browserRssKiB": 472912,
+        "browserCpuPercent": 2.1999999999999997,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 71299,
+        "rssKiB": 1456464,
+        "cpuPercent": 25.8,
+        "browserRssKiB": 461360,
+        "browserCpuPercent": 0,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 72376,
+        "rssKiB": 1627360,
+        "cpuPercent": 31.599999999999998,
+        "browserRssKiB": 439424,
+        "browserCpuPercent": 0,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 73240,
+        "rssKiB": 696592,
+        "cpuPercent": 51.3,
+        "browserRssKiB": 474608,
+        "browserCpuPercent": 7.299999999999999,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 74658,
+        "rssKiB": 1634080,
+        "cpuPercent": 22.1,
+        "browserRssKiB": 464672,
+        "browserCpuPercent": 0,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 75872,
+        "rssKiB": 1617696,
+        "cpuPercent": 7.1,
+        "browserRssKiB": 453856,
+        "browserCpuPercent": 0.2,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 76454,
+        "rssKiB": 556048,
+        "cpuPercent": 4.4,
+        "browserRssKiB": 466864,
+        "browserCpuPercent": 0,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 77432,
+        "rssKiB": 666592,
+        "cpuPercent": 25.599999999999998,
+        "browserRssKiB": 466272,
+        "browserCpuPercent": 1.2,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 78385,
+        "rssKiB": 1189584,
+        "cpuPercent": 37.6,
+        "browserRssKiB": 466880,
+        "browserCpuPercent": 0,
+        "browserProcesses": 7
+      },
+      {
+        "elapsedMs": 79437,
+        "rssKiB": 1620496,
+        "cpuPercent": 38.5,
+        "browserRssKiB": 430320,
+        "browserCpuPercent": 0,
+        "browserProcesses": 7
+      }
+    ],
+    "peakBrowserRssKiB": 795472,
+    "peakDedicatedRssKiB": 1907216,
+    "samplingErrorsNotFatal": true
+  }
+}
