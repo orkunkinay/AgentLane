@@ -67,7 +67,16 @@ Optional dependencies unavailable for the build operating system or CPU remain i
 the SBOM. Their notices record that their binaries and code were not redistributed.
 Required or compatible installed packages must still supply license notices.
 
-After extraction, run `npm ci --ignore-scripts`, `npm run typecheck`, `npm run check`,
+Before installation, authenticate the ZIP digest via your trusted release channel.
+Extract it into a fresh private directory. Run the [external verifier](SOURCE-INTEGRITY.md)
+from a trusted checkout with the independently expected commit. Reject extra files,
+a mismatch or any verifier failure before invoking code from the archive.
+
+```sh
+node /trusted/AgentLane/scripts/verify-source.mjs /private/extraction --revision EXPECTED_40_CHARACTER_COMMIT
+```
+
+After successful verification, run `npm ci --ignore-scripts`, `npm run typecheck`, `npm run check`,
 `npm run check:platform`, `npm run check:site` and `npm run package:extension`.
 `npm test` runs the included fixtures and needs the dependencies and operating system
 features described in the validation guide. Browser checks additionally need the
