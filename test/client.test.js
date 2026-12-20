@@ -342,3 +342,49 @@ test('release closes only a negotiated recoverable session and never opens a con
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a receipt grant never crosses an older broker handshake', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  const environment = 'test-environment';
+  const ops = [];
+  const server = net.createServer((socket) =>
+    socket.on('data', (chunk) => {
+      const { op, id } = JSON.parse(chunk.toString());
+      ops.push(op);
+      socket.write(
+        JSON.stringify({
+          id,
+          result: {
+            protocol: 2,
+            journal: true,
+            browserEnvironmentId: environment,
+            scopedBrowser: 2,
+            grantBinding: {},
+            bound: true,
+          },
+        }) + '\n',
+      );
+    }),
+  );
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  const client = new BrowserClient({
+    environment,
+    ephemeral: true,
+    grant: {
+      token: 'test-token',
+      bindingVersion: 1,
+      policy: { actions: [{ receipt: 'intent' }] },
+    },
+  });
+  try {
+    await assert.rejects(
+      client.connect(),
+      (error) => error.details?.code === 'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+    );
+    assert.deepEqual(ops, ['__hello']);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});

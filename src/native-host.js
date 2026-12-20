@@ -510,7 +510,7 @@ const server = net.createServer((socket) => {
                 companionOpenFence,
                 companionAdoptFence,
                 ...(scopedBrowser ? { scopedBrowser: 2 } : {}),
-                ...(grantBinding ? { grantBinding } : {}),
+                ...(grantBinding ? { grantBinding, scopedReceipts: 1 } : {}),
                 ...(scopedRecords ? { scopedRecords: 1 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },

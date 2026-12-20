@@ -36,6 +36,7 @@ test(
         'https://demo.invalid',
         'secret image',
         'private reply',
+        'opaque-test-intent',
       ])
         assert(!journal.includes(sentinel));
       await rm(root, { recursive: true, force: true });
@@ -74,6 +75,7 @@ test(
     const greeting = (await owner('__hello', {})).result;
     assert.equal(greeting.grantBinding.connection, greeting.connectionGeneration);
     assert.equal(greeting.grantBinding.settings, settingsVersion);
+    assert.equal(greeting.scopedReceipts, 1);
     const issue = (policy) => issueGrant(root, environmentId, policy, greeting.grantBinding);
     const ticket = issue({
       tenant: 'tenant',
@@ -274,6 +276,52 @@ test(
       'BROWSER_BRIDGE_UPGRADE_REQUIRED',
     );
     assert.equal((await waiting('__grant', freshGrant)).result.bound, true);
+    const gated = await connect();
+    const guardedGrant = issueGrant(
+      root,
+      environmentId,
+      {
+        ...ticket.policy,
+        readRoles: ['textbox', 'status'],
+        actions: [
+          {
+            ...ticket.policy.actions[0],
+            receipt: 'opaque-test-intent',
+            expect: { role: 'status', name: 'Saved' },
+          },
+        ],
+      },
+      grantBinding,
+    );
+    assert.equal((await gated('__grant', guardedGrant)).result.bound, true);
+    assert.equal(
+      (await gated('open', { url }, { permit: true, receipt: { state: 'absent' } })).details.code,
+      'CAPABILITY_DENIED',
+    );
+    guardedGrant.permit('open', { url });
+    const allowed = gated('open', { url });
+    const protectedOpen = await next();
+    assert(!JSON.stringify(protectedOpen).includes('opaque-test-intent'));
+    send({ id: protectedOpen.id, result: { id: randomUUID(), opened: true } });
+    assert((await allowed).result.opened);
+    assert.equal((await gated('navigate', { url })).details.code, 'CAPABILITY_DENIED');
+    const request = {
+      id: 'entry',
+      frame: randomUUID(),
+      revision: '1',
+      target: { role: 'textbox', name: 'Query', x: 52, y: 45, ref: 'e'.repeat(32), enabled: true },
+    };
+    for (const op of ['semanticReview', 'semanticAction']) {
+      const refusal = await gated(op, request, { approved: true });
+      assert.equal(refusal.details.code, 'CAPABILITY_DENIED');
+      assert.equal(refusal.details.mayHaveExecuted, false);
+    }
+    guardedGrant.revoke();
+    const retiring = gated('close', {});
+    const protectedClose = await next();
+    assert.equal(protectedClose.session, protectedOpen.session);
+    send({ id: protectedClose.id, result: { closed: true } });
+    assert((await retiring).result.closed);
     const closeArticles = reader('close', {});
     const articleClose = await next();
     assert.equal(articleClose.session, articleOpen.session);
