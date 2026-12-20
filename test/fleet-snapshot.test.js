@@ -174,6 +174,14 @@ test('expected digest, corruption and unsafe links fail closed without replacing
   assert.equal(readFileSync(join(f.queue, 'keep'), 'utf8'), 'unchanged');
 });
 test('CLI logs only bounded metadata and fixed failure codes', (t) => {
+  // Node 22 can append its own SQLite diagnostic to either invocation.
+  // Keep warnings enabled and reject any other text, including extra JSON.
+  const diagnostic = (child) =>
+    `(node:${child.pid}) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n` +
+    '(Use `node --trace-warnings ...` to show where the warning was created)\n';
+  function applicationError(child) {
+    return child.stderr.replace(diagnostic(child), '');
+  }
   const f = setup(t);
   f.fleet.submit({ id: 'sensitive', payload: { secret: 'PRIVATE CLI SENTINEL' } });
   f.fleet.control('pause');
@@ -185,7 +193,7 @@ test('CLI logs only bounded metadata and fixed failure codes', (t) => {
   );
   assert.equal(result.status, 0, result.stderr);
   assert(!result.stdout.includes('PRIVATE'));
-  assert(!result.stderr.includes(f.root));
+  assert.equal(applicationError(result), '');
   assert.equal(JSON.parse(result.stdout).requiresExternalReview, true);
   const failed = spawnSync(
     process.execPath,
@@ -194,7 +202,7 @@ test('CLI logs only bounded metadata and fixed failure codes', (t) => {
   );
   assert.equal(failed.status, 1);
   assert.equal(failed.stdout, '');
-  assert.deepEqual(JSON.parse(failed.stderr), { ok: false, code: 'SNAPSHOT_REFUSED' });
+  assert.equal(applicationError(failed), '{"ok":false,"code":"SNAPSHOT_REFUSED"}\n');
 });
 
 test('committed stopped WAL is consolidated without changing source main or WAL bytes', async (t) => {
