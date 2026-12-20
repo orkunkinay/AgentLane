@@ -637,7 +637,7 @@ export class Lane {
         new Promise((_, reject) => {
           timer = setTimeout(() => {
             const failure =
-              'Renderer command timed out (a covered, minimized or other-Space agent window is a common cause); keep the agent window visible, then close this owned session and open a fresh tab; ask the human to release/reset it if cleanup fails. Interrupted input was not replayed';
+              'Renderer command timed out; the cause is unknown. Observe current site state before deciding whether to close this owned session and open a fresh tab; ask the human to release/reset it if cleanup fails. Interrupted input was not replayed';
             const navigationStillOwned =
               !trackedNavigation ||
               (operation.epoch === owner.controlEpoch &&
@@ -657,7 +657,7 @@ export class Lane {
               this.checkpoint().catch(() => {});
               this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
             }
-            reject(Error(failure));
+            reject(new CoordinationError('RENDERER_TIMEOUT', failure));
           }, this.commandTimeoutMs);
         }),
       ]);

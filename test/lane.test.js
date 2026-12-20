@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Lane } from '../extension/lane.js';
+import { describeFailure } from '../extension/errors.js';
 function fixture() {
   let serial = 0;
   const tabs = new Map();
@@ -325,9 +326,19 @@ test('timed out renderer fences its owner without poisoning independent sessions
   f.lane.commandTimeoutMs = 5;
   const send = f.lane.api.debugger.sendCommand;
   f.lane.api.debugger.sendCommand = () => new Promise(() => {});
-  await assert.rejects(f.run('a', 'screenshot'), /timed out/);
+  await assert.rejects(f.run('a', 'screenshot'), (error) => {
+    assert.equal(error.details.code, 'RENDERER_TIMEOUT');
+    assert.equal(error.details.humanActionRequired, false);
+    assert.equal(error.details.mayHaveExecuted, false);
+    return /timed out/.test(error.message);
+  });
   f.lane.api.debugger.sendCommand = send;
-  await assert.rejects(f.run('a', 'screenshot'), /timed out/);
+  await assert.rejects(f.run('a', 'screenshot'), (error) => {
+    assert.equal(error.details.code, 'RENDERER_TIMEOUT');
+    assert.equal(error.details.humanActionRequired, false);
+    assert.equal(error.details.mayHaveExecuted, false);
+    return /timed out/.test(error.message);
+  });
   await f.run('b', 'open', { url: 'https://example.com/' });
 });
 
@@ -1651,4 +1662,43 @@ test('the initial wait never restarts a capture whose pixel read already began',
   assert.equal(starts, 1);
   assert.equal(f.calls.filter(([m]) => m === 'Page.captureScreenshot').length, 1);
   assert.equal(f.lane.sessions.get('a').frame, null);
+});
+
+test('renderer input timeout remains uncertain and cannot be replayed', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const shot = await f.run('a', 'screenshot');
+  f.lane.commandTimeoutMs = 5;
+  const send = f.lane.api.debugger.sendCommand;
+  f.lane.api.debugger.sendCommand = (target, method, params) => {
+    if (method === 'Input.insertText') {
+      f.calls.push([method, target.tabId, params]);
+      return new Promise(() => {});
+    }
+    return send(target, method, params);
+  };
+  await assert.rejects(f.run('a', 'type', { frame: shot.frame, text: 'synthetic' }), (error) => {
+    assert.equal(error.details.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert.equal(error.details.reasonCode, 'RENDERER_TIMEOUT');
+    assert.equal(error.details.mayHaveExecuted, true);
+    assert.equal(error.details.retrySafe, false);
+    assert.equal(error.details.humanActionRequired, false);
+    return true;
+  });
+  await assert.rejects(f.run('a', 'type', { frame: shot.frame, text: 'synthetic' }));
+  assert.equal(f.calls.filter(([method]) => method === 'Input.insertText').length, 1);
+});
+
+test('renderer delay does not diagnose focus while actual focus guards retain their classification', () => {
+  const timeout = describeFailure(
+    Error('Renderer command timed out (a minimized window may be involved)'),
+  );
+  assert.equal(timeout.code, 'RENDERER_TIMEOUT');
+  assert.equal(timeout.humanActionRequired, false);
+  for (const message of ['Lane is focused by a human', 'Lane is minimized', 'picker was blocked']) {
+    const guard = describeFailure(Error(message));
+    assert.equal(guard.code, 'FOCUS_ISOLATION_UNSUPPORTED');
+    assert.equal(guard.humanActionRequired, true);
+    assert.equal(guard.mayHaveExecuted, false);
+  }
 });
