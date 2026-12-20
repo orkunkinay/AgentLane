@@ -8,7 +8,6 @@ import {
   chmod,
   utimes,
   rm,
-  realpath,
   rename,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -17,6 +16,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { extensionFiles as files } from './extension-files.mjs';
 import { regularReleaseFile } from './release-artifacts.mjs';
+import { releaseGit } from './release-git.mjs';
 
 const root = resolve('extension');
 const manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
@@ -53,24 +53,11 @@ for (const file of files)
       .digest('hex'),
   );
 let sourceCommit, sourceDirty;
-const gitRoot = (() => {
-  try {
-    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-  } catch {
-    return null;
-  }
-})();
 try {
-  if (!gitRoot || (await realpath(gitRoot)) !== (await realpath('.')))
-    throw Error('Extracted source');
-  sourceDirty = !!execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
-  sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  }).trim();
+  const head = releaseGit('.', ['rev-parse', 'HEAD']);
+  if (head === null) throw Error('Extracted source');
+  sourceDirty = !!releaseGit('.', ['status', '--porcelain']).trim();
+  sourceCommit = head.trim();
 } catch {
   await regularReleaseFile('.', 'source-provenance.json');
   const provenance = JSON.parse(await readFile('source-provenance.json', 'utf8'));

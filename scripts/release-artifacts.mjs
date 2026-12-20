@@ -14,11 +14,16 @@ import {
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { releaseCheck, scanSecret } from './release-check.mjs';
 import { verifyArchive } from './archive-reader.mjs';
+import { releaseGit } from './release-git.mjs';
+const git = (root, args) => {
+  const result = releaseGit(root, args);
+  if (result === null) throw Error('Source release requires its own repository root');
+  return result;
+};
 export function releasePath(path) {
   return (
     /^(?:src|extension|scripts|native|integrations|skills|docs|deploy|examples|test|experiments|assets|privacy|\.github)\//.test(
@@ -47,14 +52,7 @@ export async function regularReleaseFile(root, path) {
   }
 }
 export function reviewedReleasePaths(root) {
-  const list = (args) =>
-    execFileSync('git', args, { cwd: root }).toString().split('\0').filter(Boolean);
-  const top = execFileSync('git', ['rev-parse', '--show-toplevel'], {
-    cwd: root,
-    encoding: 'utf8',
-  }).trim();
-  if (realpathSync(top) !== realpathSync(root))
-    throw Error('Source release requires its own repository root');
+  const list = (args) => git(root, args).split('\0').filter(Boolean);
   const changed = list(['diff', '--name-only', '-z', 'HEAD']).filter(releasePath);
   const untracked = list(['ls-files', '--others', '--exclude-standard', '-z']).filter(releasePath);
   if (changed.length || untracked.length)
@@ -99,7 +97,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
   const checked = await releaseCheck(root);
   const lock = JSON.parse(await readFile(join(root, 'package-lock.json')));
   const paths = reviewedReleasePaths(root);
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  const commit = git(root, ['rev-parse', 'HEAD']).trim();
   if (!paths.includes('extension/scoped.js'))
     throw Error('Commit reviewed scoped extension before release');
   const staging = await mkdtemp(join(tmpdir(), 'agentlane-release-'));
@@ -162,9 +160,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
       if (!noticeFiles) throw Error('Dependency license notice missing');
     }
     reviewedReleasePaths(root);
-    if (
-      execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim() !== commit
-    )
+    if (git(root, ['rev-parse', 'HEAD']).trim() !== commit)
       throw Error('Source commit changed during release build');
     const provenance = {
       files: inventory,
@@ -211,10 +207,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
       version: lock.version,
       sourceCommit: commit,
       sourceDirty: false,
-      checkoutDirty: !!execFileSync('git', ['status', '--porcelain'], {
-        cwd: root,
-        encoding: 'utf8',
-      }).trim(),
+      checkoutDirty: !!git(root, ['status', '--porcelain']).trim(),
       archive: archive.split('/').at(-1),
       sha256: digest(await readFile(archive)),
       lockSha256: checked.lockSha256,

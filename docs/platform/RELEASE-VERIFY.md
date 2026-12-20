@@ -86,3 +86,20 @@ The focused reader/secret/packaging run passed 10/10 tests with no skips; existi
 release tests passed another 6/6. The absent-interpreter run passed four applicable
 tests with six explicit skips. Formatting, JavaScript syntax and diff whitespace
 checks passed. These checks did not start a browser.
+
+## Git provenance isolation
+
+Extension and source packaging read Git through `scripts/release-git.mjs`.
+The helper requires the selected directory's own regular Git marker, checks its
+actual top-level path, strips inherited `GIT_*` routing/configuration, disables
+system and HOME/XDG Git configuration, and disables global excludes, attributes
+and filesystem-monitor hooks. Queries use optional-lock suppression and do not
+write operator configuration. Repository-local configuration and the trusted Git
+executable remain operator inputs. Regular detached worktrees remain supported.
+
+Git-free source extraction still uses its existing digest-bound provenance; an
+ancestor repository or inherited Git directory cannot supply its revision.
+Hermetic tests use synthetic repositories and private HOME/XDG configuration to
+verify selected revision identity, dirty/untracked-file rejection and suppressed
+monitor execution. Existing extraction, notices, ZIP reproducibility and no-Python
+extension checks passed with the new helper: nine focused release tests passed.

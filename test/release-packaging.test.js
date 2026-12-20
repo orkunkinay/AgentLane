@@ -21,6 +21,23 @@ test('extracted extension uses its own provenance inside another repository and 
   const parent = await mkdtemp(join(tmpdir(), 'al-package-fixture-'));
   t.after(() => rm(parent, { recursive: true, force: true }));
   execFileSync('git', ['init', '-q'], { cwd: parent });
+  await writeFile(join(parent, '.gitignore'), '*/\n');
+  execFileSync('git', ['add', '.gitignore'], { cwd: parent });
+  execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=fixture@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-qm',
+      'Outer fixture',
+    ],
+    { cwd: parent },
+  );
   const root = join(parent, 'extracted');
   await mkdir(join(root, 'scripts'), { recursive: true });
   await cp('extension', join(root, 'extension'), { recursive: true });
@@ -29,6 +46,7 @@ test('extracted extension uses its own provenance inside another repository and 
     'package-extension.mjs',
     'extension-files.mjs',
     'release-artifacts.mjs',
+    'release-git.mjs',
     'release-check.mjs',
     'archive-reader.mjs',
     'archive-reader.py',
@@ -51,7 +69,7 @@ test('extracted extension uses its own provenance inside another repository and 
   }
   const provenance = { sourceCommit: 'a'.repeat(40), sourceDirty: false, files };
   await writeFile(join(root, 'source-provenance.json'), JSON.stringify(provenance));
-  const build = (name, tz = 'UTC') =>
+  const build = (name, tz = 'UTC', extra = {}) =>
     execFileSync(process.execPath, ['scripts/package-extension.mjs'], {
       cwd: root,
       env: {
@@ -59,9 +77,14 @@ test('extracted extension uses its own provenance inside another repository and 
         TZ: tz,
         AGENTLANE_ARCHIVE_PYTHON: '/nonexistent-agentlane-python',
         AGENTLANE_PACKAGE_OUTPUT: join(parent, name),
+        ...extra,
       },
       stdio: 'pipe',
     });
+  build('isolated', 'UTC', { GIT_DIR: join(parent, '.git'), GIT_WORK_TREE: root });
+  const isolated = JSON.parse(await readFile(join(parent, 'isolated/build-info.json')));
+  assert.equal(isolated.sourceCommit, provenance.sourceCommit);
+  assert.equal(isolated.sourceDirty, false);
   build('first');
   build('second', 'Pacific/Honolulu');
   const first = JSON.parse(await readFile(join(parent, 'first/build-info.json')));
