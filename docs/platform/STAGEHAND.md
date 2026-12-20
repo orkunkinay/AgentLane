@@ -101,3 +101,9 @@ Open pull requests observed 2026-12-19 add useful regression cases beyond releas
 The v3 API references retained in the repository document an integrated agent loop. The [v4 migration source](https://github.com/browserbase/stagehand/blob/ac32c0fec8a0cd1484cb4a1e66cc012c47da709d/packages/docs/v4/migrations/v3.mdx#L7) explicitly explains removing that loop. Benchmark comparisons must pin both API generation and orchestration strategy. An old agent success score cannot be applied to a v4 caller harness.
 
 The [controlled local comparison](COMPARISON.md) executes actual npm 4.5.0 against synthetic server receipts. It exercises the deterministic and intelligent service pipelines using a scripted schema compatible callback, with no live inference. It is evidence of integration plumbing only. Published upstream benchmark scores have not been independently reproduced. Provider model changes, application drift, action budgets, cache configuration and oracle choice prevent a valid cross version comparison without matched manifests.
+
+The [real local inference comparison](MODEL-COMPARISON.md) then ran both systems
+with Qwen3 0.6B, six identical objectives and matching call and token ceilings.
+It retained wrong effects, abstentions and incorrect venue values. Prompt formats
+and the scope of visible choices differed by runtime. Use this small fixture
+to inspect concrete failure cases, without generalizing to other sites or models.

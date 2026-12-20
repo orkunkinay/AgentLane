@@ -78,8 +78,10 @@ session memory. Plans and current observations remain private operator memory.
 Clearing references does not guarantee secure memory erasure.
 
 Objective checkpoints store keyed scope/action/identity fingerprints and state,
-without raw objective or page text. They have bounded capacity and no general
-retention-expiry API. Fleet queues retain actual payloads and results. Their explicit
+without raw objective or page text. [Explicit retirement](CHECKPOINTS.md#operator-retention-and-retirement)
+keeps a permanent identity reservation and requires the last attempt and an
+evidence digest. Unresolved work requires reconciliation or a recorded
+abandonment. Fleet queues retain actual payloads and results. Their explicit
 cleanup preserves unresolved work and dependency history. SQLite secure-delete
 settings cannot erase volume snapshots, backups, crash dumps or external copies.
 Optional workspace/process runtimes have broader private storage and command access.
@@ -103,11 +105,12 @@ security assumptions cannot be met.
   A deployment needing protection from hostile local clients needs a distinct OS
   identity and a deliberately restricted service boundary, followed by controlled
   tests that confirm no legacy or grant-issuer escape route is reachable.
-- **Network completeness.** The controlled loopback-only worker completed HTTPS and
-  returned kernel no-route errors for direct TCP, metadata and UDP port 53.
-  Private CONNECT denial tests passed. Add authorized synthetic tests for resolver changes, redirects, workers,
-  service workers, WebSockets, UDP/QUIC, direct IP routes and host gateway access on
-  the actual deployment host. Do not infer full SSRF containment from proxy settings.
+- **Network completeness.** The [controlled network trial](NETWORK-TESTS.md) verified
+  private CONNECT denial, redirects, frames, workers and WebSockets against a
+  separate TLS ledger. Kernel no-route checks covered direct TCP, metadata and
+  UDP on ports 53 and 443. Resolver changes used mocks. Test an authorized
+  deployment's DNS, host firewall, gateway access and network policies separately.
+  An unreachable UDP socket is limited evidence for QUIC containment.
 - **Sensitive-site behavior.** Fixture prompt injection and approval tests cover known
   cases. Add controlled same-origin controls with misleading labels, changing state,
   frame transitions and asynchronous effects. Independent server receipts are needed

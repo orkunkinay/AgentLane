@@ -1,5 +1,17 @@
 # Model adapters
 
+Each grant entry must include a nonempty `roles` subset of the session's
+explicit `readRoles`. Use the adapter's actual `id` as the grant ID.
+An unconfigured or incompatible adapter cannot request a broader observation.
+Optional context for a fallback is read only on routes allowing fallback.
+The SDK filters the result separately for each call. The caller must enable
+`pixels`, grant this model `vision` and pass `visual: true` to include an
+image. This is full viewport disclosure, independent of semantic role filters.
+An adapter receives task instructions and schema as well as page content.
+Never include a credential in an instruction. The [offline example](../../examples/try-objective.mjs)
+uses separate planners and readers. The [paired measurements](MODEL-COMPARISON.md)
+retain incorrect answers from actual local inference.
+
 `src/platform/models.js` exports `openAI({apiKey, model, reasoningEffort?})` and `anthropic({apiKey, model})`. Each returns a frozen `{id, infer}` adapter. Keys are explicit and remain in closures. Configuration reads no environment variables and supports no endpoint override. No provider calls were made during development. Mock tests exercise request and response contracts.
 
 The adapter accepts `{task, instruction, items, image?, schema, signal, maxOutputTokens}`. Task is observe, act, extract or agent. Items contain only index, role, name and enabled. Optional images must use PNG base64. The SDK must enforce observation and provider transmission grants before calling this trusted adapter. Page data is serialized under `untrusted_page_data`, with a fixed system instruction. This prompt does not enforce authorization. The browser execution boundary must enforce capabilities independently of model output.

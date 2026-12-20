@@ -33,6 +33,18 @@ SDK consent version 2 discloses bounded scrolling. Version 1 does not carry
 forward. Check the optional box again only after reviewing the new disclosure.
 Existing SDK grants omit `maxScrolls` and still cannot scroll.
 
+In earlier development builds an omitted `readRoles` field allowed a broad
+observation. It now means no label access. Declare the minimum roles for
+each rule, condition, goal and data field. Give each model its own nonempty
+`roles` subset. The broker rejects mismatched grants before browser work.
+The scoped protocol accepts an optional narrower role list on each read.
+Check a new grant with `node scripts/platform.mjs check-grant < private-grant.json`.
+Do not broaden a grant or allocate another run ID to resume an old objective.
+Preserve the normalized policy, including earlier implicit defaults, only
+after operator review. If the scope changes, reconcile the earlier attempt
+before starting new work. [Checkpoint retirement and rollback](platform/CHECKPOINTS.md#operator-retention-and-retirement)
+cover permanent ID reservations and older readers.
+
 To roll back, finish sessions and retain all private state for review. Restore the
 known working source and lockfile in the original installation path, run `npm ci`
 and its tests, reload the matching unpacked extension, then restart its bridge and

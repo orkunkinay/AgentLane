@@ -41,6 +41,11 @@ remote tenants. The actual enforcement is in
 [grants](src/platform/grants.js), [native dispatch](src/native-host.js),
 [scoped extension controls](extension/scoped.js) and [lane ownership](extension/lane.js).
 
+An omitted `readRoles` grants no labels. Every control and condition needs
+its role named explicitly. Each model needs a nonempty subset. The SDK,
+broker and browser enforce observation scopes. Model selection, external
+transmission and client retention still require a trusted operator application.
+
 Semantic observation uses a fixed packaged script in the owned main document.
 It returns a bounded visible viewport summary, with allowed roles and opaque target
 references. Password and recognized credential controls are excluded. These finite
@@ -117,7 +122,7 @@ retention policy independently of these adapters.
 | Browser broker journal | Bounded opaque operation/session metadata, names, times and outcomes. No browser arguments, URLs, screenshots or typed text. Interrupted mutation dispatch becomes unknown. Duplicate suppression lasts only within retained history. |
 | Scoped grant files | Digests and spent-ticket markers. The token and policy remain in the operator process. Disconnect cleanup removes tickets. Abandoned old records are swept on later issuance, subject to capacity limits. This is not scheduled deletion. |
 | SDK memory | Observations, screenshots and proposals while needed. Observation cursors retain bounded fingerprints. Session close clears references, without a secure-memory-erasure guarantee. |
-| Objective checkpoints | Keyed identifiers, scope/action fingerprints, outcomes, attempts and reconciliation evidence digests. They omit raw objectives and page contents. Capacity is bounded. No automatic retention expiry or secure deletion API is promised. |
+| Objective checkpoints | Keyed identifiers, scope/action fingerprints, outcomes, attempts and reconciliation evidence digests. They omit raw objectives and page contents. [Operator retirement](docs/platform/CHECKPOINTS.md#operator-retention-and-retirement) removes details while keeping a permanent record that blocks ID reuse. No automatic expiry or physical erasure. |
 | Fleet queue | Private job payloads, paths, extraction schemas, results and metadata. Explicit cleanup removes eligible terminal jobs after the chosen cutoff and preserves unresolved/dependent records. Secure-delete SQLite settings do not erase backups, filesystem snapshots or external copies. |
 | Optional workspace/process queues | Can retain private text, commands, arguments, document changes and output. Their operator grants and retention differ from browser-only journals. |
 | Diagnostics and experiments | Application callbacks, client logs, Docker logs and fixture artifacts have separate retention. Do not enable verbose page logging or attach personal profiles/screenshots to reports. |

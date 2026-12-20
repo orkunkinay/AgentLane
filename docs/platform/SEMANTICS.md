@@ -35,13 +35,43 @@ and input. This restriction applies to scoped SDK ownership. Legacy personal
 MCP uses its configured origin mode. Neither path filters ordinary subresources
 or establishes a data loss prevention boundary.
 
-The current isolated-world fixture passes 44 assertions. A shared traversal
+The expanded isolated-world fixture passes 50 assertions. A shared traversal
 budget of 32,768 work units bounds nested text, label and option scans in
 addition to the 4,096-element cap. Oversized material is omitted or reported
 as truncated. Mutations require a complete uniqueness check. Selects have a
 256-option limit and native form getters prevent named controls from changing
 how the form action is read. Browser style computation and layout can still
 take time outside the JavaScript traversal budget.
+
+## Minimize label access
+
+The [SDK](SDK.md) defaults to no label access. An operator lists the roles
+needed by the session and a separate nonempty subset for each model. Each
+read may narrow this list. The Chrome broker and extension check the subset
+before reading and filter the response after ownership checks. The isolated
+backend also requires an explicit role set. The browser projects roles before
+collecting labels and applying the 96-item limit. The element and traversal
+limits still cover the document. Mutation checks continue to check the full
+target and relevant preconditions. Projection does not redact screenshots.
+
+Inspection, field collection, marker checks, exact rules and proposals
+request only the relevant roles. Inference routes limit model context.
+Reusable intent decisions inspect the granted context to detect structural
+changes. If planning context is truncated, the SDK clears prior choices and
+can read again once using the action, condition and goal roles. It discards
+the first list. A model never chooses from a still-truncated control list.
+The SDK reports `OBSERVATION_INCOMPLETE` and performs no input. A verified
+goal already present needs no model. An unavailable or ambiguous exact
+instruction cannot be reassigned to a different rule by inference.
+
+`node experiments/semantic-document.mjs` found a heading after 120 unrelated
+labels. The full 96-item list omitted it. The narrower Chrome transport and
+isolated browser both excluded an unrequested paragraph in
+`node experiments/semantic-projection.mjs`. With 120 unrelated list items
+before its buttons, `npm run example:objective` performed two narrower reads,
+verified two exact requests and reopened the completion with zero new calls.
+Both planning choices and extraction used scripted responses. These tests
+measure filtering and decision behavior, without measuring model accuracy.
 
 ## Executing an observation
 
