@@ -7,13 +7,49 @@ Chrome for Testing profile; its human-side fixture is controlled by Playwright. 
 `AGENTLANE_MCP=1` to include MCP, socket and native host all the way to Chrome.
 No tests open the personal Chrome profile or inspect real authentication secrets.
 
-## Automated run
+## Headless checks
+
+Use a clean disposable checkout, Node 22.13 or later and the locked browser.
+Leave headed and observer environment variables unset. On macOS, keep the
+checkout and runtime outside protected folders as described in the
+[native startup results](platform/MINIMUM-NODE.md).
 
 ```sh
-npm ci
+npm ci --ignore-scripts
+npm run build:native # macOS with Xcode Command Line Tools
 npm test
+npm run typecheck
+npm run format:check
+npm run check:platform
+npm run check:site
 npx playwright install chromium
-npm run test:browser
+AGENTLANE_NAVIGATION_PROBE=1 AGENTLANE_MCP=1 npm run test:browser
+npm run package:extension
+npm run test:personal -- --list
+npm run test:personal -- --run all
+```
+
+The [personal Chrome matrix](platform/PERSONAL-MATRIX.md) checks the ZIP,
+stages a private instrumented copy and records every scenario. For the SDK
+and isolated workers, provision the [pinned browser](platform/ENGINE.md) and run
+
+```sh
+node scripts/prepare-isolated.mjs
+node scripts/prepare-isolated.mjs --check
+npm run test:platform
+node experiments/recurring-events.mjs
+```
+
+These automated checks cannot establish physical keyboard, pointer or Space
+isolation.
+
+## Headed macOS acceptance
+
+Run this separately on a dedicated desktop with a participating human.
+The observer measures activity outside the test window too. Avoid other
+work during acceptance and keep desktop recordings private.
+
+```sh
 mkdir -p artifacts
 swiftc experiments/observe-macos.swift -o artifacts/observe-macos
 AGENTLANE_MCP=1 AGENTLANE_HEADED=1 AGENTLANE_OBSERVER=artifacts/observe-macos npm run test:browser
