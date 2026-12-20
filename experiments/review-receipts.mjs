@@ -121,11 +121,17 @@ export async function runReceipts() {
         approve: async (request) => {
           reviews++;
           assert.equal(request.origin, fixture.origin);
+          assert.equal(request.objective, mode);
+          assert.equal(request.agent, 'receipt-fixture');
+          assert.equal(request.user, 'operator');
+          assert.equal(request.target.name, 'Save');
+          assert.equal(request.target.role, 'button');
+          assert.equal(request.action.mode, 'click');
           assert.equal(request.action.id, 'save');
           assert.equal(request.action.name, 'Save');
           assert.deepEqual(request.action.expect, { role: 'status', name: 'Saved' });
           assert.equal(fixture.ledger.updates, 0);
-          return true;
+          return { id: request.id, approved: true };
         },
       });
       await session.open();
