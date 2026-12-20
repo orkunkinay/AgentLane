@@ -10,14 +10,19 @@ const header = Buffer.alloc(4);
 header.writeUInt32LE(frame.length);
 const bytes = Buffer.concat([header, frame]);
 const choices = [
-  ['shell', null],
-  ['current-node', process.execPath],
+  ['shell', null, null],
+  ['current-node', process.execPath, null],
   ...(process.env.AGENTLANE_PROBE_OTHER_NODE
-    ? [['other-node', process.env.AGENTLANE_PROBE_OTHER_NODE]]
+    ? [['other-node', process.env.AGENTLANE_PROBE_OTHER_NODE, null]]
     : []),
-];
+  ...(process.env.AGENTLANE_PROBE_PRELOAD
+    ? [['preloaded-node', process.execPath, process.env.AGENTLANE_PROBE_PRELOAD]]
+    : []),
+].filter(
+  ([name]) => !process.env.AGENTLANE_PROBE_CASE || name === process.env.AGENTLANE_PROBE_CASE,
+);
 const trials = [];
-for (const [name, node] of choices) {
+for (const [name, node, preload] of choices) {
   const profile = await mkdtemp(join(tmpdir(), 'al-probe-'));
   let context;
   let stage = 'profile';
@@ -54,7 +59,7 @@ for (const [name, node] of choices) {
       pidFile = join(profile, 'native.pid'),
       stderr = join(profile, 'native.stderr');
     const command = node
-      ? `exec ${quote(node)} --eval ${quote('process.stderr.write("probe-js-start\\n");process.stdout.write(Buffer.from(' + JSON.stringify(bytes.toString('base64')) + ',"base64"));setTimeout(()=>{},1000);')} -- "$@"`
+      ? `exec ${quote(node)} ${preload ? '--import ' + quote(preload) : ''} --eval ${quote('process.stderr.write("probe-js-start\\n");process.stdout.write(Buffer.from(' + JSON.stringify(bytes.toString('base64')) + ',"base64"));setTimeout(()=>{},1000);')} -- "$@"`
       : `printf ${quote([...bytes].map((byte) => '\\' + byte.toString(8).padStart(3, '0')).join(''))}; /bin/sleep 1`;
     await writeFile(
       launcher,
@@ -80,6 +85,8 @@ for (const [name, node] of choices) {
     trials.push({
       name,
       nodePathBytes: node?.length,
+      preloadPathBytes: preload?.length,
+      preloadOnDesktop: !!preload?.includes('/Desktop/'),
       nodeOnDesktop: !!node?.includes('/Desktop/'),
       browser: context.browser().version(),
       ...result,
@@ -87,6 +94,7 @@ for (const [name, node] of choices) {
       launcherInvoked: !!launch,
       launcherDelayMs: launch ? launch.mtimeMs - start : null,
       nodeJsEntered: log.includes('probe-js-start'),
+      preloadEntered: log.includes('probe-preload-entered'),
     });
   } catch (error) {
     trials.push({
