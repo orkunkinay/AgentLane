@@ -41,11 +41,14 @@ or cleanup lifecycle failure, operators must verify process/container terminatio
 before resuming such work through another worker. A queue token cannot prove that
 a generic browser process has exited or that data was physically erased.
 
-Standalone startup now joins and surfaces failed backend cleanup. Automatic SDK
-expiry/abort callbacks still intentionally suppress their immediate rejection;
-the session retains the rejected close promise. A standalone owner must await
-`session.close()` or async disposal and supervise its isolated worker process.
-`session.closed` reports revoked authority and does not certify physical teardown.
+Standalone startup joins and surfaces failed backend cleanup. In the SDK,
+`session.closed` reports revoked authority. The next cleanup event reports
+how the backend close promise settled. This also works when an abort or timer
+starts cleanup without an awaiting caller. `session.cleanup.failed` includes
+an allowlisted error code. `session.cleanup.complete` only confirms backend
+acknowledgement. It cannot certify physical erasure or browser exit.
+The session retains any rejection. Always await `session.close()` or async
+disposal and supervise the isolated worker process.
 
 Injected tests cover delayed and rejected close, abort/finally joins, a bounded
 unresponsive close, setup failure, cancellation during launch, standalone startup,

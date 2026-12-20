@@ -116,6 +116,104 @@ function store(t) {
   });
   return checkpoints;
 }
+test(
+  'automatic close reports one safe cleanup failure before anyone joins it',
+  { timeout: 5000 },
+  async () => {
+    for (const reason of ['OPERATION_CANCELLED', 'BUDGET_EXHAUSTED']) {
+      const controller = new AbortController();
+      const events = [];
+      let signalFailure,
+        closes = 0;
+      const failed = new Promise((done) => {
+        signalFailure = done;
+      });
+      const abort = reason === 'OPERATION_CANCELLED';
+      const code = abort ? 'BROWSER_CLEANUP_FAILED' : 'OPERATION_FAILED';
+      const session = executionSession({
+        policy: {
+          tenant: 'one',
+          user: 'u',
+          agent: 'a',
+          objective: 'o',
+          origin,
+          urls: [url],
+          expiresAt: Date.now() + 30000,
+          budgets: { ms: abort ? 30000 : 5 },
+        },
+        signal: controller.signal,
+        backend: {
+          async close() {
+            closes++;
+            throw Object.assign(Error('secret browser failure'), {
+              code: abort ? code : 'SECRET_ID',
+            });
+          },
+        },
+        onEvent(event) {
+          events.push(event);
+          if (event.event === 'session.cleanup.failed') {
+            signalFailure();
+            throw Error('sink should not replace the failure');
+          }
+        },
+      });
+      // Expiry is unref'ed in production. Only this test needs the event loop
+      // to remain alive while it waits for the independent notification.
+      const keepAlive = setTimeout(() => {}, 4000);
+      try {
+        if (abort) controller.abort();
+        await failed;
+        await new Promise((done) => setImmediate(done));
+        assert.deepEqual(
+          events.map(({ event, code }) => [event, code]),
+          [
+            ['session.closed', reason],
+            ['session.cleanup.failed', code],
+          ],
+        );
+        assert.doesNotMatch(JSON.stringify(events), /secret/i);
+        const retained = session.close();
+        assert.equal(retained, session.revoke());
+        await assert.rejects(retained, (error) => {
+          assert.equal(error.code, code);
+          assert.equal(error.details.workerTerminationRequired, abort || undefined);
+          assert.doesNotMatch(JSON.stringify(error), /secret/i);
+          return true;
+        });
+        assert.equal(closes, 1);
+      } finally {
+        clearTimeout(keepAlive);
+      }
+    }
+  },
+);
+test('cleanup completion follows backend acknowledgement once despite reentrant close', async (t) => {
+  let finish, reentrant;
+  const { session, backend, events } = harness(t, {
+    onEvent({ event }) {
+      if (event === 'session.closed') reentrant = session.close();
+    },
+  });
+  backend.close = () =>
+    new Promise((done) => {
+      finish = done;
+    });
+  const closing = session.close();
+  assert.equal(closing, reentrant);
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(
+    events.map(({ event }) => event),
+    ['session.closed'],
+  );
+  finish();
+  await closing;
+  await session.revoke();
+  assert.deepEqual(
+    events.map(({ event }) => event),
+    ['session.closed', 'session.cleanup.complete'],
+  );
+});
 test('strict destinations and bounded observations with private session-local deltas', async (t) => {
   const { session, state, events, captures } = harness(t, {
     policy: { readRoles: ['heading', 'button'] },

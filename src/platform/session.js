@@ -752,9 +752,16 @@ export function executionSession({
     proposals.clear();
     closePromise = Promise.resolve()
       .then(() => backend.close())
-      .catch((error) => {
-        throw safeError(error);
-      });
+      .then(
+        () => emit('session.cleanup.complete'),
+        (error) => {
+          const failure = safeError(error);
+          // Automatic cancellation has no awaiting caller. Signal the outcome
+          // now and retain the same rejection for every later close or revoke.
+          emit('session.cleanup.failed', { code: failure.code });
+          throw failure;
+        },
+      );
     control.abort();
     if (reason !== 'SESSION_CLOSED' || busy) {
       try {

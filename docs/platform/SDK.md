@@ -169,6 +169,11 @@ Each session processes one call at a time. Concurrent calls fail with
 `SESSION_BUSY`. Use separate grants and sessions for independent agents.
 Pass `signal` for cancellation, `onEvent` for redacted lifecycle data and
 `onUsage` for model accounting. A disconnect cannot recall a submitted input.
+On cancellation or expiry, `session.closed` marks the end of authority.
+`session.cleanup.complete` or `session.cleanup.failed` follows when backend
+close settles. The latter includes a safe error code. An event sink can miss
+events. Always await `close()` and follow [shutdown guidance](TEARDOWN.md)
+if it rejects.
 
 ## Interpret outcomes
 
