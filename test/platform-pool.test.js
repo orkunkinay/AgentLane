@@ -93,11 +93,15 @@ test('cgroup quota and local pressure override unrelated host load', () => {
   const GiB = 1024 ** 3;
   const files = {
     '/proc/self/cgroup': '0::/worker\n',
+    '/proc/self/mountinfo': '35 24 0:30 / /sys/fs/cgroup rw - cgroup2 cgroup rw',
+    '/sys/fs/cgroup/memory.max': 'max',
+    '/sys/fs/cgroup/memory.current': '0',
+    '/sys/fs/cgroup/cpu.max': 'max 100000',
     '/sys/fs/cgroup/worker/memory.max': String(GiB),
     '/sys/fs/cgroup/worker/memory.current': String(GiB / 4),
     '/sys/fs/cgroup/worker/cpu.max': '100000 100000',
-    '/sys/fs/cgroup/worker/memory.pressure': 'some avg10=0.10 avg60=0.1',
-    '/sys/fs/cgroup/worker/cpu.pressure': 'full avg10=0.10 avg60=0.1',
+    '/sys/fs/cgroup/worker/memory.pressure': 'some avg10=0.10 avg60=0.10 avg300=0.10 total=0',
+    '/sys/fs/cgroup/worker/cpu.pressure': 'full avg10=0.10 avg60=0.10 avg300=0.10 total=0',
   };
   const read = (p) => {
     if (!(p in files)) throw Error('Absent');
@@ -115,7 +119,7 @@ test('cgroup quota and local pressure override unrelated host load', () => {
   assert.equal(sample.free, GiB * 0.75);
   assert.equal(sample.load, 0);
   assert.equal(pressureCapacity({ capacity: 8 }, sample), 1);
-  files['/sys/fs/cgroup/worker/memory.pressure'] = 'some avg10=25.0 avg60=1';
+  files['/sys/fs/cgroup/worker/memory.pressure'] = 'some avg10=25.0 avg60=1 avg300=1 total=0';
   assert.equal(
     pressureCapacity(
       { capacity: 8 },
