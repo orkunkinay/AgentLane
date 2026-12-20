@@ -439,14 +439,16 @@ function renderSessions() {
     }
     const setupInstance = state.setupVersion.instance;
     const add = (label, op, extra = {}) => {
+      const button = document.createElement('button');
       if (op === 'showTab') {
         const warning = document.createElement('p');
+        warning.id = 'window-focus-' + list.childElementCount;
         warning.className = 'focus-warning';
         warning.textContent =
-          'Opening this tab focuses the shared agent window and pauses other agents. Return to your usual window before handing control back.';
+          'Opening this tab brings the shared window forward. Agent input in that window pauses until you switch back.';
+        button.setAttribute('aria-describedby', warning.id);
         row.append(warning);
       }
-      const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
       if (op === 'decideReview') button.className = 'decision ' + extra.decision;

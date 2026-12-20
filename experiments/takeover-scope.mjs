@@ -143,8 +143,11 @@ export async function runTakeoverScope() {
     const warning = row.locator('.focus-warning');
     check(await warning.isVisible(), 'PRIOR_WARNING_MISSING');
     check(
-      await warning.evaluate((node) =>
-        Boolean(node.nextElementSibling?.textContent === 'Open this tab'),
+      await warning.evaluate(
+        (node) =>
+          node.nextElementSibling?.textContent === 'Open this tab' &&
+          document.getElementById(node.nextElementSibling.getAttribute('aria-describedby')) ===
+            node,
       ),
       'WARNING_NOT_BEFORE_FOCUS_ACTION',
     );
