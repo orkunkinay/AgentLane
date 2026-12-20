@@ -11,10 +11,6 @@ const modelOptions = {
   retry: z.boolean().optional(),
   visual: z.boolean().optional(),
 };
-export const observeOptions = z.strictObject({
-  ...modelOptions,
-  limit: z.number().int().min(1).max(8).optional(),
-});
 const verification = { expect: conditionSchema.optional(), timeoutMs };
 const fields = z
   .array(
@@ -76,8 +72,8 @@ const methods = [
   ],
   [
     'observe',
-    'List allowed actions or propose alternatives without execution. One use invalidates the set. Proposals expire within five seconds.',
-    { instruction: text.optional(), ...observeOptions.shape },
+    'List allowed actions or propose one without execution. Proposals expire within five seconds.',
+    { instruction: text.optional(), ...modelOptions },
   ],
   [
     'execute',

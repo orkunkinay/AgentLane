@@ -1,0 +1,4044 @@
+{
+  "schema": 1,
+  "sourceCommit": "73ebb5959717f6aa17f8bee3bd3a4f36c25c84e1",
+  "fixtureSha256": "e4f4aca9bf704096f10e12d5f2d13027fd0c2592e594a790f6696e06b6c74960",
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v24.18.0",
+  "engineVersion": "159.0.8154.112",
+  "temperature": 0,
+  "seed": 17,
+  "context": 2048,
+  "maxOutputTokens": 96,
+  "threads": 2,
+  "expectedCalls": 192,
+  "started": "2026-12-20T04:34:13.268Z",
+  "status": "completed",
+  "rows": [
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 198,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 5748
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 201,
+      "output": 30,
+      "returned": 5,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 942
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 456
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 203,
+      "output": 18,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 861
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 208,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 737
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 200,
+      "output": 12,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 762
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 594
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 198,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 525
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 201,
+      "output": 26,
+      "returned": 4,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 678
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 199,
+      "output": 10,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 232
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 202,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 437
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 207,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 614
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 199,
+      "output": 30,
+      "returned": 5,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 682
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 204,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 731
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 196,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 216
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 204,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 681
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 196,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 259
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 199,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 445
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 195,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 289
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 198,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 297
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 203,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 621
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 205,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 428
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 210,
+      "output": 13,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 506
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 202,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 372
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 213,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 628
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 8,
+      "limit": 1,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 205,
+      "output": 10,
+      "selected": [
+        4
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 370
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 208,
+      "output": 16,
+      "returned": 4,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 495
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 9,
+      "limit": 1,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 197,
+      "output": 10,
+      "selected": [
+        5
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 415
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 200,
+      "output": 30,
+      "returned": 5,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 848
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 205,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 757
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 202,
+      "output": 30,
+      "returned": 5,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 692
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 431
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 10,
+      "limit": 1,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 199,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 329
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 391
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 11,
+      "limit": 1,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 199,
+      "output": 10,
+      "selected": [
+        3
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 148
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 202,
+      "output": 30,
+      "returned": 5,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 502
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 12,
+      "limit": 1,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 193,
+      "output": 10,
+      "selected": [
+        2
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 272
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 196,
+      "output": 14,
+      "returned": 1,
+      "duplicates": false,
+      "selected": [
+        2
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 375
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 201,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 425
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 197,
+      "output": 14,
+      "returned": 1,
+      "duplicates": false,
+      "selected": [
+        5
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 376
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 202,
+      "output": 17,
+      "returned": 1,
+      "duplicates": false,
+      "selected": [
+        5
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 493
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 13,
+      "limit": 1,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 194,
+      "output": 10,
+      "selected": [
+        5
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 215
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 205,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 405
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 14,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 197,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 279
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 200,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 247
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 15,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 200,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 410
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 203,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 301
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 208,
+      "output": 17,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 459
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 198,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 705
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 202,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 1992
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 1360
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 204,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 1326
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 208,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        2
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 989
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 200,
+      "output": 11,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 887
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1798
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 198,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 527
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 202,
+      "output": 21,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 2438
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 199,
+      "output": 11,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 2047
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 203,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 2050
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 207,
+      "output": 19,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 4858
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 200,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 2425
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 204,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 1612
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 196,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 343
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 204,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 1288
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 196,
+      "output": 8,
+      "selected": [
+        4
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 355
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 200,
+      "output": 36,
+      "returned": 5,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 3246
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 195,
+      "output": 8,
+      "selected": [
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 558
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 199,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 2293
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 203,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 889
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 206,
+      "output": 6,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 533
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 210,
+      "output": 13,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 864
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 202,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 1444
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 213,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 1641
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 8,
+      "limit": 1,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 205,
+      "output": 11,
+      "selected": [
+        4
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1653
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 209,
+      "output": 26,
+      "returned": 3,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 2412
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 9,
+      "limit": 1,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 197,
+      "output": 11,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 474
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 201,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 2532
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 205,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 5708
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 203,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 4921
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 5025
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 10,
+      "limit": 1,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 199,
+      "output": 11,
+      "selected": [
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 2755
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 1619
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 11,
+      "limit": 1,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 199,
+      "output": 11,
+      "selected": [
+        3
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1874
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 203,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 3710
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 12,
+      "limit": 1,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 193,
+      "output": 11,
+      "selected": [
+        2
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 954
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 197,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 2227
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 201,
+      "output": 19,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 687
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 198,
+      "output": 15,
+      "returned": 1,
+      "duplicates": false,
+      "selected": [
+        5
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 5992
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 202,
+      "output": 19,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        5,
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 3048
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 13,
+      "limit": 1,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 194,
+      "output": 11,
+      "selected": [
+        5
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 410
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 205,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 1096
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 14,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 197,
+      "output": 8,
+      "selected": [
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 279
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 201,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 2601
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 15,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 200,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 3364
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 204,
+      "output": 41,
+      "returned": 6,
+      "duplicates": false,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 2789
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 208,
+      "output": 20,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        4
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 2664
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 199,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 12345
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 203,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1251
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 207,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 439
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 205,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 410
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 209,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 236
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 201,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 94
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 207,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 159
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 199,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 74
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 203,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 166
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 201,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 135
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 205,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 109
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 209,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 118
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 201,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 122
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 205,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 88
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 197,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 81
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 138
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 198,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 81
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 202,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 112
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 197,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 98
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 201,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 122
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 205,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 111
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 208,
+      "output": 10,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 170
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 212,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 109
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 204,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 102
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 215,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 89
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 8,
+      "limit": 1,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 207,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 86
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 211,
+      "output": 7,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 95
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 9,
+      "limit": 1,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 198,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 325
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 202,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 187
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 206,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 111
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 204,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 151
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 208,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 152
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 10,
+      "limit": 1,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 200,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 94
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 93
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 11,
+      "limit": 1,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 199,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 99
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 203,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 131
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 12,
+      "limit": 1,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 195,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 109
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 199,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 97
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 203,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 84
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 199,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 89
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 203,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 103
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 13,
+      "limit": 1,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 195,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 136
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 206,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 82
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 14,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 198,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 79
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 202,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 153
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 15,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 200,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 169
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 204,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 93
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 208,
+      "output": 10,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 94
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 199,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 188
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 204,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 175
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 208,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 174
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 206,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 161
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 210,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 162
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 201,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 167
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 208,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 157
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 199,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 191
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 204,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 410
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 201,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 591
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 206,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 103
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 210,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 168
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 202,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 127
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 165
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 197,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 175
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 207,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 303
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 198,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 598
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 203,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 525
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 197,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 330
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 202,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 353
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 206,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 287
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": false,
+      "input": 209,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 347
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": false,
+      "input": 213,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 687
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": false,
+      "input": 204,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 536
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 216,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 528
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 8,
+      "limit": 1,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 207,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 480
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 8,
+      "limit": 2,
+      "truth": [
+        4,
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 212,
+      "output": 7,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 485
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 9,
+      "limit": 1,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 198,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 198
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 203,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 186
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 9,
+      "limit": 2,
+      "truth": [
+        0,
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 386
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 205,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 229
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 10,
+      "limit": 2,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 209,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 328
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 10,
+      "limit": 1,
+      "truth": [
+        5,
+        1
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 200,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 224
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 208,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 750
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 11,
+      "limit": 1,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 199,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 166
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 11,
+      "limit": 2,
+      "truth": [
+        3,
+        4
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 204,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 670
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 12,
+      "limit": 1,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 195,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 101
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 200,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1737
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 12,
+      "limit": 2,
+      "truth": [
+        2
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 204,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 738
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 200,
+      "output": 8,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 512
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 13,
+      "limit": 2,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 204,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 497
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 13,
+      "limit": 1,
+      "truth": [
+        5
+      ],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 195,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 138
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 207,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 264
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 14,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 198,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 89
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 14,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 203,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 434
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 15,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "strategy": "one",
+      "heldOut": true,
+      "input": 200,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 432
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "list",
+      "heldOut": true,
+      "input": 205,
+      "output": 9,
+      "returned": 0,
+      "duplicates": false,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 410
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 15,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "strategy": "pair",
+      "heldOut": true,
+      "input": 209,
+      "output": 16,
+      "returned": 2,
+      "duplicates": false,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 2,
+      "elapsedMs": 447
+    }
+  ],
+  "effects": 0,
+  "models": [
+    {
+      "name": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    },
+    {
+      "name": "smollm2:360m",
+      "digest": "297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "size": 725566512
+    }
+  ],
+  "runtime": "0.40.16",
+  "finished": "2026-12-20T04:37:32.657Z"
+}

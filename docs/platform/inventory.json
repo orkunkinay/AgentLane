@@ -288,14 +288,17 @@
         "experiments/reuse.mjs",
         "test/semantic-projection.test.js",
         "experiments/semantic-projection.mjs",
-        "examples/try-objective.mjs"
+        "examples/try-objective.mjs",
+        "test/extract-roles.test.js",
+        "test/types/extract-roles.ts"
       ],
       "benchmarks": [
         "docs/platform/results/capture-methods.json",
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/reuse.json",
-        "docs/platform/results/model-comparison.json"
+        "docs/platform/results/model-comparison.json",
+        "docs/platform/EXTRACT-ROLES.md"
       ],
       "limitations": "Role projections default to no labels and separately restrict model reads. Global traversal limits still apply. Authorized pixels may contain sensitive data. Hybrid tests use scripted vision and establish no accuracy advantage."
     },
@@ -321,7 +324,10 @@
         "docs/platform/results/paired-fast.json",
         "docs/platform/results/local-models-choice.json",
         "docs/platform/results/model-comparison-first.json",
-        "docs/platform/results/model-comparison.json"
+        "docs/platform/results/model-comparison.json",
+        "docs/platform/OBSERVE-STUDY.md",
+        "docs/platform/results/observe-options.json",
+        "docs/platform/results/observe-formats.json"
       ],
       "limitations": "A permitted action can be wrong. Ambiguous, missing and truncated targets can abstain. Marker observations are application evidence. Consequential effects require independent receipts."
     },
@@ -474,7 +480,10 @@
         "docs/platform/results/local-routing-interrupted.json",
         "docs/platform/results/model-comparison-first.json",
         "docs/platform/results/model-comparison.json",
-        "docs/platform/results/extraction-study-real.json"
+        "docs/platform/results/extraction-study-real.json",
+        "docs/platform/OBSERVE-STUDY.md",
+        "docs/platform/results/observe-options.json",
+        "docs/platform/results/observe-formats.json"
       ],
       "limitations": "Two real local models plus mocked hosted adapters. Offline calculator 1.3.1 uses explicit disjoint counts. No invoices or hosted inference. Extra examples did not improve either small model. Token admission uses estimates."
     },

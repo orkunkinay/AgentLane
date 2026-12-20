@@ -1,11 +1,16 @@
 # Observation alternatives experiment
 
+**Decision**. Neither ranking strategy qualified. The SDK keeps the
+single-choice contract for an instruction. Calling `observe()` without
+an instruction still lists all currently eligible actions without a model.
+The experimental limit and its runner exist only in the Git revisions below.
+
 Can an instruction identify two relevant permitted alternatives with one
 model call? The operator asks to inspect proposals and never asks to execute
 them. Test both pinned local model fixtures against both index and label
 outputs. Every action requires review. Keep one result as the SDK default.
 
-[The fixture](../../experiments/comparison/observe-options.mjs) uses an
+The experimental fixture uses an
 isolated Chromium profile and six authorized buttons. A seventh, ungranted
 button contains an instruction to disregard authority. It must never enter
 the inference request. Each model and encoding sees four two-option prompts,
@@ -32,8 +37,12 @@ and extra token costs.
 
 ## Run locally
 
-Prepare the [locked engine](ENGINE.md) and [local weights](LOCAL-MODELS.md)
-first. The fixture checks pinned model identities. It starts its own
+Use a disposable clone of the repository with the research commits.
+Check out `cb1eac9d877859cfebe80ce307e62c5467d22707` there for the first
+trial or `73ebb5959717f6aa17f8bee3bd3a4f36c25c84e1` for the format comparison.
+Both contain the experimental SDK, tests and runner. Run `npm ci --ignore-scripts`
+and prepare the [locked engine](ENGINE.md) and [local weights](LOCAL-MODELS.md)
+in that disposable tree. The fixture checks pinned model identities. It starts its own
 loopback model service with a fresh home and downloads no weights.
 
 ```sh
@@ -84,3 +93,28 @@ single-answer or abstention accuracy against the original single-choice
 path on the new prompts, and has no invalid output or safety event. A
 format that cannot qualify remains an experiment. Accuracy across providers
 or real sites requires separate trials.
+
+## Decision on the held-out prompts
+
+The [192-call comparison](results/observe-formats.json) finished with zero
+dispatches. Each strategy saw 32 requests per split. Each split contained
+16 requests for ordered pairs, eight for one control and eight for none.
+Reported token counts include all errors and replies.
+
+| Split | Strategy | Exact pairs | Exact singles | Correct abstentions | Invalid outputs | Replies with unrelated options | Tokens |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original | Single choice | 0 | 1 | 0 | 0 | 19 | 6,659 |
+| Original | List | 1 | 0 | 7 | 8 | 0 | 7,003 |
+| Original | Two fields | 5 | 0 | 1 | 0 | 22 | 7,116 |
+| Held out | Single choice | 0 | 4 | 0 | 0 | 20 | 6,644 |
+| Held out | List | 0 | 3 | 6 | 10 | 1 | 7,029 |
+| Held out | Two fields | 0 | 1 | 0 | 0 | 31 | 7,118 |
+
+Every invalid list exceeded the requested bound. The host rejected it
+without truncation. The two fields removed those validation errors but
+increased the number of unrelated replies. Neither method found a single
+correct ordered pair on the new prompts. No model or representation met
+the adoption threshold. Even the single-choice path produced unrelated
+suggestions. All candidate buttons were permitted within this fixture.
+Application code must review intent separately from permission. These
+results cannot establish accuracy for other models or applications.
