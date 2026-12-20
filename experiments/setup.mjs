@@ -42,6 +42,36 @@ try {
   const originalWindows = await windows();
   const originalCount = originalWindows.length;
   await page.getByRole('button', { name: 'Create agent window', exact: true }).waitFor();
+  // Exercise the fixed-width action popup at Chrome's maximum popup height.
+  // An expanded optional disclosure may scroll. The primary consent and
+  // action must remain reachable by keyboard with no horizontal clipping.
+  await page.setViewportSize({ width: 384, height: 600 });
+  const initialHeight = await page
+    .locator('body')
+    .evaluate((el) => el.getBoundingClientRect().height);
+  assert(initialHeight <= 600, `initial panel exceeds popup height (${initialHeight})`);
+  assert.equal(await page.locator('#sdk-state').textContent(), 'Off');
+  assert.equal(await page.locator('#stop-access').isVisible(), false);
+  await page.locator('#sdk-access > summary').press('Enter');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'semantic-consent');
+  await page.keyboard.press('Space');
+  assert.equal(await page.locator('#sdk-state').textContent(), 'Unsaved');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'prepare');
+  await page.waitForFunction(() => {
+    const rect = document.activeElement.getBoundingClientRect();
+    const ring = 6;
+    return rect.y >= ring && rect.bottom + ring <= innerHeight;
+  });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Closing setup with a checked draft is not an acceptance.
+  await page.reload();
+  await page.getByRole('button', { name: 'Create agent window', exact: true }).waitFor();
+  assert.equal(await page.locator('#sdk-state').textContent(), 'Off');
+  assert.equal(await page.locator('#semantic-consent').isChecked(), false);
+  assert.equal(await page.locator('#consent').isChecked(), false);
+  await page.setViewportSize({ width: 1280, height: 800 });
   assert.equal(await page.locator('#origins').inputValue(), 'https://www.google.com');
   assert.equal(
     await page.getByRole('radio', { name: 'Selected websites', exact: true }).isChecked(),
@@ -390,6 +420,7 @@ try {
   );
   await restart();
   assert.equal(await page.locator('#semantic-consent').isChecked(), true);
+  assert.equal(await page.locator('#sdk-state').textContent(), 'On');
   assert.equal(
     await page.getByRole('radio', { name: 'Any website', exact: true }).isChecked(),
     true,
@@ -435,6 +466,7 @@ try {
         sameMcpSurvivesThreeWindowRecreations: true,
         staleFramesRejectedAfterRecreation: true,
         sameMcpSurvivesAutomaticNativeHostRestart: true,
+        initialPanelHeight: initialHeight,
         readyPanelHeight: height,
       },
       null,

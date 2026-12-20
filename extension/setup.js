@@ -13,6 +13,7 @@ const error = document.querySelector('#form-error');
 const feedback = document.querySelector('#status');
 const semanticConsent = document.querySelector('#semantic-consent');
 const consent = document.querySelector('#consent');
+const stopAccess = document.querySelector('#stop-access');
 const modes = [...document.querySelectorAll('input[name="website-mode"]')];
 const share = document.querySelector('#share-tab');
 const shareForm = document.querySelector('#share-form');
@@ -63,25 +64,52 @@ function render() {
   const connected = state.windowOpen && state.bridge === 'connected' && !state.needsReload;
   const connecting = preparing || state.bridge === 'connecting';
   const paused = connected && (state.focused || state.minimized);
+  const stopping = state.stopping || activeActions.has('stopAccess');
+  const held = state.accessStopped && state.activeSessions > 0;
+  const blocked = stopping || held || state.stopSaveFailed;
   const pill = document.querySelector('#connection');
-  pill.dataset.tone = connected ? (paused ? 'warning' : 'ready') : 'neutral';
-  document.querySelector('#connection-label').textContent = state.needsReload
-    ? 'Reset needed'
-    : connecting
-      ? 'Connecting…'
-      : connected
-        ? paused
-          ? 'Paused'
-          : state.activeSessions
-            ? 'In use'
-            : 'Connected'
-        : state.windowOpen
-          ? 'Not connected'
-          : 'Setup needed';
-  document.querySelector('.intro').hidden = connected;
+  pill.dataset.tone = state.accessStopped
+    ? 'warning'
+    : connected
+      ? paused
+        ? 'warning'
+        : 'ready'
+      : 'neutral';
+  document.querySelector('#connection-label').textContent = stopping
+    ? 'Stopping…'
+    : state.accessStopped
+      ? 'Stopped'
+      : state.needsReload
+        ? 'Reset needed'
+        : connecting
+          ? 'Connecting…'
+          : connected
+            ? paused
+              ? 'Paused'
+              : state.activeSessions
+                ? 'In use'
+                : 'Connected'
+            : state.windowOpen
+              ? 'Not connected'
+              : 'Setup needed';
+  document.querySelector('#access-controls').hidden =
+    state.consentRequired && !state.stopSaveFailed;
+  stopAccess.disabled = stopping;
+  stopAccess.textContent = state.stopSaveFailed ? 'Retry saving stop' : 'Stop browser access';
+  document.querySelector('#stop-error').hidden = !state.stopSaveFailed;
+  const stopStatus = document.querySelector('#stop-status');
+  stopStatus.hidden = !state.accessStopped || state.stopSaveFailed;
+  stopStatus.textContent = stopping
+    ? 'Stopping browser access. An action already sent to Chrome may still finish.'
+    : held
+      ? 'Browser access stopped. Review each held tab and release it to keep working. Actions already sent may still finish.'
+      : 'Browser access stopped. Reconnecting requires a new consent decision.';
+  browserSettings.hidden = Boolean(blocked);
+  document.querySelector('.intro').hidden = connected || state.accessStopped;
   document.querySelector('#access-consent').hidden = !state.consentRequired;
   consent.required = state.consentRequired;
-  const locked = connecting || state.activeSessions > 0 || state.needsReload || settingsConflict;
+  const locked =
+    blocked || connecting || state.activeSessions > 0 || state.needsReload || settingsConflict;
   document.querySelector('#settings-conflict').hidden = !settingsConflict;
   const sdkChanged = semanticConsent.checked !== (state.semanticConsent === true);
   document.querySelector('#sdk-state').textContent = settingsConflict
@@ -115,6 +143,7 @@ function render() {
               ? 'Save starting websites'
               : 'Websites saved';
   button.disabled =
+    blocked ||
     connecting ||
     settingsConflict ||
     state.needsReload ||
@@ -137,8 +166,8 @@ function render() {
     settingsCollapsible = canCollapse;
     browserSettings.querySelector('summary').hidden = !canCollapse;
   }
-  document.querySelector('#ready-note').hidden = !connected || pending;
-  share.hidden = !state.windowOpen || state.consentRequired || state.needsReload;
+  document.querySelector('#ready-note').hidden = !connected || pending || stopping;
+  share.hidden = blocked || !state.windowOpen || state.consentRequired || state.needsReload;
   renderSessions();
   document.querySelector('#ready-copy').textContent = state.minimized
     ? 'Restore the agent window manually, then switch back to your usual window.'
@@ -147,6 +176,15 @@ function render() {
       : 'Use AgentLane in your conversation. Keep this window open and unminimized.';
 }
 function updateState(next, resetSettings = !state) {
+  if (
+    next.accessStopped &&
+    (!state?.accessStopped || state.settingsVersion !== next.settingsVersion)
+  ) {
+    consent.checked = false;
+    semanticConsent.checked = false;
+    error.hidden = true;
+    feedback.hidden = true;
+  }
   // A status refresh advances the displayed session information. It does
   // not renew a stale draft's authority to overwrite another view's choices.
   if (!resetSettings && state.settingsVersion !== next.settingsVersion) {
@@ -201,7 +239,7 @@ function refresh() {
 }
 async function runAction(message, onSuccess) {
   const key = message.session ?? message.op;
-  if (preparing || activeActions.has(key)) return;
+  if ((preparing && message.op !== 'stopAccess') || activeActions.has(key)) return;
   activeActions.set(key, message.op);
   // A status response from before this human action cannot replace its receipt.
   const revision = ++actionRevision;
@@ -211,7 +249,8 @@ async function runAction(message, onSuccess) {
   if (prepare) {
     preparing = true;
     render();
-  } else if (message.op === 'pause') renderSessions();
+  } else if (message.op === 'stopAccess') render();
+  else if (message.op === 'pause') renderSessions();
   try {
     if (message.op === 'openSignIn') message.windowId = (await chrome.windows.getCurrent()).id;
     const result = await chrome.runtime.sendMessage(message);
@@ -225,9 +264,9 @@ async function runAction(message, onSuccess) {
     if (revision === actionRevision && acceptSnapshot(result, startedAt))
       updateState(result, prepare);
     else refreshRequested = true;
-    onSuccess?.();
+    if (revision === actionRevision) onSuccess?.();
   } catch (e) {
-    showError(e.message);
+    if (revision === actionRevision) showError(e.message);
     refreshRequested = true;
   } finally {
     if (prepare) preparing = false;
@@ -251,10 +290,11 @@ document.querySelector('#load-settings').addEventListener('click', () => {
 input.addEventListener('input', changed);
 consent.addEventListener('change', changed);
 semanticConsent.addEventListener('change', changed);
+stopAccess.addEventListener('click', () => runAction({ op: 'stopAccess' }));
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (preparing || settingsConflict || !state) return;
+  if (preparing || settingsConflict || !state || button.disabled) return;
   error.hidden = true;
   feedback.hidden = true;
   let policy;
@@ -323,7 +363,7 @@ function renderSessions() {
   document.querySelector('#sessions-heading').textContent = pending
     ? 'Action needed'
     : 'Agent tabs';
-  document.querySelector('#session-help').hidden = pending > 0;
+  document.querySelector('#session-help').hidden = pending > 0 || state.accessStopped;
   document.querySelector('#sessions').hidden = sessions.length === 0;
   const list = document.querySelector('#session-list');
   const controlLabels = {
@@ -346,7 +386,13 @@ function renderSessions() {
       ' · ' +
       session.surfaceId.slice(0, 8) +
       ' · ' +
-      (session.staged ? (session.offered ? 'Offered to agent' : 'Ready for you') : controlLabel);
+      (session.releaseOnly
+        ? 'Access stopped'
+        : session.staged
+          ? session.offered
+            ? 'Offered to agent'
+            : 'Ready for you'
+          : controlLabel);
     row.append(title);
     if (isPending(session)) {
       const prompt = document.createElement('p');
@@ -363,7 +409,8 @@ function renderSessions() {
       button.type = 'button';
       button.textContent = label;
       if (op === 'decideReview') button.className = 'decision ' + extra.decision;
-      button.disabled = session.control === 'HANDOFF_PENDING' || activeActions.has(session.id);
+      button.disabled =
+        session.control === 'HANDOFF_PENDING' || session.releasing || activeActions.has(session.id);
       button.addEventListener('click', async () => {
         if (preparing || activeActions.has(session.id)) return;
         button.disabled = true;
@@ -378,6 +425,20 @@ function renderSessions() {
       });
       row.append(button);
     };
+    if (session.releaseOnly || state.accessStopped) {
+      if (session.uncertain || session.navigationPending) {
+        const warning = document.createElement('p');
+        warning.textContent =
+          'An action or input may be incomplete. Check the site before repeating anything.';
+        row.append(warning);
+      }
+      if (session.control === 'HUMAN_CONTROL') {
+        add('Open this tab', 'showTab');
+        add(session.releaseFailed ? 'Retry releasing tab' : 'Release tab to me', 'release');
+      }
+      list.append(row);
+      continue;
+    }
     if (session.review) {
       const r = session.review;
       const box = document.createElement('div');

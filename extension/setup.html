@@ -25,6 +25,19 @@
         >
       </header>
 
+      <section id="access-controls" hidden aria-label="Emergency browser controls">
+        <button id="stop-access" type="button" aria-describedby="stop-help">
+          Stop browser access
+        </button>
+        <p id="stop-help">
+          Disconnect all agents in this Chrome profile. Actions already sent may still finish.
+        </p>
+      </section>
+      <p id="stop-error" role="alert" hidden>
+        Access stopped here, but Chrome could not save the stop. Retry now or disable the extension
+        before restarting.
+      </p>
+      <p id="stop-status" role="status" hidden></p>
       <section id="sessions" hidden aria-label="Agent session controls">
         <h2 id="sessions-heading">Agent tabs</h2>
         <p id="session-help" class="field-help">
@@ -38,9 +51,7 @@
         <summary>Browser settings</summary>
         <section class="intro" aria-labelledby="heading">
           <h1 id="heading">Where can your agent start browsing?</h1>
-          <p id="intro-copy">
-            A separate Chrome window for your agent, with the logins you already use.
-          </p>
+          <p id="intro-copy">A separate window uses your Chrome logins.</p>
         </section>
 
         <form id="setup-form" novalidate>
