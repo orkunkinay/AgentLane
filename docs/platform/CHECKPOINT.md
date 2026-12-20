@@ -6,35 +6,29 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 05:45 UTC
+## Current checkpoint · 20 December 2026, 06:15 UTC
 
 [Earlier checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
-retain previous failures. Qualification is still open.
+retain previous failures. Qualification remains open.
 
-1. `faba3a4` passed 632/632 Node tests and 27/28 browser cases. `c7c8857`
-   moved the projection fixture inside the SDK's bounded post-navigation
-   read path while checking the raw broker response and exact denials.
-   The ordinary and forced late cases passed, with one and two reads.
-   A fresh `e4e87b4` build passed 647/647 Node tests without skips. Its
-   [28-case rehearsal](QUALIFICATION.md) is running.
-2. `720cead` is the latest [worker build input](results/storage-images.json).
-   A rejected duplicate start lost the gateway lock on both Darwin and
-   Linux. The correction [passed three times on each](NETWORK-TESTS.md#concurrent-gateway-startup).
-   Repeat scans near release. Preserve the frozen APK sets, sandbox,
-   owner-only tmpfs and per-tenant network boundary.
-3. Three [endurance runs](PRIVATE-ENDURANCE.md) are active. At 05:45 UTC
-   they had completed 182/240, 110/300 and 42/240 cycles. The first writes
-   `results/private-endurance.json`. Keep it unstaged until it finishes
-   near 07:42 UTC. The others write private `al-private-*-endurance.json`
-   files under `artifacts/platform`. Verify exact ledger totals, exits,
-   gaps, resource limits and cleanup. Never replay uncertain effects.
-   Qualify the final image separately. Keep the prior [amd64 limit](AMD64.md)
-   visible and repeat the smaller offline guest only with sufficient memory.
-4. [Scoped observation](ACTION-SCOPE.md), [weighted fairness](FAIRNESS.md),
-   [absolute deadlines](FLEET.md), [restore hazards](BACKUPS.md) and
-   [privacy checks](OBSERVATION-PRIVACY.md) have focused results.
-   Continue the independent application receipt experiment, offline
-   resolver exercise and stopped-queue snapshot tool.
+1. The clean `e4e87b4` checkout passed all 647 Node tests and all 28 cases
+   after a prior raw projection refusal. `3d18fa5` adds both application
+   verification paths to [the 30-case rehearsal](QUALIFICATION.md).
+   A new private clean build is in progress.
+2. [Receipt rules](REVIEW-RECEIPTS.md#application-verification) require a
+   scoped operator callback, a trusted review and the exact visible marker.
+   Both browsers passed three independent trials at `7e8ca41`. Chrome also
+   passed after broker negotiation at `3c15521`. The [snapshot procedure](BACKUPS.md)
+   and [real Linux resolver fixture](RESOLVER.md) have focused results.
+3. The latest [worker image inputs](results/storage-images.json) are at
+   `720cead`. Repeat scans near release. Preserve pinned packages, sandbox,
+   private tmpfs and tenant isolation. The [amd64 guest memory failure](AMD64.md)
+   remains open. Only run a smaller offline guest if resource headroom permits.
+4. At 06:14 UTC three [endurance trials](PRIVATE-ENDURANCE.md) had completed
+   197/240, 120/300 and 52/240 cycles. Keep `results/private-endurance.json`
+   unstaged until the first finishes near 07:42 UTC. The others write private
+   `al-private-*-endurance.json` files under `artifacts/platform`. Verify
+   ledger totals, gaps, exits and cleanup. Qualify the current image separately.
 5. Verify source and extension archives outside Git, minimum Node, website,
    examples, upgrade and rollback, notices, SBOM, signatures and scans.
    Update the [inventory](inventory.json), run an independent audit and

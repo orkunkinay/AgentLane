@@ -222,3 +222,38 @@ and [profile lifetime](TEARDOWN.md). Production qualification remains open.
    independent audit. Address actionable findings and rerun affected tests.
    Physical macOS validation needs controlled human participation.
    Keep public delivery, personal profiles and credentials out of qualification.
+
+## Integration checkpoint · 20 December 2026, 05:45 UTC
+
+[Earlier checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
+retain previous failures. Qualification is still open.
+
+1. `faba3a4` passed 632/632 Node tests and 27/28 browser cases. `c7c8857`
+   moved the projection fixture inside the SDK's bounded post-navigation
+   read path while checking the raw broker response and exact denials.
+   The ordinary and forced late cases passed, with one and two reads.
+   A fresh `e4e87b4` build passed 647/647 Node tests without skips. Its
+   [28-case rehearsal](QUALIFICATION.md) is running.
+2. `720cead` is the latest [worker build input](results/storage-images.json).
+   A rejected duplicate start lost the gateway lock on both Darwin and
+   Linux. The correction [passed three times on each](NETWORK-TESTS.md#concurrent-gateway-startup).
+   Repeat scans near release. Preserve the frozen APK sets, sandbox,
+   owner-only tmpfs and per-tenant network boundary.
+3. Three [endurance runs](PRIVATE-ENDURANCE.md) are active. At 05:45 UTC
+   they had completed 182/240, 110/300 and 42/240 cycles. The first writes
+   `results/private-endurance.json`. Keep it unstaged until it finishes
+   near 07:42 UTC. The others write private `al-private-*-endurance.json`
+   files under `artifacts/platform`. Verify exact ledger totals, exits,
+   gaps, resource limits and cleanup. Never replay uncertain effects.
+   Qualify the final image separately. Keep the prior [amd64 limit](AMD64.md)
+   visible and repeat the smaller offline guest only with sufficient memory.
+4. [Scoped observation](ACTION-SCOPE.md), [weighted fairness](FAIRNESS.md),
+   [absolute deadlines](FLEET.md), [restore hazards](BACKUPS.md) and
+   [privacy checks](OBSERVATION-PRIVACY.md) have focused results.
+   Continue the independent application receipt experiment, offline
+   resolver exercise and stopped-queue snapshot tool.
+5. Verify source and extension archives outside Git, minimum Node, website,
+   examples, upgrade and rollback, notices, SBOM, signatures and scans.
+   Update the [inventory](inventory.json), run an independent audit and
+   address actionable findings. Physical Mac validation requires controlled
+   participation. Public release and installation remain separate decisions.
