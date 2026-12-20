@@ -16,6 +16,24 @@ host pressure and concurrent workloads.
 | `faba3a4` | 632/632 | [27/28](results/qualification-28.json) | The raw semantic projection read received `OBSERVATION_REQUIRED` while Chrome still had a pending document. |
 | `e4e87b4` | 647/647 | [28/28](results/qualification-28-storage.json) | None. Zero skipped or cancelled tests. |
 | `3d18fa5` | 675/675 | [29/30](results/qualification-30.json) | The setup test read an empty field before the initial policy response. |
+| `a69d6d1` | 698/700 | [31/31](results/qualification-31.json) | A process cleanup test still saw a PID. The editor history fixture exceeded 15 seconds. |
+
+The eighth round added the [concurrent receipt test](results/receipt-race.json).
+All 31 cases passed in a combined 732.565 seconds. The 983-file source archive
+had SHA-256 `6ce3258a15372dfd252b42cd7dd08572a8bac28402ff1ae41a4062027657427d`.
+Extraction outside Git verified each file and lock digest. Offline installation,
+types, platform, site, release and formatting checks, site packaging and all
+ten migration and installation tests passed. The extension archive was identical
+under `TZ=Pacific/Honolulu`.
+
+Two Node tests failed in this round. An immediate PID check after
+group termination could race reaping. The runner could also stop escalation
+if a parent exited before a descendant with closed streams. The
+[private supervisor](QUALIFICATION.md#reports-cancellation-and-evidence)
+at `164ccf3` passed 13 focused tests. At `8b2883a` the editor fixture retained
+two full 512-job histories and used batch submission and a single completion
+transaction for the 474 completed queue jobs. Three targeted runs passed in
+4.44, 5.46 and 5.32 seconds within the original 15-second bound.
 
 The seventh round added application receipts on both transports. Both passed.
 The 30 cases took a combined 838.726 seconds. The 968-file source ZIP had
