@@ -107,7 +107,7 @@ before claiming a current review/approval status or the outcome of a future rele
 
 ### Guarded 0.2.0 source follow-up
 
-The current local ZIP has 22 allowlisted files, including the packaged semantic
+The current local ZIP has 23 allowlisted files, including the packaged semantic
 reader and scoped authorization module. It requests declarativeNetRequest and HTTP(S) host permissions;
 review source listing/privacy/setup and permission prompts before any submission.
 The historical 0.1.1 submitted archive/hash is unchanged. Browser enforcement,
