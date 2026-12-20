@@ -167,6 +167,11 @@ export async function readSemantic(lane, owner, request, navigationRevision) {
   if (response.exceptionDetails || !response.result?.value) fail('OBSERVATION_REQUIRED');
   const result = response.result.value;
   if (request.mode === 'read') {
+    // Chrome lifecycle events may trail the protocol reply. Check the actual
+    // resource again before releasing private semantic labels to the caller.
+    await lane.assertLane();
+    await lane.owned(owner.session, false, { frameReady: true });
+    lane.assertOwner(owner);
     if (result.origin !== owner.scope.origin || owner.navigationRevision !== navigationRevision)
       fail('OBSERVATION_REQUIRED');
     return {

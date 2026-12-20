@@ -43,3 +43,34 @@ retention. There were five scripted calls and no hosted requests. Delta size
 measures SDK output, not browser capture, broker traffic or token billing.
 Physical keyboard, pointer, focus and clipboard behavior are outside this test.
 See [virtual desktop measurements](VIRTUAL-DESKTOP.md) and the [threat model](THREATS.md).
+
+## Personal observation return fences
+
+`node --test test/personal-privacy.test.js test/lane.test.js` exercises controlled
+Chrome-protocol fixtures without a personal profile or OS observer. The initial
+run reproduced three missing final return checks. A delayed semantic reply could
+return after actual tab-window membership or the exact document URL changed while
+its corresponding event was still pending. Legacy structure could return after a
+move during its last accessibility-cleanup reply. No external site was tested.
+
+Semantic and structure reads now recheck actual lane-window and tab ownership
+before releasing observations, in addition to existing cancellation, control,
+consent, generation and navigation checks. Semantic reads also recheck the exact
+current document. This closes the reproduced event-ordering gaps. It does not
+make Chrome state checks and response delivery one atomic browser transaction.
+
+The focused run passed 78 tests. Its new lifecycle matrix covers pending screenshot
+and semantic replies during takeover, suspension, disconnect, tab revocation,
+window recreation, observation-access changes, semantic consent withdrawal and
+human focus. The fixture confirms that disabled pixel grants withhold image bytes
+and that legacy structure returns roles/hierarchy without AX names or values.
+A separate test changes actual focused-window state before its event arrives.
+Synthetic private markers never appear in the refused replies. Initial failing
+and repaired logs remain in ignored local artifacts.
+
+These tests concern execution-boundary disclosure. The extension does not invoke a
+model provider or keep model conversation history. Authorized semantic labels and
+pixel observations can still contain private page data or prompt injection. The
+trusted operator SDK and client determine later provider transmission and retention.
+Existing consent is still required, and these changes only restrict observation
+return. No additional permission, retention store or data recipient was introduced.

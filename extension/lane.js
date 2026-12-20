@@ -1327,6 +1327,11 @@ export class Lane {
       } finally {
         await this.command(s, 'Accessibility.disable');
       }
+      // A move or human focus can precede its event while the final AX reply
+      // is pending. Do not release even bounded structure from a revoked tab.
+      await this.assertLane();
+      await this.owned(session, false, { settled: false });
+      this.assertOwner(s);
       if (revision !== s.navigationRevision)
         throw Error('Page navigated during structure observation.');
       return {
