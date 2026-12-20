@@ -30,6 +30,10 @@ async function bounded(promise, ms = 5000) {
   }
 }
 const isCode = (error, code) => (error?.code ?? error?.details?.code) === code;
+const failureClass = (error) => {
+  const value = error?.details?.code ?? error?.code;
+  return typeof value === 'string' && /^[A-Z_]{1,64}$/.test(value) ? value : 'FIXTURE_FAILURE';
+};
 const hasData = (receipt) => !!receipt && Object.hasOwn(receipt, 'returned');
 const typed = (value) =>
   !!value &&
@@ -210,7 +214,7 @@ export async function runVerifyFields(mode) {
         lateClose,
         verifiedEvents = 0;
       const events = { operations: 0, retries: 0 };
-      let before;
+      let before, started;
       const onEvent = (event) => {
         if (event.event === 'operation.start') events.operations++;
         if (event.event === 'observation.retry') events.retries++;
@@ -264,6 +268,7 @@ export async function runVerifyFields(mode) {
         await session.open();
         before = counts(session, events);
         row.stage = 'execute';
+        started = performance.now();
         let receipt, executeError;
         try {
           receipt = await session.execute('show', {
@@ -272,6 +277,7 @@ export async function runVerifyFields(mode) {
           });
         } catch (error) {
           executeError = error;
+          row.executeError = failureClass(error);
         }
         // The event synchronously releases the independent update. The browser
         // acknowledges its completed DOM change before either result is examined.
@@ -288,6 +294,7 @@ export async function runVerifyFields(mode) {
             record = await session.collect(fields);
           } catch (error) {
             collectError = error;
+            row.collectError = failureClass(error);
           }
         } else if (receipt && hasData(receipt)) record = receipt.returned;
         row.posts = state.posts;
@@ -356,11 +363,14 @@ export async function runVerifyFields(mode) {
         assert.equal(row.counts.inferenceCalls, 0);
         row.fixtureChecksPassed = true;
         row.stage = 'complete';
-      } catch {
+      } catch (error) {
+        row.failure = failureClass(error);
         if (session && before) row.counts = difference(counts(session, events), before);
         // Never publish exception messages, typed records or native identifiers.
         row.fixtureChecksPassed = false;
       } finally {
+        if (started !== undefined)
+          row.elapsedMs = Math.round((performance.now() - started) * 1000) / 1000;
         controller.abort();
         release(state);
         try {
@@ -376,7 +386,8 @@ export async function runVerifyFields(mode) {
     }
     report.syntheticDraftPreserved =
       (await rig.human.locator('input').inputValue()) === 'Synthetic draft';
-  } catch {
+  } catch (error) {
+    report.setupError = failureClass(error);
     setupFailed = true;
   } finally {
     for (const state of controls.values()) release(state);
