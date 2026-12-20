@@ -669,6 +669,7 @@ const server = net.createServer((socket) => {
           firewall.require(m.op, {
             captureReserved: Boolean(cost),
             visualFrame: !client.grant && m.op === 'screenshot',
+            multiplePeers: establishedClients >= 3,
             owner: client.commandOwner ?? client,
             competing: establishedClients > Number(!provisional),
           });

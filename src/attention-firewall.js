@@ -151,7 +151,13 @@ export class AttentionFirewall {
   }
   #assess(
     operation,
-    { owner, competing = false, captureReserved = false, visualFrame = false } = {},
+    {
+      owner,
+      competing = false,
+      captureReserved = false,
+      visualFrame = false,
+      multiplePeers = false,
+    } = {},
   ) {
     if (!Object.hasOwn(this.rules, operation)) return { decision: 'unsupported' };
     // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
@@ -187,9 +193,13 @@ export class AttentionFirewall {
     // Pace the observation before it exists. Debit only the actual cost and
     // leave the remaining unit available to other work. Never queue a key
     // or click, promise a reserved credit, or skip policy on the next input.
-    const threshold =
-      visualFrame && captureReserved && operation === 'screenshot' ? cost + 1 : cost;
-    const sharedMissing = Math.max(0, threshold - this.budget);
+    const paced = visualFrame && captureReserved && operation === 'screenshot';
+    const threshold = paced ? cost + 1 : cost;
+    // Two independent reads can be settling at once. With other clients
+    // drawing on the shared bucket, allow room for both following inputs.
+    // This is a threshold only. No owner is assigned a future credit.
+    const sharedThreshold = paced && multiplePeers ? threshold + 1 : threshold;
+    const sharedMissing = Math.max(0, sharedThreshold - this.budget);
     const ownerMissing = competing && allowance ? Math.max(0, threshold - allowance.units) : 0;
     if (sharedMissing || ownerMissing) {
       resource.scope = sharedMissing ? 'shared' : 'owner';

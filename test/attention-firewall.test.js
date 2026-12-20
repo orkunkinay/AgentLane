@@ -441,3 +441,71 @@ test('no extra unit is required for a scoped frame or other queued document read
     );
   }
 });
+
+test('shared pacing postpones the second overlapping frame, never the inputs', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-overlap-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const unitsPerSecond of [12, 40]) {
+    for (const multiplePeers of [false, true]) {
+      let now = 0;
+      const gate = new AttentionFirewall('browser', {
+        directory,
+        clock: () => now,
+        policy: () => ({ unitsPerSecond, allowExpensive: true }),
+        free: () => 1e9,
+      });
+      const a = { owner: {}, competing: true };
+      const b = { owner: {}, competing: true };
+      const frame = { multiplePeers, visualFrame: true, captureReserved: true };
+      // One ordinary spender leaves exactly five units. Two frames cost
+      // four; two immediate inputs need one more refill.
+      for (let i = 0; i < 43; i++) gate.require('click');
+      gate.require('screenshot', { ...a, ...frame });
+      if (multiplePeers) {
+        const refill = Math.ceil(1000 / unitsPerSecond);
+        assert.throws(
+          () => gate.require('screenshot', { ...b, ...frame }),
+          (e) =>
+            e.details.code === 'RESOURCE_BUSY' &&
+            e.details.resource.scope === 'shared' &&
+            e.details.resource.retryAfterMs === refill &&
+            !e.details.mayHaveExecuted,
+        );
+        now = refill;
+      }
+      gate.require('screenshot', { ...b, ...frame });
+      gate.require('type', a);
+      if (multiplePeers) gate.require('click', b);
+      else
+        assert.throws(
+          () => gate.require('click', b),
+          (e) => e.details.code === 'RESOURCE_BUSY',
+        );
+      // No extra units were supplied to either case.
+      assert.throws(
+        () => gate.require('click'),
+        (e) => e.details.code === 'RESOURCE_BUSY',
+      );
+    }
+  }
+});
+test('an extra shared margin cannot increase the required owner budget or gate ordinary reads', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-owner-pace-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const gate = new AttentionFirewall('browser', {
+    directory,
+    clock: () => 0,
+    policy: () => ({ unitsPerSecond: 12, allowExpensive: true }),
+    free: () => 1e9,
+  });
+  const owner = { owner: {}, competing: true, multiplePeers: true, captureReserved: true };
+  for (let i = 0; i < 21; i++) gate.require('click', owner);
+  gate.require('screenshot', { ...owner, visualFrame: true });
+  gate.require('type', owner);
+  for (let i = 0; i < 22; i++) gate.require('click');
+  gate.require('screenshot', { ...owner, owner: {} });
+  assert.throws(
+    () => gate.require('click'),
+    (e) => e.details.code === 'RESOURCE_BUSY',
+  );
+});
