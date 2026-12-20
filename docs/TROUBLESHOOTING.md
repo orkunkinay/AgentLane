@@ -122,10 +122,15 @@ the disposable harness to distinguish Chrome rendering from the target applicati
 Other Spaces and full occlusion need explicit validation. Never substitute a DOM
 snapshot and call visual capture verified, or bring Chrome forward as a fallback.
 
-**Renderer timeout:** command deadline detaches the debugger and poisons the lane.
-Close the identified AgentLane window, then use the extension to create a new one
-(or reload the extension). Call `lane_open` in the same conversation. Work from the
-old window cannot continue in its replacement; a hung command is not replayed.
+**Renderer timeout** means Chrome missed a command deadline. The cause is
+unknown. `RENDERER_TIMEOUT` alone gives no evidence of a focus change.
+AgentLane fences the affected owner and requests debugger detachment.
+Check the receipt and the application before closing that session. An
+interrupted dispatch reports `OPERATION_OUTCOME_UNKNOWN`, sometimes with
+`reasonCode: RENDERER_TIMEOUT`. Never repeat it on that basis. After
+reconciliation, close only the affected session and open a fresh one.
+Ask the browser owner to review a failed cleanup. Recreating the shared
+window would revoke peer sessions too.
 
 **Tab drag lock:** Chrome can refuse tab edits across all windows in a profile
 while the human drags a tab. Already-staged actions avoid edits; create/switch/close

@@ -212,6 +212,8 @@ Preserve the run ID, attempt and private checkpoint store. A checkpoint
 receipt reports a prior objective, independent of the current document.
 On error, inspect `error.code` and `error.details`. Never automatically
 repeat `OPERATION_OUTCOME_UNKNOWN` or any request whose result was lost.
+An optional `details.reasonCode` of `RENDERER_TIMEOUT` indicates a missed
+Chrome deadline. It does not identify the cause or authorize a retry.
 Close, check the service's ledger and follow the
 [reconciliation procedure](CHECKPOINTS.md). After a stale proposal, ask for a
 new observation. After a policy refusal, stop. See [troubleshooting](../TROUBLESHOOTING.md).

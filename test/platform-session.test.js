@@ -119,6 +119,44 @@ function store(t) {
   return checkpoints;
 }
 const priceField = { role: 'heading', type: 'number', prefix: 'Price', name: 'price' };
+test('renderer timeouts preserve safe diagnostics and never invite replay or foreground activation', async (t) => {
+  for (const [phase, reason] of [
+    ['capture', 'RENDERER_TIMEOUT'],
+    ['perform', 'RENDERER_TIMEOUT'],
+    ['perform', 'PRIVATE_REASON'],
+  ]) {
+    const h = harness(t);
+    await h.session.open();
+    const dispatched = phase === 'perform';
+    const code = dispatched ? 'OPERATION_OUTCOME_UNKNOWN' : 'RENDERER_TIMEOUT';
+    let attempts = 0;
+    h.backend[phase] = async () => {
+      attempts++;
+      throw Object.assign(Error('PRIVATE_BODY'), {
+        details: {
+          code,
+          reasonCode: reason,
+          message: 'PRIVATE_MESSAGE',
+          mayHaveExecuted: dispatched,
+        },
+      });
+    };
+    await assert.rejects(h.session.execute('show'), (error) => {
+      assert.equal(error.code, code);
+      assert.equal(error.details.mayHaveExecuted, dispatched);
+      assert.equal(error.details.retrySafe, false);
+      assert.equal(error.details.humanActionRequired, false);
+      assert.equal(
+        error.details.reasonCode,
+        dispatched && reason === 'RENDERER_TIMEOUT' ? reason : undefined,
+      );
+      assert.doesNotMatch(JSON.stringify([error, h.events]), /PRIVATE_/);
+      return true;
+    });
+    if (dispatched) await assert.rejects(h.session.execute('show'), cause(code));
+    assert.equal(attempts, 1);
+  }
+});
 test('invalid mutation options fail before planning, authorization or input', async (t) => {
   const h = harness(t);
   await h.session.open();

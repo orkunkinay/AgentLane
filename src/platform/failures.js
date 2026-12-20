@@ -27,6 +27,8 @@ const recovery = {
     'Check the exact operation in the trusted application ledger. Wait for committed evidence before continuing. Never retry input on a missing or uncertain receipt.',
   HUMAN_CONTROL: 'Wait for explicit handback. Do not capture during private entry.',
   FOCUS_ISOLATION_UNSUPPORTED: 'Wait for a safe background workspace or request a human handoff.',
+  RENDERER_TIMEOUT:
+    'Chrome did not reply in time. Review the affected session and its receipts. Close only that session after reconciling possible effects. Never focus or restore a window to retry.',
   SESSION_BUSY: 'Finish the current operation or use another independent session.',
   OBSERVATION_REQUIRED: 'Read the current page again before choosing another action.',
   OBSERVATION_INCOMPLETE:
@@ -115,6 +117,13 @@ export function safeError(error, { unknown = false, cancelled = false } = {}) {
         ? 'Reconcile the uncertain operation without replay. '
         : '') + recovery[lifecycle];
   }
+  // Preserve just this known reason through repeated sanitization. Never
+  // copy the underlying browser message, target or arbitrary reason text.
+  if (
+    code === 'OPERATION_OUTCOME_UNKNOWN' &&
+    (source === 'RENDERER_TIMEOUT' || error?.details?.reasonCode === 'RENDERER_TIMEOUT')
+  )
+    result.details.reasonCode = 'RENDERER_TIMEOUT';
   result.code = code;
   return result;
 }
