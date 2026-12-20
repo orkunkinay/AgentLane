@@ -209,6 +209,36 @@ test('missing content, proof links and special files fail without blocking', asy
   await symlink(join(root, 'package.json'), join(root, 'source-provenance.json'));
   await assert.rejects(verifySource(root));
 });
+test('a verifier under a symlinked checkout must emit a receipt or exit nonzero', async (t) => {
+  const { root, proof } = await fixture(t);
+  const parent = await mkdtemp(join(tmpdir(), 'al-command-'));
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  const scripts = join(parent, 'trusted');
+  await symlink(resolve('scripts'), scripts, 'dir');
+  const check = (revision) =>
+    execFileSync(
+      process.execPath,
+      [join(scripts, 'verify-source.mjs'), root, '--revision', revision],
+      {
+        encoding: 'utf8',
+        stdio: 'pipe',
+        timeout: 10000,
+      },
+    );
+  const receipt = JSON.parse(check(proof.sourceCommit));
+  assert.equal(receipt.revisionMatched, true);
+  assert.equal(receipt.sourceCommit, proof.sourceCommit);
+  assert.equal(receipt.files, 6);
+  assert.throws(
+    () => check('b'.repeat(40)),
+    (error) => error.status === 1 && !error.stdout,
+  );
+  await writeFile(join(root, 'package.json'), '{}');
+  assert.throws(
+    () => check(proof.sourceCommit),
+    (error) => error.status === 1 && !error.stdout,
+  );
+});
 test('CI binds the verified exact source to GitHub SHA before offline installation', async () => {
   const text = await readFile('.github/workflows/test.yml', 'utf8');
   const begin = text.indexOf('- name: Verify the extracted source distribution without Git');
@@ -218,6 +248,8 @@ test('CI binds the verified exact source to GitHub SHA before offline installati
   const verify = 'node scripts/verify-source.mjs "$bundle" --revision "$GITHUB_SHA"';
   assert.ok(step.includes(verify));
   assert.ok(step.indexOf(verify) < step.indexOf('run_fixture npm ci'));
+  const receipt = step.indexOf('receipt.revisionMatched !== true');
+  assert.ok(receipt > step.indexOf(verify) && receipt < step.indexOf('run_fixture npm ci'));
   for (const command of [
     'env -i',
     'npm ci --ignore-scripts --offline',

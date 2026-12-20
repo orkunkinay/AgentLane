@@ -1,7 +1,7 @@
 import { readFile, readdir, mkdir, writeFile, lstat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { isEntrypoint } from './entrypoint.mjs';
 import { archiveMembers } from './archive-reader.mjs';
 import { gunzipSync } from 'node:zlib';
 const secretRules = [
@@ -159,7 +159,7 @@ export async function releaseCheck(root = '.') {
     components,
   };
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntrypoint(import.meta)) {
   if (process.argv[2] === '--archive') {
     if (process.argv.length !== 4) throw Error('Supply exactly one archive path');
     const result = await scanArchive(resolve(process.argv[3]));

@@ -16,6 +16,7 @@ import {
 } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntrypoint } from './entrypoint.mjs';
 import { regularReleaseFile } from './release-artifacts.mjs';
 import { scanReleaseBytes } from './release-check.mjs';
 
@@ -161,7 +162,7 @@ export async function archiveSite(output = join(root, 'artifacts/public-site')) 
     await rm(stage, { recursive: true, force: true });
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntrypoint(import.meta)) {
   if (process.argv.length === 2) {
     const server = await previewSite({ port: 4173 });
     console.log('Local AgentLane preview at http://127.0.0.1:' + server.address().port + '/');

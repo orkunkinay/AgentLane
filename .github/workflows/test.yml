@@ -63,7 +63,11 @@ jobs:
           touch "$home/npmrc" "$home/global-npmrc"
           unzip -q "artifacts/release/agentlane-source-$version.zip" -d "$bundle"
           test ! -e "$bundle/.git"
-          node scripts/verify-source.mjs "$bundle" --revision "$GITHUB_SHA"
+          node scripts/verify-source.mjs "$bundle" --revision "$GITHUB_SHA" > "$home/receipt.json"
+          node -e '
+            const receipt = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+            if (receipt.revisionMatched !== true || receipt.sourceCommit !== process.env.GITHUB_SHA) process.exit(1)
+          ' < "$home/receipt.json"
           run_fixture() {
             env -i PATH="$PATH" HOME="$home" TMPDIR="$home/tmp" LANG=C.UTF-8 \
               npm_config_cache="$cache" npm_config_userconfig="$home/npmrc" \

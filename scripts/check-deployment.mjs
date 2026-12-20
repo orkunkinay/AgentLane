@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { isEntrypoint } from './entrypoint.mjs';
 import { resolve } from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -151,7 +152,7 @@ export function renderPlan(recovery) {
     ),
   );
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntrypoint(import.meta)) {
   try {
     if (process.argv.length !== 2) rejected();
     console.log(JSON.stringify(verifyRecoveryPolicy(renderPlan(false), renderPlan(true))));

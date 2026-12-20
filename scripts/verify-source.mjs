@@ -3,7 +3,7 @@ import { open, lstat, opendir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isEntrypoint } from './entrypoint.mjs';
 import { releasePath } from './release-artifacts.mjs';
 import { sourceInventory, sourceLimits, proofName } from './source-inventory.mjs';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -93,7 +93,7 @@ export async function verifySource(root, { expectedRevision } = {}) {
     revisionMatched: expectedRevision !== undefined,
   };
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntrypoint(import.meta)) {
   try {
     const args = process.argv.slice(2);
     if (!(args.length === 1 || (args.length === 3 && args[1] === '--revision')))

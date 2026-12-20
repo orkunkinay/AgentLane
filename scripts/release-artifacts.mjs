@@ -15,7 +15,7 @@ import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { isEntrypoint } from './entrypoint.mjs';
 import { releaseCheck, scanSecret } from './release-check.mjs';
 import { verifyArchive } from './archive-reader.mjs';
 import { releaseGit } from './release-git.mjs';
@@ -228,7 +228,7 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     await rm(archiveDirectory, { recursive: true, force: true });
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntrypoint(import.meta)) {
   const report = await buildRelease(
     '.',
     process.env.AGENTLANE_RELEASE_OUTPUT || 'artifacts/release',

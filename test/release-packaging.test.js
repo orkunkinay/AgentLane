@@ -47,6 +47,7 @@ test('extracted extension uses its own provenance inside another repository and 
     'package-extension.mjs',
     'extension-files.mjs',
     'release-artifacts.mjs',
+    'entrypoint.mjs',
     'release-git.mjs',
     'source-inventory.mjs',
     'release-check.mjs',

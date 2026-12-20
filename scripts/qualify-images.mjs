@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntrypoint } from './entrypoint.mjs';
 import { engineRelease, engineVersion } from '../src/platform/engine.js';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => readFileSync(name, 'utf8');
@@ -252,5 +253,4 @@ async function qualify([worker, gateway, dir, ...extra]) {
   console.log(JSON.stringify(summary));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  await qualify(process.argv.slice(2));
+if (isEntrypoint(import.meta)) await qualify(process.argv.slice(2));
