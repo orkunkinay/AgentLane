@@ -31,6 +31,8 @@ const recovery = {
     'Use the documented policy and check origin, expiration, roles and target declarations.',
   SESSION_RECOVERY_REQUIRED: 'Confirm the correct Chrome environment and open a new session.',
   BROWSER_BRIDGE_UPGRADE_REQUIRED: 'Reload the matching extension and restart its local host.',
+  ENGINE_UNAVAILABLE:
+    'Verify the isolated browser with node scripts/prepare-isolated.mjs --check. Use the reviewed matching build.',
 };
 const accepted = new Set([
   ...Object.keys(recovery),
