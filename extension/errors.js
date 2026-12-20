@@ -21,16 +21,16 @@ export function describeFailure(error, options = {}) {
     ? 'OPERATION_CANCELLED'
     : /Renderer command timed out/i.test(message)
       ? 'RENDERER_TIMEOUT'
-      : /focused|minimized|picker was blocked/i.test(message)
-        ? 'FOCUS_ISOLATION_UNSUPPORTED'
-        : /moved outside|ownership revoked/i.test(message)
-          ? 'TARGET_OWNERSHIP_CONFLICT'
-          : /No owned tab|recreated|Prepare a lane|window is closed/i.test(message)
-            ? 'SESSION_RECOVERY_REQUIRED'
-            : /not approved|not allowed|Unsupported operation/i.test(message)
-              ? 'CAPABILITY_DENIED'
-              : /Stale or missing frame/i.test(message)
-                ? 'OBSERVATION_REQUIRED'
+      : /Stale or missing frame/i.test(message)
+        ? 'OBSERVATION_REQUIRED'
+        : /focused|minimized|picker was blocked/i.test(message)
+          ? 'FOCUS_ISOLATION_UNSUPPORTED'
+          : /moved outside|ownership revoked/i.test(message)
+            ? 'TARGET_OWNERSHIP_CONFLICT'
+            : /No owned tab|recreated|Prepare a lane|window is closed/i.test(message)
+              ? 'SESSION_RECOVERY_REQUIRED'
+              : /not approved|not allowed|Unsupported operation/i.test(message)
+                ? 'CAPABILITY_DENIED'
                 : /timed out/i.test(message)
                   ? 'OPERATION_OUTCOME_UNKNOWN'
                   : 'OPERATION_FAILED';

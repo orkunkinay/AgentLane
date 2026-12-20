@@ -7,6 +7,8 @@
 Keep working in your signed-in Chrome while several agents use their own tabs.
 They share the profile's logins and account effects. You can pause a single tab,
 take over for private input, or [stop access for this profile](docs/platform/STOP.md).
+The shared agent window must stay unminimized and unfocused. Opening a held tab
+for assistance focuses that window and pauses its other agents too.
 
 > **0.2.0 source preview.** Review the [security model](SECURITY.md) before
 > loading this extension. It requests broad debugger, HTTP(S) host and
@@ -73,6 +75,11 @@ are not universally isolated. [Read the evidence and failures.](docs/EVIDENCE.md
 1. Leave the **AgentLane workspace** window open, **unminimized and unfocused**. Work in
    your usual Chrome window. The agent lane is an ordinary separate window; it is not
    an invisible desktop.
+   For assistance, opening a held tab pauses peers in that shared window. Return to
+   your usual window, then choose **Hand back to agent**. Peers need a fresh observation
+   after the focus change. When offered, **Sign in … in my window** opens the approved
+   origin in your usual window and can avoid this pause when shared sign-in is enough;
+   flows requiring the original tab still need takeover.
 2. Use a conversation with the AgentLane MCP tools enabled. After first-time
    installation, start a fresh conversation to discover the tools.
 3. Paste a task such as:

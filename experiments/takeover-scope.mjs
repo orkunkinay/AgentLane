@@ -1,0 +1,246 @@
+// Chrome-only deliberate focus changes in a disposable headless fixture.
+// This fixture cannot establish physical keyboard, pointer, clipboard or Space safety.
+import { createServer } from 'node:http';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { createRig } from './benchmark/rig.mjs';
+import { createReportOutput } from './report-output.mjs';
+
+const check = (condition, code) => {
+  if (!condition) throw Object.assign(Error('Synthetic check failed'), { fixtureCode: code });
+};
+async function until(predicate) {
+  const deadline = performance.now() + 5000;
+  do {
+    if (await predicate()) return;
+    await delay(20);
+  } while (performance.now() < deadline);
+  throw Error('FIXTURE_CONDITION_TIMEOUT');
+}
+export async function runTakeoverScope() {
+  const output = createReportOutput('takeover-scope');
+  const effects = { owner: 0, peer: 0, unexpected: 0 };
+  const report = {
+    schema: 1,
+    success: false,
+    stage: 'setup',
+    checks: {},
+    effects,
+    failures: [],
+    physicalKeyboard: null,
+    physicalPointer: null,
+    clipboard: null,
+    spaces: null,
+    limitations: [
+      'Headless Chrome window flags and actual MCP requests only; no physical desktop evidence.',
+      'One synthetic two-owner trial with explicit popup takeover and handback. No replay or inference.',
+      'Deliberate Chrome focus changes occur only inside the rig-owned disposable profile.',
+    ],
+  };
+  let rig, peer;
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://fixture').pathname;
+    response.setHeader('Cache-Control', 'no-store');
+    if (request.method === 'POST') {
+      const key =
+        path === '/record-owner' ? 'owner' : path === '/record-peer' ? 'peer' : 'unexpected';
+      effects[key]++;
+      response.writeHead(204).end();
+      return;
+    }
+    if (request.method !== 'GET') effects.unexpected++;
+    const owner = path === '/agent';
+    const agent = owner || path === '/peer';
+    response.setHeader('Content-Type', 'text/html; charset=utf-8');
+    response.end(
+      '<!doctype html><title>' +
+        (owner ? 'Takeover owner' : agent ? 'Independent peer' : 'Human draft') +
+        '</title>' +
+        (agent
+          ? '<h1>Synthetic sample</h1><button style="position:absolute;left:40px;top:120px;width:180px;height:50px">Record sample</button><p role="status"></p><script>document.querySelector("button").onclick=async()=>{await fetch("/record-' +
+            (owner ? 'owner' : 'peer') +
+            '",{method:"POST"});document.querySelector("[role=status]").textContent="Sample recorded"}</script>'
+          : '<h1>Synthetic human activity</h1><input aria-label="Draft" value="unchanged synthetic draft">'),
+    );
+  });
+  output.write(report);
+  try {
+    await new Promise((done, reject) => server.once('error', reject).listen(0, '127.0.0.1', done));
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    rig = await createRig(origin, {
+      backend: 'agentlane',
+      skipOpen: true,
+      headed: false,
+      timeout: 15000,
+      resourceMode: 'conserve',
+    });
+    const popup = rig.human2;
+    await popup.goto(new URL('setup.html', rig.worker.url()).href);
+    await popup.locator('#origins').fill(origin);
+    await popup.locator('#consent').check();
+    await popup.locator('#prepare').click();
+    await popup.locator('#access-consent').waitFor({ state: 'hidden' });
+    await rig.call('open', { url: origin + '/agent' });
+    const page = await rig.ready();
+    await rig.call('screenshot');
+    peer = new Client({ name: 'takeover-scope-peer', version: '1' });
+    await peer.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [resolve('src/mcp.js')],
+        env: {
+          ...process.env,
+          AGENTLANE_STATE_DIR: rig.bridgeState,
+          AGENTLANE_RESOURCE_MODE: 'conserve',
+        },
+        stderr: 'pipe',
+      }),
+    );
+    const callPeer = async (op, args = {}, refusal) => {
+      const reply = await peer.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
+        timeout: 15000,
+      });
+      if (refusal) {
+        check(reply.isError === true, 'EXPECTED_PEER_REFUSAL');
+        check(reply.structuredContent?.code === refusal, 'WRONG_REFUSAL_CLASS');
+        check(reply.structuredContent?.mayHaveExecuted === false, 'REFUSAL_UNCERTAIN');
+        return;
+      }
+      check(!reply.isError, 'PEER_OPERATION_REFUSED');
+      return op === 'screenshot'
+        ? JSON.parse(reply.content[1].text)
+        : JSON.parse(reply.content[0].text);
+    };
+    await callPeer('open', { url: origin + '/peer' });
+    // Select only the private fixture's exact loopback URL.
+    let peerTarget;
+    await until(() => {
+      peerTarget = rig.context.pages().find((p) => p.url() === origin + '/peer');
+      return Boolean(peerTarget);
+    });
+    await peerTarget.waitForLoadState('load');
+    const before = await rig.call('open', { action: 'status' });
+    const peerBefore = await callPeer('open', { action: 'status' });
+    check(
+      before.surface?.id && peerBefore.surface?.id && before.surface.id !== peerBefore.surface.id,
+      'OWNERS_NOT_INDEPENDENT',
+    );
+    report.checks.independentOwners = true;
+    report.stage = 'held';
+    const row = popup.locator('.session-row').filter({ hasText: 'Takeover owner' });
+    await row.getByRole('button', { name: 'Take control', exact: true }).click();
+    await row.getByRole('button', { name: 'Open this tab', exact: true }).waitFor();
+    check(
+      (await rig.call('open', { action: 'status' })).surface.control === 'HUMAN_CONTROL',
+      'OWNER_NOT_HELD',
+    );
+    // Peer read remains available while the held tab has not been opened.
+    const old = await callPeer('screenshot', { guardPoint: { x: 100, y: 140 } });
+    report.checks.peerProgressWhileHeld = true;
+    const warning = row.locator('.focus-warning');
+    check(await warning.isVisible(), 'PRIOR_WARNING_MISSING');
+    check(
+      await warning.evaluate((node) =>
+        Boolean(node.nextElementSibling?.textContent === 'Open this tab'),
+      ),
+      'WARNING_NOT_BEFORE_FOCUS_ACTION',
+    );
+    report.checks.priorWarning = true;
+    const focusEpoch = await rig.worker.evaluate(() => globalThis.benchLane.focusEpoch);
+    await row.getByRole('button', { name: 'Open this tab', exact: true }).click();
+    await until(() =>
+      rig.worker.evaluate(async () => {
+        const lane = globalThis.benchLane;
+        return (await chrome.windows.get(lane.windowId)).focused;
+      }),
+    );
+    await until(() =>
+      rig.worker.evaluate((epoch) => globalThis.benchLane.focusEpoch > epoch, focusEpoch),
+    );
+    report.stage = 'focused';
+    await callPeer('screenshot', {}, 'FOCUS_ISOLATION_UNSUPPORTED');
+    await callPeer('click', { frame: old.frame, x: 100, y: 140 }, 'FOCUS_ISOLATION_UNSUPPORTED');
+    check(effects.peer === 0 && effects.owner === 0, 'FOCUSED_INPUT_EFFECT');
+    report.checks.peerBlockedWhileWindowFocused = true;
+    const focusedPeer = await callPeer('open', { action: 'status' });
+    check(focusedPeer.surface.control === 'AGENT_CONTROL', 'PEER_CONTROL_CHANGED');
+    report.stage = 'return';
+    // Simulated human returns to the fixture-owned usual window, then explicitly hands back.
+    await rig.worker.evaluate(
+      (id) => chrome.windows.update(id, { focused: true }),
+      rig.metadata.humanWindow,
+    );
+    await until(() =>
+      rig.worker.evaluate(
+        async () => !(await chrome.windows.get(globalThis.benchLane.windowId)).focused,
+      ),
+    );
+    await row.getByRole('button', { name: 'Hand back to agent', exact: true }).click();
+    await until(
+      async () =>
+        (await rig.call('open', { action: 'status' })).surface.control === 'AGENT_CONTROL',
+    );
+    await callPeer('click', { frame: old.frame, x: 100, y: 140 }, 'OBSERVATION_REQUIRED');
+    check(effects.peer === 0 && effects.owner === 0, 'STALE_INPUT_EFFECT');
+    report.checks.stalePeerFrameRefused = true;
+    const freshPeer = await callPeer('screenshot', { guardPoint: { x: 100, y: 140 } });
+    await callPeer('click', { frame: freshPeer.frame, x: 100, y: 140 });
+    await peerTarget.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
+    const freshOwner = await rig.call('screenshot', { guardPoint: { x: 100, y: 140 } });
+    await rig.call('click', { frame: freshOwner.frame, x: 100, y: 140 });
+    await page.getByRole('status').filter({ hasText: 'Sample recorded' }).waitFor();
+    check(
+      effects.peer === 1 && effects.owner === 1 && effects.unexpected === 0,
+      'EFFECT_COUNT_MISMATCH',
+    );
+    const after = await rig.call('open', { action: 'status' });
+    const peerAfter = await callPeer('open', { action: 'status' });
+    check(
+      after.surface.id === before.surface.id && peerAfter.surface.id === peerBefore.surface.id,
+      'OWNERSHIP_CHANGED',
+    );
+    check(
+      after.surface.control === 'AGENT_CONTROL' && peerAfter.surface.control === 'AGENT_CONTROL',
+      'CONTROL_NOT_RETURNED',
+    );
+    check(
+      (await rig.human.locator('input').inputValue()) === 'unchanged synthetic draft',
+      'HUMAN_DRAFT_CHANGED',
+    );
+    report.checks.explicitHandbackAndFreshObservationRecovered = true;
+    report.checks.ownershipPreserved = true;
+    report.checks.humanDraftUnchanged = true;
+  } catch (error) {
+    // Only fixture-authored codes may leave this process.
+    const code =
+      typeof error.fixtureCode === 'string' && /^[A-Z_]+$/.test(error.fixtureCode)
+        ? error.fixtureCode
+        : 'FIXTURE_CHECK_FAILED';
+    report.failures.push({ stage: report.stage, code });
+  } finally {
+    try {
+      await peer?.close();
+    } catch {
+      report.failures.push({ stage: 'peer-cleanup', code: 'CLEANUP_FAILED' });
+    }
+    try {
+      await rig?.close();
+    } catch {
+      report.failures.push({ stage: 'rig-cleanup', code: 'CLEANUP_FAILED' });
+    }
+    server.closeAllConnections();
+    if (server.listening) await new Promise((done) => server.close(done));
+    report.success = report.checks.humanDraftUnchanged === true && report.failures.length === 0;
+    output.write(report);
+  }
+  console.log(JSON.stringify(report));
+  if (!report.success) process.exitCode = 1;
+  return report;
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  if (process.argv.length !== 2) throw Error('This fixed fixture accepts no command-line options');
+  await runTakeoverScope();
+}

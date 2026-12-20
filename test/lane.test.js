@@ -1702,3 +1702,37 @@ test('renderer delay does not diagnose focus while actual focus guards retain th
     assert.equal(guard.mayHaveExecuted, false);
   }
 });
+
+test('focusing one held tab pauses peers until focus returns and observations are renewed', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  await f.run('b', 'open', { url: 'https://example.com/' });
+  await f.run('b', 'screenshot');
+  const owners = [...f.lane.sessions.values()];
+  await f.lane.pause('a', 'manual_review');
+  const old = await f.run('b', 'screenshot');
+  f.window.focused = true;
+  f.lane.focusChanged(7);
+  await assert.rejects(f.run('b', 'screenshot'), (error) => {
+    assert.equal(error.details.code, 'FOCUS_ISOLATION_UNSUPPORTED');
+    assert.equal(error.details.mayHaveExecuted, false);
+    return true;
+  });
+  await assert.rejects(f.lane.resume('a'), /focused/);
+  assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');
+  assert.equal(f.lane.sessions.get('b').control, 'AGENT_CONTROL');
+  f.window.focused = false;
+  await f.lane.resume('a');
+  await assert.rejects(f.run('b', 'click', { frame: old.frame, x: 20, y: 20 }), (error) => {
+    assert.equal(error.details.code, 'OBSERVATION_REQUIRED');
+    assert.equal(error.details.mayHaveExecuted, false);
+    return /Stale/.test(error.message);
+  });
+  assert.equal(f.calls.filter(([method]) => method.startsWith('Input.')).length, 0);
+  for (const session of ['a', 'b']) {
+    const fresh = await f.run(session, 'screenshot');
+    await f.run(session, 'type', { frame: fresh.frame, text: 'synthetic' });
+  }
+  assert.deepEqual([...f.lane.sessions.values()], owners);
+  assert.equal(f.calls.filter(([method]) => method === 'Input.insertText').length, 2);
+});
