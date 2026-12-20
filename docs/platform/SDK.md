@@ -24,7 +24,8 @@ npm run example:objective
 ```
 
 [Read an event](../../examples/event-details.mjs) waits for a heading, executes
-a one-use proposal and collects a venue and price without inference.
+a one-use proposal and collects a venue and price from the same observation
+that confirms the change. It uses no model.
 [Finish an objective](../../examples/try-objective.mjs) uses two scripted
 adapters, verifies two server effects, extracts a typed record and reopens
 a checkpoint. A fresh page need not display the earlier result. The scripts
@@ -81,13 +82,14 @@ export async function readListing(environment) {
   const session = await connectChrome({ environment, policy });
   try {
     await session.open();
-    if (!(await session.waitFor(ready, 0))) {
-      const receipt = await session.execute('details');
-      if (!receipt.verified) throw Error('Check the application before continuing.');
-    }
-    return await session.collect([
+    const fields = [
       { name: 'venue', role: 'text', type: 'string', prefix: 'Venue' },
-    ]);
+    ];
+    if (await session.waitFor(ready, 0)) return await session.collect(fields);
+    const receipt = await session.execute('details', { returning: fields });
+    if (receipt.status === 'already_satisfied') return await session.collect(fields);
+    if (!receipt.returned) throw Error('Check the action. Do not click again.');
+    return receipt.returned;
   } finally {
     await session.close();
   }
@@ -162,6 +164,7 @@ The [worker queue](FLEET.md) offers collection only.
 | Inspect pixels | `screenshot()` returns `{mimeType, data}` with base64 PNG. Do not log it. |
 | Propose | `observe()` lists eligible proposals. `observe(instruction)` selects at most one. [Pass `actionIds`](ACTION-SCOPE.md) to constrain either form to an ordered subset. No input is sent. |
 | Execute | `execute(proposal)` binds the exact observed control for up to five seconds, once. `execute(id)` resolves the named rule anew. |
+| Read fields at confirmation | `execute(idOrProposal, { returning: fields })` requires `expect` in the grant or the call. Check both the action status and [field result](VERIFY-FIELDS.md). |
 | Resolve intent | `act(instruction, options)` matches an exact rule name or mode and name without inference. Other instructions use a constrained model decision or a validated local choice. |
 | Read known fields | `collect(fields)` converts by role and index or a unique prefix. Prefer this path for recurring layouts. |
 | Read repeated listings | `collectRecords(fields)` needs an explicit `records` grant. It verifies each [visible article](RECORDS.md) separately and returns `{extent: 'viewport', records}`. A missing field refuses the batch. |

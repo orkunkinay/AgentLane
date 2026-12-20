@@ -28,19 +28,20 @@ export function eventPolicy(origin) {
 export async function readEvent(session) {
   await session.open();
   const ready = { role: 'status', name: 'Details ready' };
-  if (!(await session.waitFor({ role: 'heading', name: 'Community concert' }, 5000)))
-    throw Error('The expected listing is unavailable.');
-
-  if (!(await session.waitFor(ready, 0))) {
-    const [proposal] = await session.observe('Click Show details');
-    if (!proposal) throw Error('The listing control is unavailable.');
-    const receipt = await session.execute(proposal, { timeoutMs: 3000 });
-    if (!receipt.verified) throw Error('Check the listing before attempting more work.');
-  }
-
-  return session.collect([
+  const fields = [
     { name: 'title', role: 'heading', type: 'string' },
     { name: 'venue', role: 'text', prefix: 'Venue', type: 'string' },
     { name: 'price', role: 'text', prefix: 'Ticket price', type: 'number' },
-  ]);
+  ];
+  if (!(await session.waitFor({ role: 'heading', name: 'Community concert' }, 5000)))
+    throw Error('The expected listing is unavailable.');
+  if (await session.waitFor(ready, 0)) return session.collect(fields);
+
+  const [proposal] = await session.observe('Click Show details');
+  if (!proposal) throw Error('The listing control is unavailable.');
+  const receipt = await session.execute(proposal, { timeoutMs: 3000, returning: fields });
+  if (receipt.status === 'already_satisfied') return session.collect(fields);
+  if (!receipt.returned)
+    throw Error('Check the listing and action receipt. Do not repeat the click.');
+  return receipt.returned;
 }

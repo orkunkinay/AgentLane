@@ -10,6 +10,9 @@
   grant schemas and a local capability catalog. It combines deterministic
   controls, semantic and image observations, single-use proposals, outcome
   checks, structured extraction and bounded objectives.
+- [Optional typed fields](docs/platform/VERIFY-FIELDS.md) on `execute` use the
+  observation confirming new input. The SDK rejects unknown options on
+  `execute`, `act` and `agent` before input.
 - [Application receipt rules](docs/platform/REVIEW-RECEIPTS.md#application-verification)
   require a trusted service check before and after reviewed input. The SDK
   holds subsequent input while verification is outstanding, including on resume.

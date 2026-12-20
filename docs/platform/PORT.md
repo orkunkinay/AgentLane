@@ -39,8 +39,11 @@ Use a dedicated session because disconnect revokes and closes it.
 Templates support open, inspect, collect, collectRecords, waitFor, observe, execute, act, agent,
 extract and stats. Named inputs match the capability catalog schemas. Execute
 accepts only a fixed rule ID. Observation proposals cannot be supplied as a
-client argument. Collection fields and extraction schemas also receive their
-semantic validators. The module clones and deeply freezes templates without
+client argument. A fixed `execute` template can request [`returning`
+fields](VERIFY-FIELDS.md) under the same grant. Anyone allowed to run the alias
+may receive all those values. Omit this option for metadata-only receipts.
+Collection fields, including `returning`, and extraction schemas also receive
+their semantic validators. The module clones and deeply freezes templates without
 mutating or freezing the caller's objects. Accessors, executable values and
 reserved object keys are rejected. All model/provider and action approval
 configuration belongs to the preconstructed trusted session.

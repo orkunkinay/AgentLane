@@ -1497,12 +1497,20 @@
         "PLAN-01",
         "SEC-006"
       ],
-      "status": "planned",
+      "status": "verified",
       "tests": [
-        "docs/platform/VERIFY-FIELDS.md"
+        "docs/platform/VERIFY-FIELDS.md",
+        "test/platform-session.test.js",
+        "test/platform-port.test.js",
+        "test/platform-receipts.test.js",
+        "test/platform-cli.test.js",
+        "test/types/returning.ts",
+        "experiments/verify-fields.mjs"
       ],
-      "benchmarks": [],
-      "limitations": "Predeclared acceptance only. Requires passing scoped Chrome, isolated and defensive tests."
+      "benchmarks": [
+        "docs/platform/results/verify-fields.json"
+      ],
+      "limitations": "Both transports passed the fixture and median read criterion. One isolated pair missed the stricter equal-poll target. Isolated median latency rose. Only flat field co-observation, with no atomicity or server-commit guarantee."
     },
     {
       "id": "CACHE-02",
