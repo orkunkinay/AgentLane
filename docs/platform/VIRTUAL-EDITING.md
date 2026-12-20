@@ -1,9 +1,8 @@
 # Predeclared virtual editing qualification
 
 This protocol extends the existing private [virtual desktop qualification](VIRTUAL-DESKTOP.md).
-It has no measured result yet. Implementation validation is limited to pure Node
-plan/event tests and formatting. Native compilation, preflights and actual Docker
-trials are separate operator actions. Keep all failed preflights and workloads.
+The protocol was frozen before execution. The [measured results](#results)
+include all preflights, workloads, the one refusal and the follow-up pairs.
 No statement here qualifies physical macOS keyboard, focus, Spaces or clipboard.
 
 Use the existing sandboxed private Linux Xvfb image and documented resource/security
@@ -136,3 +135,43 @@ successful three-owner trials for the candidate. An unsuccessful control
 remains in the timing comparison. If the outcome or latency bar fails,
 do not retain the change on the strength of a unit test. If both sides
 pass, report the tie and limit any claim to the deterministic race.
+
+## Results
+
+The [20-run ledger](results/virtual-editing.json) records synthetic
+human edits and independent MCP owners on Chrome 159.0.8154.6, Linux
+arm64, Node 24.24.0 and private Xvfb. The images used the offline
+[base and overlay procedure](VIRTUAL-DESKTOP.md#mixed-workloads-and-capture-admission)
+with the two experiment files `experiments/takeover-scope.mjs` and
+`experiments/report-output.mjs` and the helper compiled with
+`gcc -O2 -Wall -Wextra`. Both comparison copies had 131 verified files.
+Only `src/native-host.js` and `src/attention-firewall.js` differed.
+The ledger includes source and binary hashes, container settings, sample
+gaps and every observer result. Draft text was compared locally and omitted.
+
+| Revision and cohort | Trials passed | Effects | Editing steps | Planned tab switches | Median workload, ms | Editing step p95, ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ef7b32e` preflights, mixed sizes | 3/3 | 88/88 | 256 | 9 | 9,016 | 202 |
+| `525363b` three owners | 3/3 | 72/72 | 288 | 0 | 9,000 | 201 |
+| `525363b` five owners | 2/3 | 113/120 | 488 | 0 | 20,003 | 203 |
+| `525363b` optional switching, both sizes | 2/2 | 64/64 | 184 | 23 | 11,512 | 202 |
+| `525363b` five-owner paired control | 3/3 | 120/120 | 336 | 0 | 14,006 | 203 |
+| `11afecf` five-owner paired candidate | 3/3 | 120/120 | 336 | 0 | 14,012 | 203 |
+| `11afecf` three-owner candidate | 3/3 | 72/72 | 216 | 0 | 9,007 | 203 |
+
+The third initial five-owner run completed 33 of 40 effects. A shared
+rate refusal before dispatch stopped one owner after one effect. The
+other four completed their eight effects each. No input was replayed.
+Across the ledger the observer recorded zero unexpected pointer,
+clipboard, focus, foreground or tab changes. Each verified clipboard
+generation and both human fields matched. Scheduled copies, sentinel
+rotations and tab changes are counted separately. Step p95 pools
+all step latencies within a row by nearest rank. The longest sample
+gap was 50 ms. Brief disruptions could escape sampling.
+
+The paired comparison was a tie on task completion. The candidate
+median increased by 6 ms, within the predeclared tolerance. Retain
+the narrower [admission change](ADMISSION.md) for the demonstrated
+[two-read interleaving](../../test/attention-firewall.test.js).
+The measurements cannot establish a general reduction in refusals or
+a throughput advantage. A third spender can still use the spare budget.

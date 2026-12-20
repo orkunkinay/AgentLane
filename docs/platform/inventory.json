@@ -103,7 +103,8 @@
         "experiments/attention-latency.mjs",
         "deploy/attention-test/run.mjs",
         "test/native-editor.test.js",
-        "deploy/attention-test/scoped.mjs"
+        "deploy/attention-test/scoped.mjs",
+        "test/virtual-editing-plan.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
@@ -111,9 +112,11 @@
         "docs/platform/results/responsiveness.json",
         "docs/platform/results/virtual-desktop.json",
         "docs/platform/APPKIT.md",
-        "docs/platform/results/virtual-desktop-mixed.json"
+        "docs/platform/results/virtual-desktop-mixed.json",
+        "docs/platform/results/virtual-editing.json",
+        "docs/platform/results/selected-observation.json"
       ],
-      "limitations": "Sandboxed Linux virtual desktop measurements cover synthetic keyboard, pointer, clipboard, focus and tab activity. Physical macOS controls and Spaces require controlled human participation."
+      "limitations": "Private Linux desktop measurements cover editing, selection, clipboard, pointer and focus. Physical macOS input and Spaces require controlled participation. One five-owner trial had a pre-dispatch rate refusal."
     },
     {
       "id": "OWN-03",
@@ -175,7 +178,8 @@
         "docs/platform/results/personal-matrix.json",
         "docs/platform/results/virtual-desktop-mixed.json",
         "docs/platform/results/visual-read-burst.json",
-        "docs/platform/results/recovery-cancellation.json"
+        "docs/platform/results/recovery-cancellation.json",
+        "docs/platform/results/virtual-editing.json"
       ],
       "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
@@ -931,7 +935,8 @@
         "docs/platform/results/visual-read-burst.json",
         "docs/platform/results/private-endurance-split.json",
         "docs/platform/results/private-endurance-protected.json",
-        "docs/platform/results/takeover-scope.json"
+        "docs/platform/results/takeover-scope.json",
+        "docs/platform/results/virtual-editing.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -995,7 +1000,9 @@
         "test/experiment-output.test.js",
         "test/personal-matrix.test.js",
         "test/qualification.test.js",
-        "experiments/qualification.mjs"
+        "experiments/qualification.mjs",
+        "test/release-source.test.js",
+        "docs/platform/SOURCE-INTEGRITY.md"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
@@ -1177,7 +1184,8 @@
         "docs/platform/SAFETY-TESTS.md",
         "docs/platform/results/port.json",
         "docs/platform/ACTION-SCOPE.md",
-        "docs/platform/results/action-scope.json"
+        "docs/platform/results/action-scope.json",
+        "docs/platform/results/selected-observation.json"
       ],
       "limitations": "Mediated SDK and browser paths only. Authorized text and pixels can contain secrets. No universal redaction or control over custom adapters, other tools, client retention or provider copies after disclosure."
     },
@@ -1312,7 +1320,8 @@
         "docs/platform/results/admission-refill.json",
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
-        "docs/platform/results/virtual-desktop-mixed.json"
+        "docs/platform/results/virtual-desktop-mixed.json",
+        "docs/platform/results/virtual-editing.json"
       ],
       "limitations": "Bounded admission and explicit observation limits. Renderer CPU, GPU and arbitrary site layout cost cannot be bounded in shared Chrome. Advisory resource samples can cause delays or abstention."
     },
@@ -1454,7 +1463,9 @@
         "test/release-reader.test.js",
         "scripts/archive-reader.mjs",
         "test/experiment-output.test.js",
-        "test/personal-matrix.test.js"
+        "test/personal-matrix.test.js",
+        "test/release-source.test.js",
+        "scripts/verify-source.mjs"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
@@ -1606,7 +1617,8 @@
         "extension/selection.js"
       ],
       "benchmarks": [
-        "docs/platform/results/takeover-scope.json"
+        "docs/platform/results/takeover-scope.json",
+        "docs/platform/results/selected-observation.json"
       ],
       "limitations": "The reproduced failure was fenced before input and resolved in three private Xvfb trials. Chrome does not offer an atomic conditional select. Missing evidence requires human recovery. Physical desktops remain unqualified."
     },

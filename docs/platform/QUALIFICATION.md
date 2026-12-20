@@ -51,7 +51,7 @@ probe. Reliability always uses client counts `1,2,5`.
 
 `extractExtension` validates the exact sorted ZIP allowlist, build hash, source
 revision and each member against the reviewed source. Setup uses this supplied
-bundle directly. Most extension fixtures copy that validated bundle and append
+bundle directly. The transfer fixture also uses the intact extension and the setup popup. Most extension fixtures copy that validated bundle and append
 fixture instrumentation in disposable profiles; those tests verify instrumented
 copies, rather than byte-identical installed-store execution. Semantic document
 and article cases execute the packaged semantic module through a test CDP context.

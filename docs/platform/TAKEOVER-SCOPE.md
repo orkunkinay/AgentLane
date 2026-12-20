@@ -101,3 +101,17 @@ These results close the reproduced failure on this fixture. The browser
 and OS can still change state between a guard and dispatch. The
 headless limitation, physical desktop behavior and arbitrary websites
 remain separate qualifications.
+
+## Selected observation-only tab
+
+A second [diagnostic series](results/selected-observation.json) at
+`1c22a88` added `-e AGENTLANE_ATTENTION_OBSERVE=1` to the private takeover
+command. After the original checks the simulated person chose Observe only
+and selected the owned tab inside the unfocused agent window. The MCP
+screenshot returned pixels without changing window focus. A click was
+refused before dispatch. During a second screenshot the simulated person
+brought the window forward. The client received a focus refusal instead
+of an image. One preflight and all three repeated trials passed. The
+deliberate final focus change is recorded separately. This series tested
+the popup's read-only permission. The journal-unavailable inspection path
+has [fixture coverage](../../test/lane.test.js) only.

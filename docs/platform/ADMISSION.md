@@ -17,8 +17,11 @@ An operation can still expire, lose approval or be refused after a wait.
 Ordinary MCP clicks and typing are never held in the capture queue.
 
 For an ordinary visual screenshot, admission waits for three rate units
-and charges two. The extra unit leaves room for a likely click or keystroke
-without holding it for that client. Another request can still spend it.
+and charges two. At three or more established clients, require four shared
+units and the same original three owner units when the owner limit applies.
+Two overlapping reads can each precede a click. The [paired trials](VIRTUAL-EDITING.md#results)
+and deterministic interleaving test cover this case. The extra allowance
+is available to any request and can still be spent by a peer.
 The next input has to pass its own rate, ownership and single-use frame
 checks. A read-only burst may wait longer before a frame is taken.
 Scoped SDK captures and document or structure reads use their original costs.
