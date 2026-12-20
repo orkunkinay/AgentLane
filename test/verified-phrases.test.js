@@ -75,6 +75,22 @@ test('missing authorizer and conflicting trusted phrases cannot execute', async 
     }),
   );
 });
+test('approval of one phrase table cannot authorize changed wording under the same grant', async () => {
+  const current = { policy: policy(), boundary: 'isolated/test' };
+  const original = compilePhrases({ ...current, phrases, authorize: ({ binding }) => binding });
+  const changed = compilePhrases({
+    ...current,
+    phrases: [{ phrase: 'Another task', actionId: 'save' }],
+    authorize: () => original.binding,
+  });
+  assert.notEqual(changed.binding, original.binding);
+  const result = await changed.run(
+    { execute: () => assert.fail('Outdated approval') },
+    'Another task',
+    current,
+  );
+  assert.equal(result.status, 'unresolved');
+});
 test('every frozen authorization binding change fails before SDK delegation', async () => {
   const p = policy(),
     boundary = 'x';
