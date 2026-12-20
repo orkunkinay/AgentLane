@@ -198,6 +198,10 @@ export interface ModelOptions {
   visual?: boolean;
   retry?: boolean;
 }
+export interface ObserveOptions extends ModelOptions {
+  /** 1–8 alternatives. With an instruction, default 1. Without one, default all eligible rules. */
+  limit?: number;
+}
 export interface VerifyOptions {
   expect?: Marker;
   timeoutMs?: number;
@@ -274,7 +278,7 @@ export interface BrowserSession extends AsyncDisposable {
   inspect(options?: { since?: string; roles?: readonly Role[] }): Promise<Observation>;
   screenshot(): Promise<{ mimeType: 'image/png'; data: string }>;
   waitFor(expected: Marker, timeoutMs?: number): Promise<boolean>;
-  observe(instruction?: string, options?: ModelOptions): Promise<ActionProposal[]>;
+  observe(instruction?: string, options?: ObserveOptions): Promise<ActionProposal[]>;
   execute(id: string | ActionProposal, options?: VerifyOptions): Promise<ActionReceipt>;
   act(
     instruction: string,

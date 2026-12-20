@@ -19,6 +19,7 @@ import {
   fingerprint,
 } from './observation.js';
 import { safeError } from './failures.js';
+import { observeOptions } from './catalog.js';
 
 function duration(value = 2000) {
   if (!Number.isInteger(value) || value < 0 || value > 30000) throw denied('INVALID_REQUEST');
@@ -677,6 +678,9 @@ export function executionSession({
     observe: async (instruction, options = {}) => {
       proposals.clear();
       if (instruction !== undefined) instructionText(instruction);
+      const request = observeOptions.safeParse(options);
+      if (!request.success) throw denied('INVALID_REQUEST');
+      options = Object.freeze(request.data);
       requireOpen();
       if (!choiceRoles.length) return [];
       const matches =
@@ -688,8 +692,9 @@ export function executionSession({
       if (state.truncated && instruction !== undefined && !matches.length)
         throw denied('OBSERVATION_INCOMPLETE');
       const choices = candidates(state);
-      if (instruction === undefined) return choices.map(proposal);
+      if (instruction === undefined) return choices.slice(0, options.limit).map(proposal);
       const selected = await plan('observe', instruction, state, choices, options);
+      if (Array.isArray(selected)) return selected.map(proposal);
       return selected ? [proposal(selected)] : [];
     },
     collect: async (fields) => {
