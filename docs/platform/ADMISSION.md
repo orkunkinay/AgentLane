@@ -44,3 +44,35 @@ The native pressure helper remains optional. Missing or cold Darwin telemetry se
 Run `node experiments/telemetry-latency.mjs`. Five paired trials use a one hundred millisecond injected sampler and a zero delay control callback. This isolates the delay caused by synchronous work on the event loop. On 19 December 2026 the baseline callback delays were 173.32, 173.97, 172.44, 153.49 and 113.65 ms. The asynchronous cached implementation yielded 4.24, 6.08, 4.24, 2.55 and 1.89 ms. Host scheduling adds noise. The baseline emulates the previous blocking mechanism using an injected delay, and does not time real `pmset` or `vm_stat`. These results establish no browser throughput or physical input isolation claim.
 
 The focused tests cover FIFO under mixed weights, cancellation, deadline expiry, invalid and rejected capacity samples, recovery, single-flight telemetry, stale sample expiry, failed sampling and cold admission. Physical noninterruption still requires the headed acceptance protocol in `docs/PHYSICAL-ACCEPTANCE.md`.
+
+## Read-only cost of visual pacing
+
+Run `node experiments/visual-read-burst.mjs` with the test browser installed.
+For the historical pair, copy just that fixture from `6657132` into clean
+`07455d3` and `a69d6d1` checkouts. Use a fresh disposable home per trial.
+The [six trial reports](results/visual-read-burst.json) used the extracted
+extension ZIP with the benchmark rig's private instrumentation. Node 24.18.0
+and headless Chrome 159.0.8154.6 ran on shared Darwin arm64. The lockfile,
+test rig and extension ZIP were identical for both variants.
+
+Two independent MCP clients each opened one synthetic tab. While one stayed
+connected and idle, the other made 32 serial screenshot calls on a static
+page under conserve mode. There was no warmup, extra delay, input or retry.
+Each call checked PNG data, a frame token and the fixed viewport size.
+The reports retain durations and nearest-rank percentiles without screenshots,
+tokens or browser identifiers.
+
+| Pair | Order | Before, ms | Paced, ms | Difference, ms |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Before, paced | 12,491.941 | 13,181.019 | +689.078 |
+| 2 | Paced, before | 13,536.044 | 11,365.716 | −2,170.328 |
+| 3 | Before, paced | 10,778.398 | 12,776.112 | +1,997.714 |
+
+All 192 calls succeeded. Both owners and the synthetic draft survived.
+The fixture observed no tab activation, tab structure change or window
+focus change. Headless Chrome makes no physical input measurement.
+The median burst increased from 12,491.941 to 12,776.112 ms. The median of
+the trial p95s increased from 533.487 to 539.277 ms. With three pairs and
+variable host load, the measurements cannot isolate a causal latency penalty.
+Keep the pacing for the [verified mixed workloads](VIRTUAL-DESKTOP.md#mixed-workloads-and-capture-admission).
+A read-only operator can still encounter a pre-capture wait.

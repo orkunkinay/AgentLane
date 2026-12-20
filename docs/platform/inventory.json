@@ -163,7 +163,8 @@
         "test/lane.test.js",
         "experiments/personal-matrix.mjs",
         "test/personal-matrix.test.js",
-        "test/capture-admission.test.js"
+        "test/capture-admission.test.js",
+        "experiments/visual-read-burst.mjs"
       ],
       "benchmarks": [
         "docs/platform/ADMISSION.md",
@@ -171,7 +172,8 @@
         "docs/platform/results/admission-refill.json",
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
-        "docs/platform/results/virtual-desktop-mixed.json"
+        "docs/platform/results/virtual-desktop-mixed.json",
+        "docs/platform/results/visual-read-burst.json"
       ],
       "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
@@ -890,7 +892,8 @@
         "test/platform-receipts.test.js",
         "test/platform-host.test.js",
         "test/client.test.js",
-        "experiments/receipt-race.mjs"
+        "experiments/receipt-race.mjs",
+        "experiments/visual-read-burst.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -920,7 +923,8 @@
         "docs/platform/RESTART.md",
         "docs/platform/results/receipt-race.json",
         "docs/platform/REVIEW-RECEIPTS.md",
-        "docs/platform/results/virtual-desktop-mixed.json"
+        "docs/platform/results/virtual-desktop-mixed.json",
+        "docs/platform/results/visual-read-burst.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
