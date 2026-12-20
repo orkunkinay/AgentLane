@@ -47,6 +47,8 @@ const definitions = [
   ['scroll-late-invalidation', 'experiments/platform-scroll.mjs'],
   ['action-scope', 'experiments/action-scope.mjs'],
   ['review-receipts', 'experiments/review-receipts.mjs', 'locked-isolated-engine'],
+  ['application-receipts', 'experiments/application-receipts.mjs', 'locked-isolated-engine'],
+  ['chrome-receipts', 'experiments/chrome-receipts.mjs'],
 ];
 export function plan(args = []) {
   if (args.length > 1 || (args.length === 1 && !['--list', '--run'].includes(args[0])))
@@ -66,6 +68,7 @@ export function plan(args = []) {
         'scroll-late-invalidation',
         'action-scope',
         'review-receipts',
+        'application-receipts',
       ].includes(name),
       flags: name === 'scroll-late-invalidation' ? ['--late-invalidation'] : [],
     })),

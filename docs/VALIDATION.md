@@ -41,7 +41,7 @@ node experiments/recurring-events.mjs
 ```
 
 For an [integrated qualification run](platform/QUALIFICATION.md), use
-`node experiments/qualification.mjs --list` to review the 28 cases and
+`node experiments/qualification.mjs --list` to review the 30 cases and
 `node experiments/qualification.mjs --run` from a clean checkout or unpacked
 release. This requires the prepared engine and extension ZIP above. It includes
 the [action scope](platform/ACTION-SCOPE.md) and [independent receipt](platform/REVIEW-RECEIPTS.md)
