@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { chromeEnvironment, connectChrome } from 'agentlane/platform';
 import { launchFixture } from '../src/platform/isolated.js';
 import { executionSession } from '../src/platform/session.js';
+import { invalidateNextSemanticRead } from './benchmark/late-document.mjs';
 import { createRig } from './benchmark/rig.mjs';
 
 let effects = 0;
@@ -38,21 +39,7 @@ async function run(session, mode) {
   try {
     await session.open();
     if (mode === 'chrome' && lateInvalidation) {
-      // Reproduce the event-order race at a deterministic boundary in the
-      // disposable test worker, without navigating again or faking a receipt.
-      await rig.worker.evaluate(() => {
-        const lane = globalThis.benchLane;
-        const command = lane.command;
-        lane.command = async function (owner, method, ...args) {
-          const reply = await command.call(this, owner, method, ...args);
-          if (method === 'Runtime.callFunctionOn' && owner.operation?.op === 'semantic') {
-            lane.command = command;
-            lane.invalidate(owner.tabId, 'synthetic late navigation event');
-            globalThis.invalidatedRead = true;
-          }
-          return reply;
-        };
-      });
+      await invalidateNextSemanticRead(rig);
     }
     const top = await session.inspect();
     if (mode === 'chrome' && lateInvalidation) {
