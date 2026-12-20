@@ -69,10 +69,11 @@ try {
       user: 'fixture',
       agent: 'reuse',
       objective: 'measure',
+      readRoles: ['heading', 'text', 'button', 'status'],
       origin,
       urls: [origin + '/'],
       pixels: !!config.visual,
-      models: [{ id: 'scripted', vision: !!config.visual }],
+      models: [{ id: 'scripted', roles: ['button'], vision: !!config.visual }],
       actions: ['Alpha', 'Beta', 'Submit'].map((name) => ({
         id: name,
         mode: 'click',

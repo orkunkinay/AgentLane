@@ -1,20 +1,10 @@
 import { z } from 'zod';
 import { CoordinationError } from '../../extension/errors.js';
+import { roles } from './roles.js';
+export { roles };
 
 const identifier = z.string().regex(/^[a-zA-Z0-9_.-]{1,100}$/);
 const bounded = (max, fallback) => z.number().int().min(1).max(max).default(fallback);
-export const roles = Object.freeze([
-  'button',
-  'checkbox',
-  'link',
-  'textbox',
-  'select',
-  'text',
-  'heading',
-  'status',
-  'listitem',
-  'cell',
-]);
 const label = z
   .string()
   .min(1)
@@ -40,11 +30,11 @@ export const proposalSchema = z.strictObject({
   token: z.string().uuid(),
   expiresAt: z.number().int().positive(),
 });
-const roleList = z
+const readableRoles = z
   .array(z.enum(roles))
-  .min(1)
   .max(roles.length)
   .refine((xs) => new Set(xs).size === xs.length);
+const roleList = readableRoles.min(1);
 const rule = z
   .strictObject({
     id: identifier,
@@ -82,7 +72,9 @@ export const policySchema = z.strictObject({
   origin: z.string().max(512),
   urls: z.array(z.string().max(2048)).min(1).max(32),
   actions: z.array(rule).max(32).default([]),
-  readRoles: roleList.default([...roles]),
+  // Opening a URL does not grant access to its contents. The operator must
+  // name the categories of labels the client and each model may receive.
+  readRoles: readableRoles.default([]),
   pixels: z.boolean().default(false),
   // Omission keeps the original deny-by-default policy and checkpoint digest.
   maxScrolls: z.number().int().min(1).max(100).optional(),
@@ -91,7 +83,7 @@ export const policySchema = z.strictObject({
       z.strictObject({
         id: z.string().regex(/^[A-Za-z0-9._:/-]{1,192}$/),
         vision: z.boolean().default(false),
-        roles: roleList.optional(),
+        roles: roleList,
         choice: z.enum(['index', 'label']).default('index'),
       }),
     )
@@ -148,7 +140,7 @@ export function policyFor(input, now = Date.now()) {
       p.actions.some((a) =>
         [a, a.when, a.expect].some((x) => x && !p.readRoles.includes(x.role)),
       ) ||
-      p.models.some((m) => m.roles?.some((role) => !p.readRoles.includes(role))) ||
+      p.models.some((m) => m.roles.some((role) => !p.readRoles.includes(role))) ||
       !distinct(p.actions.map((a) => a.id)) ||
       !distinct(p.actions.map((a) => JSON.stringify([a.mode, a.role, a.name, a.value]))) ||
       !distinct(p.models.map((m) => m.id)) ||

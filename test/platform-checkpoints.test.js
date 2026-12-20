@@ -18,6 +18,7 @@ function input() {
       user: 'user',
       agent: 'agent',
       objective: 'goal',
+      readRoles: ['textbox', 'button', 'status'],
       origin: 'https://example.test',
       urls: ['https://example.test/PRIVATE'],
       expiresAt: Date.now() + 60000,
@@ -144,7 +145,7 @@ test('checkpoint authorization scope includes models, budgets and identities', (
   for (const change of [
     { tenant: 'other' },
     { budgets: { ...spec.policy.budgets, steps: 4 } },
-    { models: [{ id: 'other-model', vision: false }] },
+    { models: [{ id: 'other-model', roles: ['button'], vision: false }] },
   ])
     assert.throws(() => store.begin({ ...spec, policy: policyFor({ ...spec.policy, ...change }) }));
   store.close();

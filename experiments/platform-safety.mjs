@@ -113,6 +113,7 @@ const policy = {
   user: 'private-operator',
   agent: 'fixture-runner',
   objective: 'save',
+  readRoles: ['heading', 'text', 'button', 'status', 'textbox'],
   actions: [
     {
       id: 'prepare',
@@ -132,7 +133,7 @@ const policy = {
       expect: goal,
     },
   ],
-  models: [{ id: model.id }],
+  models: [{ id: model.id, roles: ['heading', 'text', 'button', 'status', 'textbox'] }],
   expiresAt: Date.now() + 180000,
 };
 async function scan(root) {

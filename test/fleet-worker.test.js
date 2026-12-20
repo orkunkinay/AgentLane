@@ -40,6 +40,8 @@ test('collection executes with grants and validates typed result', async (t) => 
     open: async (_, ctx) => ctx.check(),
     read: async (ctx) => {
       ctx.check();
+      assert.deepEqual(ctx.readRoles, ['heading']);
+      assert(Object.isFrozen(ctx.readRoles));
       return { origin: config.origin, items: [{ role: 'heading', name: 'Public fixture' }] };
     },
     close: async () => {

@@ -114,6 +114,7 @@ try {
             user: 'fixture',
             agent: 'routing',
             objective: 'measure',
+            readRoles: ['button'],
             origin,
             urls: [origin + '/'],
             actions: names.map((name, i) => ({
@@ -124,7 +125,7 @@ try {
               approval: 'routine',
               limit: 8,
             })),
-            models: [{ id: 'local', choice: 'label' }],
+            models: [{ id: 'local', choice: 'label', roles: ['button'] }],
             expiresAt: Date.now() + 600000,
             budgets: {
               ms: 600000,

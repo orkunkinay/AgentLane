@@ -8,6 +8,7 @@ import {
   type ActionRule,
   type BrowserSession,
   type ModelAdapter,
+  type ModelGrant,
   type Policy,
 } from 'agentlane/platform';
 
@@ -25,6 +26,8 @@ const policy = {
 } as const satisfies Policy;
 const checked = policyFor(policy);
 checked.budgets.steps satisfies number;
+// @ts-expect-error Each model must have an explicit list of authorized label roles.
+const missingRoles: ModelGrant = { id: 'unspecified' };
 const adapter: ModelAdapter = {
   id: 'example',
   async infer({ items, signal }) {
@@ -117,7 +120,7 @@ async function typed(session: BrowserSession) {
 }
 async function isolated() {
   return createIsolatedSession({
-    policy: { ...policy, models: [{ id: adapter.id }] },
+    policy: { ...policy, models: [{ id: adapter.id, roles: ['button'] }] },
     models: [adapter],
     proxy: 'http://egress:8080',
     approve: async ({ id }) => ({ id, approved: false }),

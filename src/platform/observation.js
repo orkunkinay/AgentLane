@@ -18,6 +18,14 @@ export function matching(state, item) {
 export function observed(state, expected) {
   return !!expected && matching(state, expected).length > 0;
 }
+export function observationRoles(policy, roles = policy.readRoles) {
+  if (!Array.isArray(roles) || !roles.length || roles.length > policy.readRoles.length)
+    throw denied('INVALID_OBSERVATION_SCOPE');
+  const copy = [...roles];
+  if (copy.some((role) => !policy.readRoles.includes(role)) || new Set(copy).size !== copy.length)
+    throw denied('INVALID_OBSERVATION_SCOPE');
+  return Object.freeze(copy);
+}
 export function resolve(state, rule) {
   if (rule.when && !observed(state, rule.when)) return;
   if (observed(state, rule.expect)) return;
@@ -60,14 +68,7 @@ export function observationHistory(policy) {
   return {
     clear: () => history.clear(),
     inspect(state, { since, roles = policy.readRoles } = {}) {
-      if (
-        !Array.isArray(roles) ||
-        !roles.length ||
-        roles.length > policy.readRoles.length ||
-        roles.some((role) => !policy.readRoles.includes(role)) ||
-        new Set(roles).size !== roles.length
-      )
-        throw denied('INVALID_OBSERVATION_SCOPE');
+      roles = observationRoles(policy, roles);
       const items = state.items.filter((item) => roles.includes(item.role));
       const cursor = randomUUID();
       const scope = fingerprint([state.revision, [...roles].sort()]);

@@ -18,6 +18,7 @@ function fixture(t) {
     user: 'person',
     agent: 'collector',
     objective: 'test',
+    readRoles: ['textbox', 'text', 'link'],
     origin,
     urls: [url],
     actions: [
@@ -158,7 +159,7 @@ test('private file permission, expiry, narrow URL and schema validation fail clo
     { urls: ['https://other.invalid/'] },
     { urls: ['blob:https://catalog.invalid/id'] },
     { agent: 'bad/' },
-    { models: [{ id: 'vision', vision: true }] },
+    { models: [{ id: 'vision', roles: ['textbox'], vision: true }] },
     { actions: policy.actions.concat(policy.actions) },
     { unknown: true },
   ]) {
@@ -251,4 +252,22 @@ test('dynamic verification conditions remain within read scope and cannot overri
   assert.deepEqual(fixed.allow('semanticReview', { ...f.action, expect }).expect, expect);
   assert.deepEqual(fixed.allow('semanticAction', { ...f.action, expect }).expect, expect);
   assert.throws(() => fixed.allow('semanticAction', { ...f.action, expect }), denied);
+});
+
+test('navigation alone grants no labels and each model needs explicit nonempty role authority', (t) => {
+  const { dir, environment, policy, url } = fixture(t);
+  const minimal = { ...policy, readRoles: undefined, actions: [] };
+  const grant = policyFor(minimal);
+  assert.deepEqual(grant.readRoles, []);
+  assert.deepEqual(policyFor(grant).readRoles, []);
+  const lease = claimGrant(dir, environment, issueGrant(dir, environment, minimal));
+  lease.allow('open', { url });
+  for (const input of [{}, { roles: ['heading'] }])
+    assert.throws(() => lease.allow('semantic', input));
+  assert.throws(() => policyFor({ ...minimal, actions: policy.actions }));
+  for (const roles of [undefined, [], ['textbox', 'textbox'], ['heading']])
+    assert.throws(() => policyFor({ ...policy, models: [{ id: 'fixture', roles }] }));
+  const normalized = policyFor({ ...policy, models: [{ id: 'fixture', roles: ['textbox'] }] });
+  assert.deepEqual(normalized.models[0].roles, ['textbox']);
+  assert(Object.isFrozen(normalized.models[0].roles));
 });

@@ -47,7 +47,7 @@ let worker;
 try {
   const origin = 'http://127.0.0.1:' + server.address().port;
   worker = await launchFixture({ origin });
-  const ctx = { check() {} };
+  const ctx = { check() {}, readRoles: ['heading', 'button', 'textbox'] };
   await worker.open(origin, ctx);
   const read = await worker.read(ctx);
   const target = read.items.find((x) => x.name === 'Save');

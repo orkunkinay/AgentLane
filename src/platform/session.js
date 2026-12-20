@@ -8,6 +8,7 @@ import {
   observed,
   resolve,
   validateObservation,
+  observationRoles,
   observationHistory,
   fingerprint,
 } from './observation.js';
@@ -149,13 +150,14 @@ export function executionSession({
     if (prior && (Date.now() >= prior.expiresAt || performance.now() >= prior.deadline))
       throw denied('TARGET_CHANGED');
   }
-  async function read() {
+  async function read(roles) {
     requireOpen();
+    const readRoles = observationRoles(policy, roles);
     charge();
-    const raw = await backend.read(ctx);
+    const raw = await backend.read(Object.freeze({ ...ctx, readRoles }));
     check();
     totals.reads++;
-    const state = validateObservation(raw, policy);
+    const state = validateObservation(raw, { origin: policy.origin, readRoles });
     if (observed(state, pendingVerification)) {
       pendingVerification = undefined;
     }
@@ -187,7 +189,7 @@ export function executionSession({
     do {
       let state;
       try {
-        state = await read();
+        state = await read([expected.role]);
       } catch (e) {
         if (e?.details?.code !== 'OBSERVATION_REQUIRED') throw e;
       }
@@ -226,8 +228,15 @@ export function executionSession({
   }
   async function plan(task, instruction, state, choices, options) {
     if (!choices.length) return;
-    const matches = choices.filter((c) => exact(instruction, c.rule));
-    if (matches.length === 1 && task !== 'agent') return matches[0];
+    // An exact instruction for an absent or ambiguous authorized control
+    // must never be reassigned to another control by a model.
+    if (task !== 'agent') {
+      const declared = policy.actions.filter((rule) => exact(instruction, rule));
+      if (declared.length)
+        return declared.length === 1
+          ? choices.find((c) => c.rule.id === declared[0].id)
+          : undefined;
+    }
     return reasoning.run({
       task,
       instruction,
@@ -342,21 +351,29 @@ export function executionSession({
     emit('action.dispatched');
     return { status: reply.moved ? 'moved' : 'unchanged', performed: true };
   }
-  async function dispatch(choice, options = {}, checkpoint, current) {
-    allowMutation();
-    const { rule } = choice;
-    const expected =
-      rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+  function expectation(rule, options) {
     if (
       rule.expect &&
       options.expect &&
       (options.expect.name !== rule.expect.name || options.expect.role !== rule.expect.role)
     )
       throw denied();
+    return rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+  }
+  const actionRoles = (rule, expected) => [
+    ...new Set([rule.role, rule.when?.role, expected?.role].filter(Boolean)),
+  ];
+  const choiceRoles = [
+    ...new Set(policy.actions.flatMap((rule) => actionRoles(rule, rule.expect))),
+  ];
+  async function dispatch(choice, options = {}, checkpoint, current) {
+    allowMutation();
+    const { rule } = choice;
+    const expected = expectation(rule, options);
     duration(options.timeoutMs);
     if ((counts.get(rule.id) ?? 0) >= rule.limit) throw denied();
     if (steps >= policy.budgets.steps) throw denied('BUDGET_EXHAUSTED');
-    const state = current ?? (await read());
+    const state = current ?? (await read(actionRoles(rule, expected)));
     if (observed(state, expected)) return outcome(rule, 'already_satisfied');
     const target = resolve(state, rule);
     if (!target || choice.revision !== state.revision || target.ref !== choice.target.ref)
@@ -384,7 +401,7 @@ export function executionSession({
     if (needsReview(rule) && !backend.review) {
       // An operator may finish reviewing after the application changes. Recheck
       // semantic identity before handing the existing frame to the executor.
-      const latest = await read();
+      const latest = await read(actionRoles(rule, expected));
       const nowTarget = resolve(latest, rule);
       if (
         latest.revision !== request.revision ||
@@ -434,9 +451,8 @@ export function executionSession({
     }
     requireCurrent(prior);
     const rule = prior?.rule ?? ruleFor(policy, id);
-    const state = await read();
-    const expected =
-      rule.expect ?? (options.expect ? condition(policy, options.expect) : undefined);
+    const expected = expectation(rule, options);
+    const state = await read(actionRoles(rule, expected));
     const target = resolve(state, rule);
     requireCurrent(prior);
     if (prior && prior.target !== binding(state.revision, target)) throw denied('TARGET_CHANGED');
@@ -453,20 +469,20 @@ export function executionSession({
     proposals.clear();
     instructionText(instruction);
     allowMutation();
-    const state = await read();
     const matches = policy.actions.filter((rule) => exact(instruction, rule));
-    if (matches.length === 1 && observed(state, matches[0].expect)) {
+    requireOpen();
+    if (!choiceRoles.length || matches.length > 1) throw denied('NO_ELIGIBLE_ACTION');
+    const expected = matches.length === 1 ? expectation(matches[0], options) : undefined;
+    const state = await read(
+      matches.length === 1 ? actionRoles(matches[0], expected) : policy.readRoles,
+    );
+    if (matches.length === 1 && observed(state, expected)) {
       const rule = matches[0];
-      if (
-        options.expect &&
-        (rule.expect.role !== options.expect.role || rule.expect.name !== options.expect.name)
-      )
-        throw denied();
       return { ...outcome(rule, 'already_satisfied'), reused: false };
     }
     const choices = candidates(state);
     const key = cacheKey(instruction, choices, options, state);
-    const mayReuse = options.reuse !== false && !state.truncated;
+    const mayReuse = options.reuse !== false && !state.truncated && !matches.length;
     const cached = mayReuse ? choices.find((c) => c.rule.id === cache.get(key)) : undefined;
     if (cached) {
       totals.cacheHits++;
@@ -595,7 +611,10 @@ export function executionSession({
     open: (url = policy.urls[0]) => visit(url, true),
     navigate: (url) => visit(url, false),
     scroll,
-    inspect: async (options) => history.inspect(await read(), options),
+    inspect: async ({ since, roles } = {}) => {
+      const scope = observationRoles(policy, roles);
+      return history.inspect(await read(scope), { since, roles: scope });
+    },
     screenshot: async () => {
       if (!policy.pixels) throw denied();
       const { data } = await capture();
@@ -606,7 +625,9 @@ export function executionSession({
     observe: async (instruction, options = {}) => {
       proposals.clear();
       if (instruction !== undefined) instructionText(instruction);
-      const state = await read();
+      requireOpen();
+      if (!choiceRoles.length) return [];
+      const state = await read(choiceRoles);
       const choices = candidates(state);
       if (instruction === undefined) return choices.map(proposal);
       const selected = await plan('observe', instruction, state, choices, options);
@@ -615,7 +636,8 @@ export function executionSession({
     collect: async (fields) => {
       const selected = validateFields(fields);
       if (selected.some((f) => !policy.readRoles.includes(f.role))) throw denied();
-      return collectionResult(await read(), selected, policy.origin);
+      const roles = [...new Set(selected.map((field) => field.role))];
+      return collectionResult(await read(roles), selected, policy.origin);
     },
     extract: async (instruction, schema, options = {}) => {
       instructionText(instruction);
@@ -623,7 +645,7 @@ export function executionSession({
       return reasoning.run({
         task: 'extract',
         instruction,
-        state: await read(),
+        state: await read(reasoning.readRoles(options)),
         options,
         extraction,
       });

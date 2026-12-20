@@ -190,7 +190,11 @@ export async function workOnce(
     check();
     fleet.dispatched(lease);
     dispatched = true;
-    const ctx = { signal: controller.signal, check };
+    const ctx = {
+      signal: controller.signal,
+      check,
+      readRoles: Object.freeze([...new Set(job.fields.map((field) => field.role))]),
+    };
     check();
     await backend.open(config.origin + job.path, ctx);
     check();

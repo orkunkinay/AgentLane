@@ -228,6 +228,7 @@ async function run(api, model, tool) {
         user: 'owner',
         agent: 'trial',
         objective: 'events',
+        readRoles: ['button', 'heading', 'text', 'listitem', 'status'],
         origin,
         urls: tasks.map((_, i) => pathFor(groupStart + i)),
         actions: controlNames.map((name, i) => ({
@@ -242,7 +243,10 @@ async function run(api, model, tool) {
           {
             id,
             ...(tool === 'agentlane-label' ? { choice: 'label' } : {}),
-            ...(tool !== 'agentlane' ? { roles: ['button', 'heading', 'text'] } : {}),
+            roles:
+              tool === 'agentlane'
+                ? ['button', 'heading', 'text', 'listitem', 'status']
+                : ['button', 'heading', 'text'],
           },
         ],
         expiresAt: Date.now() + 600000,

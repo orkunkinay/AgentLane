@@ -40,7 +40,7 @@ export interface ModelGrant {
   readonly choice?: 'index' | 'label';
   readonly id: string;
   readonly vision?: boolean;
-  readonly roles?: readonly Role[];
+  readonly roles: readonly Role[];
 }
 export interface Policy {
   readonly tenant: string;
@@ -51,6 +51,7 @@ export interface Policy {
   readonly urls: readonly string[];
   readonly expiresAt: number;
   readonly actions?: readonly ActionRule[];
+  /** Default empty. List every role needed for observations and action conditions. */
   readonly readRoles?: readonly Role[];
   readonly pixels?: boolean;
   readonly maxScrolls?: number;

@@ -29,11 +29,12 @@ export function fixtureSession({ models, onUsage, onEvent, signal, budgets }) {
       user: 'fixture',
       agent: 'fixture',
       objective: 'fixture',
+      readRoles: ['button'],
       origin,
       urls: [origin + '/'],
       expiresAt: Date.now() + 30000,
       actions: [{ id: 'details', mode: 'click', role: 'button', name: 'Private fixture' }],
-      models: models.map(({ id }) => ({ id })),
+      models: models.map(({ id }) => ({ id, roles: ['button'] })),
       budgets,
     },
     backend: {

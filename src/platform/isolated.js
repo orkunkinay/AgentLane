@@ -1,6 +1,6 @@
 import { chromium } from 'playwright';
 import { randomUUID, createHash } from 'node:crypto';
-import { roles as semanticRoles } from './policy.js';
+import { roles as semanticRoles } from './roles.js';
 import { semanticDocument } from '../../extension/semantic.js';
 import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 import { isolatedEngine, engineVersion } from './engine.js';

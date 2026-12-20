@@ -83,6 +83,7 @@ function harness(
     user: 'u',
     agent: 'a',
     objective: 'o',
+    readRoles: ['button', 'textbox', 'select', 'text', 'heading', 'status'],
     origin,
     urls: [url],
     actions: [button],
@@ -352,7 +353,12 @@ test('injected ungranted parameters and model assertions of success cannot dispa
 });
 test('invalid extraction consumes usage, optional permitted fallback validates literal support', async (t) => {
   const h = harness(t, {
-    policy: { models: [{ id: 'bad' }, { id: 'good', roles: ['heading'] }] },
+    policy: {
+      models: [
+        { id: 'bad', roles: ['heading', 'button'] },
+        { id: 'good', roles: ['heading'] },
+      ],
+    },
     models: [
       { id: 'bad', infer: async () => ({ output: { price: 43 }, usage }) },
       {
@@ -374,7 +380,12 @@ test('invalid extraction consumes usage, optional permitted fallback validates l
   assert.equal(h.session.stats().inference.usage.bad.inputTokens, 26);
 });
 test('vision is opt-in twice, budgets prevent inference, missing usage stops billing, page content stays out of events and errors', async (t) => {
-  const v = harness(t, { policy: { pixels: true, models: [{ id: 'fixture', vision: true }] } });
+  const v = harness(t, {
+    policy: {
+      pixels: true,
+      models: [{ id: 'fixture', roles: ['button', 'heading'], vision: true }],
+    },
+  });
   await v.session.open();
   await v.session.extract('Read', schema, { visual: true });
   assert.equal(v.calls[0].image, (await v.session.screenshot()).data);
@@ -456,7 +467,9 @@ test('bounded autonomous steps, acknowledged outcomes and explicit no-effect ref
         },
         button,
       ],
-      models: [{ id: 'fixture' }],
+      models: [
+        { id: 'fixture', roles: ['button', 'textbox', 'select', 'text', 'heading', 'status'] },
+      ],
     },
   });
   h.state.items.unshift(item('textbox', 'Subject'));
@@ -807,4 +820,85 @@ test('isolated approval expires without dispatch when a callback returns after t
   assert(approvalSignal.aborted);
   assert(displayed.action.expect);
   assert.equal(h.actions.length, 0);
+});
+
+test('a navigation grant alone cannot observe page content or forward it to a model', async (t) => {
+  const { session, backend, captures } = harness(t, {
+    policy: { readRoles: undefined, actions: [], models: [] },
+    models: [],
+  });
+  let reads = 0;
+  backend.read = async () => {
+    reads++;
+    throw Error('unexpected read');
+  };
+  await session.open();
+  await session.navigate(url);
+  await assert.rejects(session.inspect(), cause('INVALID_OBSERVATION_SCOPE'));
+  await assert.rejects(session.screenshot(), cause('CAPABILITY_DENIED'));
+  await assert.rejects(
+    session.collect([{ name: 'title', role: 'heading', type: 'string' }]),
+    cause('CAPABILITY_DENIED'),
+  );
+  await assert.rejects(session.extract('Read this', schema), cause('MODEL_DENIED'));
+  assert.deepEqual(await session.observe(), []);
+  assert.equal(reads, 0);
+  assert.equal(captures(), 0);
+});
+
+test('request only the roles needed by each primitive, even for a backend returning extra labels', async (t) => {
+  const { session, backend, state, calls } = harness(t, {
+    policy: { models: [{ id: 'fixture', roles: ['heading'] }] },
+  });
+  const scopes = [];
+  backend.read = async (ctx) => {
+    assert(Object.isFrozen(ctx.readRoles));
+    scopes.push([...ctx.readRoles]);
+    return state;
+  };
+  await session.open();
+  await assert.rejects(session.inspect({ roles: ['link'] }), cause('INVALID_OBSERVATION_SCOPE'));
+  await assert.rejects(
+    session.inspect({ roles: ['heading', 'heading'] }),
+    cause('INVALID_OBSERVATION_SCOPE'),
+  );
+  assert.equal(scopes.length, 0);
+  const view = await session.inspect({ roles: ['heading'] });
+  assert.deepEqual(
+    view.items.map((i) => i.name),
+    ['Price 42'],
+  );
+  await session.collect([{ name: 'title', role: 'heading', type: 'string' }]);
+  assert.equal(await session.waitFor(done, 0), false);
+  await session.observe();
+  assert.deepEqual({ ...(await session.extract('Price', schema)) }, { price: 42 });
+  assert.deepEqual(
+    calls[0].items.map((i) => i.role),
+    ['heading'],
+  );
+  assert.equal((await session.execute('show', { expect: done })).status, 'verified');
+  assert.deepEqual(scopes, [
+    ['heading'],
+    ['heading'],
+    ['status'],
+    ['button'],
+    ['heading'],
+    ['button', 'status'],
+    ['status'],
+  ]);
+});
+
+test('an unavailable exact control cannot redirect a model to a different authorized action', async (t) => {
+  const other = { ...button, id: 'other', name: 'More' };
+  const { session, state, calls, actions } = harness(t, { policy: { actions: [button, other] } });
+  await session.open();
+  state.items[0] = item('button', 'More');
+  assert.deepEqual(await session.observe('Click Show'), []);
+  await assert.rejects(session.act('Show'), cause('NO_ELIGIBLE_ACTION'));
+  assert.equal(calls.length, 0);
+  assert.equal(actions.length, 0);
+  state.items.push(item('button', 'Show'));
+  assert.equal((await session.act('Show')).id, 'show');
+  assert.equal(actions.length, 1);
+  assert.equal(calls.length, 0);
 });

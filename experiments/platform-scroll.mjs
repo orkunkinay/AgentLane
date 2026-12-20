@@ -94,6 +94,7 @@ try {
     user: 'fixture',
     agent: 'fixture',
     objective: 'details',
+    readRoles: ['heading', 'button', 'status'],
     origin,
     urls: [origin + '/agent'],
     maxScrolls: 3,

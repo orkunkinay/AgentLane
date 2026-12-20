@@ -109,6 +109,7 @@ try {
               user: 'operator',
               agent: 'agent' + i,
               objective: 'mark',
+              readRoles: ['button', 'status'],
               origin,
               urls: [origin + path],
               expiresAt: Date.now() + 120000,

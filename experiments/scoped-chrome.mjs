@@ -31,6 +31,7 @@ const run = async () => {
     user: 'operator',
     agent: 'test',
     objective: 'catalog',
+    readRoles: ['button', 'textbox', 'status', 'text', 'heading'],
     origin,
     urls: [origin + '/agent'],
     expiresAt: Date.now() + 120000,

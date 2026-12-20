@@ -41,9 +41,10 @@ const policy = {
   user: 'owner',
   agent: 'sample',
   objective: 'fixture',
+  readRoles: ['button', 'textbox', 'heading', 'status'],
   origin,
   urls,
-  models: [{ id: 'fixture' }],
+  models: [{ id: 'fixture', roles: ['button', 'textbox', 'heading', 'status'] }],
   actions: [
     {
       id: 'name',

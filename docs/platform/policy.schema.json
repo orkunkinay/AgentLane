@@ -158,19 +158,7 @@
       }
     },
     "readRoles": {
-      "default": [
-        "button",
-        "checkbox",
-        "link",
-        "textbox",
-        "select",
-        "text",
-        "heading",
-        "status",
-        "listitem",
-        "cell"
-      ],
-      "minItems": 1,
+      "default": [],
       "maxItems": 10,
       "type": "array",
       "items": {
@@ -243,7 +231,8 @@
           }
         },
         "required": [
-          "id"
+          "id",
+          "roles"
         ],
         "additionalProperties": false
       }

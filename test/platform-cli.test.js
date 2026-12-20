@@ -10,6 +10,7 @@ test('operator validation returns aggregate grants only, including on malformed 
     user: 'operator',
     agent: 'me',
     objective: 'task',
+    readRoles: ['textbox'],
     origin: 'https://catalog.invalid',
     urls: ['https://catalog.invalid/item'],
     actions: [{ mode: 'fill', role: 'textbox', id: 'name', name: 'Name', value: privateValue }],

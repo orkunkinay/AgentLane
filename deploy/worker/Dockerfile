@@ -40,7 +40,7 @@ COPY --from=browser /app/artifacts/isolated ./artifacts/isolated/
 COPY --from=dependencies /app/node_modules/playwright ./node_modules/playwright/
 COPY --from=dependencies /app/node_modules/playwright-core ./node_modules/playwright-core/
 COPY deploy/worker/LICENSE.playwright deploy/worker/THIRD_PARTY.md ./deploy/worker/
-COPY src/platform/engine.js src/platform/isolated.js src/platform/metrics.js src/platform/pool.js ./src/platform/
+COPY src/platform/engine.js src/platform/isolated.js src/platform/metrics.js src/platform/pool.js src/platform/roles.js ./src/platform/
 COPY extension/semantic.js ./extension/
 COPY scripts/fleet.mjs scripts/prepare-isolated.mjs ./scripts/
 COPY deploy/worker/sandbox-smoke.mjs deploy/worker/collection-smoke.mjs ./deploy/worker/

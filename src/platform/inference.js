@@ -88,8 +88,7 @@ export function inference({
     if (tokens > policy.budgets.tokens || outputTokens > policy.budgets.outputTokens)
       throw denied('BUDGET_EXHAUSTED');
   }
-  async function run({ task, instruction, state, options = {}, choices, extraction, checkpoint }) {
-    instructionText(instruction);
+  function route(options) {
     const first = options.model ?? adapters.keys().next().value;
     const second = options.fallback ?? first;
     const visual = options.visual === true;
@@ -100,13 +99,25 @@ export function inference({
       if (!adapter || (visual && (!policy.pixels || !adapter.grant.vision)))
         throw denied('MODEL_DENIED');
     }
+    return { first, second, visual, max };
+  }
+  function readRoles(options) {
+    const { first, second, max } = route(options);
+    const roles = adapters.get(first).grant.roles;
+    return max === 1 || first === second
+      ? roles
+      : [...new Set([...roles, ...adapters.get(second).grant.roles])];
+  }
+  async function run({ task, instruction, state, options = {}, choices, extraction, checkpoint }) {
+    instructionText(instruction);
+    const { first, second, visual, max } = route(options);
     let image;
     for (let attempt = 0; attempt < max; attempt++) {
       check();
       if (uncertain || calls >= policy.budgets.modelCalls) throw denied('BUDGET_EXHAUSTED');
       const id = attempt === 0 ? first : second;
       const { infer, grant } = adapters.get(id);
-      const roles = grant.roles ?? policy.readRoles;
+      const roles = grant.roles;
       const permitted = state.items.filter((item) => roles.includes(item.role));
       const compact = (item, index) =>
         Object.freeze({ index, role: item.role, name: item.name, enabled: item.enabled });
@@ -225,6 +236,7 @@ export function inference({
   }
   return {
     run,
+    readRoles,
     stats: () => ({
       calls,
       tokens,
