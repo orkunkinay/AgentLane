@@ -22,8 +22,17 @@ A defensive follow-up excludes transparent and offscreen descendant text and off
 
 ## Document and resource boundaries
 
-Scoped browser protocol version 2 requires the matching source extension,
-native host and SDK. Direct browser grants name the exact documents, including
+Scoped browser protocol version 2 requires matching source components. The
+broker greeting must advertise `grantBinding`. The trusted issuer makes the
+one-use ticket only after verifying the pinned environment. Its digest includes
+the broker generation and the extension's settings revision. The broker uses
+its own values at claim time and checks them again during the session. An
+unused ticket from before a restart or settings change also fails. The
+extension checks its revision before executing a scoped command and before
+returning observations. A title or session-list refresh cannot renew a grant.
+Do not reissue a ticket automatically after losing an acknowledgement.
+
+Direct browser grants name the exact documents, including
 paths and query strings. Session rules block other main and child document
 requests on the owned tab. Fetch interception also validates document URLs.
 Network comparisons omit fragments. The current tab URL and isolated-world

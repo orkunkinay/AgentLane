@@ -25,6 +25,7 @@ const run = async () => {
   const probe = new BrowserClient({ ephemeral: true });
   await probe.connect();
   const environment = probe.environment;
+  let binding = probe.grantBinding;
   probe.close();
   const policy = {
     tenant: 'sample',
@@ -49,7 +50,7 @@ const run = async () => {
     ],
   };
   function connect() {
-    const grant = issueGrant(rig.bridgeState, environment, policy);
+    const grant = issueGrant(rig.bridgeState, environment, policy, binding);
     client = new BrowserClient({ environment, ephemeral: true, grant });
     return grant;
   }
@@ -66,6 +67,15 @@ const run = async () => {
   await popup.getByText('Websites saved', { exact: true }).waitFor();
   await popup.reload();
   await popup.waitForFunction(() => document.querySelector('#semantic-consent').checked);
+  const after = new BrowserClient({ ephemeral: true });
+  await after.connect();
+  assert.notDeepEqual(after.grantBinding, binding);
+  const oldTicket = connect();
+  await assert.rejects(client.connect(), (e) => e.details?.code === 'CAPABILITY_DENIED');
+  client.close();
+  oldTicket.revoke();
+  binding = after.grantBinding;
+  after.close();
   const grant = connect();
   const opened = await open();
   assert(opened.opened);

@@ -55,6 +55,7 @@ test(
     };
     assert.equal((await next()).event, 'ready');
     const environmentId = randomUUID();
+    const settingsVersion = randomUUID();
     const send = (m) => child.stdin.write(nativeFrame(m));
     send({
       event: 'disclosure',
@@ -62,6 +63,7 @@ test(
       collaboration: 1,
       captureFence: 1,
       scopedBrowser: 2,
+      settingsVersion,
       environmentId,
     });
     assert.equal((await next()).event, 'disclosureAccepted');
@@ -69,7 +71,11 @@ test(
       peer = await connect();
     const origin = 'https://demo.invalid',
       url = origin + '/';
-    const ticket = issueGrant(root, environmentId, {
+    const greeting = (await owner('__hello', {})).result;
+    assert.equal(greeting.grantBinding.connection, greeting.connectionGeneration);
+    assert.equal(greeting.grantBinding.settings, settingsVersion);
+    const issue = (policy) => issueGrant(root, environmentId, policy, greeting.grantBinding);
+    const ticket = issue({
       tenant: 'tenant',
       user: 'me',
       agent: 'agent',
@@ -154,7 +160,7 @@ test(
 
     const idle = await connect();
     const expired = once(sockets.at(-1), 'close');
-    const short = issueGrant(root, environmentId, {
+    const short = issue({
       ...ticket.policy,
       budgets: { ms: 1250 },
     });
@@ -172,7 +178,7 @@ test(
     assert.equal((await peer('__hello', {})).result.browserEnvironmentId, environmentId);
     assert.equal((await (await connect())('__grant', short)).details.code, 'CAPABILITY_DENIED');
 
-    const articles = issueGrant(root, environmentId, {
+    const articles = issue({
       ...ticket.policy,
       readRoles: ['heading', 'text'],
       actions: [],
@@ -189,6 +195,7 @@ test(
       collaboration: 1,
       captureFence: 1,
       scopedBrowser: 2,
+      settingsVersion,
       scopedRecords: 1,
       environmentId,
     });
@@ -234,6 +241,39 @@ test(
       assert.equal(refused.result, undefined);
       assert.ok(!JSON.stringify(refused).includes('private reply'));
     }
+    const waiting = await connect();
+    const preChange = issue(ticket.policy);
+    const oldProcess = issueGrant(root, environmentId, ticket.policy, {
+      ...greeting.grantBinding,
+      connection: randomUUID(),
+    });
+    assert.equal(
+      (await waiting('__grant', { ...oldProcess, grantBinding: greeting.grantBinding })).details
+        .code,
+      'CAPABILITY_DENIED',
+    );
+    const pendingRead = reader('semantic', { roles });
+    assert.equal((await next()).event, 'captureFence');
+    const outstanding = await next();
+    const fresh = randomUUID();
+    send({ event: 'scopeSettings', settingsVersion: fresh });
+    send({ id: outstanding.id, result: { items: [{ role: 'text', name: 'private reply' }] } });
+    const late = await pendingRead;
+    assert.equal(late.details.code, 'GRANT_REVOKED');
+    assert.equal(late.result, undefined);
+    assert.equal((await reader('semantic', { roles })).details.code, 'GRANT_REVOKED');
+    const { grantBinding } = (await waiting('__hello', {})).result;
+    assert.equal(grantBinding.settings, fresh);
+    assert.equal(
+      (await waiting('__grant', { ...preChange, grantBinding })).details.code,
+      'CAPABILITY_DENIED',
+    );
+    const freshGrant = issueGrant(root, environmentId, ticket.policy, grantBinding);
+    assert.equal(
+      (await waiting('__grant', { ...freshGrant, bindingVersion: undefined })).details.code,
+      'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+    );
+    assert.equal((await waiting('__grant', freshGrant)).result.bound, true);
     const closeArticles = reader('close', {});
     const articleClose = await next();
     assert.equal(articleClose.session, articleOpen.session);

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { issueGrant, claimGrant } from '../src/platform/grants.js';
+import { issueGrant, claimGrant } from './grant-fixture.js';
 import { readSemantic } from '../extension/scoped.js';
 test('broker semantic projection defaults only to granted roles and denies widened or empty reads', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'projection-'));

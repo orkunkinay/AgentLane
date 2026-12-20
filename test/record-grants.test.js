@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { policyFor } from '../src/platform/policy.js';
-import { issueGrant, claimGrant } from '../src/platform/grants.js';
+import { issueGrant, claimGrant } from './grant-fixture.js';
 import { executionSession } from '../src/platform/session.js';
 import { operationInput } from '../src/platform/catalog.js';
 import { readSemantic } from '../extension/scoped.js';

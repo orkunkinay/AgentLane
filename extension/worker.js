@@ -81,9 +81,6 @@ let bridgeEpoch = 0;
 let lastBadge;
 let tracksTabState = false;
 let setupVersion = { instance: crypto.randomUUID(), revision: 0 };
-// Separate the revision of the settings a person reviewed from the much more
-// frequent session/title updates. A worker restart invalidates old drafts.
-let settingsVersion = crypto.randomUUID();
 const reconnectDelays = [300, 1000, 2500];
 const startupMessages = {
   JOURNAL_STARTUP_FAILED:
@@ -221,6 +218,7 @@ function connect() {
             captureFence: 1,
             scopedBrowser: 2,
             scopedRecords: 1,
+            settingsVersion: lane.settingsVersion,
           });
         } catch (error) {
           fail(error.message);
@@ -400,7 +398,7 @@ async function setupState() {
   }
   return {
     setupVersion: version,
-    settingsVersion,
+    settingsVersion: lane.settingsVersion,
     windowOpen: Boolean(window),
     bridge,
     bridgeStartupError,
@@ -556,7 +554,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           JSON.stringify(origins) !== JSON.stringify(lane.origins);
         if (lane.sessions.size && changed)
           throw Error('Wait for the agent to finish before changing browser settings.');
-        if (m.settingsVersion !== settingsVersion)
+        if (m.settingsVersion !== lane.settingsVersion)
           throw Error('Settings changed. Review the current settings before saving.');
         if (!current.windowOpen && lane.sessions.size)
           throw Error('The agent window closed. Finish existing sessions, then try again.');
@@ -576,7 +574,9 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         lane.documentConsent = true;
         settings = policy;
         if (updated) {
-          settingsVersion = crypto.randomUUID();
+          // Session and title changes must not renew a settings draft or a
+          // scoped ticket. A new worker starts with its own fresh revision.
+          lane.settingsVersion = crypto.randomUUID();
           notifySetup();
         }
         if (current.windowOpen && (windowId === null || windowId !== lane.windowId))
@@ -597,6 +597,15 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           lane.configure(windowId, origins, policy.mode);
         }
         await lane.checkpoint();
+        // A dropped connection cannot prevent the saved restrictions from
+        // taking effect. A new handshake carries the current revision.
+        if (updated && port) {
+          try {
+            port.postMessage({ event: 'scopeSettings', settingsVersion: lane.settingsVersion });
+          } catch {
+            throw Error('Settings saved. Reconnect the local browser bridge.');
+          }
+        }
       });
       // A failed bridge can be retried using the same window, without creating duplicates.
       await connect();

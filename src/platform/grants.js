@@ -27,7 +27,12 @@ import {
 } from './policy.js';
 
 const hash = (value) => createHash('sha256').update(value).digest('hex');
-const digest = (token, environment, policy) => hash(JSON.stringify([token, environment, policy]));
+const bindingSchema = z.strictObject({
+  connection: z.string().uuid(),
+  settings: z.string().uuid(),
+});
+const digest = (token, environment, policy, binding) =>
+  hash(JSON.stringify([token, environment, policy, binding.connection, binding.settings]));
 function root(dir, create = false) {
   const path = join(dir, 'platform-grants');
   if (create) mkdirSync(path, { mode: 0o700, recursive: true });
@@ -85,15 +90,17 @@ function sweep(directory) {
   }
   if (names.length >= 4096 && readdirSync(directory).length >= 4096) throw denied('GRANT_CAPACITY');
 }
-export function issueGrant(dir, environment, source) {
+export function issueGrant(dir, environment, source, current) {
   if (typeof environment !== 'string' || !/^[\da-f-]{36}$/.test(environment)) throw denied();
+  const binding = bindingSchema.safeParse(current);
+  if (!binding.success) throw denied('BROWSER_BRIDGE_UPGRADE_REQUIRED');
   const policy = policyFor(source);
   const token = randomBytes(32).toString('hex');
   const directory = root(dir, true);
   sweep(directory);
   const path = join(directory, hash(token));
-  writeOnce(path, digest(token, environment, policy));
-  return Object.freeze({ token, policy, revoke: () => remove(path) });
+  writeOnce(path, digest(token, environment, policy, binding.data));
+  return Object.freeze({ token, policy, bindingVersion: 1, revoke: () => remove(path) });
 }
 
 const none = z.strictObject({});
@@ -133,14 +140,17 @@ const schema = new Map([
   ['handoff', z.strictObject({ reason: z.literal('manual_review') })],
 ]);
 export const scopedOperations = new Set(['semantic', 'semanticReview', 'semanticAction']);
-export function claimGrant(dir, environment, request) {
+export function claimGrant(dir, environment, request, currentBinding) {
   try {
+    // Neither binding comes from the request. Even an unused ticket expires
+    // when Chrome's settings change or a different broker owns this profile.
+    const binding = bindingSchema.parse(currentBinding());
     const { token, policy: source } = request;
     if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) throw denied();
     const policy = policyFor(source);
     const id = hash(token),
       path = join(root(dir), id);
-    const witness = digest(token, environment, policy);
+    const witness = digest(token, environment, policy, binding);
     if (readRecord(path) !== witness) throw denied();
     // Exclusive ticket survives a host crash. Losing a connection never revives it.
     writeOnce(path + '.used', id);
@@ -152,7 +162,14 @@ export function claimGrant(dir, environment, request) {
     const counts = new Map();
     function check() {
       try {
-        if (Date.now() >= expiresAt || readRecord(path) !== witness) throw denied();
+        const current = currentBinding();
+        if (
+          binding.connection !== current?.connection ||
+          binding.settings !== current?.settings ||
+          Date.now() >= expiresAt ||
+          readRecord(path) !== witness
+        )
+          throw denied();
       } catch {
         throw denied('GRANT_REVOKED');
       }
@@ -160,6 +177,7 @@ export function claimGrant(dir, environment, request) {
     return {
       scope: Object.freeze({
         id,
+        settingsVersion: binding.settings,
         origin: policy.origin,
         urls: policy.urls,
         pixels: policy.pixels,

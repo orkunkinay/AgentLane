@@ -162,15 +162,25 @@ export class BrowserClient {
             'The authorized browser environment changed. No operation was dispatched.',
           );
         this.scopedBrowser = greeting.scopedBrowser === 2;
+        this.grantBinding = this.scopedBrowser ? greeting.grantBinding : undefined;
         if (this.grant) {
-          if (
-            !this.scopedBrowser ||
-            !this.environment ||
-            (this.grant.policy?.records && greeting.scopedRecords !== 1)
-          )
+          if (!this.grantBinding || !this.environment)
             throw new CoordinationError(
               'BROWSER_BRIDGE_UPGRADE_REQUIRED',
-              'Use a source build with scoped browser support.',
+              'Use matching source builds with settings-bound browser grants.',
+            );
+          // Issue at most one ticket on this client. Reconnecting must never
+          // mint new authority after a lost or ambiguous acknowledgement.
+          if (typeof this.grant === 'function') {
+            const ticket = this.grant(this.grantBinding);
+            if (ticket?.bindingVersion !== 1) throw Error('Invalid scoped browser ticket.');
+            this.grant = ticket;
+          }
+          const { token, policy, bindingVersion } = this.grant;
+          if (policy?.records && greeting.scopedRecords !== 1)
+            throw new CoordinationError(
+              'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+              'Use a source build with article collection support.',
             );
           const bound = await new Promise((resolve, reject) => {
             const id = randomUUID();
@@ -180,7 +190,7 @@ export class BrowserClient {
               JSON.stringify({
                 id,
                 op: '__grant',
-                args: { token: this.grant.token, policy: this.grant.policy },
+                args: { token, policy, bindingVersion },
               }) + '\n',
             );
           });

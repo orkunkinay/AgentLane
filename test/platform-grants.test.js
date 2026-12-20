@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { claimGrant, issueGrant } from '../src/platform/grants.js';
+import { claimGrant, issueGrant } from './grant-fixture.js';
 import { needsReview, policyFor } from '../src/platform/policy.js';
 
 function fixture(t) {

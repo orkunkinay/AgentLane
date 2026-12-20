@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Lane } from '../extension/lane.js';
-import { issueGrant, claimGrant } from '../src/platform/grants.js';
+import { issueGrant, claimGrant } from './grant-fixture.js';
 
 function rig() {
   const calls = [],

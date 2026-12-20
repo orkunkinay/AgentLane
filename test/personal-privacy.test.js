@@ -79,6 +79,7 @@ function fixture() {
   lane.semanticConsent = true;
   lane.confirmScope = async () => true;
   const scope = {
+    settingsVersion: lane.settingsVersion,
     id: 'a'.repeat(64),
     origin: 'https://example.com',
     urls: ['https://example.com/'],
@@ -156,6 +157,7 @@ test('pending screenshots and semantic observations never escape cancellation or
       'window',
       'access',
       'consent',
+      'settings',
       'focus',
     ]) {
       const f = fixture();
@@ -173,6 +175,7 @@ test('pending screenshots and semantic observations never escape cancellation or
       if (change === 'detach') f.lane.tabDetached(1);
       if (change === 'window') f.lane.windowRemoved(7);
       if (change === 'access') f.lane.setAccess('owner', 'observe');
+      if (change === 'settings') f.lane.settingsVersion = crypto.randomUUID();
       if (change === 'consent') f.lane.semanticConsent = false;
       if (change === 'focus') f.lane.focusChanged(7);
       pending.release();

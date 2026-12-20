@@ -29,6 +29,10 @@ Node.js 22.13.0 or newer is required. The eight legacy `lane_*` tools remain ava
 Scoped protocol v2 and the [optional SDK](platform/SDK.md) require matching source
 components and separate consent in **Browser settings → Optional SDK access**.
 An older extension cannot provide those SDK operations.
+Use a build with `grantBinding` in the scoped browser greeting. Earlier
+development tickets cannot cross this update. Restart the native host and
+create a fresh session after reviewing outstanding operation receipts. A
+change in settings or a broker restart invalidates even unused tickets.
 SDK consent version 3 discloses article grouping and bounded scrolling.
 Versions 1 and 2 leave SDK access disabled. Review the new optional disclosure
 before accepting. The existing visual disclosure and starting policy are

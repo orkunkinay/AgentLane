@@ -8,7 +8,7 @@ export async function chromeEnvironment({ signal } = {}) {
   const probe = new BrowserClient({ ephemeral: true });
   try {
     await probe.connect(signal);
-    if (!probe.scopedBrowser || !probe.environment) throw denied('BROWSER_BRIDGE_UPGRADE_REQUIRED');
+    if (!probe.grantBinding || !probe.environment) throw denied('BROWSER_BRIDGE_UPGRADE_REQUIRED');
     return probe.environment;
   } finally {
     probe.close();
@@ -16,13 +16,17 @@ export async function chromeEnvironment({ signal } = {}) {
 }
 
 export async function chromeBackend({ policy, environment, signal }) {
-  const grant = issueGrant(stateDir, environment, policy);
-  const client = new BrowserClient({ environment, grant, ephemeral: true });
+  let grant;
+  const client = new BrowserClient({
+    environment,
+    grant: (binding) => (grant ??= issueGrant(stateDir, environment, policy, binding)),
+    ephemeral: true,
+  });
   let opened = false,
     closed = false;
   const revoke = () => {
     try {
-      grant.revoke();
+      grant?.revoke();
     } finally {
       client.close();
     }

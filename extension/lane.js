@@ -45,6 +45,7 @@ export class Lane {
     this.captureSettleMs = 150;
     this.windowId = null;
     this.workspaceId = null;
+    this.settingsVersion = crypto.randomUUID();
     this.generation = 0;
     this.focusEpoch = 0;
     this.origins = [];
@@ -240,7 +241,9 @@ export class Lane {
     if (
       owner.scope &&
       owner.operation?.op !== 'close' &&
-      (Date.now() >= owner.scope.expiresAt || !this.semanticConsent)
+      (Date.now() >= owner.scope.expiresAt ||
+        owner.scope.settingsVersion !== this.settingsVersion ||
+        !this.semanticConsent)
     )
       throw new CoordinationError('GRANT_REVOKED', 'Browser grant expired or revoked.');
     if (owner.operation?.active && owner.operation.focusEpoch !== this.focusEpoch)
@@ -1000,7 +1003,9 @@ export class Lane {
       this.sessions.get(session),
       op,
       args,
-      this.semanticConsent && this.documentConsent,
+      this.semanticConsent &&
+        this.documentConsent &&
+        scope?.settingsVersion === this.settingsVersion,
     );
     if (scope && (staged || persistent || transient || recover))
       throw new CoordinationError('CAPABILITY_DENIED', 'Scoped ownership must be ephemeral.');

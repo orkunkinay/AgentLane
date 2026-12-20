@@ -143,8 +143,19 @@ let readOnlyObservation = false;
 let captureFenceSupported = false;
 let scopedBrowser = false;
 let scopedRecords = false;
+let grantBinding;
+function setGrantBinding(settings) {
+  grantBinding =
+    scopedBrowser && typeof settings === 'string' && /^[0-9a-f-]{36}$/.test(settings)
+      ? Object.freeze({ connection: store.generation, settings })
+      : undefined;
+}
 let environmentId;
 decoder.on('data', (m) => {
+  if (m.event === 'scopeSettings') {
+    setGrantBinding(m.settingsVersion);
+    return;
+  }
   if (m.event === 'scopeCheck') {
     // The extension asks again before navigation or input. This is
     // independent of caller-controlled arguments and never completes a job.
@@ -180,6 +191,7 @@ decoder.on('data', (m) => {
     readOnlyObservation = collaboration && m.readOnlyObservation === 1;
     scopedBrowser = captureFenceSupported && m.scopedBrowser === 2;
     scopedRecords = scopedBrowser && m.scopedRecords === 1;
+    setGrantBinding(m.settingsVersion);
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
     return;
@@ -498,6 +510,7 @@ const server = net.createServer((socket) => {
                 companionOpenFence,
                 companionAdoptFence,
                 ...(scopedBrowser ? { scopedBrowser: 2 } : {}),
+                ...(grantBinding ? { grantBinding } : {}),
                 ...(scopedRecords ? { scopedRecords: 1 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
@@ -517,12 +530,17 @@ const server = net.createServer((socket) => {
               'CAPABILITY_DENIED',
               'A new scoped browser connection is required.',
             );
+          if (!grantBinding || m.args?.bindingVersion !== 1)
+            throw new CoordinationError(
+              'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+              'Reload the extension and use the matching broker and scoped SDK.',
+            );
           if (m.args?.policy?.records !== undefined && !scopedRecords)
             throw new CoordinationError(
               'BROWSER_BRIDGE_UPGRADE_REQUIRED',
               'Article grouping needs a matching extension.',
             );
-          client.grant = claimGrant(stateDir, environmentId, m.args);
+          client.grant = claimGrant(stateDir, environmentId, m.args, () => grantBinding);
           // Expiry belongs to the host, including when the client goes idle.
           // The normal close handler fences pending work and releases the tab.
           grantTimer = setTimeout(

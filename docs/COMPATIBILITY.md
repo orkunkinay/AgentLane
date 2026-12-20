@@ -65,7 +65,7 @@ sessions were not run for this source revision. CI configuration does not establ
 ## SDK and deployment boundaries
 
 The [SDK](platform/SDK.md) is optional. Personal Chrome use requires the separate
-**Optional SDK access** disclosure (version 3) and a fresh scoped v2 connection.
+**Optional SDK access** disclosure (version 3) and a fresh scoped v2 connection with `grantBinding`.
 Article grouping also requires the negotiated `scopedRecords: 1` feature. The existing
 eight visual MCP tools remain available independently. A 0.1.1 historical store
 archive cannot provide scoped v2. Determine the installed version from Chrome,

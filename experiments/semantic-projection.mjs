@@ -27,16 +27,21 @@ try {
   await probe.connect();
   const environment = probe.environment;
   probe.close();
-  grant = issueGrant(rig.bridgeState, environment, {
-    tenant: 't',
-    user: 'u',
-    agent: 'a',
-    objective: 'projection',
-    origin,
-    urls: [origin + '/'],
-    readRoles: ['heading', 'text'],
-    expiresAt: Date.now() + 60000,
-  });
+  grant = issueGrant(
+    rig.bridgeState,
+    environment,
+    {
+      tenant: 't',
+      user: 'u',
+      agent: 'a',
+      objective: 'projection',
+      origin,
+      urls: [origin + '/'],
+      readRoles: ['heading', 'text'],
+      expiresAt: Date.now() + 60000,
+    },
+    probe.grantBinding,
+  );
   client = new BrowserClient({ environment, ephemeral: true, grant });
   await client.call('open', { url: origin + '/' });
   const projected = await client.call('semantic', { roles: ['heading'] });
