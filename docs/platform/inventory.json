@@ -173,7 +173,8 @@
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
         "docs/platform/results/virtual-desktop-mixed.json",
-        "docs/platform/results/visual-read-burst.json"
+        "docs/platform/results/visual-read-burst.json",
+        "docs/platform/results/recovery-cancellation.json"
       ],
       "limitations": "Sampling is advisory. Event loop improvements in the delay fixture did not demonstrate a general human latency improvement."
     },
@@ -1272,7 +1273,8 @@
         "docs/platform/results/application-receipts.json",
         "docs/platform/results/restart.json",
         "docs/platform/RESTART.md",
-        "docs/platform/results/receipt-race.json"
+        "docs/platform/results/receipt-race.json",
+        "docs/platform/results/recovery-cancellation.json"
       ],
       "limitations": "Unknown effects require operator evidence."
     },

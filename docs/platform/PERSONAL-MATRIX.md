@@ -55,13 +55,15 @@ See [virtual desktop measurements](VIRTUAL-DESKTOP.md) and
 ## Recorded runs
 
 On 20 December 2026, macOS arm64, Node 24.18.0 and Playwright 1.65.1 ran all
-40 cases twice. [Both complete reports](results/personal-matrix.json) retain
+40 cases four times. [The complete reports](results/personal-matrix.json) retain
 failed cases, flags, revisions and extension hashes.
 
 | Source | Passed | Sum of case durations | Findings |
 | --- | ---: | ---: | --- |
 | `7179578` | 38/40 | 484.532 s | Fixed transient burst did not exhaust the allowance. A peer's first capture was refused during navigation. |
 | `7f4e471` | 40/40 | 647.803 s | All three pressure modes observed owner refusal. The restart and handoff scenario completed. |
+| `c2e4289` | 39/40 | 769.628 s | Cancellation before admission received a reply instead of the expected rejection. |
+| `0545c24` | 40/40 | 560.997 s | Both cancellation phases passed with observed queue insertion. |
 
 The first run did not record per-click timing for the failed burst. The original
 27 attempts could all be admitted if refill added three units over half a second.
@@ -71,3 +73,16 @@ change releases compositor capacity while waiting briefly for the first document
 See [the algorithm](../ARCHITECTURE.md) and [race tests](../../test/lane.test.js).
 The second run took longer. Host load varied and the workloads changed, so the
 timings do not isolate the cost of either change.
+
+The third run did not record when or why the reply arrived. A fixed delay
+could leave the first request racing the duplicate, or the request could
+already have ended. Neither explanation is confirmed. Two direct repeats
+of the previous scenario at `5d4e499` passed. The revised harness waits for
+the queue witness and requires the original cancellation reason. It preserves
+the independent next owner, rejects two immediate retries for capacity,
+then verifies the interrupted owner's explicit retry recovers the exact
+surface. In the after-admission case a late status reply must leave the
+interrupted operation failed. [Six alternating trials](results/recovery-cancellation.json)
+passed. The first observed queue insertion took 5–42 ms. These timings
+include the test-only marker write. The runtime and its deadlines did not
+change for this correction.
