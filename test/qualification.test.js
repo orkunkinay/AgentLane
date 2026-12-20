@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createConnection } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -208,31 +210,62 @@ test('fixed child environment and existing process-group timeout work without a 
   assert.equal((await scenario(root, item, root, signal, 100, env)).receipt.result, 'timeout');
 });
 
-test('timeout kills a synthetic offscreen descendant in the same private process group', async (t) => {
-  const root = await temp(t);
-  const file = join(root, 'fixture.mjs');
-  await writeFile(
-    file,
-    `import{spawn}from'node:child_process';process.on('SIGTERM',()=>{});const c=spawn(process.execPath,['-e',"process.on('SIGTERM',()=>{});setInterval(()=>{},1000)"],{stdio:'ignore'});console.log(c.pid);setInterval(()=>{},1000)`,
-  );
-  const item = { name: 'process-group', script: 'fixture.mjs', flags: [] };
-  const result = await scenario(
-    root,
-    item,
-    root,
-    new AbortController().signal,
-    400,
-    environment(root, root, item),
-  );
-  assert.equal(result.receipt.result, 'timeout');
-  const pid = Number(result.diagnostic.toString().trim());
-  assert.ok(Number.isSafeInteger(pid) && pid > 0);
-  // PID reuse is possible, so test absence promptly without signalling another process.
-  assert.throws(
-    () => process.kill(pid, 0),
-    (error) => error.code === 'ESRCH',
-  );
-});
+async function witnessAlive(path) {
+  return new Promise((resolve) => {
+    const socket = createConnection(path);
+    const finish = (value) => {
+      socket.destroy();
+      resolve(value);
+    };
+    socket.once('connect', () => finish(true));
+    socket.once('error', () => finish(false));
+    socket.setTimeout(1000, () => finish(false));
+  });
+}
+async function until(check, timeoutMs = 10000) {
+  const end = performance.now() + timeoutMs;
+  while (performance.now() < end) {
+    if (await check()) return;
+    await delay(25);
+  }
+  assert.fail('Synthetic process witness did not reach its expected state');
+}
+for (const parentExits of [false, true])
+  test(`interruption kills the private descendant when its fixture ${parentExits ? 'exits and closes stdio' : 'ignores TERM'}`, async (t) => {
+    const root = await mkdtemp('/tmp/al-stop-');
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const socket = join(root, 'witness');
+    const descendant = `import net from 'node:net';process.on('SIGTERM',()=>{});net.createServer().listen(${JSON.stringify(socket)});`;
+    const file = join(root, 'fixture.mjs');
+    await writeFile(
+      file,
+      `import{spawn}from'node:child_process';process.on('SIGTERM',()=>{${parentExits ? 'process.exit(0)' : ''}});spawn(process.execPath,['--input-type=module','-e',${JSON.stringify(descendant)}],{stdio:'ignore'});setInterval(()=>{},1000)`,
+    );
+    const item = { name: 'process-group', script: 'fixture.mjs', flags: [] };
+    const controller = new AbortController();
+    const pending = scenario(
+      root,
+      item,
+      root,
+      controller.signal,
+      20000,
+      environment(root, root, item),
+    );
+    try {
+      await until(() => witnessAlive(socket));
+      controller.abort();
+      const result = await pending;
+      assert.equal(result.receipt.result, 'cancelled');
+      assert.ok(result.receipt.elapsedMs >= 3000);
+      // A live private socket checks this exact descendant without PID reuse races.
+      // SIGKILL delivery/reaping need not finish in the supervisor's close callback.
+      await until(async () => !(await witnessAlive(socket)), 5000);
+      if (parentExits) assert.equal(result.receipt.exitCode, 0);
+    } finally {
+      controller.abort();
+      await pending;
+    }
+  });
 
 test('preflight failures retain a private receipt and preserve existing evidence', async (t) => {
   const root = await temp(t);

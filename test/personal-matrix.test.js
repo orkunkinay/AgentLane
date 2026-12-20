@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
@@ -169,3 +170,60 @@ test('the personal runner retains failures without replay and bounds timeout and
   assert.equal((await pending).receipt.result, 'cancelled');
   assert.equal((await scenario(dir, item, dir, controller.signal)).receipt.elapsedMs, 0);
 });
+
+test('scenario supervision preserves ordinary exit and signal receipts', async (t) => {
+  const dir = await temporary(t);
+  const item = { script: 'fixture.mjs', flags: [] };
+  const signal = new AbortController().signal;
+  await writeFile(join(dir, item.script), 'process.exitCode=0');
+  const passed = await scenario(dir, item, dir, signal);
+  assert.equal(passed.receipt.result, 'passed');
+  assert.equal(passed.receipt.exitCode, 0);
+  assert.equal(passed.receipt.signal, null);
+  await writeFile(join(dir, item.script), "process.kill(process.pid,'SIGTERM')");
+  const signalled = await scenario(dir, item, dir, signal);
+  assert.equal(signalled.receipt.result, 'failed');
+  assert.equal(signalled.receipt.exitCode, null);
+  assert.equal(signalled.receipt.signal, 'SIGTERM');
+});
+
+test(
+  'private supervisor stops on control-channel loss and rejects standalone invocation',
+  { timeout: 20000 },
+  async (t) => {
+    const dir = await temporary(t);
+    const helper = fileURLToPath(
+      new URL('../experiments/scenario-supervisor.mjs', import.meta.url),
+    );
+    const target = join(dir, 'fixture.mjs');
+    await writeFile(
+      target,
+      "process.on('SIGTERM',()=>{});console.log('ready');setInterval(()=>{},1000)",
+    );
+    assert.throws(
+      () => execFileSync(process.execPath, [helper], { stdio: 'pipe' }),
+      (error) => error.status === 1 && error.stdout.length === 0,
+    );
+    const child = spawn(process.execPath, [helper, target], {
+      cwd: dir,
+      env: fixtureEnvironment(dir, dir),
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    });
+    t.after(() => {
+      if (child.connected) child.disconnect();
+    });
+    const closed = new Promise((resolve) =>
+      child.once('exit', (code, signal) => resolve({ code, signal })),
+    );
+    child.on('message', (message) => {
+      if (message.type === 'ready') child.send({ type: 'start' });
+    });
+    await new Promise((resolve, reject) => {
+      child.stdout.once('data', resolve);
+      child.once('error', reject);
+    });
+    child.disconnect();
+    assert.deepEqual(await closed, { code: null, signal: 'SIGKILL' });
+  },
+);

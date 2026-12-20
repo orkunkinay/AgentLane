@@ -188,8 +188,8 @@ export function fixtureEnvironment(stage, home, env = process.env) {
   };
 }
 
-// A separate process group lets cancellation reach just this scenario. Keep
-// only a bounded failure tail in the private output directory.
+// The private supervisor retains its group identity through TERM and escalation,
+// even after the fixture exits or closes stdio. Keep only a bounded failure tail.
 export async function scenario(
   stage,
   item,
@@ -204,37 +204,46 @@ export async function scenario(
       diagnostic: Buffer.alloc(0),
     };
   const started = performance.now();
-  const child = spawn(process.execPath, [item.script, ...item.flags], {
-    cwd: stage,
-    env: environment,
-    detached: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const child = spawn(
+    process.execPath,
+    [
+      fileURLToPath(new URL('./scenario-supervisor.mjs', import.meta.url)),
+      item.script,
+      ...item.flags,
+    ],
+    {
+      cwd: stage,
+      env: environment,
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    },
+  );
   let diagnostic = Buffer.alloc(0),
     interrupted,
-    forced,
+    targetExit,
     cannotStart = false;
   const collect = (chunk) => {
     diagnostic = Buffer.concat([diagnostic, chunk]).subarray(-65536);
   };
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
+  const request = (type) => {
+    if (!child.connected) return;
+    child.send({ type }, (error) => {
+      if (error) cannotStart = true;
+    });
+  };
+  child.on('message', (message) => {
+    if (message?.type === 'ready') request(interrupted ? 'stop' : 'start');
+    else if (message?.type === 'exit') {
+      targetExit = { exitCode: message.exitCode, signal: message.signal };
+      if (message.startError) cannotStart = true;
+    }
+  });
   const terminate = (kind) => {
-    if (interrupted || !child.pid) return;
+    if (interrupted) return;
     interrupted = kind;
-    const kill = (name) => {
-      try {
-        process.kill(-child.pid, name);
-      } catch (error) {
-        if (error.code !== 'ESRCH') cannotStart = true;
-      }
-    };
-    kill('SIGTERM');
-    forced = setTimeout(() => {
-      kill('SIGKILL');
-      child.stdout.destroy();
-      child.stderr.destroy();
-    }, 3000);
+    request('stop');
   };
   const abort = () => terminate('cancelled');
   const timer = setTimeout(() => terminate('timeout'), timeoutMs);
@@ -247,11 +256,12 @@ export async function scenario(
     child.once('close', (exitCode, reason) => ok({ exitCode, signal: reason }));
   });
   clearTimeout(timer);
-  clearTimeout(forced);
   signal.removeEventListener('abort', abort);
-  const result = interrupted ?? (cannotStart ? 'error' : exit.exitCode === 0 ? 'passed' : 'failed');
+  const outcome = targetExit ?? exit;
+  const result =
+    interrupted ?? (cannotStart ? 'error' : outcome.exitCode === 0 ? 'passed' : 'failed');
   return {
-    receipt: { ...item, ...exit, result, elapsedMs: Math.round(performance.now() - started) },
+    receipt: { ...item, ...outcome, result, elapsedMs: Math.round(performance.now() - started) },
     diagnostic,
   };
 }
