@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "platform": "linux/arm64",
+  "harness": "deploy/worker/profile-retention.mjs",
+  "sha256": "62bc233461237f5fa509f86cd94b62fc55b05b75842da198ac54b34018ec4c6f",
+  "standalone": true,
+  "execution": "Each launch in a separate child, synthetic loopback, 500 ms after child exit, private disposable tmpfs",
+  "trials": [
+    {
+      "sourceRevision": "b4945b0d0279ffc1fefe1a0bf3721e44ff46f3a3",
+      "workerImage": "sha256:78358da10dda67a22e708ff5222f7b9ac11ba1917e2a419e4ed1f027ca5d3a98",
+      "completed": "2026-12-20T03:29:20.071Z",
+      "containerRemoved": true,
+      "cases": [
+        {
+          "mode": "close",
+          "joined": true,
+          "live": {
+            "entries": 2,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          },
+          "remaining": {
+            "entries": 0,
+            "profiles": 0,
+            "artifacts": 0,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          }
+        },
+        {
+          "mode": "abort",
+          "joined": true,
+          "live": {
+            "entries": 2,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          },
+          "remaining": {
+            "entries": 0,
+            "profiles": 0,
+            "artifacts": 0,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          }
+        },
+        {
+          "mode": "kill",
+          "joined": false,
+          "live": {
+            "entries": 2,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          },
+          "remaining": {
+            "entries": 2,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          }
+        }
+      ]
+    },
+    {
+      "sourceRevision": "2d9b29a93047e36effd36bc1531331f292d67f09",
+      "workerImage": "sha256:c7237af1ca4cefa60c69da465d6e831fbe1e7a4e45c51ef91f8538f9e667009a",
+      "completed": "2026-12-20T03:36:20.825Z",
+      "containerRemoved": true,
+      "cases": [
+        {
+          "mode": "close",
+          "joined": true,
+          "live": {
+            "entries": 3,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 1,
+            "otherAccessible": 0
+          },
+          "remaining": {
+            "entries": 0,
+            "profiles": 0,
+            "artifacts": 0,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          }
+        },
+        {
+          "mode": "abort",
+          "joined": true,
+          "live": {
+            "entries": 3,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 1,
+            "otherAccessible": 0
+          },
+          "remaining": {
+            "entries": 0,
+            "profiles": 0,
+            "artifacts": 0,
+            "browserHomes": 0,
+            "otherAccessible": 0
+          }
+        },
+        {
+          "mode": "kill",
+          "joined": false,
+          "live": {
+            "entries": 3,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 1,
+            "otherAccessible": 0
+          },
+          "remaining": {
+            "entries": 3,
+            "profiles": 1,
+            "artifacts": 1,
+            "browserHomes": 1,
+            "otherAccessible": 0
+          }
+        }
+      ]
+    }
+  ]
+}

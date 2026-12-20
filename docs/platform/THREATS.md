@@ -103,6 +103,10 @@ abandonment. Fleet queues retain actual payloads and results. Their explicit
 cleanup preserves unresolved work and dependency history. SQLite secure-delete
 settings cannot erase volume snapshots, backups, crash dumps or external copies.
 Optional workspace/process runtimes have broader private storage and command access.
+[ExecutionQueue retirement](EXECUTION-RETENTION.md) covers selected terminal payloads.
+[Worker termination tests](TEARDOWN.md) measured temporary browser remnants
+after a forced process exit. Treat the full tenant filesystem, its backups and
+host swap as sensitive.
 See the [storage inventory](../../SECURITY.md#local-storage-logs-and-deletion).
 
 Built-in provider adapters send authorized items, instruction, schema and optional

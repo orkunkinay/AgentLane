@@ -29,9 +29,10 @@ The pool stops all local slots, awaits their teardown and propagates lifecycle
 failure even when cancellation or another pool error already began shutdown.
 Known uncertain effects retain `OPERATION_OUTCOME_UNKNOWN` in sanitized SDK errors,
 with separate fixed lifecycle/termination metadata. Cancellation cannot disguise a
-fatal cleanup result as an ordinary cancelled shutdown. The Fleet CLI already
-returns a nonzero exit on pool failure. Its controlling supervisor must terminate
-the worker/container if library child handles keep the process alive.
+fatal cleanup result as an ordinary cancelled shutdown. The CLI reports the fixed lifecycle code,
+closes the queue and private relay and exits with a failure. A five-second exit
+timer bounds lingering transport handles after the CLI receives a fatal error.
+The supervisor still owns termination of the entire worker and its children.
 
 There are explicit pre-dispatch limits. Existing operator cancellation, pause or
 deadline recovery can release or requeue an attempt that has no website dispatch.
@@ -45,7 +46,6 @@ expiry/abort callbacks still intentionally suppress their immediate rejection;
 the session retains the rejected close promise. A standalone owner must await
 `session.close()` or async disposal and supervise its isolated worker process.
 `session.closed` reports revoked authority and does not certify physical teardown.
-No change to that automatic-expiry event contract is included in this patch.
 
 Injected tests cover delayed and rejected close, abort/finally joins, a bounded
 unresponsive close, setup failure, cancellation during launch, standalone startup,
@@ -53,6 +53,64 @@ opaque errors, unknown-effect precedence, pool shutdown and pre-handle launch
 failure. Two independent Fleet connections verify that a delayed close retains
 its heartbeat and capacity, failed cleanup remains unknown, cancellation cannot
 publish provisional data, and exact evidence reconciliation releases capacity only
-after a simulated independent termination receipt. These tests launch no browser
-or container. Real image startup, normal cleanup and worker shutdown need fresh
-image smoke/recovery runs. Existing live endurance images and sessions were untouched.
+after a simulated independent termination receipt. See the
+[profile lifetime fixture](#profile-lifetime-fixture) for real browser coverage.
+
+## Home directories and operator cleanup
+
+[Playwright creates temporary artifacts](https://playwright.dev/docs/api/class-browsertype#browser-type-launch)
+and AgentLane uses a fresh context for each browser. Chromium can also consult
+[platform configuration outside that profile](https://chromium.googlesource.com/chromium/src/+/main/docs/user_data_dir.md).
+No real browser home, profile or user credentials should be passed to a worker.
+
+- Standalone launches create a separate owner-only `al-isolated-*` directory
+  for Chromium's `HOME` and `TMPDIR`. Normal shutdown verifies its type, owner,
+  permissions, device and inode, then removes it after browser close. The
+  application must supply a trusted absolute temporary root. Give each supervisor
+  its own private temporary directory, provisioned before starting Node. That
+  directory also contains Playwright's separate profile and artifact directories.
+- The single-tenant Compose service sets `AGENTLANE_WORKER_TMPFS=1`. Only Linux
+  `/tmp` on tmpfs, owned by the non-root worker with mode 0700, is accepted. The
+  browser home and platform trust store live there across jobs in that container.
+  Each launch still gets a fresh profile. Leave the variable unset for independent
+  standalone launches. Application checks cannot establish who else can mount
+  the same volume, so give each tenant a separate container, UID boundary and
+  storage. Never mount the host's temporary directory or real certificate database.
+- After a crash or unconfirmed launch, stop admission and terminate the entire
+  affected worker process tree through its supervisor. Confirm termination, keep
+  unknown job receipts, then remove only that worker's disposable storage. For
+  Compose, remove the stopped worker container and recreate it with new tmpfs.
+  Preserve the queue and gateway volumes. For standalone workers, remove the exact
+  preallocated supervisor temporary root after confirming its owner and identity.
+  Do not sweep similarly named directories in a shared temporary root. If the
+  original root cannot be identified, quarantine it for operator review.
+- Inspect independent application evidence before reconciling the exact attempt.
+  [Docker removes tmpfs on container stop](https://docs.docker.com/engine/storage/tmpfs/).
+  Host swap, snapshots, core files, backups and copies delivered to a caller
+  remain outside that lifecycle.
+
+## Profile lifetime fixture
+
+Use a prebuilt [worker image](DEPLOYMENT.md#loopback-only-qualification) on a
+local Docker engine. This fixture runs a standalone Node child in a read-only
+network-disabled container. The child receives a fresh private temporary root.
+It opens only a synthetic loopback heading. The parent records top-level counts
+500 ms after each child exits. It never walks a personal browser directory.
+
+```sh
+docker --context "$AGENTLANE_DOCKER_CONTEXT" run --rm -i --init --network none \
+  --read-only --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges:true \
+  --security-opt "seccomp=$PWD/deploy/worker/seccomp.json" \
+  --tmpfs /tmp:rw,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=1770 \
+  --pids-limit 256 --memory 2g --cpus 2 --shm-size 256m \
+  "$worker" node --input-type=module - < deploy/worker/profile-retention.mjs
+```
+
+On 20 December 2026 both [Linux arm64 runs](results/profile-retention.json)
+left zero temporary entries after normal close and after cancellation followed
+by joined close. The first image left a profile and artifact directory after
+`SIGKILL`. The second image also left the new private browser home, three entries
+in total. All three live directories had no group or other access. Both test
+containers were subsequently absent from the engine. Counts record logical
+directory presence only. They do not establish physical erasure or measure
+unrelated filesystem locations.
