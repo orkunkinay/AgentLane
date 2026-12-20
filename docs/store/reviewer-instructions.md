@@ -5,10 +5,12 @@ These instructions make no current dashboard or publication claim. To review new
 build and its own ID, not the store ID. The historical 0.1.1 source is at commit
 `2aa926f`. See [coordination](../COORDINATION.md) and [manual setup](../MANUAL-SETUP.md).
 
-AgentLane has one purpose: user-directed visual browser tasks through an MCP client,
-in an owned tab of the existing Chrome profile. It is an experimental macOS beta.
-The upload ZIP contains only the extension; the source-available native helper and
-MCP server must be installed separately. No paid service or test account is required.
+AgentLane lets a person delegate browser tasks to a locally connected client
+in owned tabs of the existing Chrome profile. It is an experimental macOS beta.
+The upload ZIP contains only the extension. Install the local native helper
+separately. The visual route also requires the local MCP server and a compatible
+client. The scoped route uses a trusted SDK application and separate consent.
+No paid service or test account is required.
 Use a disposable Chrome profile and the included synthetic demo. Do not use real mail.
 
 ## Local prerequisites
@@ -129,7 +131,10 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
   owned tabs and their child frames. All extension logic is in the ZIP.
 - nativeMessaging: Chrome/local Node host/local owner-only Unix socket. No debugging
   TCP listener, hosted model endpoint or remote command/evaluation API is installed.
-- storage: starting policy and accepted disclosure version in chrome.storage.local.
+- Chrome local storage keeps policy, consent versions, random environment
+  and stop markers and operator restrictions. Session storage keeps an
+  exact-target witness and control metadata. A stop can retain temporary
+  tabs for human release. No persisted screenshots or pending commands.
 - The fixed isolated-world select bootstrap is packaged code, not remotely loaded code.
 - Screenshot content can be sensitive and reaches the configured MCP client/provider.
   No developer screenshot history, telemetry service, ads or data sale is implemented.
@@ -144,6 +149,16 @@ Policy suppress common dialogs, popups and downloads. Source-only behavior and
 compatibility trade-offs are in docs/BROWSER-BOUNDARIES.md. Worker reconciliation
 requires human handback; Chrome restart fails closed. None of these changes alters
 the historical 0.1.1 submitted ZIP. Do not submit a rebuilt archive under its old hash.
+
+## Stop and release
+
+In a disposable profile with a task open, choose **Stop browser access**.
+The bridge disconnects. The old tab cannot be offered or handed back.
+Review any effects already sent and choose **Release tab to me**. The tab
+should stay open. Verify the next connection requires new consent and the
+SDK checkbox starts unchecked. Run `node experiments/emergency-stop.mjs`
+for the [controlled failure test](../platform/STOP.md), including a
+failed save, retried release and three extension worker restarts.
 
 ## Optional SDK access and retained data
 

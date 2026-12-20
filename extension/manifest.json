@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "AgentLane",
   "version": "0.2.0",
-  "description": "Give your AI agent a separate visual workspace in your logged-in Chrome. Requires the local AgentLane bridge and an MCP client.",
+  "description": "Keep working in Chrome while agents use their own tabs. Requires a local bridge and an MCP client or a trusted SDK app.",
   "permissions": ["debugger", "nativeMessaging", "storage", "declarativeNetRequest"],
   "background": {
     "service_worker": "worker.js",

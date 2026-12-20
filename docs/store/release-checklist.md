@@ -110,6 +110,14 @@ worker continuity and physical acceptance matrices are in the main docs.
 
 ## Candidate copy and privacy gate
 
+Check the current [dashboard listing instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-listing)
+and [privacy practice requirements](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy).
+Review each permission and host pattern in `listing.json` against the
+manifest. Confirm compatible versions of the native helper and client
+are available separately. Exercise [Stop browser access](../platform/STOP.md)
+and its retained metadata. Recheck the live policy and every recipient
+before making any certification. A local copy check makes no submission.
+
 The source description is prepared for unreleased 0.2.0 and requires the matching local host and dependencies. Verify zero label reads and zero model access by default, explicit per-model roles and images, bounded opt-in scrolling and article grouping, the popup decision lifetime and its separate memory-retention behavior. Verify internal screenshot rechecks without claiming redaction. Review SDK checkpoint retirement and permanent replay tombstones separately from extension storage. Keep self-hosted Chromium, network isolation and job/result retention clearly outside the store ZIP.
 
 Copy limits were checked on 20 December 2026 against Google's [listing guidance](https://developer.chrome.com/docs/webstore/best-listing) and [official repository guidance](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/chrome-extensions/references/webstore/store-listing.md). The summary allows 132 characters and detailed copy allows 16,000. Recheck the dashboard before submission. Use plain text, accurate setup requirements and no unsupported ranking, security or performance claims.

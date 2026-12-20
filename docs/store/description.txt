@@ -1,39 +1,40 @@
-Give your AI agent a separate visual workspace in the Chrome profile where you are already signed in.
+Keep working in Chrome while agents use their own tabs in a separate window. AgentLane uses the profile where you are already signed in. You can pause an agent, take control of its tab or stop browser access for this profile.
 
-AgentLane is an experimental Chrome extension with a separately installed local bridge and MCP server. It lets an MCP-compatible AI client work through screenshots, clicks, scrolling and typing in a dedicated agent window while you use your usual window.
+SEPARATE LOCAL SETUP REQUIRED
 
-WHAT IT DOES
-• Uses your existing Chrome profile and logins without copying the profile or exporting cookies.
-• Gives each MCP connection its own created tab; the tools cannot choose pre-existing human tabs.
-• Lets you choose Selected websites or explicitly choose Any website for HTTP(S) opening and navigation.
-• Returns real page screenshots with single-use frame tokens for visual input.
-• Renders standard select dropdowns inside the page, including supported child-frame controls.
-• Reconnects an existing MCP process after bridge loss. Recreate the lane through the extension, then call lane_open for a fresh owned tab.
+This experimental macOS extension requires Chrome 134+, Node.js 22.13+ and the separately installed AgentLane native messaging host. For visual automation, install the local AgentLane MCP server and connect an MCP-compatible client. Developers can instead use a trusted local SDK application with separate consent. The extension ZIP contains none of those local components. Check the installed version and use matching setup instructions.
 
-SEPARATE LOCAL SETUP IS REQUIRED
-This extension does not work by itself. You need macOS, Chrome 134+, Node.js 22.13+, the AgentLane native messaging host/local MCP server, and an MCP-compatible AI client. Store installation replaces loading the unpacked extension; it does not install the local helper. Follow the setup guide on the project website. Windows is unsupported; other browsers and Linux are unverified. Your chosen AI provider’s own charges and policies apply.
+HOW IT WORKS
 
-DATA AND CONTROL
-Screenshots, requested URLs and typed text pass through your local MCP client and may be sent to its configured AI provider. Screenshots can contain private or sensitive information visible in the page. Review the privacy policy and accept the in-product disclosure before connecting. AgentLane does not operate a hosted AI, advertising, analytics or screenshot collection service.
+• Choose exact starting websites or explicitly allow any HTTP(S) website. The 0.2.0 source also checks main documents, redirects and embedded documents. Other network requests and account changes can affect the same signed-in profile.
+• Each client uses an owned tab. AgentLane can also prepare a tab for you to offer explicitly. Clients cannot select arbitrary existing human tabs. Offering a tab shares its approved origin and opaque offer identifiers. A claimed tab is subject to the same disclosure as a client-created tab.
+• Keep the agent window open, restored and unfocused. Use your usual window for your own work. Input pauses while the agent window is focused or minimized. Chrome prompts, site behavior and operating-system dialogs can still interrupt you.
+• Take control for private sign-in or review. Hand the tab back only when ready. Stop browser access disconnects all AgentLane clients in this Chrome profile. Review held tabs and release them to yourself. Actions already sent may finish. Reconnecting requires new consent.
+• If Chrome cannot save a stop, retry saving or disable the extension before restarting. Isolated workers and other profiles operate separately.
 
-Store 0.1.1 restricts direct opening and navigation by exact origin. Source 0.2.0 also restricts document redirects and embedded documents. Subresource traffic and shared account effects remain outside this policy.
+WHAT THE CLIENT CAN RECEIVE
 
-EXPERIMENTAL BETA
-Keep the agent window open, restored and unfocused. AgentLane pauses input while that window is focused or minimized. Browser-native dialogs, permission sheets, popups, closed shadow-root pickers and arbitrary sites are not universally isolated. Separate input still shares account/server-side effects; account changes can affect your own session. Never treat the lane as a security sandbox.
+The visual MCP client can receive screenshots, accessibility role summaries and bounded same-origin downloads. It can request clicks, scrolling, text, restricted keys and file transfers. Interaction screenshots provide a single-use input token. Observation-only screenshots and role summaries do not. Uploads use supplied bytes and a filename. A website can receive the file immediately. Guarded clicks compare nearby pixels in extension memory.
 
-Documentation: https://orkunkinay.github.io/AgentLane/docs/
-Privacy: https://orkunkinay.github.io/AgentLane/privacy/
-Source and support: https://github.com/orkunkinay/AgentLane
+Optional SDK access covers visible text and control labels, grouping fields by article, screenshots, scrolling and named controls. The local application must explicitly grant the required document URLs, roles, grouping, model access, actions and budgets. Version 3 of this optional disclosure requires a new decision for earlier SDK users.
 
-SOURCE UPDATE (0.2.0, not submitted): The local broker retains bounded operation metadata for recovery, without storing screenshots, URLs or input text. This source description must be reviewed with the new package before a future store update.
-Source builds also offer an accessibility role summary of the owned page. The updated setup disclosure covers this summary before connection. Names and field values are omitted from the summary. The source supports agent-supplied text or binary attachments and bounded same-origin downloads. The setup disclosure covers file transfers to the configured client and provider.
+The trusted popup can show a proposed action and exact input for one decision lasting up to 60 seconds or grant expiry. Relevant page or control changes can invalidate the decision. Internal screenshot comparison checks the page before acting, including when the application cannot receive pixels. The application must still check the outcome.
 
-Unreleased source also offers guarded clicks. The extension compares nearby pixels immediately before pressing and keeps the comparison image and digest in memory.
+PRIVACY AND LIMITS
 
-Unreleased source adds an explicit share action for guarded tabs prepared in AgentLane. The MCP client receives a share ID and the approved origin; once the tab is claimed, the same screenshot and input disclosure applies. A person can temporarily take control of the exact task tab and hand it back from the extension popup.
+Screenshots, files, site addresses and visible or typed text can contain sensitive information. AgentLane does not automatically redact them. Your client or application can send permitted data to its configured model provider. Check its retention policies and charges. Websites receive normal requests and submitted actions using your Chrome identity. The extension exposes no cookie export or password-store access. Chrome grants broad debugger and site permissions. Use only trusted applications and websites.
 
-Optional SDK access in source 0.2.0 has a separate version 3 disclosure covering scrolling and grouping visible fields by article. Earlier optional acceptance requires a new decision. Grants start with no page-label reads, article grouping, model permissions or scrolling. A trusted local application must explicitly permit the needed observation roles, each model's roles and image access, exact destinations, fixed actions and budgets. Ordinary page text and screenshots can contain private data. The local application can send authorized observations to model providers it explicitly configures.
+Chrome keeps website choices, consent versions, interaction restrictions and random environment and stop markers locally. Trusted browser-session memory can retain opaque ownership and handoff data, including temporary tabs held for release. The extension keeps no screenshot history. Decision expiry does not guarantee immediate deletion of in-memory review data. The local bridge keeps a bounded recovery journal of operation metadata without page content, URLs, screenshots or typed text.
 
-The trusted popup displays the exact proposed action and input for a single-use decision lasting at most 60 seconds or the grant lifetime. Relevant page or control changes invalidate approval. Internal screenshot rechecks compare the current page before acting, even when pixels are not returned to the application. This comparison is not redaction or proof of application success. Pending reviews can remain in memory after their decision expires until invalidation, consumption, cleanup or session termination.
+AgentLane operates no hosted AI, advertising or screenshot collection service. Optional local SDK checkpoints and self-hosted collection workers are separate from this extension. Their operators manage dependencies, isolation and retained results.
 
-The optional self-hosted collection worker uses dedicated disposable Chromium and restricted public HTTPS collection. Its dependencies, network boundary and private job/result directory require separate operator setup. It does not copy personal profiles or run inside the store extension. Optional SDK objective checkpoints retain protected metadata and duplicate-prevention tombstones under operator control. These source features require separate setup and are not claims about the historical store archive.
+This listing draft describes the 0.2.0 source candidate. The historical 0.1.1 submission has different controls and permissions.
+
+Setup guide
+https://orkunkinay.github.io/AgentLane/docs/
+
+Privacy
+https://orkunkinay.github.io/AgentLane/privacy/
+
+Source and support
+https://github.com/orkunkinay/AgentLane
