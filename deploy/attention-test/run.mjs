@@ -9,8 +9,33 @@ import { arch, release, loadavg } from 'node:os';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './rig.mjs';
-const effects = [];
+const mixedScoped = process.env.AGENTLANE_ATTENTION_SCOPED === '1';
+const effects = [],
+  scopedEffects = [];
+const scopedModule = mixedScoped ? await import('./scoped.mjs') : null;
+const scopedValues = mixedScoped ? scopedModule.scopedValues() : [];
 const server = http.createServer(async (req, res) => {
+  if (mixedScoped && req.url === '/scoped-submit') {
+    if (req.method !== 'POST') return res.writeHead(405).end();
+    let body = '';
+    try {
+      for await (const part of req) {
+        body += part;
+        if (Buffer.byteLength(body) > 256) return res.writeHead(413).end();
+      }
+    } catch {
+      res.destroy();
+      return;
+    }
+    if (!scopedValues.includes(body)) return res.writeHead(400).end();
+    scopedEffects.push(body);
+    return res.end(body);
+  }
+  if (mixedScoped && req.url === '/scoped') {
+    res.setHeader('Content-Type', 'text/html');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(scopedModule.scopedPage());
+  }
   if (req.url === '/submit') {
     let body = '';
     for await (const part of req) body += part;
@@ -32,6 +57,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 let rig,
   client,
+  scopedOwner,
   observer,
   observerText = '';
 const report = {
@@ -51,6 +77,20 @@ const report = {
         'deploy/attention-test/run.mjs',
         'deploy/attention-test/guard.mjs',
         'deploy/attention-test/native-host.sh',
+        ...(mixedScoped
+          ? [
+              'deploy/attention-test/scoped.mjs',
+              'src/platform/index.js',
+              'src/platform/session.js',
+              'src/platform/chrome.js',
+              'src/platform/grants.js',
+              'src/platform/policy.js',
+              'src/attention-firewall.js',
+              'src/capture-queue.js',
+              'extension/scoped.js',
+              'extension/semantic.js',
+            ]
+          : []),
       ].map(async (path) => [
         path,
         createHash('sha256')
@@ -64,31 +104,44 @@ const report = {
   network: 'none',
   sandboxRequired: true,
   agents: 2,
+  agentInterfaces: mixedScoped ? ['mcp', 'scoped-sdk'] : ['mcp', 'mcp'],
   rounds: 20,
   status: 'failed',
   effects: [],
 };
 try {
-  rig = await createRig(origin, { backend: 'agentlane', headed: true, timeout: 20000 });
-  client = new Client({ name: 'private-attention-second', version: '1' });
-  await client.connect(
-    new StdioClientTransport({
-      command: process.execPath,
-      args: ['/app/src/mcp.js'],
-      env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
-      stderr: 'pipe',
-    }),
-  );
-  const second = async (op, args = {}) => {
-    const r = await client.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
+  let second;
+  if (mixedScoped) {
+    rig = await createRig(origin, {
+      backend: 'agentlane',
+      headed: true,
       timeout: 20000,
+      skipOpen: true,
     });
-    if (r.isError) throw Error(r.content[0]?.text);
-    return op === 'screenshot'
-      ? { ...JSON.parse(r.content[1].text) }
-      : JSON.parse(r.content[0].text);
-  };
-  await second('open', { url: origin + '/agent' });
+    scopedOwner = await scopedModule.createScopedOwner(rig, origin, report.rounds);
+    await rig.call('open', { url: origin + '/agent' });
+  } else {
+    rig = await createRig(origin, { backend: 'agentlane', headed: true, timeout: 20000 });
+    client = new Client({ name: 'private-attention-second', version: '1' });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['/app/src/mcp.js'],
+        env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
+        stderr: 'pipe',
+      }),
+    );
+    second = async (op, args = {}) => {
+      const r = await client.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
+        timeout: 20000,
+      });
+      if (r.isError) throw Error(r.content[0]?.text);
+      return op === 'screenshot'
+        ? { ...JSON.parse(r.content[1].text) }
+        : JSON.parse(r.content[0].text);
+    };
+    await second('open', { url: origin + '/agent' });
+  }
   await rig.human.bringToFront();
   await rig.worker.evaluate(
     async ({ humanWindow, origin }) => {
@@ -125,8 +178,8 @@ try {
     await new Promise((r) => setTimeout(r, 20));
   assert(observerText.includes('observer_ready'));
   const start = performance.now();
-  await Promise.all(
-    [rig.call, second].map(async (call, index) => {
+  const legacyWorkloads = (mixedScoped ? [rig.call] : [rig.call, second]).map(
+    async (call, index) => {
       for (let round = 0; round < report.rounds; round++) {
         const frame = async () => (await call('screenshot')).frame;
         await call('click', { frame: await frame(), x: 130, y: 80 });
@@ -134,8 +187,14 @@ try {
         await call('click', { frame: await frame(), x: 120, y: 160 });
         await call('screenshot');
       }
-    }),
+    },
   );
+  const scopedWorkload = mixedScoped
+    ? scopedOwner.run().then((metadata) => {
+        report.scoped = metadata;
+      })
+    : null;
+  await Promise.all([...legacyWorkloads, ...(scopedWorkload ? [scopedWorkload] : [])]);
   report.workloadMs = performance.now() - start;
   observer.kill('SIGINT');
   await new Promise((r) => observer.once('exit', r));
@@ -144,7 +203,19 @@ try {
   report.observer = JSON.parse(observerText.trim().split('\n').at(-1));
   report.humanCharacters = await rig.human.locator('#human').inputValue();
   report.chromeEvents = await rig.worker.evaluate(() => globalThis.attentionEvents);
-  report.effects = [...effects].sort();
+  report.effects = [...effects, ...(mixedScoped ? scopedEffects : [])].sort();
+  if (mixedScoped) {
+    report.mcpEffects = [...effects].sort();
+    report.scopedEffects = [...scopedEffects].sort();
+    assert.deepEqual(
+      report.mcpEffects,
+      Array.from({ length: report.rounds }, (_, round) => `agent-0-round-${round}`).sort(),
+    );
+    assert.deepEqual(report.scopedEffects, scopedValues.slice().sort());
+    assert.equal(report.scoped.fills, report.rounds);
+    assert.equal(report.scoped.clicks, report.rounds);
+    assert.equal(report.scoped.markerChecks, report.rounds * 2);
+  }
   report.browser = rig.metadata.browserVersion;
   assert.equal(report.observer.focusChanges, 0);
   assert.equal(report.observer.activeWindowChanges, 0);
@@ -174,6 +245,15 @@ try {
     await new Promise((r) => observer.once('exit', r));
   }
   if (observerText && !report.observer) report.observerRaw = observerText;
+  if (scopedOwner) {
+    try {
+      await scopedOwner.close();
+    } catch (error) {
+      report.scopedCleanup = error.code ?? error.name;
+      report.status = 'failed';
+      process.exitCode = 1;
+    }
+  }
   await client?.close().catch(() => {});
   await rig?.close().catch(() => {});
   await new Promise((r) => server.close(r));
