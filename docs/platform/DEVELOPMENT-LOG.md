@@ -189,3 +189,36 @@ Do not install or publish the build.
   Continue with emergency browser control, event receipts, docs, store
   previews, independent release verification and the final audit. Nothing
   was installed in a personal profile, published, deployed or pushed.
+
+## Integration checkpoint · 20 December 2026, 04:01 UTC
+
+[Earlier notes](DEVELOPMENT-LOG.md) preserve prior failures and revisions.
+Review [integration results](INTEGRATION.md), [40 Chrome cases](PERSONAL-MATRIX.md),
+[article collection](RECORDS-COMPOSE-TEST.md), [real local inference](EXTRACTION-STUDY.md)
+and [profile lifetime](TEARDOWN.md). Production qualification remains open.
+
+1. The `d2a74c5` rehearsal passed 567/568 Node tests. A parent fixture
+   hit a SQLite writer between the peer edit and its takeover. `c6fd43e`
+   groups both writes under the existing bounded admission and injects
+   actual contention. Targeted tests and all 24 browser cases passed.
+   Run the expanded [26-case suite](QUALIFICATION.md) again on fresh archives.
+2. Three private synthetic [endurance](PRIVATE-ENDURANCE.md) runs started
+   at 23:41, 00:14 and 03:38 UTC. At this checkpoint they had completed
+   130/240, 76/300 and 8/240 cycles. Verify progress from the running
+   controller and latest reports before doing anything. The first run
+   updates `results/private-endurance.json` in place. Keep it unstaged
+   until it ends. The other two use ignored
+   `artifacts/platform/al-private-*-endurance.json`. Reconcile all exact
+   ledger counts, controller exits, gaps, resource peaks and project removal.
+   No restart or replay of uncertain effects.
+3. Complete weighted scheduling, pressure, model-scope and runner tests.
+   Repeat image, transfer and archive checks on the resulting sources.
+   [Emulated amd64](AMD64.md) hit the 3 GiB outer memory limit during
+   collection. Reserve sufficient headroom on a dedicated engine before
+   retrying. Do not disrupt unrelated containers.
+4. Verify both archives outside Git, minimum supported Node, site, SBOM,
+   dependency signatures, security scans, examples, migration and rollback.
+   Update [the implementation inventory](inventory.json) and get a fresh
+   independent audit. Address actionable findings and rerun affected tests.
+   Physical macOS validation needs controlled human participation.
+   Keep public delivery, personal profiles and credentials out of qualification.

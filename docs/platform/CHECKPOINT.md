@@ -6,38 +6,40 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 04:01 UTC
+## Current checkpoint · 20 December 2026, 05:45 UTC
 
-[Earlier notes](DEVELOPMENT-LOG.md) preserve prior failures and revisions.
-Review [integration results](INTEGRATION.md), [40 Chrome cases](PERSONAL-MATRIX.md),
-[article collection](RECORDS-COMPOSE-TEST.md), [real local inference](EXTRACTION-STUDY.md)
-and [profile lifetime](TEARDOWN.md). Production qualification remains open.
+[Earlier checkpoints](DEVELOPMENT-LOG.md) and [integration results](INTEGRATION.md)
+retain previous failures. Qualification is still open.
 
-1. The `d2a74c5` rehearsal passed 567/568 Node tests. A parent fixture
-   hit a SQLite writer between the peer edit and its takeover. `c6fd43e`
-   groups both writes under the existing bounded admission and injects
-   actual contention. Targeted tests and all 24 browser cases passed.
-   Run the expanded [26-case suite](QUALIFICATION.md) again on fresh archives.
-2. Three private synthetic [endurance](PRIVATE-ENDURANCE.md) runs started
-   at 23:41, 00:14 and 03:38 UTC. At this checkpoint they had completed
-   130/240, 76/300 and 8/240 cycles. Verify progress from the running
-   controller and latest reports before doing anything. The first run
-   updates `results/private-endurance.json` in place. Keep it unstaged
-   until it ends. The other two use ignored
-   `artifacts/platform/al-private-*-endurance.json`. Reconcile all exact
-   ledger counts, controller exits, gaps, resource peaks and project removal.
-   No restart or replay of uncertain effects.
-3. Complete weighted scheduling, pressure, model-scope and runner tests.
-   Repeat image, transfer and archive checks on the resulting sources.
-   [Emulated amd64](AMD64.md) hit the 3 GiB outer memory limit during
-   collection. Reserve sufficient headroom on a dedicated engine before
-   retrying. Do not disrupt unrelated containers.
-4. Verify both archives outside Git, minimum supported Node, site, SBOM,
-   dependency signatures, security scans, examples, migration and rollback.
-   Update [the implementation inventory](inventory.json) and get a fresh
-   independent audit. Address actionable findings and rerun affected tests.
-   Physical macOS validation needs controlled human participation.
-   Keep public delivery, personal profiles and credentials out of qualification.
+1. `faba3a4` passed 632/632 Node tests and 27/28 browser cases. `c7c8857`
+   moved the projection fixture inside the SDK's bounded post-navigation
+   read path while checking the raw broker response and exact denials.
+   The ordinary and forced late cases passed, with one and two reads.
+   A fresh `e4e87b4` build passed 647/647 Node tests without skips. Its
+   [28-case rehearsal](QUALIFICATION.md) is running.
+2. `720cead` is the latest [worker build input](results/storage-images.json).
+   A rejected duplicate start lost the gateway lock on both Darwin and
+   Linux. The correction [passed three times on each](NETWORK-TESTS.md#concurrent-gateway-startup).
+   Repeat scans near release. Preserve the frozen APK sets, sandbox,
+   owner-only tmpfs and per-tenant network boundary.
+3. Three [endurance runs](PRIVATE-ENDURANCE.md) are active. At 05:45 UTC
+   they had completed 182/240, 110/300 and 42/240 cycles. The first writes
+   `results/private-endurance.json`. Keep it unstaged until it finishes
+   near 07:42 UTC. The others write private `al-private-*-endurance.json`
+   files under `artifacts/platform`. Verify exact ledger totals, exits,
+   gaps, resource limits and cleanup. Never replay uncertain effects.
+   Qualify the final image separately. Keep the prior [amd64 limit](AMD64.md)
+   visible and repeat the smaller offline guest only with sufficient memory.
+4. [Scoped observation](ACTION-SCOPE.md), [weighted fairness](FAIRNESS.md),
+   [absolute deadlines](FLEET.md), [restore hazards](BACKUPS.md) and
+   [privacy checks](OBSERVATION-PRIVACY.md) have focused results.
+   Continue the independent application receipt experiment, offline
+   resolver exercise and stopped-queue snapshot tool.
+5. Verify source and extension archives outside Git, minimum Node, website,
+   examples, upgrade and rollback, notices, SBOM, signatures and scans.
+   Update the [inventory](inventory.json), run an independent audit and
+   address actionable findings. Physical Mac validation requires controlled
+   participation. Public release and installation remain separate decisions.
 
 ## Baseline
 
