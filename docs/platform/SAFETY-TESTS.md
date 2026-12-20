@@ -74,3 +74,25 @@ pixel observations can still contain private page data or prompt injection. The
 trusted operator SDK and client determine later provider transmission and retention.
 Existing consent is still required, and these changes only restrict observation
 return. No additional permission, retention store or data recipient was introduced.
+
+Observation retirement now also clears obsolete frame witnesses, scoped capture
+digests and private pending-review values immediately on takeover, handback,
+disconnect, focus/navigation invalidation, access changes and ownership removal.
+This drops unnecessary extension references. It is not secure memory erasure and
+cannot retract observations already received by a client. The browser-session
+continuity serializer persists only its metadata allowlist, excludes ephemeral
+scoped owners and omits review values, capture tokens/digests and prompt fields.
+
+The expanded focused run passed 85 lane, privacy, browser-safety/continuity and
+native-host tests. One initial retirement-test setup attempted release before human
+control and was corrected to exercise the documented release precondition. That
+failed fixture log remains preserved. The actual sandboxed personal safety runner
+also passed on 2026-12-20 with one draft, one approved submission, no forbidden or
+duplicate effect, no exact private sentinels in checked events/state and zero hosted
+model calls. It used only a disposable profile and controlled loopback pages. No OS
+observer or personal browser profile was involved. Provider-side retention and
+physical macOS input remain outside this evidence.
+The standard sandboxed MCP/navigation browser fixture also passed after these
+lifecycle changes. Its human-field and selected-tab checks remain logical browser
+fixtures, with physical input explicitly untested. No broad full-suite run was used
+for this focused privacy pass.

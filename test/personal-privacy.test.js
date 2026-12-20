@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Lane } from '../extension/lane.js';
+import { Continuity } from '../extension/continuity.js';
 
 const marker = 'synthetic-private-observation';
 function fixture() {
@@ -217,4 +218,91 @@ test('the actual focused-window state withholds final observations before focus 
     pending.release();
     await assert.rejects(read, (error) => !error.message.includes(marker));
   }
+});
+
+test('control retirement promptly drops private review data and observation capabilities', async () => {
+  for (const change of [
+    'pause',
+    'handoff',
+    'suspend',
+    'cancel',
+    'detach',
+    'window',
+    'access',
+    'focus',
+    'navigation',
+    'release',
+    'close',
+  ]) {
+    const f = fixture();
+    await f.run('open', { url: f.scope.urls[0] });
+    const owner = f.lane.sessions.get('owner');
+    if (change === 'release') owner.control = 'HUMAN_CONTROL';
+    owner.frame = 'synthetic-frame';
+    owner.frameWitness = { digest: marker };
+    owner.scopedShot = { digest: marker };
+    owner.review = { request: marker, value: marker };
+    owner.framePauseGeneration = 42;
+    let wait;
+    if (change === 'pause') wait = f.lane.pause('owner');
+    if (change === 'handoff') wait = f.run('handoff', { reason: 'manual_review' });
+    if (change === 'suspend') f.lane.suspend('owner');
+    if (change === 'cancel') wait = f.lane.cancel('owner');
+    if (change === 'detach') f.lane.tabDetached(1);
+    if (change === 'window') f.lane.windowRemoved(7);
+    if (change === 'access') f.lane.setAccess('owner', 'observe');
+    if (change === 'focus') f.lane.focusChanged(7);
+    if (change === 'navigation') f.lane.invalidate(1);
+    if (change === 'release') wait = f.lane.release('owner');
+    if (change === 'close') wait = f.run('close');
+    if (wait) await wait;
+    assert.equal(owner.frame, null, change);
+    assert.equal(owner.frameWitness, null, change);
+    assert.equal(owner.scopedShot, undefined, change);
+    assert.equal(owner.review, undefined, change);
+    assert.equal(owner.framePauseGeneration, undefined, change);
+  }
+});
+
+test('browser-session continuity persists metadata only and excludes ephemeral scoped owners', async () => {
+  const f = fixture();
+  await f.run('open', { url: f.scope.urls[0] });
+  await f.lane.run({
+    session: 'saved',
+    op: 'open',
+    persistent: true,
+    args: { url: f.scope.urls[0] },
+  });
+  const saved = f.lane.sessions.get('saved');
+  saved.frame = marker;
+  saved.frameWitness = { digest: marker };
+  saved.scopedShot = { digest: marker };
+  saved.review = { request: marker, value: marker };
+  saved.prompt = marker;
+  saved.authReturn = { url: 'https://example.com/' + marker };
+  let snapshot;
+  f.lane.api.storage = {
+    session: {
+      set: async (value) => {
+        snapshot = structuredClone(value);
+      },
+    },
+  };
+  f.lane.api.debugger.getTargets = async () =>
+    [...f.tabs.values()].map((tab) => ({ tabId: tab.id, type: 'page', id: 'fixture-' + tab.id }));
+  const continuity = new Continuity(f.lane, f.lane.api, 'fixture-environment');
+  await continuity.save();
+  assert.equal(snapshot.continuity.owners.length, 1);
+  assert.equal(snapshot.continuity.owners[0].session, 'saved');
+  assert(!JSON.stringify(snapshot).includes(marker));
+  for (const key of [
+    'frame',
+    'frameWitness',
+    'scopedShot',
+    'review',
+    'prompt',
+    'authReturn',
+    'scope',
+  ])
+    assert(!Object.hasOwn(snapshot.continuity.owners[0], key));
 });

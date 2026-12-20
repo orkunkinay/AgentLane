@@ -21,6 +21,16 @@ import {
 import { installSelectPicker } from './select-picker.js';
 import { parseStartingPolicy } from './starting-websites.js';
 
+// Retire observation capabilities and private review values as soon as control
+// changes. Existing JavaScript references are not a secure memory-erasure API.
+function clearObservation(owner) {
+  owner.frame = null;
+  owner.frameWitness = null;
+  owner.scopedShot = undefined;
+  owner.review = undefined;
+  owner.framePauseGeneration = undefined;
+}
+
 const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
 
 // Only this module holds real Chrome tab IDs. Never accept one from an agent.
@@ -66,6 +76,7 @@ export class Lane {
     this.generation++;
     this.windowId = null;
     this.workspaceId = null;
+    for (const owner of this.sessions.values()) clearObservation(owner);
     this.sessions.clear();
     this.framePreparations.clear();
     this.failed = null;
@@ -308,6 +319,7 @@ export class Lane {
     if (this.sessions.get(session) !== s || s.generation !== this.generation)
       throw Error('Lane was recreated; call lane_open for a fresh owned tab.');
     if (tab.windowId !== this.windowId) {
+      clearObservation(s);
       this.sessions.delete(session);
       await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
       throw Error('Tab moved outside its lane; ownership revoked');
@@ -516,6 +528,7 @@ export class Lane {
     const tab = await this.api.tabs.get(s.tabId);
     this.assertOwner(s);
     if (tab.windowId !== this.windowId) {
+      clearObservation(owner);
       this.sessions.delete(owner.session);
       await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
       throw Error('Tab moved outside its lane; ownership revoked');
@@ -626,7 +639,7 @@ export class Lane {
     if (windowId !== this.windowId) return;
     this.focusEpoch++;
     for (const s of this.sessions.values()) {
-      s.frame = null;
+      clearObservation(s);
       s.frameInvalidation = 'Human focused the lane';
     }
   }
@@ -643,7 +656,7 @@ export class Lane {
     s.controlEpoch++;
     s.suspended = true;
     s.authReturn = undefined;
-    s.frame = null;
+    clearObservation(s);
     if (s.control === 'AGENT_CONTROL') s.control = 'DISCONNECTED';
     this.checkpoint().catch(() => {});
   }
@@ -655,7 +668,7 @@ export class Lane {
     s.controlEpoch++;
     s.control = 'HANDOFF_PENDING';
     if (reason) s.intervention = { id: crypto.randomUUID(), reason, state: 'REQUESTED' };
-    s.frame = null;
+    clearObservation(s);
     const active = s.operation?.active ? s.operation : undefined;
     const mayHaveExecuted = Boolean(active?.dispatched);
     // A guarded readback has yet to dispatch input. The control epoch fences
@@ -716,7 +729,7 @@ export class Lane {
       return;
     s.controlEpoch++;
     s.control = s.suspended ? 'DISCONNECTED' : 'AGENT_CONTROL';
-    s.frame = null;
+    clearObservation(s);
     s.virtualPointer = null;
     s.authReturn = undefined;
     s.frameInvalidation = 'Browser control returned; fresh observation required';
@@ -764,7 +777,7 @@ export class Lane {
     this.recordAccessPolicy(session, access);
     s.authReturn = undefined;
     s.controlEpoch++;
-    s.frame = null;
+    clearObservation(s);
     s.access = access;
   }
   recordAccessPolicy(session, access) {
@@ -779,6 +792,7 @@ export class Lane {
     if (!s || s.control !== 'HUMAN_CONTROL') throw Error('Take human control before releasing');
     if (s.locating) throw Error('Wait for Chrome to show the tab before releasing it.');
     s.controlEpoch++;
+    clearObservation(s);
     this.sessions.delete(session);
     await this.checkpoint();
     await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
@@ -790,6 +804,7 @@ export class Lane {
     for (const [session, s] of this.sessions) {
       if (s.tabId !== tabId) continue;
       s.controlEpoch++;
+      clearObservation(s);
       this.sessions.delete(session);
       this.api.debugger.detach({ tabId }).catch(() => {});
       this.safety.removeRules(tabId).catch(() => {});
@@ -800,7 +815,10 @@ export class Lane {
   cancel(session) {
     this.cancelled.add(session);
     const owner = this.sessions.get(session);
-    if (owner) owner.controlEpoch++;
+    if (owner) {
+      owner.controlEpoch++;
+      clearObservation(owner);
+    }
     if (owner && owner.control !== 'AGENT_CONTROL') {
       owner.control = 'HUMAN_CONTROL';
       this.cancelled.delete(session);
@@ -814,7 +832,7 @@ export class Lane {
     for (const s of this.sessions.values()) {
       if (s.tabId !== tabId) continue;
       s.navigationRevision = (s.navigationRevision || 0) + 1;
-      s.frame = null;
+      clearObservation(s);
       s.frameInvalidation = reason;
     }
   }
@@ -1030,7 +1048,7 @@ export class Lane {
       // This command runs on the owner queue after all preceding input has settled.
       s.controlEpoch++;
       s.control = 'HUMAN_CONTROL';
-      s.frame = null;
+      clearObservation(s);
       s.intervention = { id: context.id, reason: args.reason, state: 'REQUESTED' };
       context.dispatched = true;
       await this.checkpoint();
@@ -1072,6 +1090,7 @@ export class Lane {
         true,
         s,
       );
+      clearObservation(s);
       this.sessions.delete(session);
       await this.safety.removeRules(s.tabId);
       await this.checkpoint();
@@ -1098,7 +1117,7 @@ export class Lane {
         surviving.controlEpoch++;
         surviving.control = 'AGENT_CONTROL';
         surviving.suspended = false;
-        surviving.frame = null;
+        clearObservation(surviving);
         context.dispatched = true;
         await this.checkpoint();
         return {
@@ -1259,7 +1278,7 @@ export class Lane {
       s.access = this.policies.get(session) || 'interact';
       s.controlEpoch++;
       s.control = 'AGENT_CONTROL';
-      s.frame = null;
+      clearObservation(s);
       s.virtualPointer = null;
       this.sessions.set(session, s);
       context.dispatched = true;
@@ -1290,14 +1309,13 @@ export class Lane {
     await Promise.all([...(s.preparations || [])]);
     if (this.failed) throw Error(this.failed);
     if (op === 'semantic') {
-      s.frame = null;
-      s.review = undefined;
+      clearObservation(s);
       return readSemantic(this, s, { mode: 'read' }, s.navigationRevision);
     }
     if (op === 'structure') {
       if (!this.documentConsent)
         throw Error('Accept the current page structure disclosure in AgentLane setup.');
-      s.frame = null;
+      clearObservation(s);
       const revision = s.navigationRevision;
       const roles = [];
       let truncated = false;
@@ -1350,9 +1368,7 @@ export class Lane {
       // Current Chrome can capture the owned surface without changing tab selection.
       // Keep capture serialization for bounded compositor pressure.
       let selectedForCapture = false;
-      s.frame = null;
-      s.review = undefined;
-      s.scopedShot = undefined;
+      clearObservation(s);
       for (let attempt = 0; attempt < 8; attempt++) {
         const revision = s.navigationRevision;
         let result;
@@ -1453,7 +1469,7 @@ export class Lane {
         { mayHaveExecuted: false },
       );
     if (op === 'navigate') {
-      s.frame = null;
+      clearObservation(s);
       this.assertNavigationResult(s, await this.navigateDocument(s, this.url(args.url)));
       return { navigated: true };
     }
