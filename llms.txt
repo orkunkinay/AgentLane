@@ -6,7 +6,7 @@
 
 - [Visual MCP](https://github.com/orkunkinay/AgentLane/blob/main/skills/agentlane-browser/SKILL.md) for a trusted personal client. Use the eight lane tools on the owned tab.
 - [Scoped SDK](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/SDK.md) for deterministic or model-assisted applications. Start with npm run example:platform and npm run example:objective.
-- [Operation catalog](https://orkunkinay.github.io/AgentLane/docs/platform/capabilities.json) and [grant schema](https://orkunkinay.github.io/AgentLane/docs/platform/policy.schema.json). Local copies live in docs/platform. Run node scripts/platform.mjs capabilities for the running source version.
+- Use the checkout copies docs/platform/capabilities.json and docs/platform/policy.schema.json, or run node scripts/platform.mjs capabilities for this source version. [Repository catalog](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/capabilities.json) and [grant schema](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/policy.schema.json) may differ from installed components. Pin the reviewed commit for reproducible integration.
 - [Confined clients](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/PORT.md) can request fixed operator aliases over inherited pipes. The supervisor supplies process isolation.
 - [Self-hosted collection](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/DEPLOYMENT.md) uses disposable sandboxed Chromium with explicit egress. Keep tenant stores, processes and credentials separate.
 - [Operations](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/OPERATIONS.md) covers queues, budgets, leases, cancellation and metrics.
@@ -19,6 +19,10 @@ select an unrelated tab or restore focus. Request human handoff for private inpu
 A new observation is required after handback. Dispatch alone cannot verify a task.
 Never repeat an uncertain operation. Check the independent application receipt
 and preserve the run ID, policy and attempt before resuming.
+The source popup Stop browser access disconnects AgentLane agents for that Chrome
+profile and withdraws consent. Already dispatched actions may finish. Respect the
+stop, inspect incomplete effects, and let the person release held tabs before a
+new consent decision. It does not stop separate self-hosted workers.
 
 - [Security and reporting](https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md)
 - [Checkpoint reconciliation](https://github.com/orkunkinay/AgentLane/blob/main/docs/platform/CHECKPOINTS.md)

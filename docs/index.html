@@ -104,7 +104,7 @@ npm run example:objective</code></pre><button type="button" class="copy" data-co
               <tr><td>Claude Code (MCP, stdio)</td><td><span class="tag ok">Supported</span></td><td>Verified on 2.1.326: registration, tool discovery and an open → screenshot → close run.</td></tr>
               <tr><td>Other stdio MCP clients</td><td><span class="tag unk">Untested</span></td><td>Expected to work: standard tool and image content. Coordinate reading depends on the model.</td></tr>
               <tr><td>Standard HTML selects</td><td><span class="tag ok">Supported</span></td><td>Rendered in-page; requires Chrome 134+ (<code>appearance: base-select</code>).</td></tr>
-              <tr><td>Linux Chromium</td><td><span class="tag unk">Untested</span></td><td>Needs a custom manifest directory and a short owner-only <code>AGENTLANE_STATE_DIR</code>.</td></tr>
+              <tr><td>Personal Chrome attachment on Linux</td><td><span class="tag unk">Untested</span></td><td>Separate from the sandboxed Linux collection worker. Personal setup needs a custom manifest directory and a short owner-only <code>AGENTLANE_STATE_DIR</code>.</td></tr>
               <tr><td>Windows</td><td><span class="tag no">Unsupported</span></td><td>Unix socket and installer need a Windows transport.</td></tr>
               <tr><td>Other Chromium browsers, Firefox, Safari</td><td><span class="tag no">Unsupported</span></td><td>Unverified or would need a different input backend.</td></tr>
               <tr><td>Native menus, file pickers, permission sheets, passkeys, popups</td><td><span class="tag no">Not isolated</span></td><td>Stop the workflow at these boundaries.</td></tr>
@@ -247,12 +247,12 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
 
         <section id="tools">
           <h2>Tool reference</h2>
-          <p>Eight tools, defined in <a href="https://github.com/orkunkinay/AgentLane/blob/main/src/mcp.js" rel="noopener">src/mcp.js</a>. Coordinates are CSS pixels in a fixed <b>1100 × 760</b> viewport at scale 1 (x 0–1099, y 0–759). Tool names may carry a client-specific prefix.</p>
+          <p>The table shows the historical visual base arguments. Current 0.2.0 source adds options under the same eight names. Inspect the installed tool schemas before using source options. Eight tools, defined in <a href="https://github.com/orkunkinay/AgentLane/blob/main/src/mcp.js" rel="noopener">src/mcp.js</a>. Coordinates are CSS pixels in a fixed <b>1100 × 760</b> viewport at scale 1 (x 0–1099, y 0–759). Tool names may carry a client-specific prefix.</p>
           <div class="tablewrap"><table>
             <thead><tr><th>Tool</th><th>Arguments</th><th>Behavior</th></tr></thead>
             <tbody>
               <tr><td><code>lane_open</code></td><td><code>url</code></td><td>Creates the connection's one owned tab in the lane and navigates it. URL must pass the starting-website policy.</td></tr>
-              <tr><td><code>lane_screenshot</code></td><td>none</td><td>Returns a real PNG of the tab's rendered pixels plus a single-use <code>frame</code> token and metadata.</td></tr>
+              <tr><td><code>lane_screenshot</code></td><td>none</td><td>Returns rendered PNG pixels and metadata. An interactive pixel capture supplies a single-use <code>frame</code>. Observation-only capture and source <code>format: "structure"</code> supply no input token.</td></tr>
               <tr><td><code>lane_click</code></td><td><code>frame</code>, <code>x</code>, <code>y</code></td><td>Left-click at a coordinate seen in the latest screenshot.</td></tr>
               <tr><td><code>lane_type</code></td><td><code>frame</code>, <code>text</code> (≤ 10,000 chars)</td><td>Inserts text into the already-focused field. No clipboard access.</td></tr>
               <tr><td><code>lane_key</code></td><td><code>frame</code>, <code>key</code></td><td><code>Enter</code>, <code>Escape</code>, <code>Backspace</code>, <code>ArrowUp</code>, <code>ArrowDown</code>, <code>ArrowLeft</code> or <code>ArrowRight</code>. <code>Tab</code> is intentionally absent.</td></tr>
@@ -261,7 +261,9 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
               <tr><td><code>lane_close</code></td><td>none</td><td>Closes only the owned tab. Call when finished.</td></tr>
             </tbody>
           </table></div>
-          <p>Not exposed, by design: arbitrary JavaScript, raw CDP, DOM selectors, cookie/storage access, file upload, clipboard, browser shortcuts, and any way to list or select your own tabs.</p>
+          <p>In matching source, <code>lane_open</code> supports status, explicit offered-tab adoption, contextual handoff, receipt-bound wait, release and exact surviving-tab resume. Handoff pauses the agent while the person completes private input. Wait on its surface and intervention IDs. After handback or recovery, inspect a fresh screenshot and verify the application. Never repeat interrupted input blindly.</p>
+          <p>Source <code>lane_screenshot</code> also supports role-only structure and guarded pixel clicks. <code>lane_click</code> supports hover, HTML drag, follow-in-place and bounded same-origin text/binary downloads. <code>lane_type.file</code> sends supplied text or up to 64 KiB of binary data to a visible top-level file input with an exact recipient origin. It reads no arbitrary local file path. The site may consume an upload immediately. Obtain task authorization and treat downloaded files as untrusted data.</p>
+          <p>Not exposed, by design: arbitrary JavaScript, raw CDP, DOM selectors, cookie/storage extraction, arbitrary local file access, clipboard, browser shortcuts, and any way to list or select your own tabs.</p>
         </section>
 
         <section id="concepts">
@@ -290,6 +292,12 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
           <p>Full threat table: <a href="https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>. This repository has no hosted security-reporting service yet; when filing bugs provide versions, a synthetic reproduction and redacted logs, never real account screenshots or profiles.</p>
         </section>
 
+        <section id="stop-access">
+          <h2>Stop browser access for this profile</h2>
+          <p>In source 0.2.0, <strong>Stop browser access</strong> in the extension popup disconnects agents attached through AgentLane in this Chrome profile and withdraws its stored consent. An action already sent to Chrome may still finish. Check application receipts before repeating any incomplete action.</p>
+          <p>Held tabs become release-only. Use <strong>Open this tab</strong> when available to inspect a tab, then <strong>Release tab to me</strong> to keep it under your control. Agent handback and ordinary resume cannot override the stop. Release held tabs before making a new disclosure decision and reconnecting. If setup reports that saving the stop failed, use <strong>Retry saving stop</strong> before continuing. This control covers this profile's extension connection, while separately hosted workers need their own operator controls.</p>
+        </section>
+
         <section id="limitations">
           <h2>Known limitations</h2>
           <ul class="bul">
@@ -297,7 +305,7 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
             <li>Individual Space transitions and a fully occluded lane are not certified; blank or stale screenshots count as failures.</li>
             <li>Profile storage, cookies, service workers and server-side account state are shared between lanes and your tabs.</li>
             <li>Some sites use tab-local or device-bound authentication that a new lane tab cannot inherit.</li>
-            <li><code>Tab</code> and browser shortcuts are unavailable; file uploads are not implemented; downloads are not suppressed.</li>
+            <li><code>Tab</code> and browser shortcuts are unavailable. Store 0.1.1 has no source file-transfer options. Source 0.2.0 suppresses ordinary download UI and offers bounded, explicit data transfers through visible file controls and same-origin download links.</li>
             <li>Source worker restart reconciles a trusted browser-session witness against the exact target/window/browser rules, with explicit human handback. Chrome restart loses this witness and fails closed; orphaned windows need review.</li>
             <li>A hung command poisons the lane; recovery needs a new lane window or an extension reload.</li>
             <li>ChatGPT navigation was blocked in the tested profile (Chrome refuses access to another extension's URL; not bypassed).</li>
