@@ -192,7 +192,9 @@
         "test/fleet-fairness.test.js",
         "test/platform-pressure.test.js",
         "test/platform-capacity.test.js",
-        "deploy/worker/pool-capacity.mjs"
+        "deploy/worker/pool-capacity.mjs",
+        "test/fleet-deadline.test.js",
+        "test/fleet-cli.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -205,7 +207,7 @@
         "docs/platform/CAPACITY.md",
         "docs/platform/results/pool-capacity.json"
       ],
-      "limitations": "Independent slots refill under cgroup-aware admission. The timing comparison used a deterministic executor. There is one SQLite authority per local tenant shard. Unknown outcomes retain reservations until reconciled."
+      "limitations": "One SQLite authority per local tenant shard. The optional Unix deadline uses the host clock and limits eligibility without changing priority. Recovery runs on admission or control. Unknown outcomes keep reservations until reconciled."
     },
     {
       "id": "DET-01",
@@ -555,7 +557,8 @@
         "test/browser-teardown.test.js",
         "test/platform-session.test.js",
         "test/execution-retention.test.js",
-        "test/fleet-cli.test.js"
+        "test/fleet-cli.test.js",
+        "test/fleet-deadline.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -1128,7 +1131,8 @@
         "experiments/platform-safety.mjs",
         "test/lane.test.js",
         "experiments/personal-matrix.mjs",
-        "test/personal-matrix.test.js"
+        "test/personal-matrix.test.js",
+        "test/fleet-deadline.test.js"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",

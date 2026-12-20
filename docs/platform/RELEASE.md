@@ -1,5 +1,11 @@
 # Release verification
 
+Stop producers and drain workers before changing the Fleet version. Preserve the
+queue and evidence together with the matching code. Queues with absolute job
+deadlines use the existing column and undated jobs retain their submission digests.
+Older workers can miss a tighter relative timeout. Do not roll back a live queue
+containing dated work to an earlier worker. See [Fleet](FLEET.md) for recovery.
+
 Run `node scripts/release-check.mjs` to verify exact direct dependency versions,
 registry artifact integrity, synchronized package and extension versions, and common
 credential markers in runtime source. The generated `artifacts/release/dependencies.json`

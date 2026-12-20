@@ -16,7 +16,7 @@ contain identifiers, state and time, without payloads or page content.
 Create with `Fleet.init(dir, tenant, configHash, options)` and reopen with
 `new Fleet(dir, tenant, configHash)`. Both return a Fleet instance. Options are
 `maxJobs` and `leaseMs` (100–300,000 ms, default 30,000). Call `close()` when done.
-`submit({id,payload,dependencies,resources,priority,timeoutMs,cost})` is idempotent
+`submit({id,payload,dependencies,resources,priority,timeoutMs,deadline,cost})` is idempotent
 for identical requests while the ID remains retained. Changed requests fail with
 `ID_CONFLICT`. Dependencies must already exist, preventing dependency cycles.
 Priority ranges from -5 to 5. Timeout is 100 ms to 24 hours. Named exclusive
@@ -161,7 +161,20 @@ after disposal and nullable attempt fields before the first claim.
 
 ## Execution deadlines, recovery and bounded scheduling
 
-The execution deadline starts at the first claim. A lease expiring before dispatch
+Use `deadline` to expire a job even while it waits for dependencies or capacity.
+Supply a positive safe integer in Unix milliseconds, for example
+`deadline: Date.now() + 120000`. Omit it for unbounded initial waiting.
+New submissions already at or past the cutoff fail with `DEADLINE_EXPIRED`.
+An identical retained ID still returns its recorded status. Changing or removing
+the cutoff is a conflicting submission. Keep the original value across retries.
+Top-level job keys must be recognized own data properties of a plain object.
+
+At first claim, the stored deadline becomes the earlier of this optional cutoff
+and claim time plus `timeoutMs`. The default relative timeout is 60 seconds.
+Expiry limits eligibility and never increases priority. Use synchronized host
+clocks. Clock changes affect these comparisons. Status reads alone do not drive
+recovery, so an idle queue can show expired work until the next claim or control.
+A lease expiring before dispatch
 can return the job to the queue, but its next claim retains that deadline. Pause and
 resume also retain it. Once that deadline expires, an undispatched queued or running
 job becomes failed. A dispatched expired attempt becomes unknown and retains its
@@ -173,7 +186,8 @@ only a scheduling index, without expiring valid work during upgrade. A pre-fix
 reclaim may already have refreshed its deadline. The bounded event log cannot prove
 its original first-claim time, so that historical limit cannot be reconstructed.
 Drain old workers before upgrading and run a matching version afterwards. Mixed
-versions can restore the old deadline-refresh and retention behavior. Old queued
+versions can restore the old deadline-refresh and retention behavior or use a
+long absolute cutoff without applying a shorter relative timeout. Old queued
 jobs with a cost above stored hard capacity fail at recovery rather than wait forever.
 Running or unknown oversized attempts retain their existing uncertainty handling.
 

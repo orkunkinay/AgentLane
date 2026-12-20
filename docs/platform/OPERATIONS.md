@@ -76,6 +76,15 @@ optional fields return null. Required fields default to true. Observation is bou
 to 96 items, names to 160 characters and the visible viewport. This is a deliberately
 limited extraction interface. Schema success does not establish semantic truth.
 
+Set `timeoutMs` between 1,000 and 300,000 to bound work after the first claim
+(default 60,000). Optionally set `deadline` to an absolute Unix time in milliseconds
+to include queueing. Fleet uses the earlier cutoff. Save that value with the job
+ID before submission so a retry sends the identical request. A new expired job
+returns `DEADLINE_EXPIRED` without starting a browser. If a queued job expires,
+recovery records failure and blocks dependent jobs. A job that timed out after
+dispatch may already have reached the server. See [Fleet](FLEET.md#execution-deadlines-recovery-and-bounded-scheduling)
+for the clock and reconciliation rules.
+
 Read permission comes from the operator configuration and validated job. Every
 asynchronous browser boundary checks the lease before continuing. An expired,
 cancelled, paused or revoked job cannot commit a result. A dispatch whose outcome
