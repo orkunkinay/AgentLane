@@ -27,9 +27,12 @@ The runner requires a clean matching build receipt, checks the ZIP and every
 allowlisted member against the source and stages a private copy. Each scenario
 gets a fresh home, bounded timeout and a child environment that omits personal
 state, headed flags, installed extension overrides and observer settings. Tests
-run serially. The shared rig adds test-only worker accessors. The journal capacity
-fixture also instruments a private broker copy. For unchanged packaged behavior
-use the standalone setup and browser checks alongside this suite.
+run serially. The shared rig adds test-only worker accessors. Journal capacity
+and cancellation scenarios instrument private broker copies. Cancellation waits
+for two measured queue insertions in order, then checks the exact client abort
+and the following owner's admission. Only queue lengths enter a temporary
+marker. The broker deadlines are unchanged. For unchanged packaged behavior use
+the standalone setup and browser checks alongside this suite.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops

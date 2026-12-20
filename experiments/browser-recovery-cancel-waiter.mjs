@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import net from 'node:net';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { createSessionKey, readSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 
@@ -24,6 +27,54 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
 let rig;
 let journal;
+const root = await mkdtemp(join(tmpdir(), 'al-cancel-'));
+const marker = join(root, 'waiting');
+
+// Observe actual queue insertion in a disposable native host. A fixed delay
+// could let the duplicate resume race ahead of the first MCP request.
+async function traceQueue() {
+  const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
+  const extension = process.env.AGENTLANE_TEST_SOURCE
+    ? join(source, 'extension')
+    : resolve(process.env.AGENTLANE_TEST_EXTENSION ?? 'extension');
+  await cp(extension, join(root, 'extension'), { recursive: true });
+  await cp(join(source, 'src'), join(root, 'src'), { recursive: true });
+  await cp(join(source, 'package.json'), join(root, 'package.json'));
+  await symlink(resolve('node_modules'), join(root, 'node_modules'), 'dir');
+  const sampler = 'artifacts/native/resource-sample';
+  await cp(join(source, sampler), join(root, sampler)).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  const host = join(root, 'src/native-host.js');
+  const script = await readFile(host, 'utf8');
+  const anchor = '      });\n      return;\n    }\n    const opened = Boolean(record.opened)';
+  assert.equal(script.split(anchor).length, 2, 'Recovery waiter anchor changed');
+  await writeFile(marker, '', { mode: 0o600 });
+  const note = `      noteWait(${JSON.stringify(marker)}, String(recoveryWaiters.size) + '\\n');\n`;
+  await writeFile(
+    host,
+    script
+      .replace('\n', "\nimport { appendFileSync as noteWait } from 'node:fs';\n")
+      .replace(anchor, () => anchor.replace('      return;', () => note + '      return;')),
+  );
+}
+
+async function confirmWaiters(expected) {
+  const start = performance.now();
+  for (;;) {
+    const observed = (await readFile(marker, 'utf8'))
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map(Number);
+    const elapsed = Math.round(performance.now() - start);
+    if (observed.length >= expected.length || elapsed >= 1500) {
+      assert.deepEqual(observed, expected, `Unexpected recovery queue history after ${elapsed} ms`);
+      return elapsed;
+    }
+    await delay(2);
+  }
+}
 
 async function clientFor(key) {
   const client = new Client({ name: 'recovery-cancellation-fixture', version: '1' });
@@ -76,13 +127,17 @@ async function returning(owner) {
     reply,
     waitMs: performance.now() - start,
   }));
+  // If setup fails during the queue check the socket may close before
+  // the main assertion gets to await this request.
+  admission.catch(() => {});
   return { ...transport, admission };
 }
 
 try {
+  await traceQueue();
   rig = await createRig(origin, {
     backend: 'agentlane',
-    sourceRoot: process.env.AGENTLANE_TEST_SOURCE,
+    sourceRoot: root,
     skipOpen: true,
     timeout: 16000,
   });
@@ -128,15 +183,16 @@ try {
       };
     }, owners[2].surface);
   const controller = new AbortController();
-  const cancelled = assert.rejects(cancelledClient.open({ action: 'status' }, controller.signal));
-  await delay(45);
+  const cancellation = new McpError(ErrorCode.RequestTimeout, 'Fixture cancellation');
+  const cancelled = cancelledClient.open({ action: 'status' }, controller.signal).then(
+    (result) => (result.isError ? 'error-reply' : 'success-reply'),
+    (error) => (error === cancellation ? 'cancelled' : 'unrelated-rejection'),
+  );
+  const firstQueuedMs = await confirmWaiters([1]);
   const duplicate = await returning(owners[2]);
   assert.equal((await duplicate.admission).reply.details?.code, 'SESSION_IN_USE');
   const next = await returning(owners[3]);
-  assert.equal(
-    await Promise.race([next.admission.then(() => 'replied'), delay(25, 'queued')]),
-    'queued',
-  );
+  const bothQueuedMs = await confirmWaiters([1, 2]);
 
   let heldReceipt;
   let receiptState;
@@ -155,8 +211,8 @@ try {
     assert.equal(receiptState.get(heldReceipt)?.state, 'RUNNING');
   }
   const cancellationStarted = performance.now();
-  controller.abort();
-  await cancelled;
+  controller.abort(cancellation);
+  assert.equal(await cancelled, 'cancelled');
   if (!afterAdmission) await residents[0].close();
   const admitted = await next.admission;
   const nextAcknowledgedAfterCancelMs = performance.now() - cancellationStarted;
@@ -195,6 +251,8 @@ try {
       ordinaryConnectionsAtStart: 64,
       recoveryConnectionsAtStart: 2,
       cancellationPhase: afterAdmission ? 'awaiting-status-reply' : 'awaiting-admission',
+      firstQueuedMs,
+      bothQueuedMs,
       cancelledOwnerLeftLease,
       nextOwnerAdmitted,
       nextOwnerCode: admitted.reply.details?.code ?? null,
@@ -219,6 +277,10 @@ try {
     await rig?.worker.evaluate(() => globalThis.releaseCancellingStatus?.()).catch(() => {});
   for (const socket of sockets) socket.destroy();
   await Promise.allSettled(clients.map((client) => client.close()));
-  await rig?.close();
-  await new Promise((resolve) => server.close(resolve));
+  try {
+    await rig?.close();
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  }
 }
