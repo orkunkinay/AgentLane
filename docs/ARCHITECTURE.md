@@ -300,7 +300,7 @@ extension start document through Chrome runtime contexts and current tab state.
 It does not infer authority from a title, cached ID or caller URL. Moved, changed,
 missing or multiple start documents fail closed.
 
-Ordinary commands require an unselected target in an unfocused nonminimized window.
+Input and navigation require an unselected target in an unfocused nonminimized window.
 `BACKGROUND_TAB_REQUIRED` requests a human selection of the **AgentLane workspace**
 start tab followed by return to the usual window and fresh observation. Automatic
 recovery must not switch tabs. Explicit operator handback/offer or previously

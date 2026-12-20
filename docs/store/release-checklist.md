@@ -130,7 +130,7 @@ Copy limits were checked on 20 December 2026 against Google's [listing guidance]
 ## Current source selection check
 
 The extension ZIP now contains 23 allowlisted files. Confirm its build-info against
-the exact candidate. Commands require an unselected owned target in an unfocused,
+the exact candidate. Input and navigation require an unselected owned target in an unfocused,
 nonminimized window. Check `BACKGROUND_TAB_REQUIRED` refusal and the human recovery
 instruction. Explicit handback/offer and witnessed sign-in return may select only
 the existing single verified live extension start document. Capture staging needs

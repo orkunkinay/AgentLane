@@ -321,10 +321,18 @@ pointer, window/Space, authentication, visual workflow, durability and ownership
 | Lane window was closed | Reopen AgentLane, click **Create agent window**, leave it unfocused, then ask for `lane_open` in the same conversation. Previous tabs and screenshot tokens are gone. |
 | Browser bridge disconnected | With source 0.2.0, the agent checks `lane_open` status, resumes its surviving tab, and takes a fresh screenshot. Click **Connect browser** if automatic recovery fails. Store 0.1.1 uses the earlier open flow. |
 | Stop all clients in this profile | Choose **Stop browser access**. Inspect incomplete actions and release the held tabs to yourself. New consent is required to reconnect. [Recovery steps](docs/platform/STOP.md) |
+| `BACKGROUND_TAB_REQUIRED` | Select the existing **AgentLane workspace** start tab in the lane and switch back to your usual window. The agent takes a fresh observation before input. |
 | Agent reports stale frame | Take a fresh screenshot before the next input. |
 | Missing host or renderer timeout | Follow [troubleshooting](docs/TROUBLESHOOTING.md); do not copy cookies or switch to desktop input. |
 | Sign-in or another manual step | In updated source, the agent requests a handoff. In AgentLane, click **Open this tab**, finish the step, switch to your usual Chrome window and click **Hand back to agent**. |
-| Share a tab you prepared | In updated source, choose **Prepare a tab to share** in AgentLane, open and prepare the site, then choose **Offer tab to agent**. The agent can discover and adopt that exact tab. |
+| Share a tab you prepared | In updated source, choose **Prepare a tab to share** in AgentLane, open and prepare the site, then wait for the displayed site to finish loading and choose **Offer tab to agent**. The agent can discover and adopt that exact tab. |
+
+In 0.2.0 source, navigation and input require an unselected task tab. A handback,
+an offer or a verified sign-in return can switch from a selected held tab to the
+[workspace start page](docs/platform/TAKEOVER-SCOPE.md) without focusing its window.
+The extension refuses a missing or ambiguous start page. On repeated capture
+failures, explicit `allowLaneSelection` permits a temporary switch from the start
+page to the owned tab and back. Only the final background capture can authorize input.
 
 The lane window and browser bridge are separate. Opening the anchor page by itself
 does not prepare a lane or connect its bridge; use the extension controls and wait
@@ -509,17 +517,3 @@ source features with their own setup and validation limits.
 The [managed task runtime](docs/MANAGED-RUNTIME.md) runs batches of trusted commands
 through a durable queue with automatic admission, optional Codex and Claude Code
 profiles, macOS advisory controls and Linux systemd resource enforcement.
-
-### Background selection in current source
-
-Commands require the owned target to be unselected in an unfocused, unminimized
-lane window. On `BACKGROUND_TAB_REQUIRED`, stop automatic recovery. The person
-selects the existing **AgentLane workspace** start tab in that window, then returns
-to their usual window. Take a fresh observation before continuing.
-
-Explicit operator handback or offering a held tab, and an already-witnessed automatic
-sign-in return, can select the existing single verified live extension start page
-without activating the window. Changed, moved or ambiguous pages are refused.
-The explicit `allowLaneSelection` capture fallback temporarily switches from that
-start page to the owned tab and back. Input uses a fresh frame captured after the
-target is inactive again. This does not establish universal physical non-interruption.

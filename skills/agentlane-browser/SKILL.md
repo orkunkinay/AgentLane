@@ -262,7 +262,7 @@ operator stop controls.
 
 ### Background target selection in current source
 
-Commands require an unselected owned target in an unfocused nonminimized lane.
+Input and navigation require an unselected owned target in an unfocused nonminimized lane.
 On `BACKGROUND_TAB_REQUIRED`, stop automatic recovery. Ask the person to select
 the existing **AgentLane workspace** start tab, then return to their usual window.
 Take a fresh observation before input. Do not switch tabs, activate a window or

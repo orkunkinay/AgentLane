@@ -246,10 +246,14 @@ args = ["/absolute/path/to/AgentLane/src/mcp.js"]</code></pre><button type="butt
               <tr><td>Changing browsing policy</td><td>Close agent sessions, open AgentLane, change mode or list, click <b>Save starting websites</b>. No reload needed.</td></tr>
               <tr><td>Lane window closed</td><td>Click <b>Create agent window</b>, leave it unfocused, then <code>lane_open</code> again in the same conversation. Old tabs and tokens are gone.</td></tr>
               <tr><td>Browser bridge disconnected</td><td>With 0.2.0 source, call <code>lane_open</code> while the extension retries the bridge. If recovery fails or you use store 0.1.1, click <b>Connect browser</b> and retry <code>lane_open</code>. Take a fresh screenshot before input.</td></tr>
+              <tr><td>Background tab required</td><td>In 0.2.0 source, select the existing <b>AgentLane workspace</b> start tab, then switch back to your usual window. The agent takes a fresh observation before input.</td></tr>
               <tr><td>Stale frame reported</td><td>Take a fresh screenshot before the next input.</td></tr>
               <tr><td>Native auth, permission sheet or popup</td><td>Stop at that unsupported boundary and hand off.</td></tr>
             </tbody>
           </table></div>
+          <h3 id="background-return">Handing control back in 0.2.0 source</h3>
+          <p>Keep the task tab unselected for navigation and input. When you hand back or offer a selected tab, AgentLane switches the background window to its own start page. A verified sign-in return can make the same switch. If the page has moved, changed or cannot be identified, the tab stays under your control.</p>
+          <p>If direct capture repeatedly fails, <code>allowLaneSelection</code> permits a temporary switch from the start page to the owned tab and back. The agent can use only a fresh background frame for input.</p>
           <h3>Repeatable local demo</h3>
           <p>A synthetic demo server and a scripted two-minute run exist for verifying your setup without touching real accounts:</p>
           <div class="code"><pre><code>node scripts/demo-server.mjs
@@ -285,7 +289,7 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
           <dl class="defs">
             <dt>Lane</dt><dd>A dedicated normal Chrome window ("AgentLane workspace") in your existing profile. It must stay restored and unfocused while the agent works; a focused or minimized lane is refused.</dd>
             <dt>Owned tab</dt><dd>Each connected MCP process gets one host-assigned session and one tab created inside the lane. Only that tab can be driven. If it moves to another window, ownership is lost and it is detached, never closed.</dd>
-            <dt>Frame token</dt><dd>Every screenshot returns a random single-use token. Each input consumes it, and observed navigation invalidates it. The sequence is screenshot → click → <em>new</em> screenshot → type. Tokens detect reuse and observed navigation; they do not freeze a dynamic page.</dd>
+            <dt>Frame token</dt><dd>An interactive screenshot returns a random single-use token. Inspection without a journal receipt provides no token. Selection, focus changes in the lane, and observed navigation invalidate the frame. The sequence is screenshot → click → <em>new</em> screenshot → type. Tokens detect reuse and observed navigation; they do not freeze a dynamic page.</dd>
             <dt>Capability gate</dt><dd>The extension worker queues commands, checks window state and tab membership, and applies the starting-website policy before any input reaches the page.</dd>
             <dt>Native host &amp; socket</dt><dd>Chrome starts <code>src/native-host.js</code> as a native messaging host. It listens on an owner-only Unix socket (<code>~/.agentlane/browser.sock</code>, directory 0700, socket 0600). The MCP process connects there. No TCP port is opened.</dd>
           </dl>
@@ -305,8 +309,6 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
           </ul>
           <p>Full threat table: <a href="https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>. This repository has no hosted security-reporting service yet; when filing bugs provide versions, a synthetic reproduction and redacted logs, never real account screenshots or profiles.</p>
         </section>
-
-        <p>Current source commands require the task tab to be unselected in the unfocused, unminimized lane. On <code>BACKGROUND_TAB_REQUIRED</code>, the person selects the existing <strong>AgentLane workspace</strong> start tab and returns to their usual window, then obtains a fresh observation. Ordinary agent recovery cannot switch tabs. Explicit handback/offer or an already-witnessed sign-in return can select only the single verified existing extension start page. Changed, moved or ambiguous cases are refused. Explicit <code>allowLaneSelection</code> capture fallback switches from that start page to the owned tab and back, with the final input frame captured after the target is inactive again.</p>
 
         <section id="stop-access">
           <h2>Stop browser access for this profile</h2>
