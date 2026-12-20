@@ -76,6 +76,11 @@ jobs:
       - run: npm run example:objective
       - run: npm run test:platform
         if: runner.os == 'macOS'
+      - name: Verify application receipts across both transports
+        if: runner.os == 'macOS'
+        run: |
+          node experiments/application-receipts.mjs
+          node experiments/chrome-receipts.mjs
   isolated-images:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -91,6 +96,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.24.0'
+      - name: Verify worker isolation and the opt-in recovery policy
+        run: node scripts/check-deployment.mjs
       - name: Build separate worker and gateway targets
         run: |
           docker build --target runtime -f deploy/worker/Dockerfile -t "$RUNTIME_TAG" .
