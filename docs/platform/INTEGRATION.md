@@ -19,6 +19,7 @@ host pressure and concurrent workloads.
 | `a69d6d1` | 698/700 | [31/31](results/qualification-31.json) | A process cleanup test still saw a PID. The editor history fixture exceeded 15 seconds. |
 | `525363b` | 754/754 | [30/31](results/qualification-31-files-disclosure.json) | The transfer fixture raced disclosure restoration. See [the fix](#file-fixture-disclosure). |
 | `9cd0f7b` | 757/757 on Node 24, 756/757 on Node 22 | [31/31 extracted](results/qualification-31-release-source.json) | The snapshot CLI test parsed the Node 22 SQLite warning as part of the JSON response. |
+| `f876f9c` | 758/758 on each runtime | [31/31 extracted](results/qualification-31-final.json) | None. Matched external verification receipts on Node 22 and 24. |
 
 ## Packaged browser checks
 
@@ -87,6 +88,11 @@ The Node 24 extraction required that receipt before offline installation.
 The source ZIP had SHA-256
 `d512e35384d7c27c2781f96967047d58e3dc88f746a997404beb166e5cfc9721`.
 The extracted tree reproduced both the extension and 34-file website ZIPs.
+The [final extracted run](results/qualification-31-final.json) passed all
+31 cases in 402.948 combined seconds. It used the same case order, flags,
+instrumentation, extension digest and isolated engine tree as the earlier
+extracted run. The local CI receipt check rejected empty, malformed,
+wrong-revision and unchecked output, then accepted the matching receipt.
 All three archives passed the offline scan. CycloneDX schema validation and
 comparison with the lock and notices covered all 102 packages. The unchanged
 lock had zero reported npm advisories, 102 verified registry signatures and

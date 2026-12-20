@@ -34,8 +34,9 @@ The reviewed runtime is `f876f9c1111c9fe0610f947e472a89ec7be63e2f`.
 The [release checks](results/release-checks.json) bind tests and archives to
 that revision. Node 22.13.0 passed 758/758 in the checkout and Node 24.18.0
 passed 758/758 in the extracted tree. The [personal matrix](PERSONAL-MATRIX.md)
-passed 40/40 on the same extension bytes. See [integration evidence](INTEGRATION.md)
-for the browser runs. The local delivery receipt lists any subsequent
+passed 40/40 on the same extension bytes. All [31 extracted browser and
+example cases](results/qualification-31-final.json) passed. See [integration
+evidence](INTEGRATION.md) for prior failures. The local delivery receipt lists any subsequent
 documentation and evidence changes. Authenticate the delivered archive
 independently before use.
 

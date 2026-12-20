@@ -111,7 +111,10 @@ clean `e4e87b4` checkout [passed all 28](results/qualification-28-storage.json).
 The expanded [30-case round](results/qualification-30.json) recorded an
 initial settings race. [Three focused reruns](results/popup-loading.json)
 passed after the popup waited for current policy.
-The [31-case round](results/qualification-31.json) passed all browser and
-example cases, including the race for a shared application receipt.
+The [initial 31-case round](results/qualification-31.json) passed all browser
+and example cases, including the race for a shared application receipt.
+The [later transfer failure](results/qualification-31-files-disclosure.json)
+led to a popup-driven consent fixture. Both the [first extracted run](results/qualification-31-release-source.json)
+and the [verified source repeat](results/qualification-31-final.json) passed 31/31.
 See [integration results](INTEGRATION.md) for the accompanying
 Node tests, exact archive hashes and earlier failures. Hosted CI is separate.

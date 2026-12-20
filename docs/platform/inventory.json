@@ -259,7 +259,8 @@
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
         "docs/platform/QUALIFICATION.md",
-        "docs/platform/results/qualification.json"
+        "docs/platform/results/qualification.json",
+        "docs/platform/results/qualification-31-final.json"
       ],
       "limitations": "The integrated ZIP passed MCP navigation, ownership, dropdowns, boundaries and file transfer. Both personal matrix reports retain their actual outcomes. Physical input, closed shadow roots and arbitrary native controls remain limited."
     },
@@ -766,7 +767,8 @@
         "docs/platform/QUALIFICATION.md",
         "docs/platform/results/qualification.json",
         "docs/platform/results/qualification-31-release-source.json",
-        "docs/platform/results/release-checks.json"
+        "docs/platform/results/release-checks.json",
+        "docs/platform/results/qualification-31-final.json"
       ],
       "limitations": "The extracted macOS arm64 source passed declared type, discovery and example checks. The eight MCP tools and 18 scoped SDK methods carry different authority. No registry release or remote general-purpose API."
     },
@@ -945,7 +947,8 @@
         "docs/platform/results/takeover-scope.json",
         "docs/platform/results/virtual-editing.json",
         "docs/platform/results/qualification-31-release-source.json",
-        "docs/platform/results/selected-observation.json"
+        "docs/platform/results/selected-observation.json",
+        "docs/platform/results/qualification-31-final.json"
       ],
       "limitations": "Virtual desktop, private network denial, scripted cost, local models, browser soak and two completed 12h and 15h split-worker trials recorded. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -986,7 +989,8 @@
       "benchmarks": [
         "docs/platform/results/receipt-race.json",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/qualification-31-release-source.json"
+        "docs/platform/results/qualification-31-release-source.json",
+        "docs/platform/results/qualification-31-final.json"
       ],
       "limitations": "The static pages passed all 12 local previews. Handback and homepage layouts were visually reviewed at 390 and 1440 pixels. Store media and submission records remain historical. No live website or account changes."
     },
@@ -1038,7 +1042,8 @@
         "docs/platform/results/qualification-31-release-source.json",
         "docs/platform/results/personal-matrix.json",
         "docs/platform/results/current-images.json",
-        "docs/platform/results/release-checks.json"
+        "docs/platform/results/release-checks.json",
+        "docs/platform/results/qualification-31-final.json"
       ],
       "limitations": "Private local qualification covers two Node runtimes on macOS arm64, fresh source builds, checked ZIP contents, dependency scans and migration fixtures. Hosted CI, native AMD64 testing, publisher identity, store review and publication are separate gates."
     },
@@ -1725,7 +1730,8 @@
         "docs/platform/results/selected-observation.json",
         "docs/platform/results/current-images.json",
         "docs/platform/results/virtual-editing.json",
-        "docs/platform/results/amd64-locks.json"
+        "docs/platform/results/amd64-locks.json",
+        "docs/platform/results/qualification-31-final.json"
       ],
       "limitations": "Independent source review within this project. The review closes identified defects within the tested scope and records outstanding deployment and measurement limits. It confers no third-party certification."
     }
