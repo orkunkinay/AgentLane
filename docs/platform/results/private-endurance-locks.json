@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "revision": "c2e42896101c937ad4cbdccde3052adc99368989",
+  "started": "2026-12-20T07:45:35.037Z",
+  "finished": "2026-12-20T17:45:55.993Z",
+  "measuredIntervalMs": 36001469,
+  "wallClockMs": 36020956,
+  "cycles": 240,
+  "intervalMs": 150000,
+  "images": {
+    "worker": "sha256:d362dc46dcb7dd7e9c3fa287eb2c0f73d1419f91f93aecb8efe38f1bed10b5fa",
+    "gateway": "sha256:be1ef00d26289bf7870e8e4bfd372a31630504f0c0df4462b8edc2da7903873f",
+    "fixture": "sha256:f291d2d1261582ae0dda0e2cac460de0114044fab855f1fca3f87db9c196fc95"
+  },
+  "substrate": {
+    "platform": "Docker Desktop 4.83.0 (234302)",
+    "engine": "29.6.2",
+    "architecture": "arm64",
+    "kernel": "6.12.76-linuxkit"
+  },
+  "limits": {
+    "cpus": 2,
+    "memoryBytes": 2147483648,
+    "pids": 256,
+    "slots": 1,
+    "networkMode": "none"
+  },
+  "security": {
+    "offHostRoutes": 0,
+    "loopbackOnly": true,
+    "readOnlySocketMount": true,
+    "directTcp": "ENETUNREACH",
+    "metadataTcp": "ENETUNREACH",
+    "udp53": "ENETUNREACH",
+    "unlistedConnect": 403
+  },
+  "results": {
+    "verifiedObjectives": 240,
+    "uniqueJobIds": 240,
+    "duplicateSubmissionsPrevented": 240,
+    "metricsChecks": 240,
+    "ledgerRootGets": 240,
+    "ledgerDelayedGets": 1,
+    "ledgerOtherRequests": 0,
+    "failures": [],
+    "recordedHostGaps": []
+  },
+  "recovery": {
+    "requestReachedFixture": true,
+    "unknownPreserved": true,
+    "duplicateRequests": 0,
+    "resolution": {
+      "id": "interrupted-read",
+      "outcome": "failed",
+      "attempt": "6910725e-035d-45d2-82dc-a3516f094b6e",
+      "epoch": 0,
+      "evidenceDigest": "8305b415f5c5a2dcdf510693b164e77b3b1823cfbb70a0a2bcb9eef42582ef97"
+    }
+  },
+  "resources": {
+    "scope": "Worker container cgroup includes worker/browser descendants; controller RSS is separate. Samples occur after each cycle; cgroup peak is cumulative. Gateway/fixture and whole host are excluded.",
+    "cgroupPeakBytes": 355217408,
+    "sampledCgroupCurrentBytes": {
+      "min": 115621888,
+      "max": 287584256
+    },
+    "sampledControllerRssBytes": {
+      "min": 15581184,
+      "max": 46710784
+    },
+    "sampledPids": {
+      "min": 19,
+      "max": 19
+    },
+    "cycleElapsedMs": {
+      "min": 838,
+      "max": 7225,
+      "p95": 3490
+    },
+    "lastMemoryEvents": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+    "lastCpuStat": "usage_usec 481456475\nuser_usec 340291285\nsystem_usec 141165190\nnice_usec 0\nnr_periods 78934\nnr_throttled 252\nthrottled_usec 23232417\nnr_bursts 0\nburst_usec 0",
+    "lastCpuPressure": "some avg10=0.36 avg60=0.06 avg300=0.01 total=6277113\nfull avg10=0.36 avg60=0.06 avg300=0.01 total=5785143",
+    "lastMemoryPressure": "some avg10=0.54 avg60=0.11 avg300=0.06 total=10832157\nfull avg10=0.54 avg60=0.11 avg300=0.06 total=10807860"
+  },
+  "cleanup": {
+    "report": true,
+    "logWorkerAndGatewayRemoved": true,
+    "logStateAndGatewayVolumesRemoved": true,
+    "exitZeroAndCliAbsenceVerifiedByCoordinator": true,
+    "reviewUsedNoDockerCommands": true,
+    "coordinatorVerifiedNoProjectContainersIncludingStopped": true,
+    "coordinatorVerifiedNoProjectVolumesOrNetworks": true
+  },
+  "evidence": {
+    "report": "artifacts/platform/al-private-8cc11641-9540-4f08-ae6c-1ca93d3514d9-endurance.json",
+    "reportSha256": "1ecea8fa190ef6aee6c0978398053a342d8d1a7240756f2959c5212ccfe677cf",
+    "log": "artifacts/platform/locks-arm-4.log",
+    "logSha256": "3cbb3a2caf26c2deffe413f97de320fa3dd7aed938031eea1f88f6061a4b69d0"
+  },
+  "limitations": [
+    "Synthetic low-duty arm64 Docker Desktop qualification of these exact older images; not latest source or native Linux/amd64 qualification.",
+    "Independent HTTPS truth and controlled worker termination cover collection/reconciliation, not arbitrary Internet availability or mutation safety.",
+    "No model inference, article-record extraction, hostile-tenant isolation or physical human noninterruption was measured.",
+    "No recorded host gaps does not establish continuous service availability."
+  ],
+  "buildInputs": "720ceadababc418b38846c6d4049d6ba248ba358"
+}
