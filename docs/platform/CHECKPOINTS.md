@@ -30,6 +30,15 @@ consumes an operation from the active objective. A session with
 a lost acknowledgement instead reports an unknown outcome and stays fenced.
 Check the application directly before starting any new work.
 
+In Chrome, `RECEIPT_CONFLICT` means this request never reached browser input
+but another operation reserved the same receipt. The SDK holds further
+mutations for the exact marker and committed receipt. A checkpoint retains
+the attempt and consumes its action ID. The local step count stays unchanged.
+On resume the objective can verify the result without claiming a local click.
+For an external checkpoint implementation, implement `conflicted()` to retain
+this verification requirement atomically. Without that method the SDK
+refuses a protected step before asking for approval.
+
 An objective stores the action fingerprint for an outstanding verification.
 After reopening the same run, the SDK checks the expected marker before
 selecting another step. Each rule ID can be used at most once per objective,

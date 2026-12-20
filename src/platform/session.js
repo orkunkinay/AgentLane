@@ -391,7 +391,14 @@ export function executionSession({
         throw Error('Missing input receipt');
     } catch (error) {
       if (error?.details?.mayHaveExecuted === false) {
-        checkpoint?.refused();
+        if (error.details.code === 'RECEIPT_CONFLICT' && receipts.forMarker(request.expect)) {
+          // This request was refused, but another attempt may be in flight.
+          // Avoid alternative input until both sources of evidence agree.
+          pendingVerification = request.expect;
+          totals.denials++;
+          emit('action.refused', { code: 'RECEIPT_CONFLICT' });
+          checkpoint?.conflicted();
+        } else checkpoint?.refused();
         throw error;
       }
       uncertain = true;
@@ -460,6 +467,8 @@ export function executionSession({
     if (steps >= policy.budgets.steps) throw denied('BUDGET_EXHAUSTED');
     const state = current ?? (await read(actionRoles(rule, expected)));
     if (observed(state, expected)) return satisfied(rule, expected);
+    if (rule.receipt && checkpoint && typeof checkpoint.conflicted !== 'function')
+      throw denied('CHECKPOINT_REFUSED');
     const target = resolve(state, rule);
     if (!target || choice.revision !== state.revision || target.ref !== choice.target.ref)
       throw denied('TARGET_CHANGED');
@@ -697,8 +706,8 @@ export function executionSession({
       }
     } catch (e) {
       if (e?.details?.mayHaveExecuted) return finish('unknown');
-      if (e?.details?.code === 'RECEIPT_REQUIRED')
-        return finish('unverified', { verificationError: 'RECEIPT_REQUIRED' });
+      if (['RECEIPT_REQUIRED', 'RECEIPT_CONFLICT'].includes(e?.details?.code))
+        return finish('unverified', { verificationError: e.details.code });
       if (e?.details?.code === 'BUDGET_EXHAUSTED' || terminal === 'BUDGET_EXHAUSTED')
         return finish('budget_exhausted');
       if (local.size) return finish('blocked', { stopReason: safeError(e).code });

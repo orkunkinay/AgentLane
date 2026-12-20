@@ -338,6 +338,7 @@ export interface CheckpointAttempt {
   used(id: string): boolean;
   before(id: string): void;
   refused(): void;
+  conflicted?(): void;
   committed(): void;
   stepVerified(actionId: string): void;
   verified(): void;

@@ -286,6 +286,22 @@ export function openCheckpoints({ directory, secret }) {
           ).run(identity);
         });
       },
+      conflicted() {
+        transaction(() => {
+          const current = row();
+          if (
+            !current.pending ||
+            current.state !== 'dispatched' ||
+            !checked.actions.some((a) => a.receipt && actionHash(a.id) === current.pending)
+          )
+            fail();
+          // A different attempt may own the effect. Keep the action spent
+          // and require evidence on resume, without crediting a local step.
+          db.prepare('UPDATE objective SET verification=pending,pending=NULL WHERE id=?').run(
+            identity,
+          );
+        });
+      },
       committed() {
         transaction(() => {
           const current = row();

@@ -276,3 +276,80 @@ test('a restarted attempt verifies a held receipt before accepting even a differ
   for (const file of readdirSync(directory))
     assert(!readFileSync(join(directory, file)).includes(save.receipt));
 });
+
+function conflictingBroker(h) {
+  h.backend.perform = async () => {
+    const error = new Error('private broker details');
+    error.details = { code: 'RECEIPT_CONFLICT', mayHaveExecuted: false };
+    throw error;
+  };
+}
+test('a conflicting application operation holds fallback inputs without claiming a local effect', async (t) => {
+  const h = await fixture(t);
+  conflictingBroker(h);
+  await assert.rejects(
+    h.session.execute('save'),
+    (error) =>
+      error.code === 'RECEIPT_CONFLICT' &&
+      error.details.retrySafe === false &&
+      error.details.mayHaveExecuted === false &&
+      !JSON.stringify(error).includes('private broker'),
+  );
+  assert.equal(h.session.stats().denials, 1);
+  assert.equal(h.session.stats().unknown, false);
+  assert.equal(h.session.stats().pendingVerification, true);
+  assert.deepEqual(h.inputs, []);
+  for (const run of [
+    () => h.session.execute('next'),
+    () => h.session.navigate(url),
+    () => h.session.scroll('down'),
+  ])
+    await assert.rejects(run(), matches('VERIFICATION_REQUIRED'));
+  h.state.items.push(item(marker));
+  await assert.rejects(h.session.waitFor(marker, 0), matches('RECEIPT_REQUIRED'));
+  assert(h.session.stats().pendingVerification);
+  h.ledger.verify = 'committed';
+  assert.equal(await h.session.waitFor(marker, 0), true);
+  assert.equal(h.session.stats().pendingVerification, false);
+  assert.deepEqual(h.inputs, []);
+  assert.deepEqual(
+    h.challenges.map((c) => c.phase),
+    ['before', 'verify', 'verify'],
+  );
+  assert(!JSON.stringify(h.events).includes(save.receipt));
+});
+test('a conflicting checkpoint requires independent evidence on resume and credits zero local steps', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'receipt-conflict-')),
+    secret = randomBytes(32);
+  let store = openCheckpoints({ directory, secret });
+  t.after(() => {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const run = (h) => h.session.agent('Save and finish', { goal, runId: 'contested', timeoutMs: 0 });
+  const first = await fixture(t, { checkpoints: store });
+  conflictingBroker(first);
+  const result = await run(first);
+  assert.equal(result.status, 'unverified');
+  assert.equal(result.verificationError, 'RECEIPT_CONFLICT');
+  assert.equal(result.steps, 0);
+  assert.equal(result.budget.attempts, 1);
+  await first.session.close();
+  store.close();
+  store = openCheckpoints({ directory, secret });
+  const next = await fixture(t, { checkpoints: store });
+  next.state.items.push(item(goal));
+  assert.equal((await run(next)).verificationError, 'VERIFICATION_REQUIRED');
+  next.state.items.push(item(marker));
+  assert.equal((await run(next)).verificationError, 'RECEIPT_REQUIRED');
+  next.ledger.verify = 'committed';
+  const settled = await run(next);
+  assert.equal(settled.status, 'verified');
+  assert.equal(settled.steps, 0);
+  assert.equal(settled.budget.attempts, 1);
+  assert.equal(next.reviews.length + next.inputs.length + next.inferences.length, 0);
+  assert.deepEqual(
+    next.challenges.map((c) => c.phase),
+    ['verify', 'verify'],
+  );
+});
