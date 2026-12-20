@@ -149,7 +149,10 @@ export class AttentionFirewall {
   inspect(operation, ownerContext) {
     return this.#assess(operation, ownerContext).decision;
   }
-  #assess(operation, { owner, competing = false, captureReserved = false } = {}) {
+  #assess(
+    operation,
+    { owner, competing = false, captureReserved = false, visualFrame = false } = {},
+  ) {
     if (!Object.hasOwn(this.rules, operation)) return { decision: 'unsupported' };
     // Zero-cost observations, job stops and owned-target cleanup remain available during suspension.
     const cost = this.rules[operation];
@@ -180,8 +183,14 @@ export class AttentionFirewall {
       allowance.at = now;
       this.owners.set(owner, allowance);
     }
-    const sharedMissing = Math.max(0, cost - this.budget);
-    const ownerMissing = competing && allowance ? Math.max(0, cost - allowance.units) : 0;
+    // A visual input immediately following a frame costs one more unit.
+    // Pace the observation before it exists. Debit only the actual cost and
+    // leave the remaining unit available to other work. Never queue a key
+    // or click, promise a reserved credit, or skip policy on the next input.
+    const threshold =
+      visualFrame && captureReserved && operation === 'screenshot' ? cost + 1 : cost;
+    const sharedMissing = Math.max(0, threshold - this.budget);
+    const ownerMissing = competing && allowance ? Math.max(0, threshold - allowance.units) : 0;
     if (sharedMissing || ownerMissing) {
       resource.scope = sharedMissing ? 'shared' : 'owner';
       // Estimate the earliest refill at the current rate. Other arrivals can spend it first.

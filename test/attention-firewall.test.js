@@ -367,3 +367,77 @@ test('a competing spender cannot extend refill admission beyond the original win
   assert.equal(checks, 35);
   assert.equal(gate.observations, 0);
 });
+
+test('visual frame pacing leaves one input unit without holding or charging it', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-visual-pace-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const competing of [false, true]) {
+    for (const unitsPerSecond of [12, 40]) {
+      let now = 0;
+      const gate = new AttentionFirewall('browser', {
+        directory,
+        policy: () => ({ unitsPerSecond, allowExpensive: true }),
+        clock: () => now,
+        free: () => 1e9,
+      });
+      const owner = { owner: {}, competing };
+      const frame = { ...owner, captureReserved: true, visualFrame: true };
+      const remaining = competing ? 24 : 48;
+      for (let i = 0; i < remaining / 2 - 1; i++) gate.require('structure', owner);
+      const ms = Math.ceil((competing ? 2000 : 1000) / unitsPerSecond);
+      assert.throws(
+        () => gate.require('screenshot', frame),
+        (error) =>
+          error.details?.resource?.scope === (competing ? 'owner' : 'shared') &&
+          error.details.resource.retryAfterMs === ms &&
+          !error.details.mayHaveExecuted,
+      );
+      now = ms;
+      gate.require('screenshot', frame);
+      gate.require('type', owner);
+      assert.throws(
+        () => gate.require('type', owner),
+        (e) => e.details.code === 'RESOURCE_BUSY',
+      );
+    }
+  }
+});
+test('visual pacing leaves shared capacity spendable and does not exempt the following input', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-visual-pace-shared-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const gate = new AttentionFirewall('browser', {
+    directory,
+    policy: () => ({ unitsPerSecond: 12, allowExpensive: true }),
+    clock: () => 0,
+    free: () => 1e9,
+  });
+  for (let i = 0; i < 22; i++) gate.require('screenshot', { captureReserved: true });
+  gate.require('click');
+  const source = { owner: {}, competing: true };
+  gate.require('screenshot', { ...source, captureReserved: true, visualFrame: true });
+  gate.require('scroll', { owner: {}, competing: true });
+  assert.throws(
+    () => gate.require('click', source),
+    (e) => e.details.resource.scope === 'shared',
+  );
+  gate.require('handoff', source);
+});
+test('no extra unit is required for a scoped frame or other queued document reads', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'agentlane-visual-pace-scoped-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const op of ['semantic', 'semanticAction', 'screenshot', 'structure', 'downloadText']) {
+    const gate = new AttentionFirewall('browser', {
+      directory,
+      policy: () => ({ unitsPerSecond: 12, allowExpensive: true }),
+      clock: () => 0,
+      free: () => 1e9,
+    });
+    const owner = { owner: {}, competing: true, captureReserved: true };
+    for (let i = 0; i < 11; i++) gate.require('structure', owner);
+    gate.require(op, { ...owner, visualFrame: op !== 'screenshot' });
+    assert.throws(
+      () => gate.require('click', owner),
+      (e) => e.details.resource.scope === 'owner',
+    );
+  }
+});
