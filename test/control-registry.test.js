@@ -1,9 +1,73 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { ControlRegistry } from '../src/control-registry.js';
+
+test('control snapshots and handoff replies expose only their reviewed metadata columns', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'control-projection-'));
+  const registry = new ControlRegistry(join(root, 'control'), true);
+  t.after(() => {
+    registry.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  // Simulate an additive migration by a newer writer in the same private directory.
+  const marker = 'private_' + randomUUID();
+  for (const table of ['agent', 'action', 'handoff'])
+    registry.db.exec('ALTER TABLE ' + table + ' ADD COLUMN private_context TEXT');
+  const id = registry.start(['browser']);
+  const action = registry.begin(id, 'browser', 'open');
+  registry.finish(action, 0, 'acknowledged', 7);
+  registry.requestHandoff(id, 'browser', 'assist-1', 'authentication');
+  for (const table of ['agent', 'action', 'handoff']) {
+    registry.db.prepare('UPDATE ' + table + ' SET private_context=?').run(marker);
+    assert.equal(registry.db.prepare('SELECT private_context AS v FROM ' + table).get().v, marker);
+  }
+  const snapshot = registry.readSnapshot(() => ({
+    agents: registry.list(),
+    pending: registry.pendingHandoffs(),
+    summary: registry.attentionSummary(),
+    observation: registry.controlObservation(id),
+    history: registry.history(id),
+  }));
+  assert.equal(JSON.stringify(snapshot).includes(marker), false);
+  assert.deepEqual(Object.keys(snapshot.agents[0]).sort(), [
+    'adapters',
+    'control',
+    'heartbeat',
+    'id',
+    'rss',
+    'seen',
+  ]);
+  assert.deepEqual(Object.keys(snapshot.history[0]).sort(), [
+    'adapter',
+    'elapsed',
+    'intent',
+    'outcome',
+    'started',
+  ]);
+  for (const handoff of [
+    snapshot.pending[0],
+    registry.handoffStatus(id, 'assist-1'),
+    registry.checkHandoff(id, 'browser', 'assist-1', 'authentication'),
+    registry.requestHandoff(id, 'browser', 'assist-1', 'authentication'),
+    registry.decideHandoff(id, 'assist-1', 'take'),
+    registry.decideHandoff(id, 'assist-1', 'handback'),
+  ]) {
+    assert.deepEqual(Object.keys(handoff).sort(), [
+      'adapter',
+      'agent',
+      'reason',
+      'request',
+      'state',
+      'updated',
+    ]);
+    assert.equal(JSON.stringify(handoff).includes(marker), false);
+  }
+  assert.equal(registry.handoffStatus(id, 'assist-1').state, 'returned');
+});
 
 test('registry admissions and handoffs roll back on busy commits', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'agentlane-registry-busy-'));

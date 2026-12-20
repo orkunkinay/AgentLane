@@ -108,7 +108,7 @@ export class ControlRegistry {
       if (this.db.prepare('SELECT count(*) AS n FROM agent').get().n >= 128)
         throw Error('Runtime connection limit.');
       this.db
-        .prepare("INSERT INTO agent VALUES(?,?,?,?,'enabled')")
+        .prepare("INSERT INTO agent(id,adapters,seen,rss,control) VALUES(?,?,?,?,'enabled')")
         .run(id, adapters.join(', '), now, process.memoryUsage.rss());
       this.db.exec('COMMIT');
       return id;
@@ -166,7 +166,7 @@ export class ControlRegistry {
   }
   list() {
     return this.db
-      .prepare('SELECT * FROM agent ORDER BY seen DESC')
+      .prepare('SELECT id,adapters,seen,rss,control FROM agent ORDER BY seen DESC')
       .all()
       .map((row) => ({ ...row, heartbeat: Date.now() - row.seen < 10000 ? 'recent' : 'stale' }));
   }
@@ -187,7 +187,9 @@ export class ControlRegistry {
     if (!owner || owner.control !== 'enabled' || !owner.adapters.split(', ').includes(adapter))
       throw Error('Unavailable connection or adapter.');
     const prior = this.db
-      .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
+      .prepare(
+        'SELECT agent,adapter,request,reason,state,updated FROM handoff WHERE agent=? AND request=?',
+      )
       .get(agent, request);
     if (prior) {
       if (prior.reason !== reason || prior.adapter !== adapter)
@@ -224,7 +226,9 @@ export class ControlRegistry {
       const prior = this.#handoffAdmission(agent, adapter, request, reason);
       if (!prior)
         this.db
-          .prepare("INSERT INTO handoff VALUES(?,?,?,?,'waiting',?)")
+          .prepare(
+            "INSERT INTO handoff(agent,adapter,request,reason,state,updated) VALUES(?,?,?,?,'waiting',?)",
+          )
           .run(agent, adapter, request, reason, Date.now());
       const status = prior ?? this.handoffStatus(agent, request);
       this.db.exec('COMMIT');
@@ -240,7 +244,9 @@ export class ControlRegistry {
   }
   #handoffStatus(agent, request) {
     const row = this.db
-      .prepare('SELECT * FROM handoff WHERE agent=? AND request=?')
+      .prepare(
+        'SELECT agent,adapter,request,reason,state,updated FROM handoff WHERE agent=? AND request=?',
+      )
       .get(agent, request);
     if (!row) throw Error('Unknown assistance request.');
     return row;
@@ -248,7 +254,7 @@ export class ControlRegistry {
   pendingHandoffs() {
     return this.db
       .prepare(
-        "SELECT h.* FROM handoff h JOIN agent a ON a.id=h.agent WHERE h.state IN ('waiting','human_control') AND a.control IN ('enabled','paused') ORDER BY h.updated LIMIT 128",
+        "SELECT h.agent,h.adapter,h.request,h.reason,h.state,h.updated FROM handoff h JOIN agent a ON a.id=h.agent WHERE h.state IN ('waiting','human_control') AND a.control IN ('enabled','paused') ORDER BY h.updated LIMIT 128",
       )
       .all();
   }
@@ -268,7 +274,7 @@ export class ControlRegistry {
       .prepare(
         `UPDATE handoff SET state=?,updated=? WHERE agent=? AND request=? AND state=?
          AND EXISTS (SELECT 1 FROM agent WHERE id=handoff.agent AND control IN ('enabled','paused'))
-         RETURNING *`,
+         RETURNING agent,adapter,request,reason,state,updated`,
       )
       .get(to, Date.now(), agent, request, from);
     if (!result) throw Error('Assistance request state changed.');
