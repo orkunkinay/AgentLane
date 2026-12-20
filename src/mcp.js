@@ -246,7 +246,7 @@ tool(
 );
 tool(
   'lane_screenshot',
-  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. An observation-only screenshot has no frame token. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token. Set guardPoint to bind a frame to a plain click at that point and recheck nearby pixels before pressing. By default pixel capture preserves tab selection. Set allowLaneSelection only to permit guarded staging in the unfocused agent window if direct capture repeatedly fails.',
+  'Observe actual rendered page pixels. Use its frame token in exactly one next input action. An observation-only screenshot has no frame token. Coordinates are CSS pixels. Choose structure for a bounded list of accessibility roles and their hierarchy without pixels or an input token. Set guardPoint to bind a frame to a plain click at that point and recheck nearby pixels before pressing. By default pixel capture preserves tab selection. Set allowLaneSelection only to permit temporarily switching from the AgentLane start page to this tab and back in the unfocused agent window after repeated failures. Input requires an unselected tab.',
   {
     format: z.enum(['pixels', 'structure']).optional(),
     allowLaneSelection: z.boolean().optional(),

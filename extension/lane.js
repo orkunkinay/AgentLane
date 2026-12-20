@@ -363,7 +363,7 @@ export class Lane {
   async owned(
     session,
     allowDetached = false,
-    { settled = !allowDetached, frameReady = false } = {},
+    { settled = !allowDetached, frameReady = false, background = false } = {},
   ) {
     const s = this.sessions.get(session);
     if (!s)
@@ -382,6 +382,7 @@ export class Lane {
     if ((frameReady || (s.reconciled && settled)) && s.control !== 'HUMAN_CONTROL')
       this.assertDocumentSettled(tab);
     if (frameReady && s.scope) checkDocument(s.scope, tab.url);
+    if (background) this.requireBackground(s, tab);
     if (s.detached && !allowDetached) {
       this.assertOwner(s);
       if (s.detachReason !== 'target_closed')
@@ -617,7 +618,8 @@ export class Lane {
     const effect =
       /^(Input\.|Page\.navigate$)/.test(method) ||
       (method === 'Runtime.callFunctionOn' && !['followHere', 'semantic'].includes(operation?.op));
-    if (effect) this.requireBackground(owner, tab);
+    if (effect || (method === 'Page.captureScreenshot' && operation?.inputFrame))
+      this.requireBackground(owner, tab);
     let timer;
     try {
       if (operation && effect) operation.dispatched = true;
@@ -700,7 +702,7 @@ export class Lane {
     );
   }
   requireBackground(s, tab) {
-    if (tab.active === false && !s.operation?.selectionChanged) return;
+    if (tab.active === false && !(s.operation?.active && s.operation.selectionChanged)) return;
     clearObservation(s);
     throw backgroundRequired();
   }
@@ -1519,6 +1521,7 @@ export class Lane {
     }
     const s = await this.owned(session, false, {
       frameReady: !['navigate', 'structure'].includes(op),
+      background: op === 'semanticReview',
     });
     if (
       context.expectedOwner &&
@@ -1608,6 +1611,7 @@ export class Lane {
         );
       // Current Chrome can capture the owned surface without changing tab selection.
       // Keep capture serialization for bounded compositor pressure.
+      context.inputFrame = !inspectionOnly && s.access !== 'observe';
       let selectedForCapture = false;
       clearObservation(s);
       for (let attempt = 0; attempt < 8; attempt++) {
@@ -1629,28 +1633,21 @@ export class Lane {
           )
             throw e;
           if (attempt === 1 && args.allowLaneSelection === true) {
-            await this.assertLane();
-            await this.owned(session);
-            const [active] = await this.api.tabs.query({ windowId: this.windowId, active: true });
-            const managed =
-              active &&
-              (active.url === this.api.runtime.getURL('anchor.html') ||
-                [...this.sessions.values()].some(
-                  (owner) => owner.tabId === active.id && owner.control === 'AGENT_CONTROL',
-                ));
-            if (!managed) throw Error('Cannot stage a capture while an unmanaged tab is selected.');
-            if (active.id !== s.tabId) {
-              await this.tabEdit(
-                () => this.api.tabs.update(s.tabId, { active: true }),
-                session,
-                false,
-                s,
-              );
-              selectedForCapture = true;
-            }
+            if (!context.inputFrame || scope || context.selectionChanged)
+              throw backgroundRequired();
+            const selection = new WorkspaceSelection(this, s, () => this.assertOwner(s));
+            // Give the surface a chance to render. No image taken during
+            // selection can authorize input on the background document.
+            await selection.select(true);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            await selection.select(false);
+            selection.check();
+            context.selectionChanged = false;
+            selectedForCapture = true;
+          } else {
+            // A provisional navigation target can temporarily lack a surface.
+            await new Promise((resolve) => setTimeout(resolve, 150));
           }
-          // Observation only: provisional navigation targets may temporarily lack a surface.
-          await new Promise((resolve) => setTimeout(resolve, 150));
           await this.assertLane();
           await this.owned(session);
           continue;
@@ -1668,8 +1665,9 @@ export class Lane {
           await new Promise((resolve) => setTimeout(resolve, this.captureSettleMs));
         if (this.cancelled.has(session)) throw Error('Session disconnected');
         await this.assertLane();
-        await this.owned(session, false, { frameReady: true });
+        await this.owned(session, false, { frameReady: true, background: context.inputFrame });
         this.assertOwner(s);
+        if (context.inputFrame && context.selectionChanged) throw backgroundRequired();
         if (revision !== s.navigationRevision) continue;
         s.frame = inspectionOnly ? null : crypto.randomUUID();
         if (scope)

@@ -1358,7 +1358,7 @@ test('takeover during close preparation preserves the exact owned tab', async ()
   assert(f.tabs.has(1));
 });
 
-test('target capture preserves inactive tabs and staged fallback requires a managed selection', async () => {
+test('target capture preserves selection and staged fallback only borrows the exact start tab', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });
   const shot = await f.run('a', 'screenshot');
@@ -1371,15 +1371,20 @@ test('target capture preserves inactive tabs and staged fallback requires a mana
       throw Error('Unable to capture screenshot');
     return original(t, m, p);
   };
-  f.lane.api.runtime = { getURL: () => 'chrome-extension://test/anchor.html' };
-  f.lane.api.tabs.query = async () => [{ id: 77, url: 'https://human.invalid/' }];
-  await assert.rejects(f.run('a', 'screenshot', { allowLaneSelection: true }), /unmanaged/);
+  const { switched, anchor } = workspaceStart(f, true);
+  const start = anchor.url;
+  anchor.url = 'https://human.invalid/';
+  const staged = () => f.run('a', 'screenshot', { allowLaneSelection: true });
+  await assert.rejects(staged(), (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED');
+  assert.deepEqual(switched, []);
+  anchor.url = start;
   captures = 0;
-  f.lane.api.tabs.query = async () => [{ id: 77, url: 'chrome-extension://test/anchor.html' }];
-  assert.equal(
-    (await f.run('a', 'screenshot', { allowLaneSelection: true })).captureRoute,
-    'selected-in-lane',
-  );
+  const fresh = await staged();
+  assert.equal(fresh.captureRoute, 'selected-in-lane');
+  assert.deepEqual(switched, [1, 77]);
+  assert.equal(f.tabs.get(1).active, false);
+  assert.ok(fresh.frame);
+  await f.run('a', 'type', { frame: fresh.frame, text: 'ok' });
 });
 
 test('inspection-only capture clears the earlier input frame and issues none', async () => {
@@ -2048,4 +2053,73 @@ test('a staged offer becomes claimable only in the background and expires on res
     f.run('receiver', 'adopt', { offerId: offer.id, url: offer.origin }),
     (e) => e.details.code === 'TAB_OFFER_UNAVAILABLE',
   );
+});
+
+test('no input frame escapes selection before, during or after the screenshot read', async () => {
+  for (const phase of ['before', 'during', 'event']) {
+    const f = fixture();
+    await f.run('a', 'open', { url: 'https://example.com' });
+    const tab = f.tabs.get(1);
+    const send = f.lane.api.debugger.sendCommand;
+    if (phase === 'before') tab.active = true;
+    f.lane.api.debugger.sendCommand = async (t, m, p) => {
+      const response = await send(t, m, p);
+      if (m === 'Page.captureScreenshot') {
+        if (phase === 'during') tab.active = true;
+        if (phase === 'event') f.lane.tabActivated(1, 7);
+      }
+      return response;
+    };
+    await assert.rejects(
+      f.run('a', 'screenshot'),
+      (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED' && !e.details.mayHaveExecuted,
+    );
+    assert.equal(f.lane.sessions.get('a').frame, null);
+    assert.equal(
+      f.calls.some(([m]) => m === 'Page.captureScreenshot'),
+      phase !== 'before',
+    );
+    tab.active = true;
+    const inspection = await f.lane.run({ session: 'a', op: 'screenshot', inspectionOnly: true });
+    assert.equal(inspection.frame, undefined);
+    assert.equal(inspection.observationOnly, true);
+  }
+});
+
+test('capture staging neither replaces another agent nor follows a changed start document', async () => {
+  for (const mode of [
+    'peer',
+    'start replaced',
+    'access reduced',
+    'selection changed',
+    'read only',
+  ]) {
+    const f = fixture();
+    for (const session of ['a', 'b']) await f.run(session, 'open', { url: 'https://example.com' });
+    const { start, switched } = workspaceStart(f, mode !== 'peer');
+    if (mode === 'peer') f.tabs.get(2).active = true;
+    if (mode === 'read only') f.lane.setAccess('a', 'observe');
+    const send = f.lane.api.debugger.sendCommand;
+    let captures = 0;
+    f.lane.api.debugger.sendCommand = (target, method, params) => {
+      if (method === 'Page.captureScreenshot' && ++captures <= 2)
+        throw Error('Unable to capture screenshot');
+      return send(target, method, params);
+    };
+    const update = f.lane.api.tabs.update;
+    f.lane.api.tabs.update = async (...args) => {
+      const tab = await update(...args);
+      if (mode === 'start replaced') start.documentId = 'new-document';
+      if (mode === 'access reduced') f.lane.setAccess('a', 'observe');
+      if (mode === 'selection changed') f.lane.tabActivated(2, 7);
+      return tab;
+    };
+    await assert.rejects(
+      f.run('a', 'screenshot', { allowLaneSelection: true }),
+      (e) => e.details.code === 'BACKGROUND_TAB_REQUIRED',
+    );
+    assert.deepEqual(switched, ['peer', 'read only'].includes(mode) ? [] : [1]);
+    assert.equal(captures, 2);
+    assert.equal(f.lane.sessions.get('a').frame, null);
+  }
 });

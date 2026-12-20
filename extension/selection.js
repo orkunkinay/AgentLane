@@ -114,7 +114,7 @@ export class WorkspaceSelection {
       tab.status !== 'complete'
     )
       throw backgroundRequired();
-    validateTarget(tab);
+    validateTarget?.(tab);
   }
   async select(target, validateTarget, consume) {
     try {
