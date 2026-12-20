@@ -1,0 +1,162 @@
+{
+  "format": 1,
+  "platform": "linux/arm64",
+  "imageInputs": "720cead",
+  "fixture": "deploy/worker/restart-test.mjs",
+  "runs": [
+    {
+      "recorded": "2026-12-20T06:43:39.356Z",
+      "success": true,
+      "restarts": 2,
+      "exit": 0,
+      "oom": false,
+      "containerRemoved": true,
+      "volumeRemoved": true,
+      "boots": 3,
+      "effects": {
+        "safe": 1,
+        "uncertain": 1,
+        "independent": 1
+      },
+      "stats": {
+        "paused": true,
+        "revoked": true,
+        "epoch": 1,
+        "oldestQueuedMs": 0,
+        "activeCost": 1,
+        "states": {
+          "cancelled": 2,
+          "succeeded": 2,
+          "unknown": 1
+        }
+      },
+      "safeDispatches": 1,
+      "uncertainDispatches": 1,
+      "independentDispatches": 1,
+      "operatorRevoked": true,
+      "unknownHeld": true,
+      "modelCalls": 0,
+      "interruptions": [
+        {
+          "code": 71,
+          "job": "safe",
+          "dispatched": 0,
+          "heartbeats": 43,
+          "uptimeMs": 11060.489171
+        },
+        {
+          "code": 72,
+          "job": "uncertain",
+          "dispatched": 1,
+          "heartbeats": 3,
+          "uptimeMs": 11058.398963
+        }
+      ]
+    },
+    {
+      "recorded": "2026-12-20T06:44:28.486Z",
+      "success": true,
+      "restarts": 2,
+      "exit": 0,
+      "oom": false,
+      "containerRemoved": true,
+      "volumeRemoved": true,
+      "boots": 3,
+      "effects": {
+        "safe": 1,
+        "uncertain": 1,
+        "independent": 1
+      },
+      "stats": {
+        "paused": true,
+        "revoked": true,
+        "epoch": 1,
+        "oldestQueuedMs": 0,
+        "activeCost": 1,
+        "states": {
+          "cancelled": 2,
+          "succeeded": 2,
+          "unknown": 1
+        }
+      },
+      "safeDispatches": 1,
+      "uncertainDispatches": 1,
+      "independentDispatches": 1,
+      "operatorRevoked": true,
+      "unknownHeld": true,
+      "modelCalls": 0,
+      "interruptions": [
+        {
+          "code": 71,
+          "job": "safe",
+          "dispatched": 0,
+          "heartbeats": 43,
+          "uptimeMs": 11097.675839
+        },
+        {
+          "code": 72,
+          "job": "uncertain",
+          "dispatched": 1,
+          "heartbeats": 2,
+          "uptimeMs": 11088.973504
+        }
+      ]
+    },
+    {
+      "recorded": "2026-12-20T06:47:15.042Z",
+      "success": true,
+      "restarts": 2,
+      "exit": 0,
+      "oom": false,
+      "containerRemoved": true,
+      "volumeRemoved": true,
+      "boots": 3,
+      "effects": {
+        "safe": 1,
+        "uncertain": 1,
+        "independent": 1
+      },
+      "stats": {
+        "paused": true,
+        "revoked": true,
+        "epoch": 1,
+        "oldestQueuedMs": 0,
+        "activeCost": 1,
+        "states": {
+          "cancelled": 2,
+          "succeeded": 2,
+          "unknown": 1
+        }
+      },
+      "safeDispatches": 1,
+      "uncertainDispatches": 1,
+      "independentDispatches": 1,
+      "operatorRevoked": true,
+      "unknownHeld": true,
+      "modelCalls": 0,
+      "interruptions": [
+        {
+          "code": 71,
+          "job": "safe",
+          "dispatched": 0,
+          "heartbeats": 43,
+          "uptimeMs": 11036.105547000001
+        },
+        {
+          "code": 72,
+          "job": "uncertain",
+          "dispatched": 1,
+          "heartbeats": 2,
+          "uptimeMs": 11086.272922
+        }
+      ]
+    }
+  ],
+  "revision": "53606f522e25f57cd7d015285d7664bc43821d32",
+  "image": "sha256:d362dc46dcb7dd7e9c3fa287eb2c0f73d1419f91f93aecb8efe38f1bed10b5fa",
+  "restart": "on-failure:3",
+  "network": "none",
+  "cpus": 2,
+  "memoryBytes": 1073741824,
+  "pids": 256
+}

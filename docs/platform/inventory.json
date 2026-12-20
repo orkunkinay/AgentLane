@@ -592,16 +592,22 @@
         "test/sqlite-files.test.js",
         "test/private-egress.test.js",
         "scripts/fleet-snapshot.mjs",
-        "test/fleet-snapshot.test.js"
+        "test/fleet-snapshot.test.js",
+        "test/restart-fixture.test.js",
+        "test/deployment.test.js",
+        "deploy/worker/restart-test.mjs",
+        "deploy/worker/restart-fixture.mjs"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
         "docs/platform/TEARDOWN.md",
         "docs/platform/results/profile-retention.json",
         "docs/platform/EXECUTION-RETENTION.md",
-        "docs/platform/BACKUPS.md"
+        "docs/platform/BACKUPS.md",
+        "docs/platform/results/restart.json",
+        "docs/platform/RESTART.md"
       ],
-      "limitations": "Surviving metadata cannot restore a lost login or tab. An external supervisor must restart terminated processes."
+      "limitations": "Surviving metadata cannot restore a login or tab. A supervisor must replace failed processes. Bounded Docker restarts are opt-in and do not cover host or daemon loss."
     },
     {
       "id": "HOST-01",
@@ -668,7 +674,10 @@
         "deploy/worker/resolver-fixture.mjs",
         "test/resolver-fixture.test.js",
         "scripts/check-deployment.mjs",
-        "test/deployment.test.js"
+        "test/deployment.test.js",
+        "test/restart-fixture.test.js",
+        "deploy/worker/restart-test.mjs",
+        "deploy/worker/restart-fixture.mjs"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
@@ -689,7 +698,9 @@
         "docs/platform/results/storage-images.json",
         "docs/platform/results/container-privacy-storage.json",
         "docs/platform/RESOLVER.md",
-        "docs/platform/results/resolver.json"
+        "docs/platform/results/resolver.json",
+        "docs/platform/results/restart.json",
+        "docs/platform/RESTART.md"
       ],
       "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
     },
@@ -858,7 +869,11 @@
         "deploy/worker/pool-capacity.mjs",
         "experiments/fleet-fairness.mjs",
         "test/qualification.test.js",
-        "experiments/qualification.mjs"
+        "experiments/qualification.mjs",
+        "test/restart-fixture.test.js",
+        "test/deployment.test.js",
+        "deploy/worker/restart-test.mjs",
+        "deploy/worker/restart-fixture.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -883,7 +898,9 @@
         "docs/platform/results/pool-capacity.json",
         "docs/platform/results/fleet-fairness.json",
         "docs/platform/QUALIFICATION.md",
-        "docs/platform/results/qualification.json"
+        "docs/platform/results/qualification.json",
+        "docs/platform/results/restart.json",
+        "docs/platform/RESTART.md"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -1206,7 +1223,11 @@
         "test/platform-host.test.js",
         "test/client.test.js",
         "experiments/application-receipts.mjs",
-        "experiments/chrome-receipts.mjs"
+        "experiments/chrome-receipts.mjs",
+        "test/restart-fixture.test.js",
+        "test/deployment.test.js",
+        "deploy/worker/restart-test.mjs",
+        "deploy/worker/restart-fixture.mjs"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -1215,7 +1236,9 @@
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
         "docs/platform/REVIEW-RECEIPTS.md",
-        "docs/platform/results/application-receipts.json"
+        "docs/platform/results/application-receipts.json",
+        "docs/platform/results/restart.json",
+        "docs/platform/RESTART.md"
       ],
       "limitations": "Unknown effects require operator evidence."
     },

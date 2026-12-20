@@ -142,6 +142,8 @@ completion record becomes `unknown` and retains its reservations. No automatic
 restart supplies a receipt or authorizes a replay. Follow
 [reconciliation](OPERATIONS.md) before freeing those reservations. Never use
 automatic restart during a backup, restoration, incident review or upgrade.
+The [restart qualification](RESTART.md) covers process exits on both sides
+of dispatch and records the limits of the test.
 
 ## Configuration parser consistency
 

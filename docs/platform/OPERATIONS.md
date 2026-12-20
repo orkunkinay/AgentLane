@@ -61,6 +61,8 @@ The `result` command explicitly returns private stored payload/result data.
 The [optional worker restart policy](DEPLOYMENT.md#optional-worker-restart)
 replaces a failed process within a bounded restart budget. It cannot clear
 unknown outcomes, expired deadlines, pauses or revocations.
+See [the controlled restart test](RESTART.md) for the expected state of
+interrupted jobs and how to verify it locally.
 
 Ordinary status, health and timelines omit content. Health verifies queue access
 and its configuration fingerprint. It does not prove browser or proxy readiness.
