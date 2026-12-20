@@ -1,5 +1,38 @@
 # amd64 runtime qualification
 
+The protected runtime image was retested on 2026-12-20 at 03:46 UTC using only
+the retained offline guest resources. Image
+`sha256:d78f6ff757dbc2ab3c872eb6c582b7b02bbfa9c7e67ecd08903c82e2df0b1804`
+passed the sandbox smoke as UID/GID 1000 with all five capability masks zero.
+The outer container then exhausted its unchanged 3 GiB memory limit during the
+collection smoke: Docker reported `OOMKilled: true`, exit 137. No collection
+success marker or normal guest poweroff was observed. This image therefore has
+only a successful sandbox startup result from this run, not a passing collection
+qualification. The stopped test container and export container were removed;
+retained artifacts and earlier failures were preserved. No retry with greater
+resources or weaker protections was attempted. See the sanitized
+[protected image receipt](results/amd64-protected.json).
+
+Both earlier passing runs and this failure used the same QEMU command and outer
+limits; all three exported runtime archives were approximately 724 MiB. The failed
+guest log contains no guest-kernel OOM report. Docker's outer OOM flag does not
+identify the allocation responsible. These runs did not retain cgroup
+`memory.current`, `memory.peak`, `memory.stat` or process RSS samples, so the cause
+cannot be assigned to a particular Chromium or QEMU allocation. Docker recorded a
+6 GiB memory-plus-swap limit, but this does not establish available or used swap.
+
+The outer accounting includes QEMU's resident guest RAM (up to 1536 MiB), QEMU and
+TCG overhead, backing-file cache and any resident snapshot/tmpfs pages. Guest
+Chromium allocations and the guest page cache are inside that guest RAM; counting
+their RSS again as separate outer allocations would be misleading. The ext4 disk
+has a 1536 MiB logical size, and bounded outer tmpfs mounts permit another 192 MiB;
+neither figure proves that all of it was resident at failure. A measured follow-up
+should sample outer cgroup memory categories and QEMU RSS, and guest memory between
+smokes. Within the original 3 GiB ceiling, a 1280 MiB guest and 32 MiB TCG cache
+would reserve 288 MiB more headroom, but must independently pass both smokes. A
+larger outer ceiling would require separate authorization and a distinct result.
+No follow-up guest was launched as part of this receipt.
+
 On 2026-12-20, the exact locally built Linux amd64 runtime passed sandbox startup
 and synthetic collection inside a full-system x86_64 guest on the arm64 development
 host. This supplements the retained Docker user-mode emulation failure. Native

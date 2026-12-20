@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "qualification": "full-system-emulated-amd64-offline",
+  "image": "sha256:d78f6ff757dbc2ab3c872eb6c582b7b02bbfa9c7e67ecd08903c82e2df0b1804",
+  "imageTag": "agentlane-runtime-candidate:protected-amd64-20261220033937",
+  "rootfsArchiveSha256": "e2b481e187f5cc22025198f946c22a6ea081c118e1b667311721b025b2e15e2a",
+  "startedAt": "2026-12-20T03:46:52.770577041Z",
+  "finishedAt": "2026-12-20T03:48:40.190690425Z",
+  "substrate": {
+    "hostArchitecture": "arm64",
+    "guestArchitecture": "x86_64",
+    "runnerImage": "sha256:6c88b35d7d2378584fb49ee07423beeedba9ced14ca1c790aa81953e4e5ee7c7",
+    "kernel": "6.1.0-59-cloud-amd64",
+    "kernelSha256": "6e571b30ca2dee3ec868c8515ddd6a66bc60d2f2ed16f7b83c4aca02950f2597",
+    "initrdSha256": "9de6b34515e3b4ee80d7ba665bdbd24c2d38c4aa06cb35284ee83a769a25b1aa",
+    "emulator": "QEMU 7.2.22 software TCG single-thread, Nehalem, q35",
+    "guestVcpus": 1,
+    "guestMemoryMiB": 1536,
+    "translationCacheMiB": 64
+  },
+  "outerLimits": {
+    "memoryBytes": 3221225472,
+    "cpus": 2,
+    "pids": 128,
+    "timeoutSeconds": 900,
+    "network": "none",
+    "guestNic": "none",
+    "uid": 1000,
+    "capabilities": [],
+    "noNewPrivileges": true,
+    "readOnly": true,
+    "qemuSandbox": true
+  },
+  "results": {
+    "sandboxSmoke": "passed",
+    "browser": "159.0.8154.112",
+    "sandboxExitMarker": 0,
+    "guestIdentity": "uid=1000 gid=1000",
+    "allFiveCapabilityMasksZero": true,
+    "collectionSmoke": "incomplete",
+    "collectionSuccessMarker": false,
+    "collectionExitMarker": null,
+    "normalGuestPoweroff": false,
+    "containerExitCode": 137,
+    "containerOomKilled": true,
+    "qualificationPassed": false
+  },
+  "cleanup": {
+    "exportContainerRemoved": true,
+    "guestContainerRemoved": true,
+    "ownNamedContainersAbsentVerified": true,
+    "retainedArtifacts": "artifacts/platform/amd64-guest/protected-202612200345",
+    "unrelatedResourcesTouched": false
+  },
+  "limitations": [
+    "Sandbox startup passed; collection qualification did not complete within the original memory ceiling.",
+    "This is a reconstructed filesystem in a full-system emulated guest, not native amd64 or actual Compose execution.",
+    "No production HTTPS egress, performance, multi-tenant isolation or physical human noninterruption claim follows.",
+    "The guest did not power off normally; Docker terminated the OOM-killed emulator and its stopped container was removed.",
+    "No image/browser protections, source, host settings or live trial resources were changed."
+  ]
+}
