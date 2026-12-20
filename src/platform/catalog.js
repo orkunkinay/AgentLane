@@ -81,7 +81,7 @@ const methods = [
   ],
   [
     'observe',
-    'List eligible actions in the requested grant order, or propose one for an instruction. One use invalidates the set. Proposals expire within five seconds.',
+    'List eligible actions in caller-specified order, or propose one for an instruction. One use invalidates the set. Proposals expire within five seconds.',
     { instruction: text.optional(), ...observeOptions.shape },
   ],
   [

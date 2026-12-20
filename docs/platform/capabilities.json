@@ -205,7 +205,7 @@
     },
     {
       "name": "observe",
-      "summary": "List eligible actions in the requested grant order, or propose one for an instruction. One use invalidates the set. Proposals expire within five seconds.",
+      "summary": "List eligible actions in caller-specified order, or propose one for an instruction. One use invalidates the set. Proposals expire within five seconds.",
       "modes": [
         "chrome",
         "isolated"
