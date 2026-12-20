@@ -63,7 +63,7 @@ jobs:
           touch "$home/npmrc" "$home/global-npmrc"
           unzip -q "artifacts/release/agentlane-source-$version.zip" -d "$bundle"
           test ! -e "$bundle/.git"
-          node scripts/verify-source.mjs "$bundle"
+          node scripts/verify-source.mjs "$bundle" --revision "$GITHUB_SHA"
           run_fixture() {
             env -i PATH="$PATH" HOME="$home" TMPDIR="$home/tmp" LANG=C.UTF-8 \
               npm_config_cache="$cache" npm_config_userconfig="$home/npmrc" \

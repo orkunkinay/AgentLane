@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { archiveReaderAvailable } from '../scripts/archive-reader.mjs';
+import { extensionFiles } from '../scripts/extension-files.mjs';
 import assert from 'node:assert/strict';
 import {
   mkdtemp,
@@ -47,6 +48,7 @@ test('extracted extension uses its own provenance inside another repository and 
     'extension-files.mjs',
     'release-artifacts.mjs',
     'release-git.mjs',
+    'source-inventory.mjs',
     'release-check.mjs',
     'archive-reader.mjs',
     'archive-reader.py',
@@ -100,7 +102,7 @@ test('extracted extension uses its own provenance inside another repository and 
     .trim()
     .split('\n');
   assert.deepEqual(names, [...names].sort());
-  assert.equal(names.length, 22);
+  assert.deepEqual(names, extensionFiles);
   await writeFile(join(root, 'extension/semantic.js'), '// modified fixture');
   assert.throws(() => build('tampered'));
   await copyFile('extension/semantic.js', join(root, 'extension/semantic.js'));
@@ -179,6 +181,22 @@ test(
     const a = await buildRelease(root, join(parent, 'first'));
     await writeFile(join(root, 'unrelated.txt'), 'Preserved human scratch file');
     const b = await buildRelease(root, join(parent, 'second'));
+    const extraction = join(parent, 'verified-extraction');
+    await mkdir(extraction);
+    execFileSync('unzip', ['-q', join(parent, 'first', a.archive), '-d', extraction]);
+    const { verifySource } = await import('../scripts/verify-source.mjs');
+    assert.equal(
+      (await verifySource(extraction, { expectedRevision: a.sourceCommit })).files,
+      a.files.length,
+    );
+    const proof = JSON.parse(await readFile(join(extraction, 'source-provenance.json')));
+    assert.equal(proof.format, 2);
+    assert.deepEqual(proof.generated.map((item) => item.path).sort(), [
+      'THIRD-PARTY-NOTICES.txt',
+      'sbom.cdx.json',
+    ]);
+    await writeFile(join(extraction, 'sbom.cdx.json'), 'tampered');
+    await assert.rejects(verifySource(extraction), /differs/);
     assert.equal(b.checkoutDirty, true);
     assert.equal(a.sha256, b.sha256);
     assert.equal(a.sourceDirty, false);

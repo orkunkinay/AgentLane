@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { releaseCheck, scanSecret } from './release-check.mjs';
 import { verifyArchive } from './archive-reader.mjs';
 import { releaseGit } from './release-git.mjs';
+import { sourceInventory } from './source-inventory.mjs';
 const git = (root, args) => {
   const result = releaseGit(root, args);
   if (result === null) throw Error('Source release requires its own repository root');
@@ -162,21 +163,28 @@ export async function buildRelease(root = '.', output = 'artifacts/release') {
     reviewedReleasePaths(root);
     if (git(root, ['rev-parse', 'HEAD']).trim() !== commit)
       throw Error('Source commit changed during release build');
+    const sbom = JSON.stringify(cycloneDx(lock), null, 2) + '\n';
+    const generated = [];
+    for (const [path, text] of [
+      ['sbom.cdx.json', sbom],
+      ['THIRD-PARTY-NOTICES.txt', notices.join('\n\n--------------------\n\n') + '\n'],
+    ]) {
+      const bytes = Buffer.from(text);
+      await writeFile(join(output, path), bytes);
+      generated.push({ path, bytes: bytes.length, sha256: digest(bytes) });
+    }
     const provenance = {
-      files: inventory,
+      format: 2,
+      files: inventory.map((item) => ({ ...item })),
+      generated,
       sourceCommit: commit,
       sourceDirty: false,
       lockSha256: checked.lockSha256,
     };
+    sourceInventory(provenance, releasePath);
     await writeFile(
       join(output, 'source-provenance.json'),
       JSON.stringify(provenance, null, 2) + '\n',
-    );
-    const sbom = JSON.stringify(cycloneDx(lock), null, 2) + '\n';
-    await writeFile(join(output, 'sbom.cdx.json'), sbom);
-    await writeFile(
-      join(output, 'THIRD-PARTY-NOTICES.txt'),
-      notices.join('\n\n--------------------\n\n') + '\n',
     );
     // Include the actual notices and SBOM beside the source inside the archive.
     for (const name of ['sbom.cdx.json', 'THIRD-PARTY-NOTICES.txt', 'source-provenance.json']) {
