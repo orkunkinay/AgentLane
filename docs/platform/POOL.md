@@ -1,5 +1,12 @@
 # Continuous collection pool
 
+Current invocations write new private reports under the ignored
+`artifacts/platform/pool-hol-<unique>/report.json`, with the absolute path printed
+once on stderr. Report directories are mode 0700 and files mode 0600. Existing
+linked results below are reviewed historical snapshots. Running the command does
+not modify them. Publishing a reviewed report is a separate operator action.
+
+
 The trusted worker runner `runPool(fleet, config, {signal,beforeClaim,onEvent})`
 maintains independent slots up to the configured capacity. A completed slot can
 claim the next eligible job immediately while a slower slot remains active.

@@ -1,5 +1,12 @@
 # Verified action reuse experiment
 
+Current invocations write new private reports under the ignored
+`artifacts/platform/reuse-<unique>/report.json`, with the absolute path printed
+once on stderr. Report directories are mode 0700 and files mode 0600. Existing
+linked results below are reviewed historical snapshots. Running the command does
+not modify them. Publishing a reviewed report is a separate operator action.
+
+
 The current key includes the instruction, model, fallback, retry and visual
 options, expected marker, visible role/name/enabled sequence and eligible
 action identities. For a grant with multiple URLs it also includes the

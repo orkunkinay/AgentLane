@@ -1,6 +1,13 @@
 # Shared browser benchmark
 
-Run `node experiments/shared-platform.mjs` from the repository root. It writes `docs/platform/results/shared.json`. The fixture starts a loopback server, temporary Chrome profile, source extension and native messaging host confined to that profile. Popup automation explicitly accepts both the existing access disclosure and the separate scoped SDK disclosure. It changes no personal Chrome configuration.
+Current invocations write new private reports under the ignored
+`artifacts/platform/shared-platform-<unique>/report.json`, with the absolute path printed
+once on stderr. Report directories are mode 0700 and files mode 0600. Existing
+linked results below are reviewed historical snapshots. Running the command does
+not modify them. Publishing a reviewed report is a separate operator action.
+
+
+Run `node experiments/shared-platform.mjs` from the repository root. Its private output path is described above. The fixture starts a loopback server, temporary Chrome profile, source extension and native messaging host confined to that profile. Popup automation explicitly accepts both the existing access disclosure and the separate scoped SDK disclosure. It changes no personal Chrome configuration.
 
 The same visible Mark button and exact server receipt oracle are used for personal MCP and scoped SDK execution with one, two and five independently owned surfaces. Each owner performs one routine click. Opens are staged sequentially, then observations and mutations overlap. The model-free SDK verifies a Done status. MCP acknowledges dispatch, and the benchmark independently waits for Done and checks the server ledger. Both paths must produce one receipt per surface.
 

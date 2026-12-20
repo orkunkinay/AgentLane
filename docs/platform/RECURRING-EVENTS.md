@@ -163,12 +163,16 @@ new requests or stale event updates. A held navigation is cancelled after dispat
 Its uncertain outcome must survive restart, block further collection and retain
 the prior committed view without reconciliation or another visit.
 
-Each execution appends its outcome, browser pins, counters and fixture evidence to
-[the result record](results/recurring-events.json), retaining failed trials. The
-fixture output contains summary counts. Detailed exception logs should be retained
-under ignored `artifacts/` for diagnosis. The result record includes synthetic event
-values only. It establishes a bounded integration result, rather than a recurring
-service uptime claim.
+Each execution writes a fresh private report under the ignored
+`artifacts/platform/recurring-events-<unique>/report.json` directory. Its absolute
+`reportPath` is printed once on stderr. Summary stdout remains machine-readable.
+The report contains the outcome, browser pins, counters and synthetic fixture
+values. Repeated invocations cannot overwrite or append to the
+[checked-in historical result](results/recurring-events.json). Review a new report
+and its source hashes before publishing evidence in a separate operator action.
+Keep detailed exception logs private for diagnosis. These are bounded integration
+results, rather than recurring service uptime claims. Git metadata is nullable in
+source ZIPs. The fixture records source hashes without requiring a repository.
 
 On 20 December 2026, two consecutive macOS arm64 trials passed with Node 24.18.0
 and pinned Chrome Headless Shell 159.0.8154.112. Each retained four exact job

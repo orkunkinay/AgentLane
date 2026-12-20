@@ -1,5 +1,12 @@
 # Isolated collection soak
 
+Current invocations write new private reports under the ignored
+`artifacts/platform/fleet-soak-<unique>/report.json`, with the absolute path printed
+once on stderr. Report directories are mode 0700 and files mode 0600. Existing
+linked results below are reviewed historical snapshots. Running the command does
+not modify them. Publishing a reviewed report is a separate operator action.
+
+
 Run `node experiments/fleet-soak.mjs` from the repository root. The experiment
 creates a private temporary queue and a loopback HTTP fixture, with a maximum of
 two sandbox-requested headless Chromium browser instances. Each job gets a fresh

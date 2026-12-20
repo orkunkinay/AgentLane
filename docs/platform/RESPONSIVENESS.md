@@ -1,5 +1,13 @@
 # Synthetic human responsiveness
 
+Current invocations write new private reports under the ignored
+`artifacts/platform/attention-latency-<unique>/report.json`, with the absolute path printed
+once on stderr. Report directories are mode 0700 and files mode 0600. Existing
+linked results below are reviewed historical snapshots. Running the command does
+not modify them. Publishing a reviewed report is a separate operator action.
+Without the historical Git object, the command records `baselineAvailable: false` and runs candidate-only trials. `--prepare-only` works outside Git and starts no browser or listener. A candidate-only report cannot establish a comparative improvement.
+
+
 The prepared fixture compares pinned baseline `853520d` and the current working source with three paired repetitions. It counterbalances revision order as baseline/candidate, candidate/baseline, baseline/candidate. Each revision uses a fresh disposable Chrome profile, extension, native host and three personal MCP clients. Both run the same three rounds of screenshot plus visible Mark click per owner, checked against server receipts and visible counters. No inference or physical user interaction is involved.
 
 Before launching measurements, reserve an exclusive local benchmark window through the coordinator. Run `node experiments/attention-latency.mjs`. `--prepare-only` verifies baseline extraction and configuration without opening a browser or listening on a network socket. The baseline is extracted through `git archive` into temporary storage and uses the installed dependency tree. No historical checkout or personal installation is changed.
