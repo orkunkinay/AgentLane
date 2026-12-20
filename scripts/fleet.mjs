@@ -1,3 +1,4 @@
+import { fleetMetrics, writeMetricsFile } from '../src/platform/metrics.js';
 import { runPool } from '../src/platform/pool.js';
 import { cgroupPressure } from '../src/platform/pressure.js';
 import { read } from '../src/platform/operator-file.js';
@@ -31,7 +32,17 @@ try {
   } else if (action === 'retention') result = fleet.retentionStatus();
   else if (action === 'dispose') result = fleet.dispose({ id: arg });
   else if (action === 'result') result = fleet.status(arg, { includePrivate: true });
-  else if (action === 'monitor') {
+  else if (action === 'metrics') {
+    if (extra !== undefined) throw Error('Invalid metrics arguments');
+    const text = fleetMetrics(fleet, config);
+    if (arg) {
+      writeMetricsFile(arg, text);
+      result = { written: true };
+    } else {
+      process.stdout.write(text);
+      result = undefined;
+    }
+  } else if (action === 'monitor') {
     const sample = cgroupPressure();
     result = {
       ...fleet.stats(),
@@ -80,7 +91,7 @@ try {
     });
     result = report.stats;
   } else throw Error('Unknown fleet command');
-  console.log(JSON.stringify(result));
+  if (result !== undefined) console.log(JSON.stringify(result));
 } catch (error) {
   const codes = new Set([
     'GRANT_MISMATCH',

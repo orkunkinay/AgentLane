@@ -121,6 +121,27 @@ export class Fleet {
     readonly disposed: number;
   };
   purge(options: { readonly before: number; readonly auditBefore?: number }): FleetPurgeResult;
+  monitoring(): {
+    readonly stats: FleetStats;
+    readonly retention: FleetRetentionStatus;
+    readonly events: Readonly<
+      Record<
+        | 'queued'
+        | 'running'
+        | 'succeeded'
+        | 'failed'
+        | 'cancelled'
+        | 'blocked'
+        | 'unknown'
+        | 'disposed'
+        | 'dispatched'
+        | 'recovery_before_dispatch'
+        | 'recovery_after_dispatch',
+        number
+      >
+    >;
+    readonly startedAt: number;
+  };
   retentionStatus(): FleetRetentionStatus;
   cleanup(options?: { readonly before?: number }): { readonly removed: number };
   close(): void;

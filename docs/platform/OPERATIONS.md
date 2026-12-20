@@ -161,3 +161,48 @@ its ordinary lifecycle and repeat the command. Exit code 1 indicates command fai
 storage telemetry. These commands retain IDs/digests and never make an old job
 eligible for replay. Unknown and active work remain protected. Backups and copies
 require their own independent retention policy. See [fleet storage limits](FLEET.md).
+
+For a trusted local Prometheus textfile collector, run
+`node scripts/fleet.mjs metrics /config/fleet.json`. It writes Prometheus 0.0.4
+text to stdout. To atomically replace an owner-only local file, supply an existing
+0700 directory and a `.prom` filename, for example
+`node scripts/fleet.mjs metrics /config/fleet.json /private-metrics/fleet.prom`.
+The file is written as 0600. The configured collector must run with the same
+trusted OS authority or receive data through a separately reviewed arrangement.
+AgentLane opens no HTTP endpoint and starts no periodic exporter. A one-shot
+invocation performs no browser action. Existing operator supervision can invoke
+it at the desired interval. A stale file remains after exporter failure, so alert
+on the generated timestamp as well as collector success.
+
+The fixed metric families describe current job counts, configured/admitted slots,
+reserved cost, oldest queued age, pause/revocation state, resource samples and
+retention. Lifecycle counters use only fixed state/recovery labels. They begin
+when this queue's instrumentation is initialized and survive audit/result purge.
+Existing queues start counters at migration time without estimating missing
+historical events. Recreating the queue resets these counters. Before-dispatch
+recovery and after-dispatch uncertainty are counted at the actual recovery boundary.
+Failure transition counts do not establish website side effects or task truth.
+
+Metrics include no tenant, job, attempt, worker or browser identifiers, URLs,
+arguments, page content, results, arbitrary error text or model inputs. Local
+`monitor` and `timeline` retain their existing separate operator-only inspection
+roles. Resource memory values are host/cgroup accounting estimates rather than
+per-browser RSS. Cgroup CPU usage is emitted where Linux `cpu.stat` is accessible.
+PSI and load describe pressure rather than measured task CPU utilization. CPU
+capacity rounds fractional quota to one minimum admission slot. No inference cost
+is inferred from these values. Use browser/model accounting for those dimensions.
+
+The output follows the official [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/)
+and uses fixed, bounded labels following the [exporter guidance](https://prometheus.io/docs/instrumenting/writing_exporters/).
+Tests reject synthetic private sentinels in output, validate sample structure,
+verify aggregate recovery counts and preserve file permissions during atomic
+replacement. This collector projection does not establish secure multi-tenant
+aggregation across mutually hostile processes sharing an OS identity.
+
+Each projection describes one queue and has no configurable identity labels.
+Combining several queue files under one collector target would create duplicate
+series. Keep their collector targets distinct or aggregate through an explicitly
+reviewed external collector. AgentLane does not silently add tenant identifiers
+to distinguish them. Counter initialization and reads may require normal SQLite
+schema access, so this CLI remains a trusted operator tool rather than a read-only
+filesystem sandbox.

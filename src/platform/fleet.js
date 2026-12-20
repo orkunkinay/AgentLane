@@ -109,6 +109,12 @@ export class Fleet {
         if (!columns.some((c) => c.name === 'evidence'))
           this.db.exec('ALTER TABLE jobs ADD COLUMN evidence TEXT');
       });
+      this.db.exec(
+        'CREATE TABLE IF NOT EXISTS monitor_counters(name TEXT PRIMARY KEY,n INTEGER NOT NULL)',
+      );
+      this.db
+        .prepare("INSERT OR IGNORE INTO monitor_counters VALUES('started_at',?)")
+        .run(Date.now());
       const grant = this.grant();
       if (grant.tenant !== tenant || grant.hash !== configHash) fail('GRANT_MISMATCH');
     } catch (e) {
@@ -130,7 +136,27 @@ export class Fleet {
       throw e;
     }
   }
+  count(name) {
+    const allowed = [
+      'queued',
+      'running',
+      'succeeded',
+      'failed',
+      'cancelled',
+      'blocked',
+      'unknown',
+      'disposed',
+      'dispatched',
+      'recovery_before_dispatch',
+      'recovery_after_dispatch',
+    ];
+    if (!allowed.includes(name)) fail('INVALID_EVENT');
+    this.db
+      .prepare('INSERT INTO monitor_counters VALUES(?,1) ON CONFLICT(name) DO UPDATE SET n=n+1')
+      .run(name);
+  }
   event(id, state) {
+    this.count(state);
     this.db.prepare('INSERT INTO events(id,state,time) VALUES(?,?,?)').run(id, state, Date.now());
     this.db.exec('DELETE FROM events WHERE seq <= (SELECT coalesce(max(seq),0)-32768 FROM events)');
   }
@@ -148,6 +174,7 @@ export class Fleet {
     for (const row of this.db
       .prepare("SELECT * FROM jobs WHERE state='running' AND (expires<=? OR deadline<=?)")
       .all(now, now)) {
+      this.count(row.dispatched ? 'recovery_after_dispatch' : 'recovery_before_dispatch');
       this.transition(
         row.id,
         row.dispatched ? 'unknown' : row.deadline <= now ? 'failed' : 'queued',
@@ -465,11 +492,13 @@ export class Fleet {
       let disposed = 0,
         audits = 0;
       for (const { id } of rows) {
-        disposed += this.db
+        const disposedChange = this.db
           .prepare(
             'UPDATE jobs SET payload=NULL,result=NULL WHERE id=? AND (payload IS NOT NULL OR result IS NOT NULL)',
           )
           .run(id).changes;
+        disposed += disposedChange;
+        if (disposedChange) this.count('disposed');
         audits += this.db
           .prepare('DELETE FROM events WHERE id=? AND time<?')
           .run(id, auditBefore).changes;
@@ -499,6 +528,35 @@ export class Fleet {
       checkpoint: checkpoint
         ? { busy: checkpoint.busy, frames: checkpoint.log, checkpointed: checkpoint.checkpointed }
         : null,
+    };
+  }
+  monitoring() {
+    const values = Object.fromEntries(
+      this.db
+        .prepare('SELECT name,n FROM monitor_counters')
+        .all()
+        .map((r) => [r.name, r.n]),
+    );
+    const events = Object.fromEntries(
+      [
+        'queued',
+        'running',
+        'succeeded',
+        'failed',
+        'cancelled',
+        'blocked',
+        'unknown',
+        'disposed',
+        'dispatched',
+        'recovery_before_dispatch',
+        'recovery_after_dispatch',
+      ].map((name) => [name, values[name] || 0]),
+    );
+    return {
+      stats: this.stats(),
+      retention: this.retentionStatus(),
+      events,
+      startedAt: values.started_at,
     };
   }
   retentionStatus() {
