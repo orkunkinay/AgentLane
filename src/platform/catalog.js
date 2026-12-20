@@ -83,6 +83,16 @@ const methods = [
   ['revoke', 'Cancel the session and withdraw the grant.'],
   ['close', 'Release the owned surface and clear session memory.'],
 ];
+const inputsByMethod = new Map(
+  methods.map(([name, , fields = {}]) => [name, z.strictObject(fields)]),
+);
+// The operator can validate an invocation against the same schema exported
+// for discovery. Runtime grants and application-specific checks still apply.
+export function operationInput(name, input) {
+  const result = inputsByMethod.get(name)?.safeParse(input);
+  if (!result?.success) throw new TypeError('INVALID_REQUEST');
+  return result.data;
+}
 const jsonSchema = (shape) => z.toJSONSchema(shape, { io: 'input' });
 export function grantSchema() {
   return jsonSchema(policySchema);
@@ -108,11 +118,11 @@ export function capabilities() {
         methods: ['GET', 'HEAD'],
       },
     },
-    operations: methods.map(([name, summary, inputs = {}, modes = ['chrome', 'isolated']]) => ({
+    operations: methods.map(([name, summary, , modes = ['chrome', 'isolated']]) => ({
       name,
       summary,
       modes,
-      input: jsonSchema(z.strictObject(inputs)),
+      input: jsonSchema(inputsByMethod.get(name)),
     })),
     mcp: [
       'lane_open',

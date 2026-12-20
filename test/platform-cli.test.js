@@ -1,6 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { operationInput } from '../src/platform/catalog.js';
+test('operator calls use the discovery schemas and reject substituted parameters', () => {
+  const marker = { role: 'heading', name: 'Tonight' };
+  const input = { id: 'details', expect: marker, timeoutMs: 1500 };
+  const validated = operationInput('execute', input);
+  assert.deepEqual(validated, input);
+  assert.notEqual(validated.expect, marker);
+  for (const [name, data] of [
+    ['__proto__', {}],
+    ['readFile', { path: 'private' }],
+    ['open', { tabId: 32 }],
+    ['inspect', { roles: [] }],
+    ['execute', { ...input, value: 'substitute' }],
+    ['agent', { instruction: 'continue' }],
+    ['act', { instruction: 'view', expect: { ...marker, selector: 'div' } }],
+  ]) {
+    assert.throws(() => operationInput(name, data), {
+      name: 'TypeError',
+      message: 'INVALID_REQUEST',
+    });
+  }
+});
 const call = (command, input) =>
   spawnSync(process.execPath, ['scripts/platform.mjs', command], { input, encoding: 'utf8' });
 test('operator validation returns aggregate grants only, including on malformed input', () => {
