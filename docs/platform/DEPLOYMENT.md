@@ -93,8 +93,9 @@ root filesystem is read-only, `/tmp` is ephemeral and `/state` is the only persi
 writable data mount on the worker. The gateway also has its own socket volume.
 `init: true` reaps child processes. Queue health checks are local. The gateway
 health check connects to the private socket. Neither contacts the destination.
-A lost socket stops new claims. A failed process stays stopped for operator review. External supervisors may restart the service only while respecting
-the queue's uncertain-outcome reconciliation contract.
+A lost socket stops new claims. By default, a failed process stays stopped for
+operator review. External supervisors must preserve the queue's uncertain-outcome
+reconciliation contract.
 
 Use `docker compose ... stop` for a controlled stop. Inspect queue health and unknown
 outcomes before restarting. Back up state with the worker stopped. Retain the prior
@@ -108,6 +109,39 @@ not hostile-tenant isolation or universal production suitability. Playwright's
 [Docker guidance](https://playwright.dev/docs/docker) recommends a separate user and
 namespace seccomp profile for crawling. This deployment keeps those controls and
 adds restricted worker networking and resource limits.
+
+### Optional worker restart
+
+Run `node scripts/check-deployment.mjs` with Docker Compose installed. This
+renders both plans with a synthetic configuration path and checks the user,
+mounts, networking, sandbox settings, process and memory limits. It requires
+the restart setting to be the only difference. It starts no services and
+does not qualify an actual host.
+
+For a dedicated host that reliably terminates the entire browser process tree
+on container exit, you can enable a bounded [Compose restart policy](https://docs.docker.com/reference/compose-file/services/#restart).
+First stop producers and drain work. Changing the policy can recreate the
+container. Use the same project, reviewed images, volume and configuration.
+
+```sh
+docker compose -p agentlane-events -f deploy/worker/compose.yaml \
+  -f deploy/worker/compose.recovery.yaml up --no-build --pull never -d
+```
+
+The override selects `on-failure:3` for the worker only. The gateway stays
+operator-managed. Use both files for subsequent operations. After draining,
+apply the base file alone to restore manual restart. [Docker Engine](https://docs.docker.com/engine/containers/start-containers-automatically/)
+acts on failed exits. A failed health check on a live process, manual stop
+or engine restart can require intervention. Monitor exit codes, restart
+counts, service health and queue age independently. Do not layer another
+restart manager over this policy.
+
+The replacement opens the same queue. Expired undispatched leases can return
+to the queue within their original deadline. A dispatched lease without a
+completion record becomes `unknown` and retains its reservations. No automatic
+restart supplies a receipt or authorizes a replay. Follow
+[reconciliation](OPERATIONS.md) before freeing those reservations. Never use
+automatic restart during a backup, restoration, incident review or upgrade.
 
 ## Configuration parser consistency
 

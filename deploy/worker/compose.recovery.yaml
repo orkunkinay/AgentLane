@@ -1,0 +1,5 @@
+# Optional operator policy. The queue still fences each issued lease.
+# Use with compose.yaml only on a host qualified for full worker teardown.
+services:
+  worker:
+    restart: 'on-failure:3'

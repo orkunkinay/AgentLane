@@ -58,6 +58,10 @@ node scripts/fleet.mjs revoke /config/fleet.json
 ```
 
 The `result` command explicitly returns private stored payload/result data.
+The [optional worker restart policy](DEPLOYMENT.md#optional-worker-restart)
+replaces a failed process within a bounded restart budget. It cannot clear
+unknown outcomes, expired deadlines, pauses or revocations.
+
 Ordinary status, health and timelines omit content. Health verifies queue access
 and its configuration fingerprint. It does not prove browser or proxy readiness.
 Failures print a fixed diagnostic rather than private input or browser errors.
