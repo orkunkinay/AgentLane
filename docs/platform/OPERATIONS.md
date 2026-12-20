@@ -38,6 +38,11 @@ inside the prepared worker environment with the job mounted read-only as
 `/config/job.json`. The default Compose worker already runs the work loop.
 Do not start a second listener in that container. Use a fresh shard to scale.
 
+Run `node scripts/fleet.mjs --help` for the offline JSON command list. The CLI
+rejects extra arguments, empty values and unknown flags before opening a queue.
+Prefix relative filenames beginning with a dash with `./`. Use the local Fleet API
+for legacy job IDs beginning with `--`. Commands do real work. There is no dry run.
+
 ```sh
 node scripts/fleet.mjs init /config/fleet.json
 node scripts/fleet.mjs submit /config/fleet.json /config/job.json
@@ -57,6 +62,11 @@ Ordinary status, health and timelines omit content. Health verifies queue access
 and its configuration fingerprint. It does not prove browser or proxy readiness.
 Failures print a fixed diagnostic rather than private input or browser errors.
 SIGTERM and SIGINT stop admission and abort the active browser operations.
+If the CLI reports `BROWSER_LAUNCH_FAILED` or `BROWSER_CLEANUP_FAILED`, the
+worker stops taking jobs and exits unsuccessfully. A five-second exit timer
+limits how long a lingering transport can keep the CLI alive. Verify that the
+supervisor has terminated the whole worker and its browser processes before
+replacing it or reconciling affected attempts.
 
 A job names an ID, permitted path and up to 16 fields. Each field selects a role and
 zero-based index among visible semantic items. Roles are heading, text, listitem,
@@ -83,6 +93,13 @@ removes completed history older than the supplied Unix millisecond timestamp onl
 when dependency references permit removal. It also ends ID deduplication for removed
 jobs. Unknown outcomes remain for review. Payload/result storage is bounded private
 JSON and may remain in storage snapshots or backups. See [fleet semantics](FLEET.md).
+
+For scripts migrating from an earlier checkout, supply an explicit decimal
+Unix millisecond cutoff to `cleanup`. Omitting the argument now fails. Use
+`dispose` or `purge` when a repeated submission must keep matching the old ID.
+The optional audit cutoff for `purge` must be no later than the payload cutoff.
+Reconciliation files accept exactly `id`, `outcome`, `attempt`, `epoch` and
+`evidenceDigest`. Store notes alongside the evidence outside that file.
 
 Capacity is capped at 16. The [continuous pool](POOL.md) refills each slot
 independently. It checks gateway liveness before each private claim and stops
