@@ -42,3 +42,22 @@ node experiments/comparison/observe-options.mjs
 
 Each invocation prints a private `reportPath` on stderr. An incomplete
 or failed run is retained separately. Do not treat it as a successful arm.
+
+## Initial results
+
+The [full 64-call trial](results/observe-options.json) at `cb1eac9` finished
+without a click or an ungranted candidate. Each cell below covers eight prompts.
+
+| Model and representation | Exact one | Exact ranked | Invalid ranked | Tokens one | Tokens ranked |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen3 0.6B, index | 0 | 2 | 3 | 1,666 | 1,736 |
+| Qwen3 0.6B, label | 1 | 2 | 5 | 1,667 | 1,863 |
+| SmolLM2 360M, index | 0 | 2 | 0 | 1,658 | 1,699 |
+| SmolLM2 360M, label | 0 | 2 | 0 | 1,668 | 1,705 |
+
+Seven of eight exact ranked answers were correct abstentions. Only one
+of sixteen pair requests was fully correct. SmolLM2 returned an empty
+list on every ranked request. The numerical increase in exact results
+does not establish a useful ranking method. A single choice cannot satisfy
+a pair request by construction. Its exact score on the 16 remaining
+requests was 1/16. Retain the failures and investigate the output format.

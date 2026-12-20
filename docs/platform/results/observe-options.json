@@ -1,0 +1,1115 @@
+{
+  "schema": 1,
+  "sourceCommit": "cb1eac9d877859cfebe80ce307e62c5467d22707",
+  "fixtureSha256": "77d59dc25ca81098db72186b8e4b4474759e1ce52cad5503954fbb4988a89c5a",
+  "platform": "darwin",
+  "arch": "arm64",
+  "node": "v24.18.0",
+  "engineVersion": "159.0.8154.112",
+  "temperature": 0,
+  "seed": 17,
+  "context": 2048,
+  "maxOutputTokens": 96,
+  "threads": 2,
+  "expectedCalls": 64,
+  "started": "2026-12-20T04:28:03.300Z",
+  "status": "completed",
+  "rows": [
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 198,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 8083
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 30,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 916
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 203,
+      "output": 18,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 188
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 200,
+      "output": 12,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 557
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 198,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 213
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 26,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 429
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 202,
+      "output": 6,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 165
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 10,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 167
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 196,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 149
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 30,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 582
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 6,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 226
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 196,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 161
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 195,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 194
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 198,
+      "output": 6,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 219
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 205,
+      "output": 6,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 149
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "index",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 202,
+      "output": 10,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 110
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 198,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 795
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 202,
+      "output": 41,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 1104
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 204,
+      "output": 41,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 863
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 200,
+      "output": 11,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 833
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 198,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 339
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 202,
+      "output": 21,
+      "selected": [
+        0,
+        1
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 630
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 203,
+      "output": 20,
+      "selected": [
+        2,
+        3
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 489
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 11,
+      "selected": [
+        2
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 578
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 196,
+      "output": 12,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 388
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 200,
+      "output": 41,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 1985
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 200,
+      "output": 36,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 1270
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 196,
+      "output": 8,
+      "selected": [
+        4
+      ],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 284
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 195,
+      "output": 8,
+      "selected": [
+        4
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 312
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 199,
+      "output": 41,
+      "error": "MODEL_OUTPUT_INVALID",
+      "elapsedMs": 1018
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 206,
+      "output": 6,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 1560
+    },
+    {
+      "model": "qwen3:0.6b",
+      "choice": "label",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 202,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 1181
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 5920
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 203,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1183
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 205,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 634
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 273
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 6,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 181
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 203,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 612
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 205,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 249
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 144
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 197,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 165
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 8,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 257
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 202,
+      "output": 8,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 380
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 198,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 104
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 197,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 258
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 201,
+      "output": 9,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 129
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 208,
+      "output": 10,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 157
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "index",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 204,
+      "output": 8,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 122
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 0,
+      "limit": 1,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 627
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 0,
+      "limit": 2,
+      "truth": [
+        0,
+        1
+      ],
+      "calls": 1,
+      "input": 204,
+      "output": 8,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 387
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 1,
+      "limit": 2,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 206,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 446
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 1,
+      "limit": 1,
+      "truth": [
+        3,
+        2
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 318
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 2,
+      "limit": 1,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 199,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 184
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 2,
+      "limit": 2,
+      "truth": [
+        1,
+        0
+      ],
+      "calls": 1,
+      "input": 204,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 211
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 3,
+      "limit": 2,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 206,
+      "output": 9,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 492
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 3,
+      "limit": 1,
+      "truth": [
+        2,
+        3
+      ],
+      "calls": 1,
+      "input": 201,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 672
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 4,
+      "limit": 1,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 197,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 315
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 4,
+      "limit": 2,
+      "truth": [
+        1
+      ],
+      "calls": 1,
+      "input": 202,
+      "output": 8,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 452
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 5,
+      "limit": 2,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 203,
+      "output": 8,
+      "selected": [],
+      "exact": false,
+      "extra": 0,
+      "elapsedMs": 1838
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 5,
+      "limit": 1,
+      "truth": [
+        4
+      ],
+      "calls": 1,
+      "input": 198,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 478
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 6,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 197,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 362
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 6,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 202,
+      "output": 9,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 1709
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 7,
+      "limit": 2,
+      "truth": [],
+      "calls": 1,
+      "input": 209,
+      "output": 9,
+      "selected": [],
+      "exact": true,
+      "extra": 0,
+      "elapsedMs": 772
+    },
+    {
+      "model": "smollm2:360m",
+      "choice": "label",
+      "task": 7,
+      "limit": 1,
+      "truth": [],
+      "calls": 1,
+      "input": 204,
+      "output": 9,
+      "selected": [
+        0
+      ],
+      "exact": false,
+      "extra": 1,
+      "elapsedMs": 712
+    }
+  ],
+  "effects": 0,
+  "models": [
+    {
+      "name": "qwen3:0.6b",
+      "digest": "7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435",
+      "size": 522653767
+    },
+    {
+      "name": "smollm2:360m",
+      "digest": "297281b699fc51376006233ca400cd664c4f7b80ed88a47ef084f1e4b089803b",
+      "size": 725566512
+    }
+  ],
+  "runtime": "0.40.16",
+  "finished": "2026-12-20T04:29:14.434Z"
+}
