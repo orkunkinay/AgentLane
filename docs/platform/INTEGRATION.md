@@ -17,6 +17,41 @@ host pressure and concurrent workloads.
 | `e4e87b4` | 647/647 | [28/28](results/qualification-28-storage.json) | None. Zero skipped or cancelled tests. |
 | `3d18fa5` | 675/675 | [29/30](results/qualification-30.json) | The setup test read an empty field before the initial policy response. |
 | `a69d6d1` | 698/700 | [31/31](results/qualification-31.json) | A process cleanup test still saw a PID. The editor history fixture exceeded 15 seconds. |
+| `525363b` | 754/754 | [30/31](results/qualification-31-files-disclosure.json) | The transfer fixture raced disclosure restoration. See [the fix](#file-fixture-disclosure). |
+| `9cd0f7b` | 757/757 on Node 24, 756/757 on Node 22 | [31/31 extracted](results/qualification-31-release-source.json) | The snapshot CLI test parsed the Node 22 SQLite warning as part of the JSON response. |
+
+## Packaged browser checks
+
+For `9cd0f7b`, Node 22.13.0 and 24.18.0 produced identical archives on
+macOS arm64. The 23-member extension measured 187,071 bytes with SHA-256
+`15301b94c647fb1714607435bae63f24a1ee2685dfdf0644cbc9bb2b6be2dbbc`.
+The 1,031-member source ZIP had SHA-256
+`3d585158912251f3acc49e74125859f9fee12550d08bbffe734e89c687179666`.
+These values identify the tested snapshot. Later evidence and test updates
+change the source archive.
+
+The release was scanned outside Git, checked against its manifest, then
+verified using the trusted checkout's [pre-install verifier](SOURCE-INTEGRITY.md)
+and independently selected revision. Offline installation, declarations,
+inventory, website, release, formatting, both site and extension packaging
+and all ten installation and migration checks passed. Rebuilding under
+`TZ=Pacific/Honolulu` produced identical extension bytes. The extracted
+source passed all 31 browser and example cases on Node 24 in 367.842
+combined seconds, including the unchanged consent UI, late navigation and the
+competing application receipt check. The [personal matrix](PERSONAL-MATRIX.md)
+is a separate 40-case suite. Neither measures physical desktop input.
+
+The Node 22 failure reproduced with the CLI's expected refusal followed by
+the runtime's SQLite warning. The test at `3373146` permits just that diagnostic
+for the child PID, retains the full error check and checks successful stderr
+for unexpected text too. All nine snapshot tests passed on both runtimes.
+
+The static site passed 12 offline previews at widths 320, 390, 768 and
+1,440 pixels in Chromium 159.0.8154.6. The home page and the documentation's
+handback section were also inspected at 390 and 1,440 pixels. The fixture
+intercepts copy controls locally and denies off-origin requests.
+
+## Earlier rehearsals
 
 The eighth round added the [concurrent receipt test](results/receipt-race.json).
 All 31 cases passed in a combined 732.565 seconds. The 983-file source archive
