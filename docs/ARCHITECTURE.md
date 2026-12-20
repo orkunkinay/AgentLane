@@ -40,7 +40,7 @@ validate authority at broker dispatch. `session.js` composes deterministic work,
 observation proposals, model planning, extraction and objective execution.
 `inference.js` restricts each adapter's role/image inputs and usage budget.
 No label reads, model authority or scrolling are enabled by default. Separate
-optional SDK disclosure version 3 accompanies visual disclosure version 4.
+optional SDK disclosure version 4 accompanies visual disclosure version 4.
 
 `isolated.js` implements the compatible isolated execution path in fresh sandboxed
 Chromium without the personal profile. `pool.js`, `fleet.js` and `worker.js`
@@ -286,3 +286,9 @@ success does not certify every website, browser version, desktop Space transitio
 provider, tenant deployment or physical non-interruption. Model output, page content
 and cached choices remain untrusted data. No release or hosted CI status follows
 from local test results.
+
+## Optional SDK receipt consent renewal
+
+Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
+
+Receipt-enabled Chrome grants require matching extension and broker support for scopedReceipts:2. The local broker stores one additional SHA-256 fingerprint derived from the browser environment, tenant, user, origin and operator-chosen nonsecret receipt key. It links the fingerprint to the operation for duplicate detection and removes it with that terminal operation record under the existing 4,096-record journal limit. Raw fields are not stored in this fingerprint record. A trusted verifyReceipt caller receives operation IDs and phase, without page content. This is local bounded duplicate detection, not anonymization or a global exactly-once guarantee.

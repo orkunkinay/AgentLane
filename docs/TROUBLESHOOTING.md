@@ -228,7 +228,7 @@ handback does not relax CSP. A human reload after release may be required.
 components. Article grouping also needs `scopedRecords: 1` and an explicit
 `records` grant. Check extension and source versions, finish old sessions, reload the
 source extension and restart the bridge. Open a new SDK session after accepting
-**Browser settings → Optional SDK access** version 3. The historical 0.1.1 archive supports
+**Browser settings → Optional SDK access** version 4. The historical 0.1.1 archive supports
 the visual MCP route, without this SDK capability. See [SDK setup](platform/SDK.md).
 
 `CAPABILITY_DENIED` requires checking the operator policy, exact destination,
@@ -278,7 +278,7 @@ consent decision and reconnection. If saving the stop failed, choose **Retry sav
 stop**. Recovery or automatic handback cannot override the stop. Separate worker
 fleets require their own operator cancellation controls.
 
-The matching source requires visual consent version 4 and optional SDK version 3.
+The matching source requires visual consent version 4 and optional SDK version 4.
 Reaccept the SDK disclosure after older acceptance only when you intend to enable
 its expanded reads and controls. Explicit role, model, image and action grants
 still apply. Use the trusted application SDK path for scoped execution, or the
@@ -292,3 +292,15 @@ identifies a location constraint on the tested machine, not a universal OS diagn
 Finish sessions and review existing registrations before relocating installed files.
 Do not delete a live socket, grant Full Disk Access, or change Chrome security flags
 as a shortcut. Use Node >=22.13.0 and preserve absolute path consistency.
+
+## Optional SDK receipt consent renewal
+
+Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
+
+Receipt-enabled Chrome grants require matching extension and broker support for
+`scopedReceipts:2`. The broker retains a local operation fingerprint for duplicate
+detection under its existing bounded journal retention. Raw fields are not stored
+in that fingerprint record. Review the [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/)
+and [architecture](ARCHITECTURE.md#optional-sdk-receipt-consent-renewal) before
+renewing consent. A trusted receipt check returns IDs and phase, not page content.
+An unknown operation still requires application reconciliation before continuation.

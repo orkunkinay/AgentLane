@@ -94,7 +94,7 @@ The [SDK guide](platform/SDK.md) describes deterministic semantic operations,
 model adapters and objective execution. This is optional alongside the eight visual
 MCP tools. Use matching 0.2.0 extension, bridge and SDK source with scoped protocol
 v2. In **Browser settings → Optional SDK access**, read and accept the separate
-version 3 disclosure for page text, control labels, screenshots, bounded scrolling, grouped article fields and named input. Earlier optional acceptance requires a new decision. The visual disclosure is version 4. Keep this disabled when
+version 4 disclosure for page text, control labels, screenshots, bounded scrolling, grouped article fields and named input. Earlier optional acceptance requires a new decision. The visual disclosure is version 4. Keep this disabled when
 only visual MCP access is needed. The trusted SDK application supplies an exact environment and explicit role, model and action grants. Consent alone does not grant label reads or model access. SDK permission is separate from the original
 screenshot/input acceptance and does not authorize reading unrelated tabs.
 
@@ -104,3 +104,15 @@ reusing an older connection. [Migration and rollback](MIGRATION.md#source-upgrad
 explains preservation of state and uncertain effects. Isolated Linux worker setup
 is covered separately in the SDK and deployment guides. It does not attach to the
 human's authenticated Chrome profile.
+
+## Optional SDK receipt consent renewal
+
+Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
+
+Receipt-enabled Chrome grants require matching extension and broker support for
+`scopedReceipts:2`. The broker retains a local operation fingerprint for duplicate
+detection under its existing bounded journal retention. Raw fields are not stored
+in that fingerprint record. Review the [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/)
+and [architecture](ARCHITECTURE.md#optional-sdk-receipt-consent-renewal) before
+renewing consent. A trusted receipt check returns IDs and phase, not page content.
+An unknown operation still requires application reconciliation before continuation.

@@ -165,7 +165,7 @@ failed save, retried release and three extension worker restarts.
 The Optional SDK access checkbox is separate and disabled by default. Enable it
 only for a trusted test application. It allows bounded page text and control-label
 reads, screenshots, bounded scrolling and named-control operations in that application's owned tabs.
-SDK disclosure version 3 covers grouping visible labels by article and requires
+SDK disclosure version 4 covers grouping visible labels by article and requires
 fresh consent for versions 1 and 2. Test with `node experiments/platform-records.mjs`.
 Scrolling is disabled unless an operator sets a positive per-grant limit.
 Input values, credential controls and editable contents are excluded from semantic
@@ -200,10 +200,16 @@ asserts that the historical submitted 0.1.1 archive includes these features.
 
 ## Source scope and retention checks
 
-For the candidate 0.2.0 source, verify the separate Optional SDK access version 3 disclosure. Accepting the visual disclosure alone or an earlier SDK disclosure must leave SDK access disabled. A grant without readRoles must return no labels. Each configured model must explicitly list its permitted roles and any image permission. Scrolling starts disabled and requires an explicit positive per-grant limit. The eight visual MCP names retain their existing contract.
+For the candidate 0.2.0 source, verify the separate Optional SDK access version 4 disclosure. Accepting the visual disclosure alone or an earlier SDK disclosure must leave SDK access disabled. A grant without readRoles must return no labels. Each configured model must explicitly list its permitted roles and any image permission. Scrolling starts disabled and requires an explicit positive per-grant limit. The eight visual MCP names retain their existing contract.
 
 Use synthetic labels to verify incomplete control lists stop planning. Proposal execution resolves the current authorized control. It must reject a stale reference, changed destination or changed precondition. A popup approval lasts at most 60 seconds or grant expiry. Decision expiry and deletion are distinct. Review data can remain in extension memory until invalidation, consumption, cleanup or session termination. Internal screenshot rechecks still occur for action grants that withhold returned pixels. They compare the page and do not redact it or verify server success.
 
 Read SDK.md and CHECKPOINTS.md under docs/platform for the optional objective journal. It stores protected scope and operation metadata. Operator retirement removes execution details while preserving permanent duplicate-prevention tombstones. SQLite deletion does not promise secure erasure. The store extension does not install this journal, the worker pool, Chromium or its network isolation. Same-user local processes and shared authenticated account effects remain within the trusted operator boundary.
 
 Before release, run the documented source consent, scoped Chrome, planner and checkpoint tests against the exact candidate checkout. Preserve raw failures and bind evidence to the candidate hash. This checklist does not establish live provider quality, physical desktop non-interruption or published store status.
+
+## Receipt-enabled source review
+
+Verify that optional SDK version 4 requires a fresh separate decision after version 3, while visual disclosure remains version 4. Match the extension and broker scopedReceipts:2 handshake before receipt-enabled Chrome work.
+
+Receipt-enabled Chrome grants require matching extension and broker support for scopedReceipts:2. The local broker stores one additional SHA-256 fingerprint derived from the browser environment, tenant, user, origin and operator-chosen nonsecret receipt key. It links the fingerprint to the operation for duplicate detection and removes it with that terminal operation record under the existing 4,096-record journal limit. Raw fields are not stored in this fingerprint record. A trusted verifyReceipt caller receives operation IDs and phase, without page content. This is local bounded duplicate detection, not anonymization or a global exactly-once guarantee.

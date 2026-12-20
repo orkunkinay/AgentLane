@@ -16,7 +16,7 @@ WHAT THE CLIENT CAN RECEIVE
 
 The visual MCP client can receive screenshots, accessibility role summaries and bounded same-origin downloads. It can request clicks, scrolling, text, restricted keys and file transfers. Interaction screenshots provide a single-use input token. Observation-only screenshots and role summaries do not. Uploads use supplied bytes and a filename. A website can receive the file immediately. Guarded clicks compare nearby pixels in extension memory.
 
-Optional SDK access covers visible text and control labels, grouping fields by article, screenshots, scrolling and named controls. The local application must explicitly grant the required document URLs, roles, grouping, model access, actions and budgets. Version 3 of this optional disclosure requires a new decision for earlier SDK users.
+Optional SDK access covers visible text and control labels, grouping fields by article, screenshots, scrolling and named controls. The local application must explicitly grant the required document URLs, roles, grouping, model access, actions and budgets. Version 4 of this optional disclosure requires a new decision for earlier SDK users.
 
 The trusted popup can show a proposed action and exact input for one decision lasting up to 60 seconds or grant expiry. Relevant page or control changes can invalidate the decision. Internal screenshot comparison checks the page before acting, including when the application cannot receive pixels. The application must still check the outcome.
 
@@ -38,3 +38,5 @@ https://orkunkinay.github.io/AgentLane/privacy/
 
 Source and support
 https://github.com/orkunkinay/AgentLane
+
+Optional SDK version 4 requires fresh separate acceptance for local receipt fingerprints used in duplicate detection. Visual consent stays at version 4. The broker retains a SHA-256 fingerprint of the browser environment, tenant, user, origin and nonsecret receipt key with its operation, pruning both under the existing 4,096-record journal limit. Trusted receipt checks return IDs and phase without page contents. This does not promise anonymization or global exactly-once execution.

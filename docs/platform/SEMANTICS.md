@@ -129,7 +129,7 @@ A successful receipt distinguishes `moved` and `unchanged` by comparing the
 immediate vertical offsets. An unchanged offset may also reflect a scroll
 lock or nested scroll area. A stale frame can return `refused`. A missing
 acknowledgement fences subsequent input. Internal PNGs stay hidden from
-callers without a pixel grant. The separate version 3 SDK disclosure covers scrolling and grouping
+callers without a pixel grant. The separate version 4 SDK disclosure covers scrolling and grouping
 visible text into [article records](RECORDS.md). Versions 1 and 2 require
 a fresh decision in personal Chrome. The eight visual MCP tools retain their existing contract.
 
@@ -151,3 +151,9 @@ identity, label, position or newly present expected marker before submitting inp
 The isolated executor still performs its own final screenshot and target checks.
 This additional observation consumes the ordinary operation budget. Chrome popup
 review uses its existing executor-enforced review lifetime and exact request binding.
+
+## Optional SDK receipt consent renewal
+
+Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
+
+Receipt-enabled Chrome grants require matching extension and broker support for scopedReceipts:2. The local broker stores one additional SHA-256 fingerprint derived from the browser environment, tenant, user, origin and operator-chosen nonsecret receipt key. It links the fingerprint to the operation for duplicate detection and removes it with that terminal operation record under the existing 4,096-record journal limit. Raw fields are not stored in this fingerprint record. A trusted verifyReceipt caller receives operation IDs and phase, without page content. This is local bounded duplicate detection, not anonymization or a global exactly-once guarantee.

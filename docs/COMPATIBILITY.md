@@ -65,7 +65,7 @@ sessions were not run for this source revision. CI configuration does not establ
 ## SDK and deployment boundaries
 
 The [SDK](platform/SDK.md) is optional. Personal Chrome use requires the separate
-**Optional SDK access** disclosure (version 3) and a fresh scoped v2 connection with `grantBinding`.
+**Optional SDK access** disclosure (version 4) and a fresh scoped v2 connection with `grantBinding`.
 Article grouping also requires the negotiated `scopedRecords: 1` feature. The existing
 eight visual MCP tools remain available independently. A 0.1.1 historical store
 archive cannot provide scoped v2. Determine the installed version from Chrome,
@@ -92,5 +92,17 @@ Source installation uses `npm ci --ignore-scripts`. The complete macOS validatio
 builds helpers with `npm run build:native` before `npm test`, requiring Xcode Command
 Line Tools. This builds local helper artifacts without installing the extension or
 changing native registrations. Visual MCP and trusted SDK applications are separate
-entry points. Source visual consent is version 4, optional SDK consent version 3.
+entry points. Source visual consent is version 4, optional SDK consent version 4.
 Neither consent nor a successful dispatch establishes task completion.
+
+## Optional SDK receipt consent renewal
+
+Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
+
+Receipt-enabled Chrome grants require matching extension and broker support for
+`scopedReceipts:2`. The broker retains a local operation fingerprint for duplicate
+detection under its existing bounded journal retention. Raw fields are not stored
+in that fingerprint record. Review the [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/)
+and [architecture](ARCHITECTURE.md#optional-sdk-receipt-consent-renewal) before
+renewing consent. A trusted receipt check returns IDs and phase, not page content.
+An unknown operation still requires application reconciliation before continuation.

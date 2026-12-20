@@ -27,7 +27,7 @@ and data policies depend on the user's chosen client/provider.
 
 The 0.2.0 build is not submitted or published. Its extension-only ZIP contains a script-defined
 allowlist, including packaged semantic and scope enforcement; the historical 0.1.1 submission had 15.
-Review the updated metadata disclosure (acceptance version 4, plus separate SDK version 3), local SQLite journal,
+Review the updated metadata disclosure (acceptance version 4, plus separate SDK version 4), local SQLite journal,
 Node 22.13+ requirement and human/policy controls before a future submission. Do not
 replace the old submission hash with a newly built archive hash.
 
@@ -44,7 +44,7 @@ replace the old submission hash with a newly built archive hash.
   workflow with no real-account credentials or paid model calls required.
 - Public privacy page: https://orkunkinay.github.io/AgentLane/privacy/
 - The first-run checkbox is required before native bridge connection and acceptance
-  is stored locally as accessConsentVersion=4, with optional SDK semanticConsentVersion=3. Old configurations also require it.
+  is stored locally as accessConsentVersion=4, with optional SDK semanticConsentVersion=4. Old configurations also require it.
 
 ## Earlier validation record
 
@@ -121,3 +121,9 @@ before making any certification. A local copy check makes no submission.
 The source description is prepared for unreleased 0.2.0 and requires the matching local host and dependencies. Verify zero label reads and zero model access by default, explicit per-model roles and images, bounded opt-in scrolling and article grouping, the popup decision lifetime and its separate memory-retention behavior. Verify internal screenshot rechecks without claiming redaction. Review SDK checkpoint retirement and permanent replay tombstones separately from extension storage. Keep self-hosted Chromium, network isolation and job/result retention clearly outside the store ZIP.
 
 Copy limits were checked on 20 December 2026 against Google's [listing guidance](https://developer.chrome.com/docs/webstore/best-listing) and [official repository guidance](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/chrome-extensions/references/webstore/store-listing.md). The summary allows 132 characters and detailed copy allows 16,000. Recheck the dashboard before submission. Use plain text, accurate setup requirements and no unsupported ranking, security or performance claims.
+
+## Receipt-enabled source review
+
+Verify that optional SDK version 4 requires a fresh separate decision after version 3, while visual disclosure remains version 4. Match the extension and broker scopedReceipts:2 handshake before receipt-enabled Chrome work.
+
+Receipt-enabled Chrome grants require matching extension and broker support for scopedReceipts:2. The local broker stores one additional SHA-256 fingerprint derived from the browser environment, tenant, user, origin and operator-chosen nonsecret receipt key. It links the fingerprint to the operation for duplicate detection and removes it with that terminal operation record under the existing 4,096-record journal limit. Raw fields are not stored in this fingerprint record. A trusted verifyReceipt caller receives operation IDs and phase, without page content. This is local bounded duplicate detection, not anonymization or a global exactly-once guarantee.
