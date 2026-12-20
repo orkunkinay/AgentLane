@@ -39,7 +39,14 @@ export async function* archiveMembers(path) {
   const closed = new Promise((resolve) =>
     child.once('close', (code, signal) => resolve({ code, signal })),
   );
-  const timer = setTimeout(() => child.kill('SIGKILL'), 60000);
+  // An early return from the consumer can leave stdout paused with unread
+  // member bytes. Killing the producer alone does not release that pipe, and
+  // ChildProcess 'close' waits for its stdio streams.
+  const stop = () => {
+    child.stdout.destroy();
+    child.kill('SIGKILL');
+  };
+  const timer = setTimeout(stop, 60000);
   timer.unref();
   const iterator = child.stdout[Symbol.asyncIterator]();
   let chunk = Buffer.alloc(0),
@@ -94,7 +101,7 @@ export async function* archiveMembers(path) {
     throw Error('Cannot read archive member within scan bounds');
   } finally {
     clearTimeout(timer);
-    if (!finished) child.kill('SIGKILL');
+    if (!finished) stop();
     await closed;
   }
 }

@@ -169,3 +169,26 @@ test('imports remain usable without an archive interpreter and explicit verifica
     },
   );
 });
+
+test(
+  'rejecting an early ZIP member closes a paused reader even with a large unread tail',
+  { skip: !available, timeout: 10000 },
+  async (t) => {
+    const path = await fixture(t, [
+      { name: 'first', text: 'one' },
+      { name: 'tail', size: 4 * 1024 * 1024 },
+    ]);
+    for (const mode of ['stop', 'reject']) {
+      const reader = archiveMembers(path);
+      assert.equal((await reader.next()).value.name, 'first');
+      // Allow enough unread data to fill the pipe while the caller validates.
+      await new Promise((done) => setTimeout(done, 120));
+      if (mode === 'stop') assert.equal((await reader.return()).done, true);
+      else await assert.rejects(reader.throw(Error('fixture mismatch')), /within scan bounds/);
+    }
+    await assert.rejects(
+      verifyArchive(path, [{ path: 'stale', bytes: 3, sha256: '0'.repeat(64) }]),
+      /members differ/,
+    );
+  },
+);
