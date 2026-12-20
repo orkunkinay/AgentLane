@@ -16,7 +16,7 @@ A deliberate behavioral tightening refuses an operation whose deadline has passe
 
 ## Controlled comparison
 
-Run `node experiments/admission-refill.mjs`. It loads the historical admission class from `473c8ac2e3b6df23bf2c408b5e3a1b320a1a47d8` and the working candidate, records the candidate source SHA256 and writes all trials to its private report. The linked [results](results/admission-refill.json) retain the original measured run. Five repetitions counterbalance revision order. Each uses one or four waiters, injected available memory and forty or twelve units per second. Other cases restore memory after 300 milliseconds, execute a completed pause cycle after 25 milliseconds, or cancel after 25 milliseconds. A five millisecond independent timer exercises zero-cost read control.
+Run `node experiments/admission-refill.mjs`. When the historical Git object is available, it loads the admission class from `473c8ac2e3b6df23bf2c408b5e3a1b320a1a47d8` and the working candidate, records the candidate source SHA256 and writes all trials to its private report. The linked [results](results/admission-refill.json) retain the original measured run. With that baseline available, five repetitions counterbalance revision order. Each uses one or four waiters, injected available memory and forty or twelve units per second. Other cases restore memory after 300 milliseconds, execute a completed pause cycle after 25 milliseconds, or cancel after 25 milliseconds. A five millisecond independent timer exercises zero-cost read control.
 
 All one hundred cells met their expected outcome. Ordinary admission cells completed every waiter. Pause and cancellation cells refused every waiter. No browser, model or physical human activity was involved.
 

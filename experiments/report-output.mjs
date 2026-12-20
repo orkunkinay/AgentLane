@@ -9,6 +9,7 @@ import {
   fsyncSync,
   renameSync,
   unlinkSync,
+  realpathSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -41,7 +42,9 @@ export function writePrivateReport(input, report) {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
-  const encoded = JSON.stringify(report, null, 2) + '\n';
+  const payload = JSON.stringify(report, null, 2);
+  if (payload === undefined) throw Error('Report must be JSON serializable.');
+  const encoded = payload + '\n';
   const temp = join(parent, '.report-' + randomUUID() + '.tmp');
   let fd;
   try {
@@ -93,12 +96,24 @@ export function createReportOutput(fixture, { root = process.cwd() } = {}) {
 }
 export function gitText(args, { cwd = process.cwd() } = {}) {
   try {
-    return execFileSync('git', args, {
-      cwd,
+    const root = realpathSync(cwd);
+    const marker = lstatSync(join(root, '.git'));
+    if (marker.isSymbolicLink() || (!marker.isDirectory() && !marker.isFile())) return null;
+    // A release extracted inside another repository is not that repository.
+    // Inherited Git environment must not redirect provenance to a different tree.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
+    );
+    const options = {
+      cwd: root,
+      env,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
       timeout: 10000,
-    }).trim();
+    };
+    const top = execFileSync('git', ['rev-parse', '--show-toplevel'], options).trim();
+    if (realpathSync(top) !== root) return null;
+    return execFileSync('git', args, options).trim();
   } catch {
     return null;
   }

@@ -15,7 +15,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { createReportOutput, writePrivateReport, gitText } from '../experiments/report-output.mjs';
 const moduleUrl = pathToFileURL(join(process.cwd(), 'experiments/report-output.mjs')).href;
@@ -59,6 +59,10 @@ test('unique private reports preserve archived evidence and atomic checkpoint up
   assert.equal(lstatSync(first.directory).mode & 0o777, 0o700);
   first.write({ state: 'checkpoint' });
   first.write({ state: 'final' });
+  assert.throws(() => first.write(undefined));
+  const circular = {};
+  circular.self = circular;
+  assert.throws(() => first.write(circular));
   assert.equal(lstatSync(first.path).mode & 0o777, 0o600);
   assert.deepEqual(JSON.parse(readFileSync(first.path, 'utf8')), { state: 'final' });
   assert.deepEqual(readdirSync(first.directory), ['report.json']);
@@ -143,5 +147,38 @@ test('named fixture scripts publish only through private report factory', () => 
     assert(source.includes(`createReportOutput('${name}')`), name);
     assert(!source.includes('docs/platform/results'), name);
     assert(source.includes('output.write('), name);
+  }
+});
+
+test('Git evidence belongs only to the supplied tree root and ignores inherited Git paths', (t) => {
+  const root = fixture(t),
+    parent = join(root, 'parent'),
+    other = join(root, 'other');
+  mkdirSync(parent);
+  mkdirSync(other);
+  for (const path of [parent, other])
+    execFileSync('git', ['init', '--quiet', path], { stdio: 'ignore' });
+  const archive = join(parent, 'release');
+  mkdirSync(archive);
+  assert.equal(
+    realpathSync(gitText(['rev-parse', '--show-toplevel'], { cwd: parent })),
+    realpathSync(parent),
+  );
+  assert.equal(gitText(['rev-parse', '--show-toplevel'], { cwd: archive }), null);
+  const oldDir = process.env.GIT_DIR,
+    oldTree = process.env.GIT_WORK_TREE;
+  try {
+    process.env.GIT_DIR = join(other, '.git');
+    process.env.GIT_WORK_TREE = other;
+    assert.equal(gitText(['rev-parse', '--show-toplevel'], { cwd: archive }), null);
+    assert.equal(
+      realpathSync(gitText(['rev-parse', '--show-toplevel'], { cwd: parent })),
+      realpathSync(parent),
+    );
+  } finally {
+    if (oldDir === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = oldDir;
+    if (oldTree === undefined) delete process.env.GIT_WORK_TREE;
+    else process.env.GIT_WORK_TREE = oldTree;
   }
 });
