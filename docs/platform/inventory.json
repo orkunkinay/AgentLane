@@ -115,7 +115,9 @@
         "docs/platform/APPKIT.md",
         "docs/platform/results/virtual-desktop-mixed.json",
         "docs/platform/results/virtual-editing.json",
-        "docs/platform/results/selected-observation.json"
+        "docs/platform/results/selected-observation.json",
+        "docs/platform/results/takeover-scope.json",
+        "docs/platform/results/personal-matrix.json"
       ],
       "limitations": "Private Linux desktop measurements cover editing, selection, clipboard, pointer and focus. Physical macOS input and Spaces require controlled participation. One five-owner trial had a pre-dispatch rate refusal."
     },
@@ -736,7 +738,7 @@
       "dependencies": [
         "DET-02"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "scripts/check-platform.mjs",
         "test/platform-cli.test.js",
@@ -762,9 +764,10 @@
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
         "docs/platform/QUALIFICATION.md",
-        "docs/platform/results/qualification.json"
+        "docs/platform/results/qualification.json",
+        "docs/platform/results/qualification-31-release-source.json"
       ],
-      "limitations": "18 scoped methods, typed queue and port imports and CLI catalog are in source. No registry release. Confirm the matching source build and packaged examples before qualification."
+      "limitations": "The extracted macOS arm64 source passed declared type, discovery and example checks. The eight MCP tools and 18 scoped SDK methods carry different authority. No registry release or remote general-purpose API."
     },
     {
       "id": "DX-02",
@@ -939,9 +942,11 @@
         "docs/platform/results/private-endurance-split.json",
         "docs/platform/results/private-endurance-protected.json",
         "docs/platform/results/takeover-scope.json",
-        "docs/platform/results/virtual-editing.json"
+        "docs/platform/results/virtual-editing.json",
+        "docs/platform/results/qualification-31-release-source.json",
+        "docs/platform/results/selected-observation.json"
       ],
-      "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
+      "limitations": "Virtual desktop, private network denial, scripted cost, local models, browser soak and two completed 12h and 15h split-worker trials recorded. Physical macOS interaction and real provider charges remain unmeasured."
     },
     {
       "id": "DOC-01",
@@ -953,7 +958,7 @@
         "DX-01",
         "HOST-02"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "index.html",
         "docs/index.html",
@@ -970,12 +975,19 @@
         "docs/VALIDATION.md",
         "CONTRIBUTING.md",
         "test/store-copy.test.js",
-        "experiments/setup.mjs"
+        "experiments/setup.mjs",
+        "docs/MIGRATION.md",
+        "docs/platform/RELEASE.md",
+        "docs/platform/SOURCE-INTEGRITY.md",
+        "docs/platform/DEPLOYMENT.md",
+        "docs/platform/OPERATIONS.md"
       ],
       "benchmarks": [
-        "docs/platform/results/receipt-race.json"
+        "docs/platform/results/receipt-race.json",
+        "docs/platform/INTEGRATION.md",
+        "docs/platform/results/qualification-31-release-source.json"
       ],
-      "limitations": "The 12 local website preview combinations, command wrapping and clipboard stubs passed. Store captures remain historical. Check the final source, migration commands and archived examples against the packaged release."
+      "limitations": "The static pages passed all 12 local previews. Handback and homepage layouts were visually reviewed at 390 and 1440 pixels. Store media and submission records remain historical. No live website or account changes."
     },
     {
       "id": "REL-01",
@@ -1018,7 +1030,11 @@
         "docs/platform/results/qualification-28.json",
         "docs/platform/results/qualification-28-storage.json",
         "docs/platform/results/qualification-30.json",
-        "docs/platform/results/popup-loading.json"
+        "docs/platform/results/popup-loading.json",
+        "docs/platform/results/qualification-31-files-disclosure.json",
+        "docs/platform/results/qualification-31-release-source.json",
+        "docs/platform/results/personal-matrix.json",
+        "docs/platform/results/current-images.json"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
@@ -1453,7 +1469,7 @@
       "dependencies": [
         "BASE-01"
       ],
-      "status": "partial",
+      "status": "verified",
       "tests": [
         "test/release.test.js",
         "test/migration.test.js",
@@ -1482,9 +1498,11 @@
         "docs/platform/results/integration.json",
         "docs/platform/results/deadline-images.json",
         "docs/platform/results/storage-images.json",
-        "docs/platform/results/current-images.json"
+        "docs/platform/results/current-images.json",
+        "docs/platform/SOURCE-INTEGRITY.md",
+        "docs/platform/results/qualification-31-release-source.json"
       ],
-      "limitations": "All four image package inventories passed the 20 December snapshot. Scanning cannot cover every vendor binary or new advisory. Verify release files and operator changes independently."
+      "limitations": "Local verification covers the tested release bytes, migration fixtures and the 20 December advisory snapshot. Source provenance needs independent authentication. Scans cannot cover every vendor binary, operator change or new advisory."
     },
     {
       "id": "SEC-015",
