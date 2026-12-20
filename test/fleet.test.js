@@ -226,3 +226,72 @@ test('queue capacity cannot be widened and reconciliation binds exact attempt an
   assert.equal(f.status('a', { includePrivate: true }).payload, null);
   assert.equal(f.submit({ id: 'a', payload: { private: 'value' } }).state, 'succeeded');
 });
+
+test('operator decisions reject ignored filters, truthy private flags and implicit cleanup', (t) => {
+  const { fleet: f } = fixture(t);
+  f.submit({ id: 'done', payload: { value: 'PRIVATE_MARKER' } });
+  const lease = f.claim({ workerId: 'one' });
+  f.dispatched(lease);
+  f.finish(lease, 'succeeded', { value: 'PRIVATE_RESULT' });
+  const before = Date.now();
+  const baseline = f.stats();
+  let getterCalls = 0;
+  const inherited = Object.create({ includePrivate: true });
+  for (const options of [
+    { includePrivate: 'false' },
+    { includePrivate: 1 },
+    { includePrivate: null },
+    { private: true },
+    inherited,
+    {
+      get includePrivate() {
+        getterCalls++;
+        return true;
+      },
+    },
+  ])
+    assert.throws(() => f.status('done', options), /INVALID_STATUS/);
+  assert.equal(getterCalls, 0);
+  assert(!JSON.stringify(f.status('done')).includes('PRIVATE'));
+  for (const action of ['pause', 'resume', 'revoke'])
+    assert.throws(() => f.control(action, { id: 'done' }), /INVALID_CONTROL/);
+  assert.throws(() => f.control('cancel', { id: 'done', dryRun: true }), /INVALID_CONTROL/);
+  for (const bad of [
+    () => f.cleanup(),
+    () => f.cleanup({}),
+    () => f.cleanup({ id: 'done', before }),
+    () => f.cleanup({ before: -1 }),
+    () => f.dispose({}),
+    () => f.dispose({ id: 'done', before }),
+    () => f.dispose({ id: undefined, before }),
+    () => f.dispose({ before: -1 }),
+    () => f.purge({ before, dryRun: true }),
+    () => f.purge({ before, auditBefore: -1 }),
+    () => f.purge({ beforeMs: before }),
+  ])
+    assert.throws(bad, /INVALID_RETENTION/);
+  assert.deepEqual(f.stats(), baseline);
+  assert.equal(f.retentionStatus().lastPurge, null);
+  assert.equal(f.status('done', { includePrivate: true }).result.value, 'PRIVATE_RESULT');
+});
+test('a mistyped or extended review cannot settle an unknown attempt', (t) => {
+  const { fleet: f } = fixture(t);
+  f.submit({ id: 'job', payload: {} });
+  const lease = f.claim({ workerId: 'one' });
+  f.dispatched(lease);
+  f.control('cancel', { id: 'job' });
+  const review = {
+    id: 'job',
+    attempt: lease.attempt,
+    epoch: lease.epoch,
+    outcome: 'failed',
+    evidenceDigest: 'a'.repeat(64),
+  };
+  assert.throws(
+    () => f.control('reconcile', { ...review, followUp: 'repeat' }),
+    /INVALID_RECONCILIATION/,
+  );
+  assert.equal(f.status('job').state, 'unknown');
+  f.control('reconcile', review);
+  assert.equal(f.status('job').state, 'failed');
+});

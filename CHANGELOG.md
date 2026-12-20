@@ -15,6 +15,10 @@
   deadline and resource-aware leases, cancellation and aggregate metrics.
   A [recurring event example](docs/platform/RECURRING-EVENTS.md) preserves
   individual receipts and publishes complete batches.
+- Fleet keeps its claim until [browser cleanup](docs/platform/TEARDOWN.md)
+  completes. Launch and cleanup failures stop admission. The
+  [queue API](docs/platform/FLEET.md) and CLI require an explicit cutoff to
+  remove job history and reject unexpected control arguments.
 - [Stop browser access](docs/platform/STOP.md) revokes the personal profile's
   bridge. Old tabs remain for human release. A fresh connection requires
   renewed consent. Review [upgrade and rollback](docs/MIGRATION.md).

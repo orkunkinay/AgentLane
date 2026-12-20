@@ -48,7 +48,11 @@ fleet.dispose({ id: 'one' }).disposed satisfies number;
 fleet.dispose({ before: Date.now() });
 fleet.purge({ before: Date.now() }).checkpointPending satisfies boolean;
 fleet.retentionStatus().lastPurge?.checkpointPending satisfies 0 | 1 | undefined;
-fleet.cleanup().removed satisfies number;
+fleet.cleanup({ before: Date.now() }).removed satisfies number;
+// @ts-expect-error Cleanup ends idempotency and requires an explicit cutoff.
+fleet.cleanup();
+// @ts-expect-error Select a single job or an age cutoff.
+fleet.dispose({ id: 'one', before: Date.now() });
 new FleetError('STALE_LEASE').code satisfies string;
 // @ts-expect-error Reconciliation requires the exact attempt, epoch and evidence digest.
 fleet.control('reconcile', { id: 'one', outcome: 'succeeded' });

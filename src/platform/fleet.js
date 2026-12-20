@@ -13,6 +13,23 @@ const fail = (code) => {
   throw new FleetError(code);
 };
 const identifier = (s) => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
+// An accidental filter on a queue-wide command must not be silently dropped.
+// Copy only own data properties. Inherited flags cannot request private data.
+function operatorOptions(input, keys, code) {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    ![null, Object.prototype].includes(Object.getPrototypeOf(input))
+  )
+    fail(code);
+  const result = Object.create(null);
+  for (const key of Reflect.ownKeys(input)) {
+    const property = Object.getOwnPropertyDescriptor(input, key);
+    if (!keys.includes(key) || !property || !Object.hasOwn(property, 'value')) fail(code);
+    result[key] = property.value;
+  }
+  return result;
+}
 function json(value) {
   let encoded;
   try {
@@ -392,7 +409,16 @@ export class Fleet {
       return this.status(lease.id);
     });
   }
-  control(action, { id, outcome, attempt, epoch, evidenceDigest } = {}) {
+  control(action, options = {}) {
+    const review = action === 'reconcile';
+    const keys = review
+      ? ['id', 'outcome', 'attempt', 'epoch', 'evidenceDigest']
+      : action === 'cancel'
+        ? ['id']
+        : [];
+    const code = review ? 'INVALID_RECONCILIATION' : 'INVALID_CONTROL';
+    const { id, outcome, attempt, epoch, evidenceDigest } = operatorOptions(options, keys, code);
+    if (keys.length && !identifier(id)) fail(code);
     return this.tx(() => {
       this.recover();
       const g = this.grant();
@@ -432,7 +458,13 @@ export class Fleet {
       return this.stats();
     });
   }
-  status(id, { includePrivate = false } = {}) {
+  status(id, options = {}) {
+    const { includePrivate = false } = operatorOptions(
+      options,
+      ['includePrivate'],
+      'INVALID_STATUS',
+    );
+    if (!identifier(id) || typeof includePrivate !== 'boolean') fail('INVALID_STATUS');
     const row = this.db
       .prepare(
         'SELECT id,state,created,priority,cost,deadline,dispatched,attempt,epoch,evidence,result,payload FROM jobs WHERE id=?',
@@ -485,9 +517,12 @@ export class Fleet {
       .prepare('SELECT state,time FROM events WHERE id=? ORDER BY seq LIMIT 256')
       .all(id);
   }
-  dispose({ id, before } = {}) {
+  dispose(options) {
+    const values = operatorOptions(options, ['id', 'before'], 'INVALID_RETENTION');
+    if (Object.keys(values).length !== 1) fail('INVALID_RETENTION');
+    const { id, before } = values;
     if (id !== undefined && !identifier(id)) fail('INVALID_RETENTION');
-    if (id === undefined && (!Number.isSafeInteger(before) || before > Date.now()))
+    if (id === undefined && (!Number.isSafeInteger(before) || before < 0 || before > Date.now()))
       fail('INVALID_RETENTION');
     return this.tx(() => {
       const rows = id
@@ -509,12 +544,19 @@ export class Fleet {
       return { disposed };
     });
   }
-  purge({ before, auditBefore = before } = {}) {
+  purge(options) {
+    const { before, auditBefore = before } = operatorOptions(
+      options,
+      ['before', 'auditBefore'],
+      'INVALID_RETENTION',
+    );
     const now = Date.now();
     if (
       !Number.isSafeInteger(before) ||
+      before < 0 ||
       before > now ||
       !Number.isSafeInteger(auditBefore) ||
+      auditBefore < 0 ||
       auditBefore > before
     )
       fail('INVALID_RETENTION');
@@ -616,8 +658,10 @@ export class Fleet {
       freePages: this.db.prepare('PRAGMA freelist_count').get().freelist_count,
     };
   }
-  cleanup({ before = Date.now() - 86400000 } = {}) {
-    if (!Number.isSafeInteger(before) || before > Date.now()) fail('INVALID_RETENTION');
+  cleanup(options) {
+    const { before } = operatorOptions(options, ['before'], 'INVALID_RETENTION');
+    if (!Number.isSafeInteger(before) || before < 0 || before > Date.now())
+      fail('INVALID_RETENTION');
     return this.tx(() => {
       // Preserve deduplication and dependency semantics until explicit retention expiry.
       const rows = this.db

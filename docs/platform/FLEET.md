@@ -48,12 +48,20 @@ dependencies failed, were cancelled, became unknown or were blocked become block
 submission with a new ID after review.
 
 `status(id)` excludes private data by default. `status(id,{includePrivate:true})`
-returns payload and result to the trusted local caller. `stats()` returns only
+returns payload and result to the trusted local caller. The flag must be a
+boolean supplied directly in the options object. `stats()` returns only
 aggregate states and control flags. `timeline(id)` returns bounded state history.
 `cleanup({before})` removes terminal history whose terminal transition predates the supplied Unix-millisecond timestamp when no job
 references it. Unknown outcomes are preserved. Removal also ends idempotency
 protection for that ID. SQLite secure deletion is enabled, but storage snapshots,
 backups and filesystem behavior remain outside this module's deletion guarantee.
+
+When migrating from an earlier source build, replace `cleanup()` with an explicit
+`cleanup({before})`. There is no implicit one-day cutoff. Use `dispose({id})`
+or `dispose({before})` to retain deduplication. Supplying both selectors fails.
+Queue-wide control, status and retention methods reject unexpected option keys.
+For example, `control('revoke', {id})` cannot target one job. Use
+`control('cancel', {id})` for that purpose. See the [operator CLI](OPERATIONS.md).
 
 Validation uses `node --test test/fleet.test.js` and
 `node experiments/fleet.mjs`. The synthetic experiment measures queue control

@@ -117,7 +117,11 @@ export class Fleet {
   timeline(
     id: string,
   ): readonly { readonly state: FleetState | 'dispatched' | 'disposed'; readonly time: number }[];
-  dispose(options: { readonly id: string } | { readonly before: number }): {
+  dispose(
+    options:
+      | { readonly id: string; readonly before?: never }
+      | { readonly before: number; readonly id?: never },
+  ): {
     readonly disposed: number;
   };
   purge(options: { readonly before: number; readonly auditBefore?: number }): FleetPurgeResult;
@@ -143,6 +147,6 @@ export class Fleet {
     readonly startedAt: number;
   };
   retentionStatus(): FleetRetentionStatus;
-  cleanup(options?: { readonly before?: number }): { readonly removed: number };
+  cleanup(options: { readonly before: number }): { readonly removed: number };
   close(): void;
 }
