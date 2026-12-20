@@ -226,3 +226,31 @@ Do not install or publish the build.
   and image checks, user entry points, current security evidence and final
   review. Refresh the inventory after each verified change. Preserve failed
   trials and record the precise scope of every claim.
+
+## Integration checkpoint · 20 December 2026, 02:20 UTC
+
+* The [43-item inventory](inventory.json) covers the new [record API](RECORDS.md)
+  and two tested paths to explicit grant revocation. See `d6af3bc` for 20
+  synthetic article cases. Two fixture setup failures and a hidden suffix
+  failure are retained. The matching personal, isolated and synthetic queue
+  results have zero inference calls. The public worker needs a fresh private
+  [Compose trial](RECORDS-COMPOSE-TEST.md) on current images.
+* `ff110cd` prevents stale setup drafts from restoring withdrawn SDK access.
+  `8714d92` binds even unused tickets to the broker and settings revision.
+  The first test revision reused an already occupied connection and a
+  duplicate variable name. The corrected protocol tests passed 34 cases.
+  Four Chrome suites passed on a development bundle before the final
+  settings notification ordering change. Requalify after integration.
+* `2c06418` fixes deadline extension, duplicate dispatch, transitive blocking
+  and terminal age. See the [timing results](FLEET.md). The [scalar study](EXTRACTION-STUDY.md)
+  used a fake adapter for preflight. Real model coverage needs a separate run.
+* The earlier `1e48902` integrated preparation passed 445 of 446 Node checks.
+  The missing website asset in the synthetic syntax fixture was corrected in
+  `8a94640`. Nineteen of twenty packaged suites passed. The browser workflow
+  failed on unsettled navigation. `45b65ed` passed two targeted repeats.
+  Rebuild from a private staging checkout for the next complete rehearsal.
+* At 02:13 UTC the two private endurance trials remained in progress at 76
+  and 40 cycles. Only their final checked ledgers can establish results.
+  Continue with emergency browser control, event receipts, docs, store
+  previews, independent release verification and the final audit. Nothing
+  was installed in a personal profile, published, deployed or pushed.
