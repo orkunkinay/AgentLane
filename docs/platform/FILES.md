@@ -76,11 +76,27 @@ node experiments/platform-files.mjs
 
 The browser fixture uses sandboxed headless Chromium, a disposable profile, the real
 MCP/native/extension path and a loopback server. It does not access a personal Chrome
-installation or open a native file picker. The runner currently follows the macOS
-native-host fixture convention. A Linux private-container run needs an executable
-image-installed launcher and product-specific native-host registration, as documented
-by the separate virtual desktop harness. Do not disable sandboxing or make a
-non-executable mount executable to work around a fixture setup failure.
+installation or open a native file picker. The shared test helper preserves the
+macOS per-profile native-host convention. On Linux it gives each disposable browser
+its own HOME and XDG directories and registers the exact test extension under the
+Chromium, Google Chrome and Chrome for Testing product directories inside that
+private home. One canonical profile manifest backs the product registrations, so
+recovery tests can disable and restore them together. No registration is written to
+the operator's real home or a system Chrome directory.
+
+Ordinary Linux tests use the generated profile launcher on an executable filesystem.
+For a disposable container with noexec temporary storage, install the reviewed
+`experiments/native-host-fixture-launcher.sh` into that test image with executable
+permissions and set `AGENTLANE_TEST_NATIVE_LAUNCHER` to its absolute path. The helper
+supplies the Node/module paths and a private configuration that confines state,
+PID and log files to the disposable profile. This optional test entry point adds
+no production installation dependency. Do not disable sandboxing, add privileged
+capabilities or change a noexec mount to make a fixture pass.
+
+Run `node experiments/native-host-fixture-check.mjs` to check private registration,
+configuration permissions and recovery-manifest removal. The setup, browser,
+benchmark and file fixtures share this registration helper. Lifecycle relaunches
+reuse the same private environment.
 
 For a packaged build, set `AGENTLANE_TEST_EXTENSION` to the extracted extension
 directory. The fixture appends only test hooks to its private copy. It reports the
@@ -125,3 +141,57 @@ The standard sandboxed browser regression also passed with
 `AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser`, including the
 existing transfer cases and navigation probes. Its human-tab/field checks are
 logical browser fixtures. Physical keyboard, mouse and Spaces were not tested.
+
+
+## Linux arm64 fixture validation
+
+On 2026-12-20, headless Chrome 159.0.8154.6 with Playwright 1.65.1 ran in fresh
+Linux arm64 containers as UID 1000. Runtime networking was disabled, all Linux
+capabilities were dropped, no-new-privileges and the reviewed worker seccomp policy
+were applied, and each container had at most two CPUs and 2 GiB memory. Chromium
+sandboxing remained explicitly enabled. Inputs, profiles and accounts were synthetic.
+The test image's known package advisory confines this evidence to offline fixtures;
+it is not a production image qualification.
+
+The original file-transfer runner failed native connection before its first group.
+With private product registrations and an executable image-installed test entry
+point, all seventeen transfer groups passed, including five exact uploads and seven
+ordinary download endpoint requests. The final helper repeat passed the same checks.
+The document helper hash remained
+`06f40787f4b002bc5c0c7b7e61b78e65ea2df50192b4899a94f9e56fc0a45284`.
+
+| Fixture | Linux result |
+| --- | --- |
+| Browser through MCP/native messaging, including navigation probes | Passed |
+| Setup disclosure, invalid journal and browser reconnect | Passed |
+| Dropdown and child-frame checks | Passed |
+| Native-host/client recovery and uncertain mutations | Passed |
+| Worker termination, renderer failure and browser restart/crash | Passed on repeat |
+| Scoped Chrome approval, revocation and target replacement | Passed with one receipt and zero unauthorized effects |
+| Private registration helper and file-transfer repeat | Passed |
+
+The lifecycle fixture first returned `spawn EAGAIN` under a 256-PID container bound.
+A repeat with a bounded 512-PID allowance passed, keeping CPU, memory, networking,
+capability and sandbox settings unchanged. That resource refusal remains a failed
+trial. A separate direct check confirmed that the container's /tmp was noexec and a
+generated temporary launcher returned permission-denied status 126. The successful
+image-installed launcher did not relax that mount. These headless logical checks
+measure fixture feasibility and browser authority. They do not establish physical
+keyboard, pointer, focus, clipboard or desktop non-interruption, nor a hosted CI run.
+
+A normal Linux-path trial used an ordinary disposable container overlay directory
+for TMPDIR, with the same non-root identity, network denial, capabilities, sandbox,
+CPU and memory bounds. It kept /tmp noexec and used no native-launcher override.
+Private registration and all seventeen file-transfer groups passed. Thus an
+executable image-installed launcher is an accommodation for noexec temporary
+storage, and is not required by standard Linux userspace. A following setup phase
+in that combined trial had a renderer target crash during window recreation; the
+successful earlier isolated setup trial does not erase that failure.
+
+The macOS setup regression passed after the shared-helper change, including stored
+consent, damaged-journal preservation, recovery in the same MCP process, stale-frame
+refusal and native-host restart. These fixture checks do not authorize modifying an
+installed extension or promise the same behavior on arbitrary Linux distributions.
+The isolated repeat of standard-path setup passed under the same 512-PID, two-CPU
+and 2-GiB bounds. The target-crash trial remains recorded separately; this finite
+repeat does not establish an absence of resource-sensitive renderer failures.
