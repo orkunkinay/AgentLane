@@ -277,7 +277,8 @@ export class ControlRegistry {
          RETURNING agent,adapter,request,reason,state,updated`,
       )
       .get(to, Date.now(), agent, request, from);
-    if (!result) throw Error('Assistance request state changed.');
+    if (!result)
+      throw new CoordinationError('HANDOFF_CHANGED', 'Assistance request state changed.');
     return result;
   }
   history(id) {
@@ -350,7 +351,7 @@ export class ControlRegistry {
           'CONNECTION_CONTROL_CHANGED',
           'Runtime connection control changed while the picker was open. Review it and try again.',
         );
-      throw Error('Agent has already ended.');
+      throw new CoordinationError('CONNECTION_UNAVAILABLE', 'Agent has already ended.');
     }
     if (control === 'cancelled') this.#withCancellationFile((fd) => writeSync(fd, '1', 0, 'utf8'));
   }

@@ -793,6 +793,31 @@ history. The operator CLI also exposes them with `attention DIRECTORY`.
 The CLI offers `list DIRECTORY`, `history DIRECTORY ID`, and `pause`, `resume`
 or `cancel` with the same directory and connection ID. Cancellation closes
 the registered connection and its child adapters on the next heartbeat.
+
+Use `node scripts/runtime-control.mjs --help` to see accepted arguments offline.
+For an operator decision based on a previous view, first run
+`node scripts/runtime-control.mjs observe DIRECTORY ID`. Inspect the returned
+control state and supply the exact version with the decision, for example
+`node scripts/runtime-control.mjs pause DIRECTORY ID --if-version VERSION`.
+The update checks that version atomically. Heartbeats preserve it. Another
+control write invalidates it even if the observed state later looks identical.
+The version `legacy` represents an older record with no control version.
+An unconditional pause, resume or emergency cancellation remains available.
+These checks coordinate trusted local operators. Access to the owner-only
+directory is still the authority.
+
+The `requests DIRECTORY` command lists pending assistance. Use `take`, `decline`
+or `handback` followed by `DIRECTORY ID REQUEST`. Prefix a request ID that starts
+with a hyphen with a separate `--`. Use opaque requests without page data.
+The operator must check the actual request and destination before acting.
+
+In this source version, extra arguments fail before opening the registry.
+Successful control and handoff commands return only rows for the chosen ID.
+Use `list` explicitly for other connections. Diagnostics on stderr contain
+fixed codes. For `CONNECTION_CONTROL_CHANGED` or `HANDOFF_CHANGED`, inspect
+fresh state. For `CONTROL_OUTCOME_UNKNOWN`, the change may already have
+committed. Inspect the registry before making another decision.
+
 For a registered runtime, orderly shutdown closes the control record before
 waiting for adapters. A workspace edit that reaches its commit check after
 that fence is refused. Earlier commits can still need independent verification
