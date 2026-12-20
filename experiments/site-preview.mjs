@@ -83,6 +83,34 @@ try {
         // Exercise the site's pause control before any screenshot with that option.
         await page.screenshot({ path: join(output, name + '.png') });
         if (path === '/docs/') {
+          const installIssues = await page.evaluate(async () => {
+            // Intercept both paths before invoking the copy handler. No system clipboard access.
+            const copied = [];
+            Object.defineProperty(navigator, 'clipboard', {
+              value: { writeText: async (text) => copied.push(text) },
+            });
+            Object.defineProperty(document, 'execCommand', { value: () => false });
+            const issues = [];
+            const blocks = [...document.querySelectorAll('#install .code')];
+            if (blocks.length < 2) issues.push('Missing installation or validation commands');
+            for (const block of blocks) {
+              const pre = block.querySelector('pre');
+              if (pre.scrollWidth > pre.clientWidth) issues.push('Installation command clipped');
+              const expected = block.querySelector('code').textContent;
+              block.querySelector('button.copy').click();
+              if (copied.shift() !== expected) issues.push('Copy differs from displayed command');
+            }
+            if (
+              !blocks[0]
+                ?.querySelector('code')
+                .textContent.startsWith('git clone https://github.com/orkunkinay/AgentLane.git\n')
+            )
+              issues.push('Clone command changed across the line break');
+            if (blocks[1]?.querySelector('code').textContent !== 'npm run build:native\nnpm test')
+              issues.push('Missing macOS validation prerequisites');
+            return issues;
+          });
+          installIssues.forEach(record);
           const access = page.locator('#sdk-consent');
           await access.locator('summary').press('Enter');
           await access.locator('img').waitFor();

@@ -15,7 +15,7 @@
     <meta property="og:url" content="https://orkunkinay.github.io/AgentLane/docs/" />
     <meta property="og:image" content="https://orkunkinay.github.io/AgentLane/assets/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="stylesheet" href="../assets/style.css?v=11" />
+    <link rel="stylesheet" href="../assets/style.css?v=12" />
   </head>
   <body class="docpage">
     <a class="skip" href="#content">Skip to content</a>
@@ -137,11 +137,12 @@ npm run example:objective</code></pre><button type="button" class="copy" data-co
           <h2>Install</h2>
           <p class="req">Choose a permanent checkout such as <code>~/Developer/AgentLane</code>. Keep both the code and the Node executable outside Desktop, Documents and Downloads. On macOS, the native host can stall before reading files there. The launcher and MCP configuration use absolute paths.</p>
           <h3 id="install-1">1. Get the code and verify it</h3>
-          <div class="code"><pre><code>git clone https://github.com/orkunkinay/AgentLane.git
+          <div class="code"><pre><code>git clone https://github.com/<wbr>orkunkinay/AgentLane.git
 cd AgentLane
-npm ci --ignore-scripts
+npm ci --ignore-scripts</code></pre><button type="button" class="copy" data-copy>Copy</button></div>
+          <p>For full macOS validation, install Xcode Command Line Tools and run the following commands. The optional native helpers are separate from the Chrome bridge. The tests check policy, transport and recovery without opening your personal Chrome profile.</p>
+          <div class="code"><pre><code>npm run build:native
 npm test</code></pre><button type="button" class="copy" data-copy>Copy</button></div>
-          <p><code>npm test</code> runs syntax checks and the test suite (policy, framing, native transport, MCP over stdio, recovery). It does not open your Chrome profile.</p>
           <h3 id="install-2">2. Choose your extension installation</h3>
           <p><b>Chrome Web Store — recommended.</b> Chrome delivers store updates automatically.</p>
           <ol>
@@ -153,12 +154,12 @@ npm test</code></pre><button type="button" class="copy" data-copy>Copy</button><
           <details id="manual-install"><summary>Manual download — latest repository changes before store release</summary>
             <p>Use this option to try repository updates before they reach the store. Changes may not have completed store review and can be less stable. Manual installations do not update automatically.</p>
             <ol>
-              <li><a href="https://github.com/orkunkinay/AgentLane/archive/refs/heads/main.zip" rel="noopener">Download the latest main-branch ZIP</a>, extract it to a permanent folder, and run <code>npm ci --ignore-scripts</code> and <code>npm test</code> from its root. You can also use the Git checkout from step 1.</li>
+              <li>Use the checkout from step 1 or <a href="https://github.com/orkunkinay/AgentLane/archive/refs/heads/main.zip" rel="noopener">download the main-branch ZIP</a>. Extract the ZIP to a permanent folder, run <code>npm ci --ignore-scripts</code> from its root and follow the <a href="#install-1">validation steps</a>.</li>
               <li>Open <code>chrome://extensions</code>, enable <b>Developer mode</b>, click <b>Load unpacked</b>, and select that folder's <code>extension/</code> subfolder.</li>
               <li>Copy that card's own ID and use it in step 3 instead of the store ID. Both routes require the local bridge and MCP server.</li>
             </ol>
             <figure class="docfig"><img src="images/chrome-extensions.png" width="1280" height="460" loading="lazy" alt="Manual installation in a disposable profile: Developer mode, Load unpacked and an example AgentLane extension ID." /><figcaption>Copy your own manual extension ID, not this example or the store ID.</figcaption></figure>
-            <p>To update, finish active sessions, update the files in the same permanent folder, run <code>npm ci --ignore-scripts</code> and <code>npm test</code>, then click <b>Reload</b> on the extension card. Restart MCP and reconnect the bridge to load updated local code. See the <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/MANUAL-SETUP.md" rel="noopener">manual setup guide</a> for updates and safe switching between store and manual copies. Keep exactly one registered origin; do not delete a live socket.</p>
+            <p>To update, finish active sessions and update the files in the same permanent folder. Repeat <code>npm ci --ignore-scripts</code> and the <a href="#install-1">validation steps</a>, then click <b>Reload</b> on the extension card. Restart MCP and reconnect the bridge. See the <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/MANUAL-SETUP.md" rel="noopener">manual setup guide</a> for updates and switching between store and manual copies. Keep exactly one registered origin. Never delete a live socket.</p>
           </details>
           <p class="warn">Chrome grants the extension broad debugger access, although AgentLane exposes only a narrow toolset. Review the extension before using it on a real profile. Screenshots may contain private information and reach your configured AI provider.</p>
           <h3 id="install-3">3. Register the native messaging host</h3>

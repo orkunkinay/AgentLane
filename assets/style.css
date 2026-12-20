@@ -2355,6 +2355,10 @@ h2 .tag {
 .doc .code pre {
   white-space: pre;
 }
+.doc #install .code pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 860px) {
   .docgrid {
     grid-template-columns: minmax(0, 1fr);
