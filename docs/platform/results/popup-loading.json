@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "recorded": "2026-12-20",
+  "revision": "4c1969cb8ff7ea8e3efb2a87331d851e7350ffbf",
+  "extensionSha256": "884ed5bf94e219a0898845452ecea53494bc8857e0ca88c0d481905cfb682f99",
+  "physicalInput": "not measured",
+  "repetitions": 3,
+  "results": {
+    "settings-authority": {
+      "identical": {
+        "result": "passed",
+        "initialControlsLocked": true,
+        "loadingRetryReadOnly": true,
+        "revocationPersisted": true,
+        "staleSettingsRefused": 3,
+        "failedWritePreservedPolicy": true,
+        "staleOpenRequests": 0,
+        "humanDraftPreserved": true
+      }
+    },
+    "setup": {
+      "identical": {
+        "browser": "159.0.8154.6",
+        "invalidInputRejected": true,
+        "affirmativeDisclosureRequiredAndPersisted": true,
+        "missingBridgeReported": true,
+        "damagedJournalPreserved": true,
+        "journalFailureSurvivesPopupReopen": true,
+        "localJournalDoctorIdentifiedDamage": true,
+        "otherBrokerReportedWithoutOpeningSocket": true,
+        "readyAfterHandshakeOnly": true,
+        "retryAndSaveReuseWindow": true,
+        "freshInstallGoogleDefault": true,
+        "operatorSignInHasRealOpener": true,
+        "disposableWebAuthnSignatureVerified": true,
+        "nativeRadioKeyboardSupport": true,
+        "settingsSurvivePopupReopen": true,
+        "bothModesSurviveBrowserRestart": true,
+        "legacyWebsitesPreserved": true,
+        "legacyEmptyFailsClosed": true,
+        "activeSessionChangesRejected": true,
+        "focusedWindowShowsPaused": true,
+        "closedWindowRecreated": true,
+        "sameMcpSurvivesThreeWindowRecreations": true,
+        "staleFramesRejectedAfterRecreation": true,
+        "sameMcpSurvivesAutomaticNativeHostRestart": true,
+        "initialPanelHeight": 596.640625,
+        "readyPanelHeight": 575.90625
+      }
+    },
+    "emergency-stop": {
+      "identical": {
+        "browser": "Chrome/159.0.8154.6",
+        "held": 2,
+        "interruptedNavigationRequests": 1,
+        "outcomesUnknown": 1,
+        "workerRestarts": 3,
+        "expiredApproval": true,
+        "oldTicketDenied": true,
+        "staleSaveDenied": true,
+        "releaseRetried": true,
+        "failedStopSaveRecovered": true,
+        "humanDraftPreserved": true,
+        "physicalInput": "not measured"
+      }
+    }
+  }
+}

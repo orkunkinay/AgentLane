@@ -136,7 +136,8 @@
       ],
       "benchmarks": [
         "docs/platform/STOP.md",
-        "docs/platform/results/browser-stop.json"
+        "docs/platform/results/browser-stop.json",
+        "docs/platform/results/popup-loading.json"
       ],
       "limitations": "Current source and intact compatible storage only. Pending input or navigation can complete. Full restart during storage failure requires manual recovery. Other profiles, workers and retained external data are separate."
     },
@@ -665,7 +666,9 @@
         "test/private-records-fixture.test.js",
         "deploy/worker/pool-capacity.mjs",
         "deploy/worker/resolver-fixture.mjs",
-        "test/resolver-fixture.test.js"
+        "test/resolver-fixture.test.js",
+        "scripts/check-deployment.mjs",
+        "test/deployment.test.js"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
@@ -951,7 +954,9 @@
         "docs/platform/QUALIFICATION.md",
         "docs/platform/results/qualification.json",
         "docs/platform/results/qualification-28.json",
-        "docs/platform/results/qualification-28-storage.json"
+        "docs/platform/results/qualification-28-storage.json",
+        "docs/platform/results/qualification-30.json",
+        "docs/platform/results/popup-loading.json"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
@@ -1004,7 +1009,8 @@
         "docs/platform/SEMANTICS.md",
         "docs/platform/results/platform-safety.json",
         "docs/platform/SAFETY-TESTS.md",
-        "docs/platform/results/browser-stop.json"
+        "docs/platform/results/browser-stop.json",
+        "docs/platform/results/popup-loading.json"
       ],
       "limitations": "An effect already entering Chrome cannot be recalled."
     },

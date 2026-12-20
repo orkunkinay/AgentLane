@@ -102,5 +102,8 @@ node --test test/qualification.test.js test/personal-matrix.test.js
 
 The first 28-case run [failed one read](results/qualification-28.json). The
 clean `e4e87b4` checkout [passed all 28](results/qualification-28-storage.json).
+The expanded [30-case round](results/qualification-30.json) recorded an
+initial settings race. [Three focused reruns](results/popup-loading.json)
+passed after the popup waited for current policy.
 See [integration results](INTEGRATION.md) for the accompanying
 Node tests, exact archive hashes and earlier failures. Hosted CI is separate.

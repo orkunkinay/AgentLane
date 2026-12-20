@@ -40,6 +40,12 @@ preserved. Existing grants without `maxScrolls` or `records` cannot use those
 operations. The [record collector](platform/RECORDS.md) requires a matching
 extension and native broker with `scopedRecords: 1`. Flat collection is unchanged.
 
+For [receipt rules](platform/REVIEW-RECEIPTS.md#application-verification),
+use a matching native host with `scopedReceipts: 1` and a trusted
+`verifyReceipt` callback in your application. Older brokers cannot accept
+these grants. Keep the same receipt key when resuming an existing objective.
+Never drop the receipt requirement on downgrade to make an action runnable.
+
 Newer setup builds provide [Stop browser access](platform/STOP.md).
 A local stop marker prevents older pending saves from reviving consent on
 stop-aware builds. Earlier versions may ignore that marker. Before a

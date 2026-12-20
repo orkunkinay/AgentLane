@@ -15,6 +15,16 @@ host pressure and concurrent workloads.
 | `fbf5e1a` | 601/601 | [26/26](results/qualification.json) | None in this round. Zero skipped Node tests. |
 | `faba3a4` | 632/632 | [27/28](results/qualification-28.json) | The raw semantic projection read received `OBSERVATION_REQUIRED` while Chrome still had a pending document. |
 | `e4e87b4` | 647/647 | [28/28](results/qualification-28-storage.json) | None. Zero skipped or cancelled tests. |
+| `3d18fa5` | 675/675 | [29/30](results/qualification-30.json) | The setup test read an empty field before the initial policy response. |
+
+The seventh round added application receipts on both transports. Both passed.
+The 30 cases took a combined 838.726 seconds. The 968-file source ZIP had
+SHA-256 `c64f96c2cc31958d271042260596a574b0ba368ee57070c3993de5a27ccf1466`.
+An independent extraction outside Git verified every member and the lock digest.
+Offline `npm ci --ignore-scripts`, type checking, platform, website, release
+and formatting checks, website packaging and all ten migration and installation
+tests passed. The rebuilt extension matched the original archive byte for byte
+under `TZ=Pacific/Honolulu`. This round predates the popup fix.
 
 The sixth round exercised the bounded projection read and the cross-process storage
 guards. Browser and example cases took a combined 718.522 seconds. The extension
@@ -58,6 +68,13 @@ not establish that a given test used the packaged Chrome extension.
 
 ## Follow-up
 
+- At `3d18fa5` the popup's static button label matched the loaded state before the
+  settings reply. The legacy origin assertion saw an empty field. `4c1969c` keeps
+  policy and consent controls disabled until a current response is rendered
+  and exposes a read-only retry on failure. Three [packaged runs](results/popup-loading.json)
+  passed all setup, stale settings, initial failure and emergency stop assertions.
+  The fixture waited for a ready button before reading the saved legacy origins.
+  Empty lists still failed closed. The full rehearsal failure remains recorded.
 - `c7c8857` tests raw role projection inside the SDK's bounded read loop. A
   normal run observed one heading read and a forced late invalidation took
   two. Both opened once. The ungranted and empty raw requests each required
