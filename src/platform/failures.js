@@ -1,6 +1,11 @@
 import { CoordinationError } from '../../extension/errors.js';
 
+const lifecycleCodes = new Set(['BROWSER_CLEANUP_FAILED', 'BROWSER_LAUNCH_FAILED']);
 const recovery = {
+  BROWSER_CLEANUP_FAILED:
+    'Stop accepting work and terminate the isolated worker or controlling process. Preserve previous operation receipts and never replay uncertain effects. Do not close unrelated human browser resources.',
+  BROWSER_LAUNCH_FAILED:
+    'Terminate the isolated worker or controlling process before accepting more work. Browser process cleanup could not be confirmed.',
   APPROVAL_REQUIRED:
     'Review the exact action in the extension or provide an operator decision in the isolated worker.',
   APPROVAL_DENIED: 'Respect the operator decision. Stop this action.',
@@ -66,16 +71,23 @@ const accepted = new Set([
 ]);
 export function safeError(error, { unknown = false, cancelled = false } = {}) {
   const source = error?.details?.code ?? error?.code;
+  const lifecycle = lifecycleCodes.has(source)
+    ? source
+    : lifecycleCodes.has(error?.details?.lifecycleFailure)
+      ? error.details.lifecycleFailure
+      : undefined;
   const code =
-    unknown || error?.details?.mayHaveExecuted === true
+    unknown || source === 'OPERATION_OUTCOME_UNKNOWN' || error?.details?.mayHaveExecuted === true
       ? 'OPERATION_OUTCOME_UNKNOWN'
-      : cancelled
-        ? 'OPERATION_CANCELLED'
-        : accepted.has(source)
-          ? source
-          : error?.message === 'CHECKPOINT_REFUSED'
-            ? 'CHECKPOINT_REFUSED'
-            : 'OPERATION_FAILED';
+      : lifecycle
+        ? lifecycle
+        : cancelled
+          ? 'OPERATION_CANCELLED'
+          : accepted.has(source)
+            ? source
+            : error?.message === 'CHECKPOINT_REFUSED'
+              ? 'CHECKPOINT_REFUSED'
+              : 'OPERATION_FAILED';
   const message = code.toLowerCase().replaceAll('_', ' ');
   const result = new CoordinationError(
     code,
@@ -91,6 +103,14 @@ export function safeError(error, { unknown = false, cancelled = false } = {}) {
       ].includes(code),
     },
   );
+  if (lifecycle) {
+    result.details.lifecycleFailure = lifecycle;
+    result.details.workerTerminationRequired = true;
+    result.details.recovery =
+      (code === 'OPERATION_OUTCOME_UNKNOWN'
+        ? 'Reconcile the uncertain operation without replay. '
+        : '') + recovery[lifecycle];
+  }
   result.code = code;
   return result;
 }

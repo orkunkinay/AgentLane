@@ -175,25 +175,35 @@ export async function workOnce(
   if (!lease) return { worked: false };
   let backend,
     dispatched = false,
-    heartbeat;
+    heartbeat,
+    candidate,
+    fatal,
+    draining = false,
+    cancelled = false,
+    leaseLost = false;
   const controller = new AbortController();
-  const stop = () => controller.abort();
+  const stop = () => {
+    cancelled = true;
+    controller.abort();
+  };
   signal?.addEventListener('abort', stop, { once: true });
+  if (signal?.aborted) stop();
   const timer = setTimeout(stop, Math.max(1, lease.deadline - Date.now()));
   const check = () => {
     controller.signal.throwIfAborted();
     fleet.checked(lease);
   };
-  try {
+  async function execute() {
     const job = validateCollection({ id: lease.id, ...lease.payload }, config);
     check();
     heartbeat = setInterval(
       () => {
         try {
-          check();
+          if (!draining) controller.signal.throwIfAborted();
           fleet.heartbeat(lease);
         } catch {
-          stop();
+          leaseLost = true;
+          controller.abort();
         }
       },
       Math.max(100, Math.floor(config.leaseMs / 3)),
@@ -232,8 +242,7 @@ export async function workOnce(
       } catch (error) {
         if (error.code !== 'FIELD_NOT_READY') throw error;
         if (Date.now() >= readyDeadline || attempt === 20) {
-          fleet.finish(lease, 'failed', { failure: 'FIELDS_NOT_READY' });
-          return { worked: true, id: lease.id, state: 'failed' };
+          return { state: 'failed', result: { failure: 'FIELDS_NOT_READY' } };
         }
         await new Promise((resolve) => {
           const timer = setTimeout(done, Math.min(250, readyDeadline - Date.now()));
@@ -247,28 +256,48 @@ export async function workOnce(
       }
     }
     check();
-    fleet.finish(lease, 'succeeded', result);
-    return { worked: true, id: lease.id, state: 'succeeded' };
-  } catch {
+    return { state: 'succeeded', result };
+  }
+  try {
+    candidate = await execute();
+  } catch (error) {
+    candidate = { state: dispatched ? 'unknown' : 'failed', result: null };
+    if (['BROWSER_CLEANUP_FAILED', 'BROWSER_LAUNCH_FAILED'].includes(error?.code)) fatal = error;
+  } finally {
+    // Keep the claim and heartbeat while teardown fences browser authority.
+    draining = true;
+    controller.abort();
     try {
-      fleet.finish(lease, dispatched ? 'unknown' : 'failed');
+      if (backend) await backend.close();
     } catch {
-      /* Lease fencing already records operator outcome or recovery will classify expiration. */
+      fatal = Object.assign(
+        Error(
+          'Browser cleanup could not be confirmed. Terminate this worker before accepting more work.',
+        ),
+        { code: 'BROWSER_CLEANUP_FAILED' },
+      );
+    } finally {
+      clearTimeout(timer);
+      clearInterval(heartbeat);
+      signal?.removeEventListener('abort', stop);
     }
-    // Expiration can fence finish itself. Classify it before reporting the task state.
+  }
+  if (fatal) candidate = { state: 'unknown', result: null };
+  else if (cancelled || leaseLost)
+    candidate = { state: dispatched ? 'unknown' : 'failed', result: null };
+  try {
+    // Recheck the original attempt, epoch and deadline after teardown. A late
+    // cancellation or revocation cannot publish the provisional observation.
+    fleet.finish(lease, candidate.state, candidate.result);
+  } catch {
     try {
       fleet.tx(() => fleet.recover());
     } catch {
-      /* Keep uncertain state for the next operator pass. */
+      /* Preserve uncertain lease evidence. */
     }
-    return { worked: true, id: lease.id, state: fleet.status(lease.id)?.state };
-  } finally {
-    clearTimeout(timer);
-    clearInterval(heartbeat);
-    signal?.removeEventListener('abort', stop);
-    controller.abort();
-    await backend?.close().catch(() => {});
   }
+  if (fatal) throw fatal;
+  return { worked: true, id: lease.id, state: fleet.status(lease.id)?.state };
 }
 
 export function parseBoundedJSON(text) {

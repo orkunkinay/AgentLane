@@ -6,6 +6,45 @@ import { semanticDocument } from '../../extension/semantic.js';
 import { parseOrigins, parseProxy, parseDocumentPaths } from './egress.js';
 import { isolatedEngine, engineVersion } from './engine.js';
 
+const cleanupFailure = () =>
+  Object.assign(
+    Error(
+      'Browser cleanup could not be confirmed. Terminate this worker before accepting more work.',
+    ),
+    { code: 'BROWSER_CLEANUP_FAILED' },
+  );
+// Internal lifecycle helper. Every caller joins the same bounded teardown.
+export function browserCloser(browser, onClosing, signal) {
+  let pending;
+  const close = () => {
+    if (pending) return pending;
+    onClosing();
+    signal?.removeEventListener('abort', abort);
+    pending = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(cleanupFailure()), 10000);
+      Promise.resolve()
+        .then(() => browser.close())
+        .then(
+          () => {
+            clearTimeout(timer);
+            resolve();
+          },
+          () => {
+            clearTimeout(timer);
+            reject(cleanupFailure());
+          },
+        );
+    });
+    return pending;
+  };
+  const abort = () => {
+    void close().catch(() => {});
+  };
+  signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) abort();
+  return close;
+}
+
 export function fixtureOrigin(value) {
   const url = new URL(value);
   if (url.origin !== value || url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || !url.port)
@@ -50,20 +89,28 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
       ? chromium.executablePath()
       : undefined;
   signal?.throwIfAborted();
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath,
-    chromiumSandbox: true,
-    proxy,
-    env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.TMPDIR || '/tmp' },
-    args: ['--disable-quic'],
-    timeout: 15000,
-  });
-  if (signal?.aborted || (stable && browser.version() !== engineVersion)) {
-    await browser.close();
-    signal?.throwIfAborted();
-    throw Object.assign(Error('Browser version mismatch'), { code: 'ENGINE_UNAVAILABLE' });
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      executablePath,
+      chromiumSandbox: true,
+      proxy,
+      env: { PATH: process.env.PATH || '/usr/bin:/bin', HOME: process.env.TMPDIR || '/tmp' },
+      args: ['--disable-quic'],
+      timeout: 15000,
+    });
+  } catch {
+    // The library attempted a launch but returned no owned handle. A supervisor
+    // must terminate this worker before trusting that process capacity is free.
+    throw Object.assign(
+      Error(
+        'Browser launch did not return an owned handle. Terminate this worker before accepting more work.',
+      ),
+      { code: 'BROWSER_LAUNCH_FAILED' },
+    );
   }
+
   let context, page, cdp;
   let frameAt = 0,
     frameDigest,
@@ -106,17 +153,19 @@ async function launch(origin, proxy, signal, allowedPaths, { useBundledChrome, s
     revision = randomUUID();
     frame = undefined;
   };
-  const close = async () => {
-    if (closed) return;
-    closed = true;
-    signal?.removeEventListener('abort', abort);
-    await browser.close();
-  };
-  const abort = () => {
-    void close().catch(() => {});
-  };
-  signal?.addEventListener('abort', abort, { once: true });
+  const close = browserCloser(
+    browser,
+    () => {
+      closed = true;
+      frame = undefined;
+      frameDigest = undefined;
+    },
+    signal,
+  );
   try {
+    signal?.throwIfAborted();
+    if (stable && browser.version() !== engineVersion)
+      throw Object.assign(Error('Browser version mismatch'), { code: 'ENGINE_UNAVAILABLE' });
     context = await browser.newContext({
       viewport: { width: 1100, height: 760 },
       serviceWorkers: 'block',

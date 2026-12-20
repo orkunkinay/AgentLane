@@ -1,6 +1,9 @@
 import { setMaxListeners } from 'node:events';
 import { workOnce, assertFleetConfig } from './worker.js';
 
+const lifecycleFailure = (error) =>
+  ['BROWSER_CLEANUP_FAILED', 'BROWSER_LAUNCH_FAILED'].includes(error?.code);
+
 // Trusted executor injection supports controlled scheduling trials only.
 export function createPoolRunner(execute) {
   return async function run(fleet, input, { signal, beforeClaim, onEvent } = {}) {
@@ -17,7 +20,8 @@ export function createPoolRunner(execute) {
       for (const done of [...waiters]) done();
     };
     const fail = (error) => {
-      failure ??= error;
+      if (lifecycleFailure(error) && !lifecycleFailure(failure)) failure = error;
+      else failure ??= error;
       stop();
       wake();
     };
@@ -78,7 +82,7 @@ export function createPoolRunner(execute) {
             await idle();
           }
         } catch (error) {
-          if (!controller.signal.aborted) fail(error);
+          if (!controller.signal.aborted || lifecycleFailure(error)) fail(error);
         }
       }
     }

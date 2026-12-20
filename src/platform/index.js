@@ -49,8 +49,21 @@ async function start(mode, config) {
       boundary: mode === 'chrome' ? 'chrome/' + environment : 'isolated',
     });
   } catch (e) {
-    if (backend) await backend.close().catch(() => {});
-    throw safeError(e, { cancelled: config?.signal?.aborted });
+    let failure = e;
+    if (backend) {
+      try {
+        await backend.close();
+      } catch {
+        failure = Object.assign(Error('Browser cleanup failed'), {
+          code: 'BROWSER_CLEANUP_FAILED',
+        });
+      }
+    }
+    const unknown =
+      e?.details?.mayHaveExecuted === true ||
+      e?.details?.code === 'OPERATION_OUTCOME_UNKNOWN' ||
+      e?.code === 'OPERATION_OUTCOME_UNKNOWN';
+    throw safeError(failure, { unknown, cancelled: config?.signal?.aborted });
   }
 }
 export function connectChrome(config) {
