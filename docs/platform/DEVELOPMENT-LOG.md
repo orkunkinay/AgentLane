@@ -383,3 +383,11 @@ retain failures. Source qualification continues. Keep all work local.
    Node minimum, upgrade and rollback, CI inputs, notices, site, SBOM,
    [inventory](inventory.json) and refreshed security scans. Arrange
    independent review and address actionable findings before qualification.
+
+## Integration checkpoint · 20 December 2026, 08:49 UTC
+
+Release blocked. The [two-owner handback experiment](TAKEOVER-SCOPE.md) observed a press raising an unfocused lane window on the selected tab. The remaining release and click were fenced. `03b2254` now refuses effects on selected or unknown tabs, including activation during the last tab read. Validate the guard in the private window manager, then make explicit handback and optional staging safe for background input. Requalify after changes. No physical desktop observer or personal profile.
+
+The [40-case matrix](INTEGRATION.md) recovered on instrumented reruns after a waiter failure. [Returning fields](VERIFY-FIELDS.md) reduced redundant reads but missed one latency criterion. [The local ambiguity trial](AMBIGUITY.md) rejected the experimental classifier. Retain failures and avoid general cost or success claims. `fdc682c` made the private editing observer reviewable. Run the [predeclared editing cohorts](VIRTUAL-EDITING.md).
+
+Keep the three private ARM endurance runs intact through their scheduled exits near 15:16, 15:39 and 17:46 UTC. Inspect every cycle, loss and cleanup. Check available memory before the offline AMD64 guest. Review source extraction integrity before installation, rebuild and qualify extracted archives, refresh package and image security checks, then commission independent inventory review. No push, release or installation. See the [prior checkpoints](DEVELOPMENT-LOG.md) and [inventory](inventory.json) for the exact remaining gates.
