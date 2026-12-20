@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { readFile, mkdir, copyFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const output = resolve('artifacts/chrome-store');
+const output = resolve(process.env.AGENTLANE_STORE_OUTPUT || 'artifacts/chrome-store');
 await mkdir(output, { recursive: true });
 const data = async (path) => 'data:image/png;base64,' + (await readFile(path)).toString('base64');
 const [logo, setup, human, agent, anchor] = await Promise.all([
@@ -30,15 +30,25 @@ try {
       await document.fonts.ready;
       await Promise.all([...document.images].map((image) => image.decode()));
     });
+    const overlaps = await page.evaluate(() => {
+      const footer = document.querySelector('.footer')?.getBoundingClientRect();
+      return (
+        footer &&
+        [...document.querySelectorAll('.card')].some(
+          (card) => card.getBoundingClientRect().bottom > footer.top - 10,
+        )
+      );
+    });
+    if (overlaps) throw Error('Store card overlaps footer');
     await page.screenshot({ path: join(output, name), animations: 'disabled' });
   }
   await render(
     '01-configure.png',
-    `<div style="padding:42px 52px">${brand}</div><section style="position:absolute;left:70px;top:190px;width:570px"><div class="tag">YOUR LOGGED-IN CHROME, ANOTHER LANE</div><h1>Give your agent<br>a place to work.</h1><p>Choose selected starting websites<br>or explicitly allow any HTTP(S) website.</p><p class="pill">Screenshots and clicks. Your existing logins.</p><p style="font-size:15px;margin-top:24px;max-width:510px">Unreleased source guards document destinations and common browser UI.<br>Other network traffic and account effects remain shared.</p></section><div class="card" style="position:absolute;left:790px;top:96px;width:386px"><img src="${setup}" style="display:block;width:384px" alt="Real AgentLane setup"></div>${footer}`,
+    `<div style="padding:42px 52px">${brand}</div><section style="position:absolute;left:70px;top:190px;width:570px"><div class="tag">YOUR LOGGED-IN CHROME, ANOTHER LANE</div><h1>Give your agent<br>a place to work.</h1><p>Choose which sites the agent can visit<br>or explicitly allow any HTTP(S) website.</p><p class="pill">Screenshots and clicks. Your existing logins.</p><p style="font-size:15px;margin-top:24px;max-width:510px">The source preview checks document destinations.<br>Other network traffic and account effects remain shared.</p></section><div class="card" style="position:absolute;left:790px;top:60px;width:386px"><img src="${setup}" style="display:block;width:384px" alt="Real AgentLane setup"></div>${footer}`,
   );
   await render(
     '02-two-workspaces.png',
-    `<div style="padding:36px 52px">${brand}</div><div style="padding:4px 52px"><div class="tag">SEPARATE INPUT, SHARED BROWSER PROFILE</div><h1 style="font-size:52px;margin-bottom:30px">Keep your work moving.</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px"><div><div class="label">YOUR WORKSPACE</div><div class="card"><img src="${human}" style="display:block;width:100%" alt="Synthetic human workspace"></div></div><div><div class="label">AGENT WORKSPACE</div><div class="card"><img src="${agent}" style="display:block;width:100%" alt="Synthetic agent workspace"></div></div></div><p style="font-size:17px;margin-top:25px">The agent uses screenshots, clicks, typing and scrolling in its owned tab.</p><p style="font-size:13px;margin-top:10px">Real synthetic demo pages. These captures are not a simultaneous-use recording.</p></div>${footer}`,
+    `<div style="padding:36px 52px">${brand}</div><div style="padding:4px 52px"><div class="tag">SEPARATE INPUT, SHARED BROWSER PROFILE</div><h1 style="font-size:52px;margin-bottom:30px">Keep your work moving.</h1><div style="display:grid;grid-template-columns:1fr 1fr;gap:26px"><div><div class="label">YOUR WORKSPACE</div><div class="card"><img src="${human}" style="display:block;width:100%" alt="Synthetic human workspace"></div></div><div><div class="label">AGENT WORKSPACE</div><div class="card"><img src="${agent}" style="display:block;width:100%" alt="Synthetic agent workspace"></div></div></div><p style="font-size:17px;margin-top:25px">The agent uses screenshots, clicks, typing and scrolling in its owned tab.</p><p style="font-size:13px;margin-top:10px">Separate captures of two demo pages in a disposable profile.</p></div>${footer}`,
   );
   await render(
     '03-owned-workspace.png',
