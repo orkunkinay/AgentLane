@@ -1538,6 +1538,32 @@
       "limitations": "Trusted application experiment only. Browser runs pending."
     },
     {
+      "id": "MODEL-02",
+      "scope": [
+        9,
+        11,
+        12,
+        17,
+        22
+      ],
+      "acceptance": "Measure explicit ambiguity assessment on frozen tasks and two real local models. Track actual wrong effects, abstention, valid clear-task completions, authorization and tokens per verified success against a predeclared gate.",
+      "dependencies": [
+        "MODEL-01",
+        "PLAN-01",
+        "SEC-004",
+        "BENCH-01"
+      ],
+      "status": "planned",
+      "tests": [
+        "test/ambiguity-cases.test.js",
+        "experiments/comparison/ambiguity-cases.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/AMBIGUITY.md"
+      ],
+      "limitations": "Protocol frozen before scored runs. Synthetic controls only."
+    },
+    {
       "id": "AUDIT-01",
       "scope": [
         23,
@@ -1586,7 +1612,8 @@
         "SEC-014",
         "SEC-015",
         "DATA-03",
-        "CACHE-02"
+        "CACHE-02",
+        "MODEL-02"
       ],
       "status": "planned",
       "tests": [],
