@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "at": "2026-12-20T03:25:01.530Z",
+  "revision": "b4945b0d0279ffc1fefe1a0bf3721e44ff46f3a3",
+  "harnessSha256": "09c700784195d9aa97e0634c3dd78800fb7418676169bcc20461c23c99affd0c",
+  "browser": {
+    "serviceWorkerOutcome": "blocked",
+    "webSocketBlocked": true,
+    "workerSettled": true,
+    "redirectRefused": true,
+    "stats": {
+      "reads": 2,
+      "captures": 0,
+      "actions": 0,
+      "deniedRequests": 5,
+      "closed": false
+    }
+  },
+  "ledger": {
+    "entries": [
+      {
+        "path": "/",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/events",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/events-incomplete",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/network",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/asset-redirect",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/worker.js",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      },
+      {
+        "path": "/redirect",
+        "host": "positive.agentlane-fixture.org",
+        "method": "GET"
+      }
+    ],
+    "upgrades": 0
+  },
+  "sidecarImage": "sha256:db8c5ba4062cc917414b5445d3f5b0ed4bde40461c5f72acefb18a4dbd31b31c",
+  "gatewayUnavailableRefused": true,
+  "articleRecords": {
+    "verifiedRecords": 2,
+    "repeatedTitlePreserved": true,
+    "fieldOrderIndependent": true,
+    "duplicateSubmissionsSuppressed": true,
+    "incompleteState": "failed",
+    "incompleteResult": {
+      "failure": "FIELDS_NOT_READY"
+    },
+    "articleDocumentRequests": 2,
+    "monitor": {
+      "paused": false,
+      "revoked": false,
+      "epoch": 0,
+      "oldestQueuedMs": 0,
+      "activeCost": 0,
+      "states": {
+        "failed": 1,
+        "succeeded": 2
+      },
+      "jobs": [
+        {
+          "cursor": 3,
+          "id": "records-incomplete",
+          "state": "failed",
+          "created": 1797737083751,
+          "priority": 0,
+          "cost": 1,
+          "deadline": 1797737113947
+        },
+        {
+          "cursor": 2,
+          "id": "records-valid",
+          "state": "succeeded",
+          "created": 1797737082356,
+          "priority": 0,
+          "cost": 1,
+          "deadline": 1797737112562
+        },
+        {
+          "cursor": 1,
+          "id": "private-test",
+          "state": "succeeded",
+          "created": 1797737077959,
+          "priority": 0,
+          "cost": 1,
+          "deadline": 1797737138464
+        }
+      ],
+      "resources": {
+        "free": 1192079360,
+        "total": 2147483648,
+        "cpus": 2,
+        "load": 0,
+        "memoryPressure": 0.74,
+        "cpuPressure": 0.35,
+        "admittedSlots": 1,
+        "configuredSlots": 1
+      },
+      "retention": {
+        "lastPurge": null,
+        "privateTerminalJobs": 3,
+        "protectedJobs": 0,
+        "databaseBytes": 40960,
+        "freePages": 0
+      }
+    }
+  },
+  "workerImage": "sha256:78358da10dda67a22e708ff5222f7b9ac11ba1917e2a419e4ed1f027ca5d3a98",
+  "gatewayImage": "sha256:db8c5ba4062cc917414b5445d3f5b0ed4bde40461c5f72acefb18a4dbd31b31c",
+  "helperImage": "sha256:5e630b5229ac8bbbc42984091a72158f44245e0a182cd78645c38c5c892b71dd",
+  "offHostRoutes": 0,
+  "loopbackOnly": true,
+  "readOnlySocketMount": true,
+  "directTcp": "ENETUNREACH",
+  "metadataTcp": "ENETUNREACH",
+  "udp53": "ENETUNREACH",
+  "udp443": "ENETUNREACH",
+  "unlistedConnect": 403,
+  "verifiedExtractions": 2,
+  "mainDocumentRequests": 5,
+  "allFixtureHTTPRequests": 7,
+  "externalNetwork": false,
+  "cleanup": true
+}

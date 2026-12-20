@@ -2,13 +2,11 @@
 
 The optional records mode extends the finite private network fixture. It uses the
 three explicitly supplied prebuilt local images. The ordinary `orchestrate` mode
-retains its earlier recipe and separate result path.
+retains its earlier recipe and separate result path. Use the image variables
+and explicit local Docker context from the [deployment fixture build](DEPLOYMENT.md).
 
 ```sh
-node deploy/worker/private-network-test.mjs orchestrate-records \
-  "$(cat artifacts/platform/projected-v1-runtime.txt)" \
-  "$(cat artifacts/platform/projected-v1-egress.txt)" \
-  "$(cat artifacts/platform/projected-v1-tools.txt)"
+node deploy/worker/private-network-test.mjs orchestrate-records "$worker" "$gateway" "$fixture"
 ```
 
 The supplied runtime must contain article collection support. Building or updating
@@ -42,6 +40,16 @@ endpoint, host route, personal browser or active endurance resource is used.
 The result is written to `docs/platform/results/private-network-records.json`,
 including image digests, test hash, metadata and the independent TLS ledger. Cleanup
 removes only the uniquely named test project and its synthetic state volumes.
-At this implementation checkpoint, syntax, pure recipe validation, CLI preview and
-field association tests passed. Fresh-image Compose execution remains pending with
-the coordinator. This document makes no new browser or deployment acceptance claim.
+
+## Measured on 20 December 2026
+
+The [Linux arm64 run](results/private-network-records.json) on source
+`b4945b0` returned both complete records with the same title and the correct
+associated fields. Each article document received one GET including duplicates.
+The incomplete job failed with `FIELDS_NOT_READY` and no partial output.
+Monitor metadata excluded record values. The synthetic TLS ledger counted
+seven requests in all, including the network probes. Missing gateway startup
+was refused. The test reported cleanup of its project.
+
+This measures the bundled fixture and private namespace. Live DNS, public
+egress, authenticated sites and unrelated hosts were outside the test.

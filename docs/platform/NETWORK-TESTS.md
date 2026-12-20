@@ -7,13 +7,11 @@ public-address loopback existed only inside the sidecar namespace. The test used
 the existing short-lived namespace setup helper. It exposed no ports, used no live
 DNS and contacted no real host, internal application or external destination.
 
-Run the finite test from the repository root with the three prebuilt local tags
+Use the three local image tags and explicit Docker context from the
+[deployment fixture build](DEPLOYMENT.md), then run from the repository root.
 
 ```sh
-node deploy/worker/private-network-test.mjs orchestrate \
-  "$(cat artifacts/platform/projected-v1-runtime.txt)" \
-  "$(cat artifacts/platform/projected-v1-egress.txt)" \
-  "$(cat artifacts/platform/projected-v1-tools.txt)"
+node deploy/worker/private-network-test.mjs orchestrate "$worker" "$gateway" "$fixture"
 node --test test/network-resolution.test.js
 ```
 
