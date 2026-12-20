@@ -1,6 +1,6 @@
 FROM scratch AS shared-source
 WORKDIR /app
-COPY src/platform/egress.js src/platform/fields.js src/platform/fleet.js src/platform/operator-file.js src/platform/pressure.js src/platform/private-egress.js src/platform/worker.js ./src/platform/
+COPY src/platform/egress.js src/platform/fields.js src/platform/fleet.js src/platform/operator-file.js src/platform/pressure.js src/platform/private-egress.js src/platform/sqlite-files.js src/platform/worker.js ./src/platform/
 
 FROM node:24-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f AS dependencies
 WORKDIR /app
@@ -28,7 +28,7 @@ COPY deploy/worker/egress.apk.lock ./deploy/worker/
 RUN sed 's/=/-/' deploy/worker/egress.apk.lock | LC_ALL=C sort > /tmp/expected && \
     apk info -v | LC_ALL=C sort > /tmp/installed && \
     diff -u /tmp/expected /tmp/installed && rm /tmp/expected /tmp/installed
-COPY --from=shared-source /app/src/platform/egress.js /app/src/platform/fields.js /app/src/platform/fleet.js /app/src/platform/operator-file.js /app/src/platform/pressure.js /app/src/platform/private-egress.js /app/src/platform/worker.js ./src/platform/
+COPY --from=shared-source /app/src/platform/egress.js /app/src/platform/fields.js /app/src/platform/fleet.js /app/src/platform/operator-file.js /app/src/platform/pressure.js /app/src/platform/private-egress.js /app/src/platform/sqlite-files.js /app/src/platform/worker.js ./src/platform/
 COPY scripts/egress.mjs ./scripts/
 USER 1000:1000
 CMD ["node", "scripts/egress.mjs", "/config/fleet.json"]
@@ -40,7 +40,7 @@ RUN awk -v arch="$(apk --print-arch)" 'NF == 1 {print $1} NF == 2 && $1 == arch 
     sed 's/=/-/' /tmp/selection | LC_ALL=C sort > /tmp/expected && rm /tmp/selection && \
     apk info -v | LC_ALL=C sort > /tmp/installed && \
     diff -u /tmp/expected /tmp/installed && rm /tmp/expected /tmp/installed
-COPY --from=shared-source /app/src/platform/egress.js /app/src/platform/fields.js /app/src/platform/fleet.js /app/src/platform/operator-file.js /app/src/platform/pressure.js /app/src/platform/private-egress.js /app/src/platform/worker.js ./src/platform/
+COPY --from=shared-source /app/src/platform/egress.js /app/src/platform/fields.js /app/src/platform/fleet.js /app/src/platform/operator-file.js /app/src/platform/pressure.js /app/src/platform/private-egress.js /app/src/platform/sqlite-files.js /app/src/platform/worker.js ./src/platform/
 COPY --from=browser /app/artifacts/isolated ./artifacts/isolated/
 COPY --from=dependencies /app/node_modules/playwright ./node_modules/playwright/
 COPY --from=dependencies /app/node_modules/playwright-core ./node_modules/playwright-core/

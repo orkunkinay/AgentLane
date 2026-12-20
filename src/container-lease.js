@@ -1,3 +1,4 @@
+import { privateSQLiteFiles } from './platform/sqlite-files.js';
 import { DatabaseSync } from 'node:sqlite';
 import { closeSync, fstatSync, lstatSync, openSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -13,9 +14,7 @@ export function lockContainerLease(path, create, { onCreate, retainLock = false 
       closeSync(fd);
     }
   }
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.uid !== process.getuid() || stat.mode & 0o077 || stat.nlink !== 1)
-    throw Error('Expected a private operator-owned container lease.');
+  if (!privateSQLiteFiles(path)) throw Error('Expected a private operator-owned container lease.');
   const db = new DatabaseSync(path);
   try {
     if (retainLock) db.exec('PRAGMA locking_mode=EXCLUSIVE; PRAGMA synchronous=FULL');

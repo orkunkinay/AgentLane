@@ -1,3 +1,4 @@
+import { privateSQLiteFiles } from './platform/sqlite-files.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,20 +12,7 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 function database(directory, name, create) {
   const path = join(directory, name);
   if (create) closeSync(openSync(path, 'wx', 0o600));
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid() || stat.mode & 0o077)
-    throw Error('Expected a private queue file.');
-  for (const suffix of ['-wal', '-shm', '-journal']) {
-    const sidecar = lstatSync(path + suffix, { throwIfNoEntry: false });
-    if (
-      sidecar &&
-      (!sidecar.isFile() ||
-        sidecar.nlink !== 1 ||
-        sidecar.uid !== process.getuid() ||
-        sidecar.mode & 0o077)
-    )
-      throw Error('Expected private queue sidecars.');
-  }
+  if (!privateSQLiteFiles(path)) throw Error('Expected a private queue file and sidecars.');
   return new DatabaseSync(path);
 }
 function queueKind(db) {

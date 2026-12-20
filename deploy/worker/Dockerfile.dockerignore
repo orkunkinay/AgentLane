@@ -13,6 +13,7 @@
 !src/platform/pool.js
 !src/platform/pressure.js
 !src/platform/private-egress.js
+!src/platform/sqlite-files.js
 !src/platform/roles.js
 !src/platform/worker.js
 !extension/

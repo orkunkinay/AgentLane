@@ -1,3 +1,4 @@
+import { ensurePrivateSQLiteFiles } from './platform/sqlite-files.js';
 import {
   closeSync,
   constants,
@@ -135,14 +136,7 @@ function pauseChanged() {
 
 function withControlLock(directory, timeout, update) {
   const path = join(directory, 'attention-control.sqlite');
-  try {
-    closeSync(openSync(path, 'wx', 0o600));
-  } catch (error) {
-    if (error.code !== 'EEXIST') throw error;
-  }
-  const file = lstatSync(path);
-  if (!file.isFile() || file.uid !== process.getuid() || file.mode & 0o077 || file.nlink !== 1)
-    throw Error('Unsafe attention control lock.');
+  if (!ensurePrivateSQLiteFiles(path)) throw Error('Unsafe attention control lock.');
   const lock = new DatabaseSync(path);
   try {
     lock.exec(`PRAGMA busy_timeout=${timeout}; BEGIN IMMEDIATE`);

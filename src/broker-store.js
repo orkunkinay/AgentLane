@@ -1,4 +1,5 @@
-import { lstatSync, chmodSync } from 'node:fs';
+import { ensurePrivateSQLiteFiles } from './platform/sqlite-files.js';
+import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { CoordinationError } from '../extension/errors.js';
@@ -20,23 +21,14 @@ export async function openBrokerStore(directory) {
   } catch {
     throw Error('AgentLane broker requires Node.js 22.13+ with built-in SQLite.');
   }
+  const parent = lstatSync(directory);
+  if (!parent.isDirectory() || parent.uid !== process.getuid() || parent.mode & 0o077)
+    throw Error('Unsafe broker database directory');
   const open = (name) => {
     const path = join(directory, name);
-    try {
-      const info = lstatSync(path);
-      if (
-        !info.isFile() ||
-        info.isSymbolicLink() ||
-        info.uid !== process.getuid() ||
-        info.mode & 0o077
-      )
-        throw Error('Unsafe broker database permissions');
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
+    if (!ensurePrivateSQLiteFiles(path)) throw Error('Unsafe broker database permissions');
     const db = new DatabaseSync(path);
     try {
-      chmodSync(path, 0o600);
       db.exec('PRAGMA busy_timeout=0; PRAGMA synchronous=FULL;');
       return db;
     } catch (error) {

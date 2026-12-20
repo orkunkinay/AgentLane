@@ -1,3 +1,4 @@
+import { privateSQLiteFiles } from './platform/sqlite-files.js';
 import { DatabaseSync } from 'node:sqlite';
 import {
   constants,
@@ -30,9 +31,7 @@ export class ControlRegistry {
     const path = join(directory, 'control.sqlite');
     this.cancelPath = join(directory, 'cancel-wakeup');
     if (create) closeSync(openSync(path, 'wx', 0o600));
-    const file = lstatSync(path);
-    if (!file.isFile() || file.nlink !== 1 || file.uid !== process.getuid() || file.mode & 0o077)
-      throw Error('Unsafe control registry.');
+    if (!privateSQLiteFiles(path)) throw Error('Unsafe control registry.');
     this.db = new DatabaseSync(path);
     try {
       this.db.exec(`PRAGMA busy_timeout=${busyTimeoutMs}`);

@@ -1,3 +1,4 @@
+import { privateSQLiteFiles } from './sqlite-files.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, lstatSync, openSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
@@ -41,15 +42,6 @@ function json(value) {
   if (!encoded || Buffer.byteLength(encoded) > 65536) fail('PAYLOAD_LIMIT');
   return encoded;
 }
-function privatePath(path, directory = false) {
-  const s = lstatSync(path);
-  if (
-    (directory ? !s.isDirectory() : !s.isFile() || s.nlink !== 1) ||
-    s.uid !== process.getuid() ||
-    s.mode & 0o077
-  )
-    fail('PRIVATE_PATH_REQUIRED');
-}
 export class Fleet {
   static init(dir, tenant, configHash, { maxJobs = 4096, leaseMs = 30000, capacity = 1024 } = {}) {
     if (
@@ -91,9 +83,16 @@ export class Fleet {
     return new Fleet(dir, tenant, configHash);
   }
   constructor(dir, tenant, configHash) {
-    privatePath(dir, true);
-    privatePath(join(dir, 'fleet.sqlite'));
-    this.db = new DatabaseSync(join(dir, 'fleet.sqlite'));
+    const folder = lstatSync(dir);
+    const path = join(dir, 'fleet.sqlite');
+    if (
+      !folder.isDirectory() ||
+      folder.uid !== process.getuid() ||
+      folder.mode & 0o077 ||
+      !privateSQLiteFiles(path)
+    )
+      fail('PRIVATE_PATH_REQUIRED');
+    this.db = new DatabaseSync(path);
     try {
       this.db.exec('PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL; PRAGMA secure_delete=ON');
       const originalGrant = this.grant();

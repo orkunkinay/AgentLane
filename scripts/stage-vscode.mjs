@@ -18,6 +18,8 @@ for (const name of [
   'paths.js',
 ])
   await copyFile(join('src', name), join(dest, 'runtime', name));
+await mkdir(join(dest, 'runtime', 'platform'), { recursive: true });
+await copyFile('src/platform/sqlite-files.js', join(dest, 'runtime/platform/sqlite-files.js'));
 await mkdir(join(dest, 'extension'), { recursive: true });
 await copyFile('extension/errors.js', join(dest, 'extension/errors.js'));
 await writeFile(join(dest, 'extension/package.json'), JSON.stringify({ type: 'module' }));

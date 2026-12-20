@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import net from 'node:net';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
   checkGateway,
@@ -110,6 +110,44 @@ test('private egress refuses linked or broad directories and never removes a liv
   } finally {
     other.close();
   }
+});
+
+test('a duplicate local gateway start preserves the exclusive lock observed by another process', async (t) => {
+  const { directory, config } = fixture(t);
+  function state() {
+    const check = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
+      import { DatabaseSync } from 'node:sqlite';
+      const db = new DatabaseSync(process.argv[1]);
+      try {
+        db.exec('PRAGMA busy_timeout=0; BEGIN EXCLUSIVE; ROLLBACK');
+        console.log('available');
+      } catch (error) {
+        if (![5,6].includes(error.errcode&255)) throw error;
+        console.log('held');
+      } finally { db.close(); }`,
+        join(directory, 'listener.lock'),
+      ],
+      { encoding: 'utf8', timeout: 10000 },
+    );
+    assert.ifError(check.error);
+    assert.equal(check.status, 0);
+    return check.stdout.trim();
+  }
+  const server = await serveGateway(config, directory);
+  try {
+    assert.equal(state(), 'held');
+    await assert.rejects(serveGateway(config, directory));
+    assert.equal(state(), 'held');
+    await checkGateway(config, directory);
+  } finally {
+    await server.close();
+  }
+  assert.equal(state(), 'available');
 });
 
 test('gateway kill releases its process lock and only the proven stale socket is recovered', async (t) => {

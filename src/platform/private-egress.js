@@ -1,15 +1,6 @@
 // The Compose worker has only loopback. It can reach its one CONNECT policy
 // through a read-only mount containing a same-UID socket, never a network bridge.
-import {
-  chmodSync,
-  closeSync,
-  constants,
-  fstatSync,
-  lstatSync,
-  openSync,
-  realpathSync,
-  unlinkSync,
-} from 'node:fs';
+import { chmodSync, lstatSync, realpathSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import net from 'node:net';
 import { networkInterfaces } from 'node:os';
@@ -17,6 +8,7 @@ import { lookup } from 'node:dns/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { startEgress } from './egress.js';
 import { configHash } from './worker.js';
+import { ensurePrivateSQLiteFiles } from './sqlite-files.js';
 
 export const privateDirectory = '/run/agentlane';
 const fail = () => {
@@ -65,20 +57,20 @@ export async function checkGateway(config, directory) {
 // recovery window. The lock database is private and has no application data.
 function lockDirectory(directory) {
   const path = join(directory, 'listener.lock');
-  const fd = openSync(
-    path,
-    constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-    0o600,
-  );
-  try {
-    const info = fstatSync(fd);
+  if (!ensurePrivateSQLiteFiles(path)) fail();
+  // Closing any independently opened descriptor here may drop another
+  // SQLite connection's POSIX locks in this process. Use metadata only.
+  function identity() {
+    const info = lstatSync(path);
     own(info);
     if (!info.isFile() || info.nlink !== 1) fail();
-  } finally {
-    closeSync(fd);
+    return info;
   }
+  const before = identity();
   const db = new DatabaseSync(path);
   try {
+    const after = identity();
+    if (after.dev !== before.dev || after.ino !== before.ino) fail();
     db.exec('PRAGMA busy_timeout=0; BEGIN EXCLUSIVE');
     return db;
   } catch (error) {

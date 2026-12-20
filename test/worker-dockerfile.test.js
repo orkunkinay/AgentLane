@@ -17,6 +17,7 @@ const shared = [
   'operator-file',
   'pressure',
   'private-egress',
+  'sqlite-files',
   'worker',
 ].map((name) => `src/platform/${name}.js`);
 const copyLines = (stage) =>
@@ -67,7 +68,7 @@ test('image inputs retain literal allowlists and egress excludes browser-only so
         ),
       );
   }
-  // All seven shared files are needed by the gateway's static configuration imports.
+  // All shared files are needed by the gateway's static configuration imports.
   const required = new Set();
   async function visit(path) {
     if (required.has(path)) return;

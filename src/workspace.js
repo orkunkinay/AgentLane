@@ -1,3 +1,4 @@
+import { privateSQLiteFiles } from './platform/sqlite-files.js';
 import { DatabaseSync } from 'node:sqlite';
 import { constants, openSync, closeSync, fstatSync, readSync, mkdirSync, lstatSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
@@ -75,9 +76,7 @@ export class Workspace {
       throw Error('Workspace must be a private directory owned by this user.');
     const path = join(resolve(directory), 'workspace.sqlite');
     if (sources.length) closeSync(openSync(path, 'wx', 0o600));
-    const databaseFile = lstatSync(path);
-    if (!databaseFile.isFile() || databaseFile.uid !== process.getuid() || databaseFile.nlink !== 1)
-      throw Error('Expected a workspace database owned by this user.');
+    if (!privateSQLiteFiles(path)) throw Error('Expected a workspace database owned by this user.');
     this.db = new DatabaseSync(path, { readOnly: false });
     try {
       this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}`);

@@ -1,5 +1,6 @@
+import { ensurePrivateSQLiteFiles } from './sqlite-files.js';
 import { DatabaseSync } from 'node:sqlite';
-import { openSync, closeSync, lstatSync } from 'node:fs';
+import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHmac, randomUUID } from 'node:crypto';
 import { denied, policyFor, roles } from './policy.js';
@@ -29,35 +30,7 @@ export function openCheckpoints({ directory, secret }) {
     fail();
   function open(name) {
     const path = join(directory, name);
-    try {
-      closeSync(openSync(path, 'wx', 0o600));
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-    }
-    const stat = lstatSync(path);
-    if (
-      !stat.isFile() ||
-      stat.isSymbolicLink() ||
-      stat.nlink !== 1 ||
-      stat.uid !== process.getuid() ||
-      stat.mode & 0o077
-    )
-      fail();
-    for (const suffix of ['-wal', '-shm', '-journal']) {
-      try {
-        const sidecar = lstatSync(path + suffix);
-        if (
-          !sidecar.isFile() ||
-          sidecar.isSymbolicLink() ||
-          sidecar.nlink !== 1 ||
-          sidecar.uid !== process.getuid() ||
-          sidecar.mode & 0o077
-        )
-          fail();
-      } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
-      }
-    }
+    if (!ensurePrivateSQLiteFiles(path)) fail();
     const db = new DatabaseSync(path);
     try {
       db.exec(
