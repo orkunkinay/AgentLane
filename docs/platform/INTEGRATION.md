@@ -14,6 +14,12 @@ host pressure and concurrent workloads.
 | `d2a74c5` | 567/568 | 24/24 | A fixture released its writer before staging human takeover. The next write hit a SQLite lock. |
 | `fbf5e1a` | 601/601 | [26/26](results/qualification.json) | None in this round. Zero skipped Node tests. |
 | `faba3a4` | 632/632 | [27/28](results/qualification-28.json) | The raw semantic projection read received `OBSERVATION_REQUIRED` while Chrome still had a pending document. |
+| `e4e87b4` | 647/647 | [28/28](results/qualification-28-storage.json) | None. Zero skipped or cancelled tests. |
+
+The sixth round exercised the bounded projection read and the cross-process storage
+guards. Browser and example cases took a combined 718.522 seconds. The extension
+was unchanged. The 954-file source ZIP had SHA-256
+`44ac48d1e9901beacf8a04d4be8bd720c73ca09fb18bb1ea09fd57353d74cd09`.
 
 The fifth round added scoped actions and independent receipts. Both passed.
 The 28 cases took a combined 633.303 seconds. The extension was identical to
@@ -38,7 +44,7 @@ the isolated engine, Fleet and responsive website checks.
 
 ## Reproduce
 
-For the expanded 26-case sequence, use [the qualification runner](QUALIFICATION.md).
+For the expanded sequence, use [the qualification runner](QUALIFICATION.md).
 The earlier rehearsals used the following procedure.
 
 Use [headless validation](../VALIDATION.md#headless-checks) in a clean checkout

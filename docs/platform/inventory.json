@@ -916,7 +916,8 @@
         "docs/platform/results/integration.json",
         "docs/platform/QUALIFICATION.md",
         "docs/platform/results/qualification.json",
-        "docs/platform/results/qualification-28.json"
+        "docs/platform/results/qualification-28.json",
+        "docs/platform/results/qualification-28-storage.json"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },

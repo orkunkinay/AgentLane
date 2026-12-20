@@ -98,6 +98,7 @@ Focused runner tests use synthetic files and processes, without launching browse
 node --test test/qualification.test.js test/personal-matrix.test.js
 ```
 
-All [26 cases in the earlier plan](results/qualification.json) passed on the clean
-`fbf5e1a` checkout. See [integration results](INTEGRATION.md) for the accompanying
+The first 28-case run [failed one read](results/qualification-28.json). The
+clean `e4e87b4` checkout [passed all 28](results/qualification-28-storage.json).
+See [integration results](INTEGRATION.md) for the accompanying
 Node tests, exact archive hashes and earlier failures. Hosted CI is separate.
