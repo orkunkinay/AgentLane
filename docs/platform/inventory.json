@@ -189,7 +189,10 @@
         "test/platform-pool.test.js",
         "test/fleet-scheduler.test.js",
         "experiments/fleet-fairness.mjs",
-        "test/fleet-fairness.test.js"
+        "test/fleet-fairness.test.js",
+        "test/platform-pressure.test.js",
+        "test/platform-capacity.test.js",
+        "deploy/worker/pool-capacity.mjs"
       ],
       "benchmarks": [
         "docs/platform/FLEET.md",
@@ -197,7 +200,10 @@
         "docs/platform/results/pool-hol.json",
         "docs/platform/results/pool-hol-initial.json",
         "docs/platform/FAIRNESS.md",
-        "docs/platform/results/fleet-fairness.json"
+        "docs/platform/results/fleet-fairness.json",
+        "docs/platform/PRESSURE.md",
+        "docs/platform/CAPACITY.md",
+        "docs/platform/results/pool-capacity.json"
       ],
       "limitations": "Independent slots refill under cgroup-aware admission. The timing comparison used a deterministic executor. There is one SQLite authority per local tenant shard. Unknown outcomes retain reservations until reconciled."
     },
@@ -590,7 +596,8 @@
         "examples/recurring-events.mjs",
         "experiments/recurring-events.mjs",
         "test/recurring-events.test.js",
-        "test/private-records-fixture.test.js"
+        "test/private-records-fixture.test.js",
+        "deploy/worker/pool-capacity.mjs"
       ],
       "benchmarks": [
         "docs/platform/DEPLOYMENT.md",
@@ -605,7 +612,9 @@
         "docs/platform/results/private-network-records.json",
         "docs/platform/results/recurring-events.json",
         "docs/platform/results/amd64-protected.json",
-        "docs/platform/TEARDOWN.md"
+        "docs/platform/TEARDOWN.md",
+        "docs/platform/CAPACITY.md",
+        "docs/platform/results/pool-capacity.json"
       ],
       "limitations": "Sandbox passed on protected amd64 under full-system emulation. The guest hit the outer 3 GiB limit during collection. Native amd64, real public egress, hostile tenants and the latest multi-hour run need separate qualification."
     },
@@ -690,7 +699,9 @@
         "test/platform-usage.test.js",
         "integrations/cost/test_meter.py",
         "test/platform-metrics.test.js",
-        "deploy/worker/private-endurance.mjs"
+        "deploy/worker/private-endurance.mjs",
+        "test/fleet-worker.test.js",
+        "test/platform-pressure.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -700,7 +711,9 @@
         "docs/platform/results/fleet-soak.json",
         "docs/platform/MODELS.md",
         "docs/platform/OPERATIONS.md",
-        "docs/platform/PRIVATE-ENDURANCE.md"
+        "docs/platform/PRIVATE-ENDURANCE.md",
+        "docs/platform/PRESSURE.md",
+        "docs/platform/results/pool-capacity.json"
       ],
       "limitations": "Prometheus text is a local one-shot snapshot. Cgroup pressure metrics are advisory. One target per queue. Application-specific dashboards, actual provider billing and backup retention belong to trusted downstream operators."
     },
@@ -761,7 +774,9 @@
         "test/lane.test.js",
         "experiments/personal-matrix.mjs",
         "test/personal-matrix.test.js",
-        "test/experiment-output.test.js"
+        "test/experiment-output.test.js",
+        "deploy/worker/pool-capacity.mjs",
+        "experiments/fleet-fairness.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -782,7 +797,9 @@
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/integration.json"
+        "docs/platform/results/integration.json",
+        "docs/platform/results/pool-capacity.json",
+        "docs/platform/results/fleet-fairness.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },

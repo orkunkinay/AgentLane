@@ -1,0 +1,1244 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "driver": "linux-arm64",
+  "sourceCommit": "fbf5e1aac7a93d74a3646fd494cf5292aa7a43ce",
+  "harnessCommit": "8b83ea79f6138a1579b8fa53caa0dfa6e96230f2",
+  "harnessSha256": "d2bb964fc390ac5a6bda5f19d154cc83f5e5d397e13069cd6c6195cd57c22d3b",
+  "preparation": "Harness before correction refused engine launch. One shell invocation prior to it failed before Docker startup because status was a reserved shell variable.",
+  "rounds": [
+    {
+      "pair": 1,
+      "position": 1,
+      "capacity": 1,
+      "rawSha256": "556ae55490bc1affad15751d82404378c1cafc7f819fdb610c32fd230984fb48",
+      "samples": 76,
+      "peakPids": 92,
+      "peakMemoryBytes": 499638272,
+      "initialPeakMemoryBytes": 89358336,
+      "admissionLimits": [
+        1
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 6835280,
+        "user_usec": 3764895,
+        "system_usec": 3070385,
+        "nice_usec": 0,
+        "nr_periods": 75,
+        "nr_throttled": 10,
+        "throttled_usec": 499337,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 7509.072461999999,
+      "firstCompletionMs": 2429.2485850000003,
+      "lastCompletionMs": 7503.809045999999,
+      "verifiedJobsPerMinute": 63.92267519444801,
+      "peakConfirmedBrowsers": 1,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 11,
+          "serviceMs": 2405,
+          "totalMs": 2416,
+          "completionMs": 2429.2485850000003,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2419,
+          "serviceMs": 733,
+          "totalMs": 3152,
+          "completionMs": 3166.447752,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3153,
+          "serviceMs": 879,
+          "totalMs": 4032,
+          "completionMs": 4046.3805859999993,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4029,
+          "serviceMs": 555,
+          "totalMs": 4584,
+          "completionMs": 4603.264502999999,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4585,
+          "serviceMs": 795,
+          "totalMs": 5380,
+          "completionMs": 5399.216711,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5380,
+          "serviceMs": 780,
+          "totalMs": 6160,
+          "completionMs": 6180.8978369999995,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6163,
+          "serviceMs": 445,
+          "totalMs": 6608,
+          "completionMs": 6628.391044999999,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6610,
+          "serviceMs": 873,
+          "totalMs": 7483,
+          "completionMs": 7503.809045999999,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 1,
+      "position": 2,
+      "capacity": 2,
+      "rawSha256": "63518d2bd4feebcdf68d5d3e0b87278e781f2e78d8602205039fdb0700caa75a",
+      "samples": 55,
+      "peakPids": 168,
+      "peakMemoryBytes": 517746688,
+      "initialPeakMemoryBytes": 88354816,
+      "admissionLimits": [
+        1,
+        2
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 4565961,
+        "user_usec": 2475768,
+        "system_usec": 2090193,
+        "nice_usec": 0,
+        "nr_periods": 54,
+        "nr_throttled": 8,
+        "throttled_usec": 334719,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 5440.254752999999,
+      "firstCompletionMs": 1738.3984180000002,
+      "lastCompletionMs": 5437.9091690000005,
+      "verifiedJobsPerMinute": 88.23116228799884,
+      "peakConfirmedBrowsers": 2,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 12,
+          "serviceMs": 1720,
+          "totalMs": 1732,
+          "completionMs": 1738.3984180000002,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 14,
+          "serviceMs": 1942,
+          "totalMs": 1956,
+          "completionMs": 1962.736335,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 1957,
+          "serviceMs": 693,
+          "totalMs": 2650,
+          "completionMs": 2656.519627,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2653,
+          "serviceMs": 461,
+          "totalMs": 3114,
+          "completionMs": 3120.560127,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3115,
+          "serviceMs": 630,
+          "totalMs": 3745,
+          "completionMs": 3750.98046,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3746,
+          "serviceMs": 628,
+          "totalMs": 4374,
+          "completionMs": 4380.478169,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4376,
+          "serviceMs": 389,
+          "totalMs": 4765,
+          "completionMs": 4771.054502000001,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4766,
+          "serviceMs": 666,
+          "totalMs": 5432,
+          "completionMs": 5437.9091690000005,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 2,
+      "position": 1,
+      "capacity": 2,
+      "rawSha256": "a171d06600b7d1aa0164eba1cf75e8bfef0784a3d8c78dcdac1d2379f9fba122",
+      "samples": 75,
+      "peakPids": 169,
+      "peakMemoryBytes": 412516352,
+      "initialPeakMemoryBytes": 87105536,
+      "admissionLimits": [
+        1,
+        2
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 7458135,
+        "user_usec": 4221526,
+        "system_usec": 3236610,
+        "nice_usec": 0,
+        "nr_periods": 75,
+        "nr_throttled": 18,
+        "throttled_usec": 3316602,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 7548.516712000001,
+      "firstCompletionMs": 3095.9583350000003,
+      "lastCompletionMs": 7546.2649200000005,
+      "verifiedJobsPerMinute": 63.588651693244074,
+      "peakConfirmedBrowsers": 2,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 16,
+          "serviceMs": 3066,
+          "totalMs": 3082,
+          "completionMs": 3095.9583350000003,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 18,
+          "serviceMs": 3333,
+          "totalMs": 3351,
+          "completionMs": 3365.790543,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3352,
+          "serviceMs": 1016,
+          "totalMs": 4368,
+          "completionMs": 4383.448585,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4363,
+          "serviceMs": 494,
+          "totalMs": 4857,
+          "completionMs": 4878.352836,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4857,
+          "serviceMs": 705,
+          "totalMs": 5562,
+          "completionMs": 5584.462211,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5566,
+          "serviceMs": 755,
+          "totalMs": 6321,
+          "completionMs": 6343.527878,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6322,
+          "serviceMs": 466,
+          "totalMs": 6788,
+          "completionMs": 6810.768962,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6789,
+          "serviceMs": 735,
+          "totalMs": 7524,
+          "completionMs": 7546.2649200000005,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 2,
+      "position": 2,
+      "capacity": 1,
+      "rawSha256": "495a224198f5e9981fd7689e6e621b62e416a622da35f03ad2c99f755c6ed4b4",
+      "samples": 70,
+      "peakPids": 91,
+      "peakMemoryBytes": 187609088,
+      "initialPeakMemoryBytes": 81350656,
+      "admissionLimits": [
+        1
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 6790317,
+        "user_usec": 3737167,
+        "system_usec": 3053149,
+        "nice_usec": 0,
+        "nr_periods": 70,
+        "nr_throttled": 7,
+        "throttled_usec": 274034,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 7064.642879,
+      "firstCompletionMs": 2438.040835,
+      "lastCompletionMs": 7055.904629,
+      "verifiedJobsPerMinute": 67.94398644364937,
+      "peakConfirmedBrowsers": 1,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 14,
+          "serviceMs": 2418,
+          "totalMs": 2432,
+          "completionMs": 2438.040835,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2436,
+          "serviceMs": 785,
+          "totalMs": 3221,
+          "completionMs": 3228.912335,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3228,
+          "serviceMs": 851,
+          "totalMs": 4079,
+          "completionMs": 4086.0444609999995,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4081,
+          "serviceMs": 503,
+          "totalMs": 4584,
+          "completionMs": 4591.813752999999,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4584,
+          "serviceMs": 647,
+          "totalMs": 5231,
+          "completionMs": 5239.007960999999,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5232,
+          "serviceMs": 713,
+          "totalMs": 5945,
+          "completionMs": 5953.030586999999,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5947,
+          "serviceMs": 450,
+          "totalMs": 6397,
+          "completionMs": 6404.960419999999,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6397,
+          "serviceMs": 650,
+          "totalMs": 7047,
+          "completionMs": 7055.904629,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 3,
+      "position": 1,
+      "capacity": 1,
+      "rawSha256": "072b55e3eff53f2da7b9860dba5c5454c2d3577979550995c0fda661ec3e3ef5",
+      "samples": 70,
+      "peakPids": 94,
+      "peakMemoryBytes": 208494592,
+      "initialPeakMemoryBytes": 87138304,
+      "admissionLimits": [
+        1
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 6874740,
+        "user_usec": 3741851,
+        "system_usec": 3132888,
+        "nice_usec": 0,
+        "nr_periods": 73,
+        "nr_throttled": 11,
+        "throttled_usec": 2789480,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 7321.879753,
+      "firstCompletionMs": 2283.818751,
+      "lastCompletionMs": 7316.993545,
+      "verifiedJobsPerMinute": 65.5569356767064,
+      "peakConfirmedBrowsers": 1,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 18,
+          "serviceMs": 2256,
+          "totalMs": 2274,
+          "completionMs": 2283.818751,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2275,
+          "serviceMs": 1000,
+          "totalMs": 3275,
+          "completionMs": 3286.1930429999998,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3278,
+          "serviceMs": 865,
+          "totalMs": 4143,
+          "completionMs": 4153.95796,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4136,
+          "serviceMs": 575,
+          "totalMs": 4711,
+          "completionMs": 4731.580543,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4714,
+          "serviceMs": 709,
+          "totalMs": 5423,
+          "completionMs": 5443.116502,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5423,
+          "serviceMs": 750,
+          "totalMs": 6173,
+          "completionMs": 6194.357002,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6175,
+          "serviceMs": 513,
+          "totalMs": 6688,
+          "completionMs": 6709.088169,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6690,
+          "serviceMs": 606,
+          "totalMs": 7296,
+          "completionMs": 7316.993545,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 3,
+      "position": 2,
+      "capacity": 2,
+      "rawSha256": "9ccb715e8425afeba46e810bca1a3e315ebb00908a4c3797eddefd5a45260695",
+      "samples": 71,
+      "peakPids": 166,
+      "peakMemoryBytes": 414556160,
+      "initialPeakMemoryBytes": 88715264,
+      "admissionLimits": [
+        1,
+        2
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 6950851,
+        "user_usec": 3802423,
+        "system_usec": 3148428,
+        "nice_usec": 0,
+        "nr_periods": 70,
+        "nr_throttled": 16,
+        "throttled_usec": 1725244,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 7085.143379,
+      "firstCompletionMs": 2901.751002,
+      "lastCompletionMs": 7080.462587,
+      "verifiedJobsPerMinute": 67.74739399384566,
+      "peakConfirmedBrowsers": 2,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 16,
+          "serviceMs": 2873,
+          "totalMs": 2889,
+          "completionMs": 2901.751002,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 17,
+          "serviceMs": 3087,
+          "totalMs": 3104,
+          "completionMs": 3117.075668,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3114,
+          "serviceMs": 837,
+          "totalMs": 3951,
+          "completionMs": 3964.5380849999997,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3947,
+          "serviceMs": 461,
+          "totalMs": 4408,
+          "completionMs": 4427.133044,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4409,
+          "serviceMs": 839,
+          "totalMs": 5248,
+          "completionMs": 5268.284294,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5251,
+          "serviceMs": 661,
+          "totalMs": 5912,
+          "completionMs": 5932.253961,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5913,
+          "serviceMs": 457,
+          "totalMs": 6370,
+          "completionMs": 6390.238545,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6371,
+          "serviceMs": 689,
+          "totalMs": 7060,
+          "completionMs": 7080.462587,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 4,
+      "position": 1,
+      "capacity": 2,
+      "rawSha256": "80bc197881d64a665c315780ab5b2b3fac7d1f141a16e1cb700530bf8e7cf8e9",
+      "samples": 60,
+      "peakPids": 171,
+      "peakMemoryBytes": 311177216,
+      "initialPeakMemoryBytes": 87609344,
+      "admissionLimits": [
+        1,
+        2
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 8651744,
+        "user_usec": 4782020,
+        "system_usec": 3869724,
+        "nice_usec": 0,
+        "nr_periods": 61,
+        "nr_throttled": 27,
+        "throttled_usec": 5471206,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 6072.663627,
+      "firstCompletionMs": 2573.652376,
+      "lastCompletionMs": 6068.3954189999995,
+      "verifiedJobsPerMinute": 79.0427445817756,
+      "peakConfirmedBrowsers": 2,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 12,
+          "serviceMs": 2556,
+          "totalMs": 2568,
+          "completionMs": 2573.652376,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 13,
+          "serviceMs": 2894,
+          "totalMs": 2907,
+          "completionMs": 2913.528709,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2572,
+          "serviceMs": 908,
+          "totalMs": 3480,
+          "completionMs": 3486.6055429999997,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2905,
+          "serviceMs": 771,
+          "totalMs": 3676,
+          "completionMs": 3686.9015009999994,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3479,
+          "serviceMs": 1291,
+          "totalMs": 4770,
+          "completionMs": 4780.590252,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3677,
+          "serviceMs": 1099,
+          "totalMs": 4776,
+          "completionMs": 4788.043752,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4773,
+          "serviceMs": 920,
+          "totalMs": 5693,
+          "completionMs": 5705.493377,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4777,
+          "serviceMs": 1279,
+          "totalMs": 6056,
+          "completionMs": 6068.3954189999995,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    },
+    {
+      "pair": 4,
+      "position": 2,
+      "capacity": 1,
+      "rawSha256": "5b1efac29a12a645af88852c0162d0e2454dcf99087840ff23bbbefe43988eda",
+      "samples": 81,
+      "peakPids": 92,
+      "peakMemoryBytes": 310005760,
+      "initialPeakMemoryBytes": 88379392,
+      "admissionLimits": [
+        1
+      ],
+      "sampleStatus": [
+        "complete"
+      ],
+      "cpu": {
+        "usage_usec": 7987004,
+        "user_usec": 4662177,
+        "system_usec": 3324827,
+        "nice_usec": 0,
+        "nr_periods": 81,
+        "nr_throttled": 13,
+        "throttled_usec": 703357,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "memoryEvents": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0
+      },
+      "budgets": {
+        "memoryBytes": 1073741824,
+        "cpuQuota": 2,
+        "pids": 256
+      },
+      "status": "verified",
+      "verified": 8,
+      "elapsedMs": 8137.6465450000005,
+      "firstCompletionMs": 2770.104001,
+      "lastCompletionMs": 8130.04992,
+      "verifiedJobsPerMinute": 58.98511287577678,
+      "peakConfirmedBrowsers": 1,
+      "openedBrowsers": 8,
+      "closedBrowsers": 8,
+      "pressureEvents": 0,
+      "mainRequests": 8,
+      "duplicatePaths": 0,
+      "jobs": [
+        {
+          "id": "job0",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 11,
+          "serviceMs": 2749,
+          "totalMs": 2760,
+          "completionMs": 2770.104001,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job1",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 2764,
+          "serviceMs": 793,
+          "totalMs": 3557,
+          "completionMs": 3567.420709,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job2",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 3558,
+          "serviceMs": 814,
+          "totalMs": 4372,
+          "completionMs": 4383.243918,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job3",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 4374,
+          "serviceMs": 747,
+          "totalMs": 5121,
+          "completionMs": 5136.116127,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job4",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5123,
+          "serviceMs": 843,
+          "totalMs": 5966,
+          "completionMs": 5981.362544,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job5",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 5970,
+          "serviceMs": 862,
+          "totalMs": 6832,
+          "completionMs": 6848.513419,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job6",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 6834,
+          "serviceMs": 516,
+          "totalMs": 7350,
+          "completionMs": 7365.969461,
+          "requests": 1,
+          "dispatches": 1
+        },
+        {
+          "id": "job7",
+          "state": "succeeded",
+          "verified": true,
+          "queueMs": 7352,
+          "serviceMs": 762,
+          "totalMs": 8114,
+          "completionMs": 8130.04992,
+          "requests": 1,
+          "dispatches": 1
+        }
+      ],
+      "modelCalls": 0,
+      "cleanupComplete": true,
+      "exitCode": 0
+    }
+  ],
+  "imageId": "sha256:e67d3f230a1d1122a0c6a6aabd24d1b431ba50c6769ed20695d6dd44f12a114b",
+  "initialFailure": {
+    "harnessSha256": "c75600ad8d9e72a3a7008f6ed78b9d9a8436e9782e49c1e4bddb8c252d24d540",
+    "exitCode": 1,
+    "receipt": {
+      "schema": 1,
+      "event": "pool-capacity",
+      "capacity": 1,
+      "status": "failed",
+      "errorCode": "BROWSER_LAUNCH_FAILED",
+      "confirmedLiveBrowsers": 0,
+      "openedBrowsers": 0,
+      "closedBrowsers": 0,
+      "jobs": [],
+      "samples": [
+        {
+          "elapsedMs": 28.091000000000008,
+          "memoryCurrent": 90390528,
+          "memoryPeak": 90390528,
+          "pids": 12,
+          "cpu": {
+            "usage_usec": 1128582,
+            "user_usec": 661394,
+            "system_usec": 467188,
+            "nice_usec": 0,
+            "nr_periods": 10,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          },
+          "memoryEvents": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          },
+          "pressure": {
+            "free": 983351296,
+            "total": 1073741824,
+            "cpus": 2,
+            "load": 0,
+            "cpuQuota": 2,
+            "memoryPressure": 0,
+            "cpuPressure": 0,
+            "conservative": false,
+            "telemetry": {
+              "source": "cgroup-v2",
+              "status": "complete",
+              "memory": "measured",
+              "cpu": "measured",
+              "memoryPressure": "measured",
+              "cpuPressure": "measured"
+            }
+          },
+          "admitted": 1,
+          "reserved": 0,
+          "confirmedLiveBrowsers": 0
+        }
+      ],
+      "mainRequests": 0,
+      "duplicatePaths": 0,
+      "pressureEvents": 0,
+      "deadline": false,
+      "cleanupComplete": true
+    }
+  }
+}

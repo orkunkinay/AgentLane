@@ -12,19 +12,27 @@ Feed the harness on stdin from the repository root, using the deployment's
 existing qualified worker image and sandbox/security flags.
 
 ```sh
-# Include the existing worker sandbox/seccomp, read-only root, UID 1000,
-# no-new-privileges, capability drop, tmpfs, CPU/memory and PID flags.
-# Use --network none and no host mounts or published ports.
-docker run --rm -i [qualified-worker-flags] "$immutable_worker_image" \
-  node --input-type=module - 1 < deploy/worker/pool-capacity.mjs
-docker run --rm -i [identical-qualified-worker-flags] "$immutable_worker_image" \
-  node --input-type=module - 2 < deploy/worker/pool-capacity.mjs
+# Set immutable_worker_image to the verified local worker image ID.
+# Use a Docker context pointing at the dedicated local test engine.
+umask 077
+run_dir=$(mktemp -d)
+for arm in 1 2 2 1 1 2 2 1; do
+  file=$(mktemp "$run_dir/arm-$arm-XXXXXX")
+  rc=0
+  docker run --rm --init --network none --cgroupns private \
+    --user 1000:1000 --read-only --cap-drop ALL \
+    --security-opt no-new-privileges:true \
+    --security-opt "seccomp=$PWD/deploy/worker/seccomp.json" \
+    --tmpfs /tmp:rw,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=0700 \
+    --env AGENTLANE_WORKER_TMPFS=1 --pids-limit 256 --memory 1g \
+    --cpus 2 --shm-size 256m -i "${immutable_worker_image:?}" \
+    node --input-type=module - "$arm" < deploy/worker/pool-capacity.mjs > "$file" || rc=$?
+  printf '%s %s %s\n' "$arm" "$rc" "$file" >> "$run_dir/results"
+  if [ "$rc" -ne 0 ]; then break; fi
+done
 ```
 
-The brackets represent the already-reviewed deployment flags, not a literal
-runnable configuration. The orchestrator must retain the image digest, exact
-flags, exit code and complete stdout report for each arm. This document does
-not authorize running Docker or selecting a different security configuration.
+Keep each output locally along with the image digest and exit status.
 The harness checks Linux, UID 1000, `/app`, Docker presence, read-only root,
 a tmpfs `/tmp`, a private cgroup root, finite cgroup memory/CPU/PID limits and
 loopback-only interfaces. The effective resource ceilings are recorded in the report. Its guards
@@ -89,10 +97,41 @@ capacity envelope under the recorded limits. They establish no arbitrary-site
 throughput, human-input latency, managed-service comparison or model-cost claim.
 Physical human non-interruption and the production HTTPS gateway remain separate
 qualifications. Implementation checks cover syntax and report classification.
-Operator probes are recorded separately below. No paired capacity result is claimed
-here. `test/platform-capacity.test.js` checks report classification only.
+`test/platform-capacity.test.js` checks classification only.
 
 An initial operator probe of the unfinished harness refused browser launch because
 it selected the uninstalled default Playwright executable. The harness now explicitly
 selects the image's packaged isolated engine, matching the profile-retention
-qualification. That refusal remains a failed trial rather than a capacity result.
+qualification. The failure is included alongside the completed trials.
+
+## Measurements on 20 December 2026
+
+[All eight results and the failed startup](results/pool-capacity.json) use
+Linux arm64 under Docker Desktop. The worker was built at `fbf5e1a`.
+Four pairs ran in alternating order with the corrected `8b83ea7` harness,
+one fresh container per run. Each completed exactly eight jobs, issued eight
+main requests and closed eight browsers. Every two-slot run confirmed two
+overlapping live browsers. The sampled advisory ceiling fell to one in all
+four. No measured run recorded a cgroup out-of-memory event.
+
+| Trial | First run | One slot, seconds | Two slots, seconds |
+| --- | --- | ---: | ---: |
+| 1 | One slot | 7.509 | 5.440 |
+| 2 | Two slots | 7.065 | 7.549 |
+| 3 | One slot | 7.322 | 7.085 |
+| 4 | Two slots | 8.138 | 6.073 |
+
+| Summary | One slot | Two slots |
+| --- | ---: | ---: |
+| Median batch duration, seconds | 7.415 | 6.579 |
+| Median queue delay across 32 jobs, seconds | 4.479 | 3.578 |
+| Median cgroup CPU per batch, seconds | 6.855 | 7.204 |
+| Highest cgroup memory peak, MiB | 476.5 | 493.8 |
+| Highest sampled cgroup PID count, including threads | 94 | 171 |
+
+Medians of even-sized sets average the middle two values. Durations cover
+work inside the already running container. The raw per-sample series remains
+local. Published fields include per-job results, maxima, counter deltas and
+each original stdout digest. Host load and cached image pages varied.
+One pair was slower at two slots. Measure real queue delays, memory and
+failure rates on the intended workload before changing capacity.
