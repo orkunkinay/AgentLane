@@ -49,6 +49,7 @@ const definitions = [
   ['review-receipts', 'experiments/review-receipts.mjs', 'locked-isolated-engine'],
   ['application-receipts', 'experiments/application-receipts.mjs', 'locked-isolated-engine'],
   ['chrome-receipts', 'experiments/chrome-receipts.mjs'],
+  ['receipt-race', 'experiments/receipt-race.mjs'],
 ];
 export function plan(args = []) {
   if (args.length > 1 || (args.length === 1 && !['--list', '--run'].includes(args[0])))

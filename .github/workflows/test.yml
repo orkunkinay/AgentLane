@@ -81,6 +81,7 @@ jobs:
         run: |
           node experiments/application-receipts.mjs
           node experiments/chrome-receipts.mjs
+          node experiments/receipt-race.mjs
   isolated-images:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
