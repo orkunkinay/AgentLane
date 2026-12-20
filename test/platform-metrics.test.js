@@ -40,6 +40,32 @@ const sample = {
   memoryPressure: 1,
   cpuPressure: 2,
 };
+test('missing pressure remains unavailable and fractional quotas are distinct from slot counts', (t) => {
+  const { f, c } = fixture(t);
+  const partial = {
+    ...sample,
+    conservative: true,
+    memoryPressure: undefined,
+    cpuPressure: 0,
+    telemetry: { cpu: 'unavailable' },
+    cpuQuota: 2,
+  };
+  const text = fleetMetrics(f, c, partial);
+  assert.match(text, /^agentlane_resource_sample_conservative 1$/m);
+  assert.match(text, /^agentlane_fleet_admitted_slots 1$/m);
+  assert.match(text, /^agentlane_resource_cpu_psi_percent 0$/m);
+  assert.doesNotMatch(text, /resource_memory_psi_percent|resource_cpu_quota_cores/);
+  const known = fleetMetrics(f, c, {
+    ...sample,
+    conservative: false,
+    cpus: 1,
+    telemetry: { cpu: 'measured' },
+    cpuQuota: 0.5,
+  });
+  assert.match(known, /^agentlane_resource_sample_conservative 0$/m);
+  assert.match(known, /^agentlane_resource_cpu_quota_cores 0\.5$/m);
+  assert.match(known, /^agentlane_resource_cpu_capacity 1$/m);
+});
 test('text projection uses fixed names and labels and excludes synthetic private content', (t) => {
   const { f, c } = fixture(t);
   f.submit({

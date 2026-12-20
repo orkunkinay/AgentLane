@@ -31,17 +31,21 @@ trials and is not a package export or job configuration option.
 
 Linux admission samples cgroup v2 memory limits/current usage and CPU quotas for
 the current cgroup and ancestors. It uses the narrowest limits, with local memory
-and CPU PSI pressure. Host-wide load averages do not describe a constrained
-worker's own utilization and are ignored when cgroup accounting is available.
+and CPU stall measurements. Complete accounting ignores host-wide load.
 Ancestor resource ceilings apply, while leaf PSI avoids treating unrelated sibling
 workload pressure as the worker's own CPU saturation. Other platforms retain
-host sampling. If cgroup discovery fails, host sampling remains an advisory fallback.
+host sampling. [Incomplete Linux accounting](PRESSURE.md) keeps the host load
+fallback. It limits the total to one slot even on an otherwise idle machine.
 Quota fractions allow at most one minimum browser slot. Container enforcement
 still controls actual CPU time, memory and process limits.
 
-Memory admission uses 384 MiB per slot and stops below 256 MiB available, below
-five percent available memory, memory PSI some avg10 at least 20 percent, or CPU
-PSI full avg10 at least 50 percent. These are conservative heuristics. They need
+Memory admission budgets 384 MiB per slot. It stops below 256 MiB or five
+percent available memory, at memory PSI some avg10 of 20 percent or higher,
+or at CPU PSI full avg10 of 50 percent or higher. Fewer than 384 MiB also
+round down to zero slots. This is a total ceiling. A fresh claim may precede
+browser allocation, so free memory cannot establish which active browsers
+have already allocated memory. At 600 MiB free a second browser waits even if the first
+has already started. This can leave capacity idle. These thresholds need
 workload tuning and do not establish a resource guarantee. Browser memory can
 exceed the estimate, and the deployment must still enforce its limits.
 

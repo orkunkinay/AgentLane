@@ -70,6 +70,12 @@ export function fleetMetrics(fleet, config, sample = cgroupPressure()) {
     pressureCapacity(config, sample),
   );
   gauge('fleet_active_cost', 'Reserved cost including unknown outcomes.', s.activeCost);
+  if (typeof sample.conservative === 'boolean')
+    gauge(
+      'resource_sample_conservative',
+      'One when incomplete resource accounting limits admission to at most one slot.',
+      Number(sample.conservative),
+    );
   gauge('fleet_oldest_queued_seconds', 'Age of oldest queued job.', s.oldestQueuedMs / 1000);
   gauge('fleet_paused', 'Whether queue admission is paused.', Number(s.paused));
   gauge('fleet_revoked', 'Whether queue grant is revoked.', Number(s.revoked));
@@ -89,7 +95,13 @@ export function fleetMetrics(fleet, config, sample = cgroupPressure()) {
     'Effective advisory CPU slots, minimum one for fractional quotas.',
     sample.cpus,
   );
-  gauge('resource_load', 'Host load fallback; zero when cgroup accounting is used.', sample.load);
+  if (sample.telemetry?.cpu === 'measured' && sample.cpuQuota !== undefined)
+    gauge(
+      'resource_cpu_quota_cores',
+      'Effective visible CPU quota in cores including fractional values.',
+      sample.cpuQuota,
+    );
+  gauge('resource_load', 'Host load fallback, zero for complete cgroup accounting.', sample.load);
   if (sample.memoryPressure !== undefined)
     gauge(
       'resource_memory_psi_percent',

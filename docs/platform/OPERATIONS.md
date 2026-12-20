@@ -147,6 +147,8 @@ only regular files without following symlinks.
 
 Pressure sampling reduces capacity according to available memory (384 MiB per
 admission slot) and CPU load before stopping admission at the hard thresholds.
+Incomplete Linux samples reduce the total ceiling to one. Inspect
+`resources.telemetry` in `monitor` for [sample validity](PRESSURE.md).
 These conservative estimates are advisory and can underutilize a workload. They
 are not browser memory guarantees and do not replace deployment resource limits.
 
@@ -206,7 +208,11 @@ arguments, page content, results, arbitrary error text or model inputs. Local
 roles. Resource memory values are host/cgroup accounting estimates rather than
 per-browser RSS. Cgroup CPU usage is emitted where Linux `cpu.stat` is accessible.
 PSI and load describe pressure rather than measured task CPU utilization. CPU
-capacity rounds fractional quota to one minimum admission slot. No inference cost
+capacity rounds fractional quota to one minimum admission slot. When known,
+`agentlane_resource_cpu_quota_cores` reports the effective quota including
+fractions. `agentlane_resource_sample_conservative` is one when admission
+is limited by incomplete accounting. Unavailable PSI channels are omitted.
+No inference cost
 is inferred from these values. Use browser/model accounting for those dimensions.
 
 The output follows the official [Prometheus text exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/)

@@ -145,11 +145,16 @@ export function pressureCapacity(config, sample) {
     cpus,
     memoryPressure = 0,
     cpuPressure = 0,
+    conservative = false,
   } = sample ?? cgroupPressure();
   if (
     ![free, total, load, cpus, memoryPressure, cpuPressure].every(Number.isFinite) ||
     total <= 0 ||
+    free > total ||
     cpus < 1 ||
+    load < 0 ||
+    memoryPressure < 0 ||
+    cpuPressure < 0 ||
     free < 256 * 1024 * 1024 ||
     free / total < 0.05 ||
     load > cpus * 2 ||
@@ -159,7 +164,9 @@ export function pressureCapacity(config, sample) {
     return 0;
   const memorySlots = Math.floor(free / (384 * 1024 * 1024));
   const cpuSlots = Math.max(1, Math.floor(cpus - load / 2));
-  return Math.min(config.capacity, memorySlots, cpuSlots);
+  // This is a total admission ceiling. A concurrent claim may still be
+  // starting its browser, so it cannot be counted as memory already charged.
+  return Math.min(config.capacity, memorySlots, conservative ? 1 : cpuSlots);
 }
 
 export async function workOnce(

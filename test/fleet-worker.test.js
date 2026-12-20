@@ -142,6 +142,26 @@ test('pressure smoothly lowers admission before hard stop', () => {
   assert.equal(pressureCapacity(c, { free: 8 * GiB, total: 16 * GiB, load: 12, cpus: 8 }), 2);
   assert.equal(pressureCapacity(c, { free: 8 * GiB, total: 16 * GiB, load: 17, cpus: 8 }), 0);
 });
+test('incomplete samples cannot raise admission or override measured pressure', () => {
+  const config = { capacity: 8 };
+  const sample = { free: 6 * 1024 ** 3, total: 8 * 1024 ** 3, load: 0, cpus: 6 };
+  assert.equal(pressureCapacity(config, sample), 6);
+  const partial = { ...sample, conservative: true };
+  assert.equal(pressureCapacity(config, partial), 1);
+  assert.equal(pressureCapacity({ capacity: 0 }, partial), 0);
+  for (const invalid of [
+    { free: 10 * 1024 ** 3 },
+    { free: 0 },
+    { cpuPressure: 50 },
+    { memoryPressure: 20 },
+    { cpuPressure: -1 },
+    { memoryPressure: -1 },
+    { load: -1 },
+    { load: 13 },
+    { cpus: NaN },
+  ])
+    assert.equal(pressureCapacity(config, { ...partial, ...invalid }), 0);
+});
 test('execution and submission reject a mismatched fleet configuration before claiming', async (t) => {
   const { f, config } = fixture(t);
   submitCollection(f, config, job('one'));
