@@ -27,9 +27,9 @@ async function connectedClient(token, recovering = false) {
   const closed = once(socket, 'close');
   connections.push(socket);
   const lines = createInterface({ input: socket, crlfDelay: Infinity });
-  const call = async (op, args) => {
+  const call = async (op, args, timeoutMs = 4000) => {
     const id = randomUUID();
-    const deadline = AbortSignal.timeout(4000);
+    const deadline = AbortSignal.timeout(timeoutMs);
     const response = once(lines, 'line', { signal: deadline });
     socket.write(JSON.stringify({ id, op, args }) + '\n');
     const row = JSON.parse((await response)[0]);
@@ -57,16 +57,46 @@ async function connectedClient(token, recovering = false) {
 }
 
 const scope = (reply) => reply.details?.resource?.scope ?? null;
-const staleAttempt = (owner) => owner.call('click', { x: 100, y: 100, frame: 'expired-fixture' });
-async function applyPressure(owner, attempts) {
-  const summary = { reachedFrameCheck: 0, ownerRefusals: 0, sharedRefusals: 0 };
+const staleAttempt = (owner, timeoutMs = 4000) =>
+  owner.call('click', { x: 100, y: 100, frame: 'expired-fixture' }, timeoutMs);
+async function applyPressure(owner, attempts, { untilOwnerRefusal = false, budgetMs = 6000 } = {}) {
+  const started = performance.now();
+  const deadline = untilOwnerRefusal ? started + budgetMs : Infinity;
+  const summary = {
+    attempts: 0,
+    reachedFrameCheck: 0,
+    ownerRefusals: 0,
+    sharedRefusals: 0,
+    elapsedMs: 0,
+    limit: null,
+  };
   for (let index = 0; index < attempts; index++) {
-    const reply = await staleAttempt(owner);
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      summary.limit = 'elapsed';
+      break;
+    }
+    summary.attempts++;
+    let reply;
+    try {
+      reply = await staleAttempt(owner, Math.max(1, Math.min(4000, Math.ceil(remaining))));
+    } catch (error) {
+      if (!untilOwnerRefusal) throw error;
+      summary.limit = 'response';
+      summary.responseFailure =
+        error.name === 'AbortError' ? 'response_timeout' : 'transport_error';
+      break;
+    }
     if (reply.details?.code === 'OBSERVATION_REQUIRED') summary.reachedFrameCheck++;
-    else if (scope(reply) === 'owner') summary.ownerRefusals++;
-    else if (scope(reply) === 'shared') summary.sharedRefusals++;
+    else if (reply.details?.code === 'RESOURCE_BUSY' && scope(reply) === 'owner')
+      summary.ownerRefusals++;
+    else if (reply.details?.code === 'RESOURCE_BUSY' && scope(reply) === 'shared')
+      summary.sharedRefusals++;
     else assert.fail(JSON.stringify(reply.details));
+    if (untilOwnerRefusal && summary.ownerRefusals > 0) break;
   }
+  summary.elapsedMs = performance.now() - started;
+  if (untilOwnerRefusal && !summary.ownerRefusals && !summary.limit) summary.limit = 'attempts';
   return summary;
 }
 function token() {
@@ -102,8 +132,27 @@ try {
   }
 
   const measuredStart = performance.now();
-  const before = await applyPressure(first, 27);
-  assert(before.ownerRefusals > 0, 'The busy owner did not exhaust its allowance');
+  // Conserve policy replenishes an owner at six units per second. Twenty-seven
+  // sequential one-unit clicks need not exhaust its twenty-four-unit burst if
+  // transport/browser scheduling allows refill. Observe a real owner refusal
+  // within both bounds instead of assuming a fixed request count proves it.
+  const pressureBounds = { maxAttempts: 96, budgetMs: 6000 };
+  const before = await applyPressure(first, pressureBounds.maxAttempts, {
+    untilOwnerRefusal: true,
+    budgetMs: pressureBounds.budgetMs,
+  });
+  console.error(
+    JSON.stringify({
+      stage: 'initial-owner-pressure',
+      pressureBounds,
+      ...before,
+      pressureReached: before.ownerRefusals > 0,
+    }),
+  );
+  assert(
+    before.ownerRefusals > 0,
+    'Unable to induce owner pressure within the fixture bounds: ' + JSON.stringify(before),
+  );
   await first.close();
   if (saturated) {
     const lastResident = await connectedClient();
@@ -170,6 +219,7 @@ try {
       browser: rig.metadata.browserVersion.product,
       transient,
       ordinarySlotsOccupied: fixedClients.length,
+      pressureBounds,
       before,
       after: after ?? null,
       reconnectMs,
