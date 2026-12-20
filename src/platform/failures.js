@@ -20,7 +20,9 @@ const recovery = {
   CHECKPOINT_REFUSED:
     'Check objective identity, policy, profile, store ownership and attempt state.',
   VERIFICATION_REQUIRED:
-    'Input was acknowledged. Wait for the expected marker or reconcile the application receipt before continuing.',
+    'Check the expected marker and any required application receipt before continuing.',
+  RECEIPT_CONFLICT:
+    'Another operation reserved this receipt. Check the application ledger and expected marker. Do not repeat this action.',
   RECEIPT_REQUIRED:
     'Check the exact operation in the trusted application ledger. Wait for committed evidence before continuing. Never retry input on a missing or uncertain receipt.',
   HUMAN_CONTROL: 'Wait for explicit handback. Do not capture during private entry.',

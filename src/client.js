@@ -177,10 +177,10 @@ export class BrowserClient {
             this.grant = ticket;
           }
           const { token, policy, bindingVersion } = this.grant;
-          if (policy?.actions?.some((rule) => rule.receipt) && greeting.scopedReceipts !== 1)
+          if (policy?.actions?.some((rule) => rule.receipt) && greeting.scopedReceipts !== 2)
             throw new CoordinationError(
               'BROWSER_BRIDGE_UPGRADE_REQUIRED',
-              'Restart with a matching native host that enforces application receipt permits.',
+              'Restart with a matching native host that enforces receipt permits and reservations.',
             );
           if (policy?.records && greeting.scopedRecords !== 1)
             throw new CoordinationError(

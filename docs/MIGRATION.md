@@ -41,9 +41,12 @@ operations. The [record collector](platform/RECORDS.md) requires a matching
 extension and native broker with `scopedRecords: 1`. Flat collection is unchanged.
 
 For [receipt rules](platform/REVIEW-RECEIPTS.md#application-verification),
-use a matching native host with `scopedReceipts: 1` and a trusted
-`verifyReceipt` callback in your application. Older brokers cannot accept
-these grants. Keep the same receipt key when resuming an existing objective.
+use a matching native host with `scopedReceipts: 2` and a trusted
+`verifyReceipt` callback in your application. Version 1 lacks the shared
+reservation check. Replace the SDK and broker together. Journal schema 4
+gains an auxiliary index with automatic expiry alongside each operation.
+Existing operations have no retroactive reservations. Reconcile in-flight
+work before upgrading. Keep the same receipt key when resuming an objective.
 Never drop the receipt requirement on downgrade to make an action runnable.
 
 Newer setup builds provide [Stop browser access](platform/STOP.md).

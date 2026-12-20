@@ -75,7 +75,7 @@ test(
     const greeting = (await owner('__hello', {})).result;
     assert.equal(greeting.grantBinding.connection, greeting.connectionGeneration);
     assert.equal(greeting.grantBinding.settings, settingsVersion);
-    assert.equal(greeting.scopedReceipts, 1);
+    assert.equal(greeting.scopedReceipts, 2);
     const issue = (policy) => issueGrant(root, environmentId, policy, greeting.grantBinding);
     const ticket = issue({
       tenant: 'tenant',
@@ -316,6 +316,45 @@ test(
       assert.equal(refusal.details.code, 'CAPABILITY_DENIED');
       assert.equal(refusal.details.mayHaveExecuted, false);
     }
+    guardedGrant.permit('semanticAction', request);
+    const firstInput = gated('semanticAction', request, { intent: 'a'.repeat(64) });
+    assert.equal((await next()).event, 'captureFence');
+    const protectedAction = await next();
+    assert.equal(protectedAction.op, 'semanticAction');
+    assert.equal(protectedAction.session, protectedOpen.session);
+    assert(!JSON.stringify(protectedAction).includes('opaque-test-intent'));
+    assert(!JSON.stringify(protectedAction).includes('a'.repeat(64)));
+    send({ id: protectedAction.id, result: { performed: true } });
+    assert((await firstInput).result.performed);
+    const rival = await connect();
+    const rivalGrant = issueGrant(
+      root,
+      environmentId,
+      { ...guardedGrant.policy, agent: 'rival', objective: 'different' },
+      grantBinding,
+    );
+    assert((await rival('__grant', rivalGrant)).result.bound);
+    rivalGrant.permit('open', { url });
+    const secondOpen = rival('open', { url });
+    const rivalOpen = await next();
+    assert.notEqual(rivalOpen.session, protectedOpen.session);
+    send({ id: rivalOpen.id, result: { id: randomUUID(), opened: true } });
+    assert((await secondOpen).result.opened);
+    const alternative = { ...request, frame: randomUUID() };
+    rivalGrant.permit('semanticAction', alternative);
+    const conflict = await rival('semanticAction', alternative, { intent: 'b'.repeat(64) });
+    assert.equal((await next()).event, 'captureFence');
+    assert.equal(conflict.details.code, 'RECEIPT_CONFLICT');
+    assert.equal(conflict.details.mayHaveExecuted, false);
+    assert.equal(conflict.details.retrySafe, false);
+    assert(!JSON.stringify(conflict).includes('opaque-test-intent'));
+    rivalGrant.revoke();
+    const dismissed = rival('close', {});
+    const rivalClose = await next();
+    assert.equal(rivalClose.op, 'close');
+    assert.equal(rivalClose.session, rivalOpen.session);
+    send({ id: rivalClose.id, result: { closed: true } });
+    assert((await dismissed).result.closed);
     guardedGrant.revoke();
     const retiring = gated('close', {});
     const protectedClose = await next();

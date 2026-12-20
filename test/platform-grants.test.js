@@ -394,3 +394,39 @@ test('protected permits are fresh, private and invalid after withdrawal or revoc
   broker.cleanup();
   assert.deepEqual(readdirSync(folder), []);
 });
+
+test('receipt reservations converge across grants but never across application boundaries', (t) => {
+  const { dir, policy, environment, rule, broker, action } = protectedGrant(t);
+  const baseline = broker.intentFor('semanticAction', action);
+  assert.match(baseline, /^[a-f0-9]{64}$/);
+  for (const op of ['semanticReview', 'open', 'semantic', 'close'])
+    assert.equal(broker.intentFor(op, action), undefined);
+  assert.equal(broker.intentFor('semanticAction', { direction: 'down' }), undefined);
+  assert.equal(fixture(t).claim().intentFor('semanticAction', action), undefined);
+  const intent = (changes, env = environment) => {
+    const ticket = issueGrant(dir, env, { ...policy, ...changes });
+    const fresh = claimGrant(dir, env, ticket);
+    assert(!JSON.stringify(fresh.scope).includes(baseline));
+    const result = fresh.intentFor('semanticAction', { id: ticket.policy.actions[0].id });
+    fresh.cleanup();
+    return result;
+  };
+  assert.equal(intent({}), baseline);
+  assert.equal(
+    intent({
+      agent: 'second',
+      objective: 'different',
+      actions: [{ ...rule, id: 'other', name: 'Different' }],
+    }),
+    baseline,
+  );
+  assert.notEqual(intent({}, randomUUID()), baseline);
+  for (const changes of [
+    { tenant: 'another' },
+    { user: 'other' },
+    { origin: 'https://second.invalid', urls: ['https://second.invalid/start'] },
+    { actions: [{ ...rule, receipt: 'other-intent' }] },
+  ])
+    assert.notEqual(intent(changes), baseline);
+  assert.throws(() => broker.intentFor('semanticAction', { id: 'outside' }), denied);
+});

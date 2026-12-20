@@ -378,3 +378,85 @@ test('a missing witness revokes reserved eligibility without marking the session
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('application reservations share admission, rollback, recovery and retention with their operation', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-receipt-reserve-'));
+  let store, diagnostic;
+  try {
+    store = await openBrokerStore(dir);
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    const first = 'a'.repeat(64);
+    const second = 'b'.repeat(64);
+    const reserve = (session, digest, fence, id = 'request') =>
+      store.start(session, id, 'semanticAction', false, fence, digest);
+    const occupied = (error) =>
+      error.details?.code === 'RECEIPT_CONFLICT' &&
+      error.details.retrySafe === false &&
+      error.details.mayHaveExecuted === false &&
+      !JSON.stringify(error.details).includes(first);
+    for (const bad of [null, '', 0, 'raw-key', 'g'.repeat(64), [first]])
+      assert.throws(() => reserve('one', bad), /Invalid receipt reservation/);
+    assert.throws(
+      () => store.start('one', 'review', 'semanticReview', false, undefined, first),
+      /Invalid receipt reservation/,
+    );
+    assert.throws(
+      () =>
+        reserve('one', first, () => {
+          throw Error('paused');
+        }),
+      /paused/,
+    );
+    const count = () => diagnostic.prepare('SELECT COUNT(*) n FROM receipt_intents').get().n;
+    assert.equal(count(), 0);
+    assert.deepEqual(store.list(), []);
+    const held = reserve('one', first);
+    assert.throws(
+      () => reserve('one', second),
+      (error) => error.details?.code === 'OPERATION_ALREADY_RECORDED',
+    );
+    assert.throws(() => reserve('two', first), occupied);
+    const sibling = reserve('two', second);
+    store.finish(sibling, 'COMPLETED');
+    assert.throws(() => reserve('three', second), occupied);
+    assert(!JSON.stringify(store.list()).includes(first));
+    store.close();
+    store = undefined;
+    store = await openBrokerStore(dir);
+    assert.equal(store.list().find((row) => row.id === held).state, 'OUTCOME_UNKNOWN');
+    assert.throws(() => reserve('three', first), occupied);
+    assert.throws(() => reserve('three', second), occupied);
+    for (const [state, digest] of [
+      ['FAILED', 'c'.repeat(64)],
+      ['CANCELLED', 'd'.repeat(64)],
+    ]) {
+      store.finish(reserve(state, digest), state);
+      assert.throws(() => reserve('three', digest), occupied);
+    }
+    assert.equal(count(), 4);
+    diagnostic.prepare('UPDATE operations SET created=0 WHERE id=?').run(held);
+    diagnostic.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4092)
+      INSERT INTO operations SELECT 'row-'||i, 'dedupe-'||i, 'neighbor', 'status', 'COMPLETED', i FROM indices`);
+    assert.throws(() => reserve('three', first), occupied);
+    assert.throws(
+      () =>
+        reserve('three', 'e'.repeat(64), () => {
+          throw Error('paused after pruning');
+        }),
+      /paused after pruning/,
+    );
+    assert.equal(count(), 4);
+    assert.throws(() => reserve('three', first), occupied);
+    store.finish(store.start('neighbor', 'fresh-status', 'status'), 'COMPLETED');
+    assert.equal(store.list().length, 4096);
+    assert.equal(count(), 3);
+    assert(!store.list().some((row) => row.id === held));
+    store.finish(reserve('three', first), 'COMPLETED');
+    assert.equal(count(), 4);
+    assert.throws(() => reserve('four', second), occupied);
+  } finally {
+    diagnostic?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

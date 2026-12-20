@@ -234,6 +234,24 @@ export function claimGrant(dir, environment, request, currentBinding) {
         expiresAt,
       }),
       check,
+      // Only the trusted broker consumes this value, after allow(). A new
+      // agent, objective, rule name or grant cannot split one application
+      // operation. Never send the receipt key or its digest to the extension.
+      intentFor(op, args) {
+        if (op !== 'semanticAction' || args.direction) return;
+        const rule = ruleFor(policy, args.id, args.target);
+        if (rule.receipt)
+          return hash(
+            JSON.stringify([
+              'application-intent-v1',
+              environment,
+              policy.tenant,
+              policy.user,
+              policy.origin,
+              rule.receipt,
+            ]),
+          );
+      },
       cleanup() {
         remove(path);
         if (gated) remove(path + '.permit');

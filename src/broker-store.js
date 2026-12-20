@@ -69,6 +69,16 @@ export async function openBrokerStore(directory) {
                 AND later.state NOT IN ('FAILED','CANCELLED')
             )
         );`);
+    // Additive index for protected operations. Keep the existing six-column
+    // operations layout and let its retention transaction own the lifetime.
+    db.exec(`CREATE TABLE IF NOT EXISTS receipt_intents (
+      operation TEXT PRIMARY KEY NOT NULL, digest TEXT UNIQUE NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS retire_receipt_intent AFTER DELETE ON operations
+      WHEN OLD.op='semanticAction'
+      BEGIN
+        DELETE FROM receipt_intents WHERE operation=OLD.id;
+      END;`);
     // Persist only committed proof. Possible ownership alone grants no reserved admission.
     db.exec(`CREATE TRIGGER IF NOT EXISTS verify_session_open AFTER UPDATE OF state ON operations
       WHEN OLD.state IN ('QUEUED','RUNNING') AND NEW.state='COMPLETED' AND NEW.op IN ('open','adopt')
@@ -139,7 +149,12 @@ export async function openBrokerStore(directory) {
           );
         return row;
       },
-      start(session, request, op, markOpened = false, beforeCommit) {
+      start(session, request, op, markOpened = false, beforeCommit, intent) {
+        if (
+          intent !== undefined &&
+          (op !== 'semanticAction' || typeof intent !== 'string' || !/^[a-f0-9]{64}$/.test(intent))
+        )
+          throw Error('Invalid receipt reservation');
         const dedupe = createHash('sha256')
           .update(session + '\0' + request)
           .digest('hex');
@@ -148,6 +163,13 @@ export async function openBrokerStore(directory) {
             throw new CoordinationError(
               'OPERATION_ALREADY_RECORDED',
               'Duplicate operation ID was not replayed; observe the current state.',
+            );
+          // Check before eviction. A duplicate cannot free its own reservation.
+          if (intent && db.prepare('SELECT 1 FROM receipt_intents WHERE digest=?').get(intent))
+            throw new CoordinationError(
+              'RECEIPT_CONFLICT',
+              'Another operation reserved this application receipt. This request was not dispatched.',
+              { recovery: 'Check the application receipt. Do not repeat the action.' },
             );
           // Bound retained metadata. Never discard in-flight operations to make room.
           const active = db
@@ -165,6 +187,11 @@ export async function openBrokerStore(directory) {
             'RUNNING',
             Date.now(),
           );
+          if (intent)
+            db.prepare('INSERT INTO receipt_intents (operation,digest) VALUES (?,?)').run(
+              id,
+              intent,
+            );
           if (markOpened) markOpenedStatement.run(session);
           beforeCommit?.();
           return id;

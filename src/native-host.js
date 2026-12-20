@@ -76,9 +76,9 @@ function journalUnavailable(message) {
     recovery: 'Wait for the browser journal before submitting a new action.',
   });
 }
-function recordAdmission(session, requestId, operation, markOpened, beforeCommit) {
+function recordAdmission(session, requestId, operation, markOpened, beforeCommit, intent) {
   try {
-    return store.start(session, requestId, operation, markOpened, beforeCommit);
+    return store.start(session, requestId, operation, markOpened, beforeCommit, intent);
   } catch (error) {
     if (error instanceof CoordinationError) throw error;
     throw journalUnavailable('Browser journal could not record this request before dispatch.');
@@ -510,7 +510,7 @@ const server = net.createServer((socket) => {
                 companionOpenFence,
                 companionAdoptFence,
                 ...(scopedBrowser ? { scopedBrowser: 2 } : {}),
-                ...(grantBinding ? { grantBinding, scopedReceipts: 1 } : {}),
+                ...(grantBinding ? { grantBinding, scopedReceipts: 2 } : {}),
                 ...(scopedRecords ? { scopedRecords: 1 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
@@ -667,7 +667,14 @@ const server = net.createServer((socket) => {
             try {
               if (deferredReceipts.size || deferredClosures.size || deferredRevocations.size)
                 restoreReceipts();
-              id = recordAdmission(session, m.id, m.op, markOpened, fence);
+              id = recordAdmission(
+                session,
+                m.id,
+                m.op,
+                markOpened,
+                fence,
+                client.grant?.intentFor(m.op, m.args),
+              );
             } catch (error) {
               // Observation on an exact surface cannot grant a token without a journal receipt.
               const knownSurface = expectedSurface && expectedSurface === client.surfaceId;

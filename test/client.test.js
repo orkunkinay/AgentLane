@@ -359,6 +359,7 @@ test('a receipt grant never crosses an older broker handshake', async () => {
             journal: true,
             browserEnvironmentId: environment,
             scopedBrowser: 2,
+            scopedReceipts: 1,
             grantBinding: {},
             bound: true,
           },
