@@ -31,3 +31,41 @@ Reject adoption if any unknown or changed binding produces an effect, a review i
 bypassed, a wrong effect occurs, or unresolved receipt state permits another input.
 Successful controlled trials support only explicit trusted phrase routing. They
 cannot establish unfamiliar-language understanding or real model savings.
+
+## Prepared wrapper and runner
+
+The prototype is deliberately small. `compilePhrases` validates exact trusted
+phrase/action pairs, computes a digest of the entire normalized policy and runtime
+boundary, and requires an application authorizer to return that binding. Every
+known-phrase call checks the current binding before delegating to SDK execute.
+Missing authorizers and unknown phrases return unresolved. Conflicting phrases,
+undeclared actions and changed bindings fail closed. SDK errors propagate without
+fallback. Nothing writes or learns a route store.
+
+The wrapper is trusted application code and relies on the application to supply
+the correct session together with its policy and boundary. It cannot authenticate
+an arbitrary replacement SDK object. Actual browser authority remains at the SDK
+and trusted executor, including application receipt verification and human review.
+The wrapper grants no capability itself. Rebinding fresh policy expiry requires
+another explicit application authorization, even for an identical phrase.
+
+```sh
+node --test test/verified-phrases.test.js
+node experiments/verified-phrases.mjs --help
+# Coordinator-authorized browser execution only
+node experiments/verified-phrases.mjs --run
+```
+
+Six pure Node tests pass without browser or model execution. The browser runner is
+prepared for nine frozen rows, using one isolated browser at a time. Its matched
+baseline is a scripted callback selecting the authorized action, not a measured
+language model. Setup milliseconds cover configuration validation and binding;
+human phrase authoring effort is unmeasured. Call milliseconds include review and
+application verification. A relocated case changes the target position between
+fresh sessions, requiring current SDK resolution rather than saved coordinates.
+
+Browser acceptance remains unexecuted in this implementation task. The coordinator
+must retain the private report and examine every failed row before adopting even
+this application-specific example. Existing execute already supplies the browser
+mechanics. This experiment adds exact task wording, with no evidence of general
+language understanding or a need for a new production API.
