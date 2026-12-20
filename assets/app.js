@@ -1,37 +1,37 @@
 /* AgentLane site: small, dependency-free interactions. The page works without this file. */
 (() => {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   /* ---- hero: Without / With toggle ---- */
   const stage = document.getElementById('stage');
   if (stage) {
     const buttons = stage.querySelectorAll('[data-set]');
-    let auto = null;
     const set = (mode) => {
       stage.dataset.mode = mode;
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === mode)));
     };
     buttons.forEach((b) =>
       b.addEventListener('click', () => {
-        clearTimeout(auto);
         set(b.dataset.set);
       }),
     );
-    // Show the conflict for one full cycle, then reveal the fix — once. The visitor stays in control.
-    if (!reduce) auto = setTimeout(() => set('with'), 11500);
+    const motion = document.getElementById('motion-toggle');
+    motion.addEventListener('click', () => {
+      const paused = document.documentElement.classList.toggle('motion-paused');
+      motion.textContent = paused ? 'Play' : 'Pause';
+      motion.setAttribute('aria-label', paused ? 'Play animations' : 'Pause animations');
+    });
   }
 
   /* ---- architecture diagram: select a node, read what it does (all claims mirror docs/ARCHITECTURE.md and SECURITY.md) ---- */
   const repo = 'https://github.com/orkunkinay/AgentLane/blob/main/';
   const NODES = {
     you: ['You', 'Typing, clicking, scrolling and switching apps as normal. Nothing in AgentLane reads or replaces your physical input.', ''],
-    os: ['Keyboard + pointer', 'Operating-system input goes to the window you are using. AgentLane does not inject OS input, so it cannot steal your keystrokes or move your pointer.', 'SECURITY.md'],
+    os: ['Keyboard + pointer', 'Operating-system input goes to the window you are using. Lane tools dispatch input to an owned browser tab. Native dialogs can still interrupt a session.', 'SECURITY.md'],
     win: ['Your Chrome window', 'Your usual window, with your tabs. The agent toolset has no way to enumerate, select or read these tabs.', 'SECURITY.md'],
     agent: ['Coding agent', 'Any MCP client that can start a stdio server and use image results. Tested end to end with Codex and Claude Code; other clients are expected to work but are untested. Models must read coordinates from screenshots.', 'docs/COMPATIBILITY.md'],
     mcp: ['MCP server', 'A local stdio process exposing eight tools: lane_open, lane_screenshot, lane_click, lane_type, lane_key, lane_scroll, lane_navigate, lane_close. It reconnects to the browser bridge after loss and never replays an interrupted action.', 'src/mcp.js'],
     sock: ['Unix socket', 'A local socket in an owner-only directory (0700, socket 0600). No TCP port is opened and no remote debugging port is needed.', 'src/native-host.js'],
     host: ['Native messaging host', 'Registered with Chrome as org.agentlane.browser and allowed only for your extension ID. It stamps every connection with a host-assigned session ID, overwriting anything the caller supplies.', 'scripts/install-host.mjs'],
-    ext: ['Extension (capability gate)', 'Queues commands, checks that the lane window is restored and unfocused, confirms the tab still belongs to the session, and applies your starting-website policy before touching the page. Timeouts poison the lane instead of continuing blindly.', 'extension/worker.js'],
+    ext: ['Extension (capability gate)', 'Queues commands, checks that the lane window is restored and unfocused, confirms the tab still belongs to the session, and applies your starting-website policy before touching the page. Uncertain input stops further actions until the outcome is checked.', 'extension/worker.js'],
     tab: ['Owned tab', 'A tab AgentLane created in the separate AgentLane workspace window. Screenshots come from the tab compositor (Page.captureScreenshot); input is dispatched to that tab with chrome.debugger. Moved or closed tabs lose ownership.', 'docs/ARCHITECTURE.md'],
   };
   const flow = document.getElementById('flow');
@@ -81,6 +81,7 @@
       li.className = cls;
       li.textContent = msg;
       log.append(li);
+      while (log.childElementCount > 60) log.firstElementChild.remove();
       log.scrollTop = log.scrollHeight;
     };
     const setFrame = (f) => {
@@ -103,6 +104,7 @@
       log.textContent = '';
       frame = null; spentFrame = null; focused = false; text = '';
       saved.classList.remove('on');
+      document.getElementById('vp-saved-text').textContent = '';
       tok.textContent = 'frame: none';
       state.textContent = 'no screenshot yet';
       hint.innerHTML = 'Start with <code>lane_screenshot</code>. Then click the note field or the Save button in the tab above.';
@@ -133,21 +135,21 @@
     document.getElementById('act-reset').addEventListener('click', reset);
     vp.addEventListener('click', (e) => {
       const r = vp.getBoundingClientRect();
-      const x = Math.round(((e.clientX - r.left) / r.width) * 1099);
-      const y = Math.round(((e.clientY - r.top) / r.height) * 759);
+      const control = e.target.closest('button');
+      const keyTarget = e.detail === 0 && control?.getBoundingClientRect();
+      const cx = keyTarget ? keyTarget.left + keyTarget.width / 2 : e.clientX;
+      const cy = keyTarget ? keyTarget.top + keyTarget.height / 2 : e.clientY;
+      const x = Math.round(((cx - r.left) / r.width) * 1099);
+      const y = Math.round(((cy - r.top) / r.height) * 759);
       add('call', '→ lane_click {frame: "' + (frame || '…') + '", x: ' + x + ', y: ' + y + '}');
       if (!need('lane_click')) return;
       const spent = frame;
       setFrame(null);
-      const hit = (el) => {
-        const b = el.getBoundingClientRect();
-        return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
-      };
-      if (hit(field)) {
+      if (control === field) {
         focused = true;
         add('ok', '← ok · frame ' + spent + ' spent · clicked the note field');
         hint.innerHTML = 'Field focused. Take a screenshot, then <code>lane_type</code>.';
-      } else if (hit(document.getElementById('vp-save'))) {
+      } else if (control?.id === 'vp-save') {
         focused = false;
         if (text) {
           document.getElementById('vp-saved-text').textContent = text;
@@ -163,16 +165,14 @@
       }
       render();
     });
-    vp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') e.preventDefault();
-    });
   }
 
   /* ---- install: copy buttons, extension-ID helper, client tabs, system check ---- */
   const flash = (btn, ok) => {
     const old = btn.dataset.label || btn.textContent;
     btn.dataset.label = old;
-    btn.textContent = ok ? 'Copied ✓' : 'Press ⌘C';
+    btn.setAttribute('aria-live', 'polite');
+    btn.textContent = ok ? 'Copied ✓' : 'Copy manually';
     btn.classList.toggle('done', ok);
     clearTimeout(btn._t);
     btn._t = setTimeout(() => {
@@ -196,6 +196,7 @@
         ok = document.execCommand('copy');
       } catch {}
       ta.remove();
+      btn.focus({preventScroll:true});
       flash(btn, ok);
     }
   };
@@ -218,6 +219,8 @@
       cmd.textContent = 'node scripts/install-host.mjs ' + (ok ? v : PLACE);
       st.textContent = !v ? '' : ok ? '✓ valid format' : '✗ must be 32 letters, a to p';
       st.className = ok ? 'good' : v ? 'bad' : '';
+      idIn.setAttribute('aria-invalid',String(!ok));
+      document.querySelector('[data-target="host-cmd"]').disabled = !ok;
     });
   }
 
@@ -235,8 +238,9 @@
       t.addEventListener('click', () => pick(t));
       t.addEventListener('keydown', (e) => {
         const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (!d) return;
-        const n = tabs[(i + d + tabs.length) % tabs.length];
+        if (!d && !['Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const n = e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs.at(-1) : tabs[(i + d + tabs.length) % tabs.length];
         pick(n);
         n.focus();
       });
@@ -250,10 +254,10 @@
     let msg;
     if (/Mac/i.test(plat + ua) && !/iPhone|iPad/.test(ua)) msg = 'macOS detected. This is the supported platform.';
     else if (/Win/i.test(plat)) msg = 'Windows detected. Not supported in this build (needs a Windows transport).';
-    else if (/Linux|X11/i.test(plat + ua) && !/Android/.test(ua)) msg = 'Linux detected. Expected to work with a custom manifest directory; untested.';
+    else if (/Linux|X11/i.test(plat + ua) && !/Android/.test(ua)) msg = 'Linux detected. Personal Chrome setup targets macOS. Self-hosted Linux workers use a separate setup.';
     else msg = 'Install AgentLane on the Mac that runs Chrome and your agent.';
     env.textContent = msg;
-    document.getElementById('env').dataset.ok = /macOS/.test(msg) ? 'yes' : 'no';
+    document.getElementById('env').dataset.ok = msg.startsWith('macOS detected.') ? 'yes' : 'no';
   }
 
   /* ---- docs: highlight the section being read ---- */
@@ -264,8 +268,10 @@
       (entries) => {
         entries.forEach((en) => {
           if (!en.isIntersecting) return;
-          links.forEach((a) => a.classList.remove('on'));
-          links.get(en.target.id)?.classList.add('on');
+          links.forEach((a) => { a.classList.remove('on'); a.removeAttribute('aria-current'); });
+          const current = links.get(en.target.id);
+          current?.classList.add('on');
+          current?.setAttribute('aria-current','location');
         });
       },
       { rootMargin: '-72px 0px -70% 0px' },
