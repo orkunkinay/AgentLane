@@ -30,9 +30,10 @@ The 1,031-member source ZIP had SHA-256
 These values identify the tested snapshot. Later evidence and test updates
 change the source archive.
 
-The release was scanned outside Git, checked against its manifest, then
-verified using the trusted checkout's [pre-install verifier](SOURCE-INTEGRITY.md)
-and independently selected revision. Offline installation, declarations,
+The ZIP was scanned, then independently compared to its manifest and
+selected revision outside Git. The separate verifier command returned
+zero with no receipt. See [the subsequent correction](#verifier-invocation).
+Offline installation, declarations,
 inventory, website, release, formatting, both site and extension packaging
 and all ten installation and migration checks passed. Rebuilding under
 `TZ=Pacific/Honolulu` produced identical extension bytes. The extracted
@@ -50,6 +51,25 @@ The static site passed 12 offline previews at widths 320, 390, 768 and
 1,440 pixels in Chromium 159.0.8154.6. The home page and the documentation's
 handback section were also inspected at 390 and 1,440 pixels. The fixture
 intercepts copy controls locally and denies off-origin requests.
+
+## Verifier invocation
+
+Both early ZIP checks at `9cd0f7b` and `3373146` independently matched
+all files before installation. Neither initial invocation of the additional
+trusted verifier produced evidence. The absolute command path passed through
+the macOS `/var` alias while Node had resolved its module under `/private/var`.
+The entry script skipped its command body. The same invocation with a
+nonexistent directory also exited zero. Earlier descriptions of this CLI
+step as successful are withdrawn.
+
+At `acb9dfc` the [pre-installation check](SOURCE-INTEGRITY.md) recognizes
+aliased invocations and CI requires a matching JSON receipt. With the fixed
+external verifier, two fresh extractions independently matched their expected
+commits, lock digests and 1,031 members each. The verified byte totals were
+11,590,919 and 11,620,902 respectively. No code from either re-extraction
+ran. The new test checks successful verification, the wrong revision and a
+modified member through a symlinked directory. The separate stopped-queue
+utility now also has a symlinked standalone command regression.
 
 ## Earlier rehearsals
 

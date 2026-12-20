@@ -1,13 +1,19 @@
 # Source integrity before installation
 
 Run a trusted verifier from outside a newly extracted bundle before invoking npm
-or any bundled script:
+or any bundled script. Use the verifier from `acb9dfc` or later.
 
 ```sh
 node /trusted/AgentLane/scripts/verify-source.mjs /private/extraction --revision EXPECTED_40_CHARACTER_COMMIT
 ```
 
-CI supplies `GITHUB_SHA` as the expected revision and runs this gate before its
+Require both a successful exit and a JSON receipt with `revisionMatched: true`
+and the independently expected `sourceCommit`. Reject empty output. Older CLI
+versions could skip verification when a checkout path contained a symlink.
+The corrected command uses [Node's main module flag](https://nodejs.org/api/esm.html#importmetamain)
+or resolves the command path on older supported Node versions.
+
+CI supplies `GITHUB_SHA` as the expected revision and checks the receipt before
 offline dependency installation. Omitting `--revision` checks internal consistency
 only. Use a trusted delivery channel and independently supplied archive digest or
 signature to authenticate a publisher. A matching commit string inside a mutable

@@ -76,6 +76,10 @@ a mismatch or any verifier failure before invoking code from the archive.
 node /trusted/AgentLane/scripts/verify-source.mjs /private/extraction --revision EXPECTED_40_CHARACTER_COMMIT
 ```
 
+Use the verifier at `acb9dfc` or later. Require exit zero and a JSON receipt
+with `revisionMatched: true` and exactly the expected `sourceCommit`. Stop
+if output is missing or invalid, including when the command exits zero.
+
 After successful verification, run `npm ci --ignore-scripts`, `npm run typecheck`, `npm run check`,
 `npm run check:platform`, `npm run check:site` and `npm run package:extension`.
 `npm test` runs the included fixtures and needs the dependencies and operating system
