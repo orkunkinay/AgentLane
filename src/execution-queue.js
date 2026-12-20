@@ -14,6 +14,17 @@ function database(directory, name, create) {
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid() || stat.mode & 0o077)
     throw Error('Expected a private queue file.');
+  for (const suffix of ['-wal', '-shm', '-journal']) {
+    const sidecar = lstatSync(path + suffix, { throwIfNoEntry: false });
+    if (
+      sidecar &&
+      (!sidecar.isFile() ||
+        sidecar.nlink !== 1 ||
+        sidecar.uid !== process.getuid() ||
+        sidecar.mode & 0o077)
+    )
+      throw Error('Expected private queue sidecars.');
+  }
   return new DatabaseSync(path);
 }
 function queueKind(db) {
@@ -55,9 +66,11 @@ export class ExecutionQueue {
       throw Error('Expected a private queue directory.');
     this.directory = directory;
     this.kind = kind;
+    this.waitForLocks = waitForLocks;
     this.db = database(directory, 'queue.sqlite', create);
     try {
       this.db.exec(`PRAGMA busy_timeout=${waitForLocks ? 2000 : 0}`);
+      this.db.exec('PRAGMA secure_delete=ON');
       if (create) {
         const lock = database(directory, 'worker.sqlite', true);
         lock.close();
@@ -74,6 +87,8 @@ export class ExecutionQueue {
       if (grant?.socket !== socket || grant.image !== image || queueKind(this.db) !== kind)
         throw Error('Queue belongs to a different execution environment.');
       this.db.exec('CREATE TABLE IF NOT EXISTS checkpoint(id TEXT PRIMARY KEY, progress INTEGER)');
+      this.db.exec(`CREATE TABLE IF NOT EXISTS payload_retirement(
+        id TEXT PRIMARY KEY, recorded INTEGER NOT NULL, checkpoint_pending INTEGER NOT NULL)`);
       if (kind === 'managed' && create)
         this.db
           .exec(`CREATE TABLE admission(id INTEGER PRIMARY KEY CHECK(id=1), paused INTEGER NOT NULL,
@@ -316,6 +331,35 @@ export class ExecutionQueue {
         "UPDATE job SET state=?,script=NULL,result=? WHERE id=? AND run=? AND state IN ('running','cancelling')",
       )
       .run(state, JSON.stringify(result), job.id, job.run);
+  }
+  retirePayload(id) {
+    if (typeof id !== 'string' || !uuid.test(id)) throw Error('Invalid retirement job.');
+    const recorded = this.transaction(() => {
+      const job = this.status(id);
+      if (!['completed', 'failed', 'cancelled'].includes(job.state))
+        throw Error('Retirement requires a resolved terminal job.');
+      this.db.prepare('UPDATE job SET script=NULL,result=NULL WHERE id=?').run(id);
+      this.db
+        .prepare(
+          `INSERT INTO payload_retirement VALUES(?,?,1)
+        ON CONFLICT(id) DO UPDATE SET checkpoint_pending=1`,
+        )
+        .run(id, Date.now());
+      return this.db.prepare('SELECT recorded FROM payload_retirement WHERE id=?').get(id).recorded;
+    });
+    let checkpointPending = true;
+    this.db.exec('PRAGMA busy_timeout=0');
+    try {
+      checkpointPending = !!this.db.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get().busy;
+    } catch {
+      // Logical retirement committed. Retry after readers or maintenance release locks.
+    } finally {
+      this.db.exec(`PRAGMA busy_timeout=${this.waitForLocks ? 2000 : 0}`);
+    }
+    this.db
+      .prepare('UPDATE payload_retirement SET checkpoint_pending=? WHERE id=?')
+      .run(Number(checkpointPending), id);
+    return { id, recorded, retired: true, checkpointPending };
   }
   close() {
     this.db.close();
