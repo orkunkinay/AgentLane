@@ -401,3 +401,13 @@ The 15h and 12h split trials finished at [300/300 and 240/240](SPLIT-ENDURANCE.m
 `525363b` passed 754 Node tests and offline source extraction with format 2 verification, but its browser qualification passed 30/31. The file fixture now uses the actual popup and passed its targeted test at `191233e`. The [editing protocol](VIRTUAL-EDITING.md) found a shared pre-dispatch denial. `11afecf` is being evaluated on the frozen paired protocol. The 40-case personal matrix is running at `1c22a88`.
 
 Independent review requested the pre-install verification step, now in [the release guide](RELEASE.md). Refresh worker image advisories, finish qualification of the final candidate and its extracted archive, record evidence, review coverage and repeat independent review. No push, public deployment, real-profile setup or installation. See [inventory](inventory.json) and [older checkpoints](DEVELOPMENT-LOG.md).
+
+## Integration checkpoint · 20 December 2026, 17:22 UTC
+
+The fixed handback passed [three private trials](TAKEOVER-SCOPE.md), including the witnessed return to an inactive tab. [Selected observation](results/selected-observation.json) and [virtual editing](VIRTUAL-EDITING.md) have separate records. The [personal matrix](PERSONAL-MATRIX.md) is now 40/40. No physical macOS input test ran.
+
+`9cd0f7b` passed 757 tests on Node 24 and produced identical extension and source ZIPs on Node 22.13 and 24.18. The source passed trusted external verification and offline installation. Its 31-case extracted qualification and the latest minimum-Node test suite still need their receipts. The corrected [release guide](RELEASE.md) places verification before installation.
+
+The [15h and 12h runs](SPLIT-ENDURANCE.md) and the [bounded AMD64 emulation](AMD64.md) passed. All four [image inventories](results/current-images.json) were rescanned. The locked arm64 run started at 07:45:35 UTC and needs its final 240-cycle ledger, exit and cleanup check around 17:46. Do not restart it. Native AMD64 and live public networking remain unqualified.
+
+Finish [inventory](inventory.json) review, record independent review findings and verify the delivery bundle. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).

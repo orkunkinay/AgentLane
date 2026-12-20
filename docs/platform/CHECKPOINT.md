@@ -6,15 +6,13 @@ This is a local source effort. Start with [the inventory](inventory.json), the
 The version in source is 0.2.0. No store submission, push or personal setup is part
 of this work.
 
-## Current checkpoint · 20 December 2026, 17:22 UTC
+## Current checkpoint · 20 December 2026, 17:39 UTC
 
-The fixed handback passed [three private trials](TAKEOVER-SCOPE.md), including the witnessed return to an inactive tab. [Selected observation](results/selected-observation.json) and [virtual editing](VIRTUAL-EDITING.md) have separate records. The [personal matrix](PERSONAL-MATRIX.md) is now 40/40. No physical macOS input test ran.
+The [independent review](FINAL-AUDIT.md) covers all 48 inventory records and the follow-up on aliased CLI paths. `f876f9c` passed 758 tests on both Node 22.13 and Node 24.18. Both external verifier receipts matched 1,033 files. The [earlier CLI evidence was corrected](INTEGRATION.md#verifier-invocation). No runtime changes since that build.
 
-`9cd0f7b` passed 757 tests on Node 24 and produced identical extension and source ZIPs on Node 22.13 and 24.18. The source passed trusted external verification and offline installation. Its 31-case extracted qualification and the latest minimum-Node test suite still need their receipts. The corrected [release guide](RELEASE.md) places verification before installation.
+The [personal matrix](PERSONAL-MATRIX.md) passed 40/40 on identical extension bytes. The extracted 31-case run at `9cd0f7b` passed. A repeat on `f876f9c` is underway. Preserve its complete result. The [15h and 12h worker ledgers](SPLIT-ENDURANCE.md) passed. Do not restart the locked 10h run. Collect its final 240-cycle ledger and clean exit around 17:46 UTC.
 
-The [15h and 12h runs](SPLIT-ENDURANCE.md) and the [bounded AMD64 emulation](AMD64.md) passed. All four [image inventories](results/current-images.json) were rescanned. The locked arm64 run started at 07:45:35 UTC and needs its final 240-cycle ledger, exit and cleanup check around 17:46. Do not restart it. Native AMD64 and live public networking remain unqualified.
-
-Finish [inventory](inventory.json) review, record independent review findings and verify the delivery bundle. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).
+Next, link both results and verify the final source delivery against `f876f9c`. [Remaining limits](FINAL-AUDIT.md#remaining-limits-and-release-decisions) include physical macOS participation, hosted CI, native AMD64, live egress, hostile tenants and real provider billing. No push, publication, real-profile setup or installation. See [earlier checkpoints](DEVELOPMENT-LOG.md).
 
 ## Baseline
 
