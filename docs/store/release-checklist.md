@@ -126,3 +126,14 @@ before making any certification. A local copy check makes no submission.
 The source description is prepared for unreleased 0.2.0 and requires the matching local host and dependencies. Verify zero label reads and zero model access by default, explicit per-model roles and images, bounded opt-in scrolling and article grouping, the popup decision lifetime and its separate memory-retention behavior. Verify internal screenshot rechecks without claiming redaction. Review SDK checkpoint retirement and permanent replay tombstones separately from extension storage. Keep self-hosted Chromium, network isolation and job/result retention clearly outside the store ZIP.
 
 Copy limits were checked on 20 December 2026 against Google's [listing guidance](https://developer.chrome.com/docs/webstore/best-listing) and [official repository guidance](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/chrome-extensions/references/webstore/store-listing.md). The summary allows 132 characters and detailed copy allows 16,000. Recheck the dashboard before submission. Use plain text, accurate setup requirements and no unsupported ranking, security or performance claims.
+
+## Current source selection check
+
+The extension ZIP now contains 23 allowlisted files. Confirm its build-info against
+the exact candidate. Commands require an unselected owned target in an unfocused,
+nonminimized window. Check `BACKGROUND_TAB_REQUIRED` refusal and the human recovery
+instruction. Explicit handback/offer and witnessed sign-in return may select only
+the existing single verified live extension start document. Capture staging needs
+explicit permission and must return to that start page before the final input frame.
+Retain refused moved/changed/ambiguous cases. This checklist adds no measured result
+or physical non-interruption claim.

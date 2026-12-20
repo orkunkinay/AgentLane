@@ -84,12 +84,11 @@ A process sharing the operator's OS identity remains inside the local trust boun
    Page, file-chooser interception, a fixed DPR=1 viewport and focus emulation. It
    navigates and captures the inactive tab without selecting it by default.
    After direct capture errors an explicit `allowLaneSelection` opt-in permits
-   guarded staging only inside the unfocused lane with a managed selection.
+   guarded staging from the single verified live extension start page to the owned tab and back inside the unfocused lane. Input frames are captured after the target is inactive again.
 5. Bounded per-owner FIFOs order operations. Independent renderer input/navigation
    can overlap. Direct screenshot readback and tab creation/closure share a mutex.
    Up to two owners can settle acquired images concurrently. Explicit staging
-   keeps the mutex across its entire capture operation. Already-active
-   tabs need no selection edit. Explicit Chrome tab-drag edit refusals wait boundedly.
+   keeps the mutex across its entire capture operation. Selected targets are refused for ordinary commands. Explicit Chrome tab-drag edit refusals wait boundedly.
    Every debugger dispatch rechecks ownership, cancellation, control/focus generations
    and window state. No windows are created during task execution.
 6. If Chrome still reports a pending document after acknowledging a direct
@@ -292,3 +291,21 @@ success does not certify every website, browser version, desktop Space transitio
 provider, tenant deployment or physical non-interruption. Model output, page content
 and cached choices remain untrusted data. No release or hosted CI status follows
 from local test results.
+
+## Witnessed background selection
+
+`extension/selection.js` binds the current owner, tab, control epoch, navigation,
+window generation, focus epoch and selection slot. It validates one existing live
+extension start document through Chrome runtime contexts and current tab state.
+It does not infer authority from a title, cached ID or caller URL. Moved, changed,
+missing or multiple start documents fail closed.
+
+Ordinary commands require an unselected target in an unfocused nonminimized window.
+`BACKGROUND_TAB_REQUIRED` requests a human selection of the **AgentLane workspace**
+start tab followed by return to the usual window and fresh observation. Automatic
+recovery must not switch tabs. Explicit operator handback/offer or previously
+witnessed automatic sign-in return can switch only from the selected held target
+to that verified start document without window activation. Explicit
+`allowLaneSelection` fallback can temporarily switch from the start page to the
+owned target and back under the staging slot. A final input frame must be captured
+with the target inactive. Browser races and native UI remain qualification limits.

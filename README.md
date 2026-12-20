@@ -509,3 +509,17 @@ source features with their own setup and validation limits.
 The [managed task runtime](docs/MANAGED-RUNTIME.md) runs batches of trusted commands
 through a durable queue with automatic admission, optional Codex and Claude Code
 profiles, macOS advisory controls and Linux systemd resource enforcement.
+
+### Background selection in current source
+
+Commands require the owned target to be unselected in an unfocused, unminimized
+lane window. On `BACKGROUND_TAB_REQUIRED`, stop automatic recovery. The person
+selects the existing **AgentLane workspace** start tab in that window, then returns
+to their usual window. Take a fresh observation before continuing.
+
+Explicit operator handback or offering a held tab, and an already-witnessed automatic
+sign-in return, can select the existing single verified live extension start page
+without activating the window. Changed, moved or ambiguous pages are refused.
+The explicit `allowLaneSelection` capture fallback temporarily switches from that
+start page to the owned tab and back. Input uses a fresh frame captured after the
+target is inactive again. This does not establish universal physical non-interruption.

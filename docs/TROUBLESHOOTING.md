@@ -303,3 +303,19 @@ identifies a location constraint on the tested machine, not a universal OS diagn
 Finish sessions and review existing registrations before relocating installed files.
 Do not delete a live socket, grant Full Disk Access, or change Chrome security flags
 as a shortcut. Use Node >=22.13.0 and preserve absolute path consistency.
+
+## Background tab required
+
+On `BACKGROUND_TAB_REQUIRED`, stop automatic recovery. The person selects the
+existing **AgentLane workspace** start tab in the lane, then switches back to
+their usual window. Leave the lane unminimized and unfocused and the task tab
+unselected. Obtain a fresh observation. Do not activate the window, create a
+replacement start page or repeatedly retry selection from an agent.
+
+Explicit operator handback/offer and already-witnessed automatic sign-in return
+may switch from a selected held task tab to the single verified existing extension
+start document. Missing, changed, moved or ambiguous documents are refused. The
+explicit `allowLaneSelection` fallback stages capture only from the start page to
+the owned tab and back, without activating the window. Input requires a final fresh
+frame after the target is inactive again. These checks do not certify physical
+non-interruption across arbitrary sites or desktop states.

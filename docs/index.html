@@ -306,6 +306,8 @@ node scripts/concurrency-demo.mjs http://127.0.0.1:8741 120</code></pre><button 
           <p>Full threat table: <a href="https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>. This repository has no hosted security-reporting service yet; when filing bugs provide versions, a synthetic reproduction and redacted logs, never real account screenshots or profiles.</p>
         </section>
 
+        <p>Current source commands require the task tab to be unselected in the unfocused, unminimized lane. On <code>BACKGROUND_TAB_REQUIRED</code>, the person selects the existing <strong>AgentLane workspace</strong> start tab and returns to their usual window, then obtains a fresh observation. Ordinary agent recovery cannot switch tabs. Explicit handback/offer or an already-witnessed sign-in return can select only the single verified existing extension start page. Changed, moved or ambiguous cases are refused. Explicit <code>allowLaneSelection</code> capture fallback switches from that start page to the owned tab and back, with the final input frame captured after the target is inactive again.</p>
+
         <section id="stop-access">
           <h2>Stop browser access for this profile</h2>
           <p>In source 0.2.0, <strong>Stop browser access</strong> in the extension popup disconnects agents attached through AgentLane in this Chrome profile and withdraws its stored consent. An action already sent to Chrome may still finish. Check application receipts before repeating any incomplete action.</p>

@@ -216,3 +216,15 @@ Use synthetic labels to verify incomplete control lists stop planning. Proposal 
 Read SDK.md and CHECKPOINTS.md under docs/platform for the optional objective journal. It stores protected scope and operation metadata. Operator retirement removes execution details while preserving permanent duplicate-prevention tombstones. SQLite deletion does not promise secure erasure. The store extension does not install this journal, the worker pool, Chromium or its network isolation. Same-user local processes and shared authenticated account effects remain within the trusted operator boundary.
 
 Before release, run the documented source consent, scoped Chrome, planner and checkpoint tests against the exact candidate checkout. Preserve raw failures and bind evidence to the candidate hash. This checklist does not establish live provider quality, physical desktop non-interruption or published store status.
+
+## Source background selection
+
+Keep the task tab unselected in the unfocused, unminimized lane. On
+`BACKGROUND_TAB_REQUIRED`, the person selects the existing **AgentLane workspace**
+start tab and returns to their usual window, then requests fresh observation.
+Ordinary agent recovery must not change selection. Explicit handback/offer or an
+already-witnessed sign-in return can select only the single verified existing
+extension start document. Missing, moved, changed or ambiguous cases are refused.
+Explicit `allowLaneSelection` fallback switches from that start page to the owned
+tab and back. The final input frame is captured after the target is inactive again.
+These source checks do not establish general physical non-interruption.

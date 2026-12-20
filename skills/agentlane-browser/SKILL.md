@@ -259,3 +259,18 @@ saving stop**. These controls do not authorize a fresh grant or automatically
 resume the interrupted task. After authorized reconnection, obtain fresh evidence
 and reconcile uncertain effects. Separate self-hosted workers have their own
 operator stop controls.
+
+### Background target selection in current source
+
+Commands require an unselected owned target in an unfocused nonminimized lane.
+On `BACKGROUND_TAB_REQUIRED`, stop automatic recovery. Ask the person to select
+the existing **AgentLane workspace** start tab, then return to their usual window.
+Take a fresh observation before input. Do not switch tabs, activate a window or
+create a replacement start document to recover.
+
+Explicit operator handback/offer and a previously witnessed automatic sign-in
+return can switch from the selected held target to the existing single verified
+live extension start page. Moved, changed or ambiguous cases are refused. The
+explicit `allowLaneSelection` capture fallback temporarily selects only the owned
+tab from that start page and returns. Input must use a final fresh frame captured
+after the target is inactive again. No physical non-interruption guarantee follows.
