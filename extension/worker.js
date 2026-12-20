@@ -8,7 +8,7 @@ import {
   restoreAccessPolicies,
 } from './starting-websites.js';
 export const lane = new Lane(chrome);
-const semanticConsentVersion = 3;
+const semanticConsentVersion = 4;
 let preparing = false;
 const confirmations = new Map();
 lane.confirmScope = (owner, { id }) =>
@@ -258,6 +258,8 @@ function connect() {
             captureFence: 1,
             scopedBrowser: 2,
             scopedRecords: 1,
+            scopedReceipts: 2,
+            receiptConsent: lane.semanticConsent === true,
             settingsVersion: lane.settingsVersion,
           });
         } catch (error) {
@@ -732,7 +734,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         // taking effect. A new handshake carries the current revision.
         if (updated && port) {
           try {
-            port.postMessage({ event: 'scopeSettings', settingsVersion: lane.settingsVersion });
+            port.postMessage({
+              event: 'scopeSettings',
+              settingsVersion: lane.settingsVersion,
+              receiptConsent: lane.semanticConsent === true,
+            });
           } catch {
             throw Error('Settings saved. Reconnect the local browser bridge.');
           }

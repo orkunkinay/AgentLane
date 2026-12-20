@@ -143,6 +143,8 @@ let readOnlyObservation = false;
 let captureFenceSupported = false;
 let scopedBrowser = false;
 let scopedRecords = false;
+let scopedReceipts = false;
+let receiptConsent = false;
 let grantBinding;
 function setGrantBinding(settings) {
   grantBinding =
@@ -153,6 +155,7 @@ function setGrantBinding(settings) {
 let environmentId;
 decoder.on('data', (m) => {
   if (m.event === 'scopeSettings') {
+    receiptConsent = scopedReceipts && m.receiptConsent === true;
     setGrantBinding(m.settingsVersion);
     return;
   }
@@ -191,6 +194,8 @@ decoder.on('data', (m) => {
     readOnlyObservation = collaboration && m.readOnlyObservation === 1;
     scopedBrowser = captureFenceSupported && m.scopedBrowser === 2;
     scopedRecords = scopedBrowser && m.scopedRecords === 1;
+    scopedReceipts = scopedBrowser && m.scopedReceipts === 2;
+    receiptConsent = scopedReceipts && m.receiptConsent === true;
     setGrantBinding(m.settingsVersion);
     environmentId = m.environmentId;
     send({ event: 'disclosureAccepted' });
@@ -510,7 +515,8 @@ const server = net.createServer((socket) => {
                 companionOpenFence,
                 companionAdoptFence,
                 ...(scopedBrowser ? { scopedBrowser: 2 } : {}),
-                ...(grantBinding ? { grantBinding, scopedReceipts: 2 } : {}),
+                ...(grantBinding ? { grantBinding } : {}),
+                ...(grantBinding && scopedReceipts ? { scopedReceipts: 2 } : {}),
                 ...(scopedRecords ? { scopedRecords: 1 } : {}),
                 ...(journalEnabled ? { browserEnvironmentId: environmentId } : {}),
               },
@@ -540,7 +546,9 @@ const server = net.createServer((socket) => {
               'BROWSER_BRIDGE_UPGRADE_REQUIRED',
               'Article grouping needs a matching extension.',
             );
-          client.grant = claimGrant(stateDir, environmentId, m.args, () => grantBinding);
+          client.grant = claimGrant(stateDir, environmentId, m.args, (needsReceipts) =>
+            needsReceipts && !receiptConsent ? undefined : grantBinding,
+          );
           // Expiry belongs to the host, including when the client goes idle.
           // The normal close handler fences pending work and releases the tab.
           grantTimer = setTimeout(

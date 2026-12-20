@@ -64,6 +64,7 @@ test(
       collaboration: 1,
       captureFence: 1,
       scopedBrowser: 2,
+      receiptConsent: true,
       settingsVersion,
       environmentId,
     });
@@ -75,7 +76,7 @@ test(
     const greeting = (await owner('__hello', {})).result;
     assert.equal(greeting.grantBinding.connection, greeting.connectionGeneration);
     assert.equal(greeting.grantBinding.settings, settingsVersion);
-    assert.equal(greeting.scopedReceipts, 2);
+    assert.equal(greeting.scopedReceipts, undefined);
     const issue = (policy) => issueGrant(root, environmentId, policy, greeting.grantBinding);
     const ticket = issue({
       tenant: 'tenant',
@@ -180,6 +181,24 @@ test(
     assert.equal((await peer('__hello', {})).result.browserEnvironmentId, environmentId);
     assert.equal((await (await connect())('__grant', short)).details.code, 'CAPABILITY_DENIED');
 
+    const receiptPolicy = {
+      ...ticket.policy,
+      readRoles: ['textbox', 'status'],
+      actions: [
+        {
+          ...ticket.policy.actions[0],
+          receipt: 'opaque-test-intent',
+          expect: { role: 'status', name: 'Saved' },
+        },
+      ],
+    };
+    const unconsented = issue(receiptPolicy);
+    const requester = await connect();
+    const forged = { scopedReceipts: 2, receiptConsent: true };
+    assert.equal(
+      (await requester('__grant', unconsented, forged)).details.code,
+      'CAPABILITY_DENIED',
+    );
     const articles = issue({
       ...ticket.policy,
       readRoles: ['heading', 'text'],
@@ -199,10 +218,19 @@ test(
       scopedBrowser: 2,
       settingsVersion,
       scopedRecords: 1,
+      scopedReceipts: 2,
+      receiptConsent: false,
       environmentId,
     });
     assert.equal((await next()).event, 'disclosureAccepted');
-    assert.equal((await reader('__hello', {})).result.scopedRecords, 1);
+    const supported = (await reader('__hello', {})).result;
+    assert.equal(supported.scopedRecords, 1);
+    assert.equal(supported.scopedReceipts, 2);
+    assert.equal(
+      (await requester('__grant', unconsented, forged)).details.code,
+      'CAPABILITY_DENIED',
+    );
+    unconsented.revoke();
     assert.equal((await reader('__grant', articles)).result.bound, true);
     const started = reader('open', { url });
     const articleOpen = await next();
@@ -258,7 +286,7 @@ test(
     assert.equal((await next()).event, 'captureFence');
     const outstanding = await next();
     const fresh = randomUUID();
-    send({ event: 'scopeSettings', settingsVersion: fresh });
+    send({ event: 'scopeSettings', settingsVersion: fresh, receiptConsent: true });
     send({ id: outstanding.id, result: { items: [{ role: 'text', name: 'private reply' }] } });
     const late = await pendingRead;
     assert.equal(late.details.code, 'GRANT_REVOKED');
@@ -277,22 +305,7 @@ test(
     );
     assert.equal((await waiting('__grant', freshGrant)).result.bound, true);
     const gated = await connect();
-    const guardedGrant = issueGrant(
-      root,
-      environmentId,
-      {
-        ...ticket.policy,
-        readRoles: ['textbox', 'status'],
-        actions: [
-          {
-            ...ticket.policy.actions[0],
-            receipt: 'opaque-test-intent',
-            expect: { role: 'status', name: 'Saved' },
-          },
-        ],
-      },
-      grantBinding,
-    );
+    const guardedGrant = issueGrant(root, environmentId, receiptPolicy, grantBinding);
     assert.equal((await gated('__grant', guardedGrant)).result.bound, true);
     assert.equal(
       (await gated('open', { url }, { permit: true, receipt: { state: 'absent' } })).details.code,

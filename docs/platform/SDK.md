@@ -40,7 +40,8 @@ The child has no grant issuer, broker socket or direct browser access.
 
 **Personal Chrome.** Use the [matching source setup](../MANUAL-SETUP.md).
 The browser owner must accept both disclosures, including **Optional SDK
-access** in Browser settings, and authorize the site. SDK consent version 3 includes article grouping.
+access** in Browser settings, and authorize the site. SDK consent version 4
+includes local operation fingerprints for receipt-protected actions.
 Review it again if you used an earlier source preview. Keep the workspace
 restored and unfocused. Confirm the intended profile and run
 `node scripts/platform.mjs environment` from the trusted installation.

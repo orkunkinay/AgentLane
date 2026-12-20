@@ -48,6 +48,8 @@ test('profile stop, consent and retention guidance reaches the operator', async 
   for (const text of [setup, privacy, review, description]) {
     assert.match(text, /Stop browser access/);
     assert.match(text, /Optional SDK access/);
+    assert.match(text, /fingerprint/i);
+    assert.match(text, /receipt/i);
   }
   for (const text of [privacy, description]) {
     assert.match(text, /stop marker/i);

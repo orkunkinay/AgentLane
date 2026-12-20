@@ -186,14 +186,14 @@ export function claimGrant(dir, environment, request, currentBinding) {
   try {
     // Neither binding comes from the request. Even an unused ticket expires
     // when Chrome's settings change or a different broker owns this profile.
-    const binding = bindingSchema.parse(currentBinding());
     const { token, policy: source } = request;
     if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) throw denied();
     const policy = policyFor(source);
+    const gated = policy.actions.some((rule) => rule.receipt);
+    const binding = bindingSchema.parse(currentBinding(gated));
     const id = hash(token),
       path = join(root(dir), id);
     const witness = digest(token, environment, policy, binding);
-    const gated = policy.actions.some((rule) => rule.receipt);
     if (readRecord(path) !== witness) throw denied();
     // Exclusive ticket survives a host crash. Losing a connection never revives it.
     writeOnce(path + '.used', id);
@@ -205,7 +205,7 @@ export function claimGrant(dir, environment, request, currentBinding) {
     const counts = new Map();
     function check() {
       try {
-        const current = currentBinding();
+        const current = currentBinding(gated);
         if (
           binding.connection !== current?.connection ||
           binding.settings !== current?.settings ||

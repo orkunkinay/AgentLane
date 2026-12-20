@@ -56,7 +56,7 @@ When pixel access is disabled, trusted browser processes can still capture inter
 images to validate an action. Those images are withheld from the scoped client.
 
 Article grouping needs a separate `records` policy bound, SDK consent
-version 3 and matching protocol support. The executor computes article
+version 4 and matching protocol support. The executor computes article
 membership in one read and validates field roles before use. Missing or
 ambiguous required labels prevent a result. Misleading site markup or text can
 still make a grouping incorrect. See [record limits](docs/platform/RECORDS.md).
@@ -79,6 +79,12 @@ The broker requires a fresh exact permit on every open, navigation, review and
 input for this grant. It consumes the permit before admission. A serialized
 ticket cannot manufacture it. The trusted same-user operator still controls
 grant issuance, approval integration, receipt accuracy and data retention.
+After checking separate SDK consent, the broker reserves the receipt key in
+the same local transaction as the operation. A second request in that browser
+environment, tenant, user and origin gets `RECEIPT_CONFLICT` while the first
+record remains. Changing agents, rules or objectives does not create a new
+reservation. Different keys, other profiles, nonparticipating clients and
+effects initiated by page scripts are outside this check.
 Unknown effects require reconciliation. Never infer retry safety from a timeout.
 
 ## Legacy MCP and human ownership
@@ -150,7 +156,7 @@ retention policy independently of these adapters.
 | Store | Actual contents and retention limits |
 | --- | --- |
 | Extension | Website policy, consent versions, interaction restrictions, random environment and stop/acceptance markers stay in local settings. Trusted session memory retains an exact-target witness, control and handoff metadata. A stopped tab can retain opaque release and uncertainty state even for a temporary client. No saved screenshot or grant. |
-| Browser broker journal | Bounded opaque operation/session metadata, names, times and outcomes. No browser arguments, URLs, screenshots or typed text. Interrupted mutation dispatch becomes unknown. Duplicate suppression lasts only within retained history. |
+| Browser broker journal | Up to 4,096 recent operation records with opaque IDs, operation names, times and outcomes. Protected input adds an SHA-256 fingerprint of the environment, tenant, user, origin and receipt key. Use opaque nonsecret keys. No raw browser arguments, URLs, screenshots or typed text. Interrupted mutation dispatch becomes unknown. The fingerprint expires with its journal record. |
 | Runtime control registry | Connection ID, adapters, control state/version, RSS, recent heartbeat, intent, outcome, timing and assistance request ID, reason and state. Use opaque request IDs without private data. Starting a connection retires connections and requests older than a minute without a heartbeat. New admissions trim settled action rows to 1,023 before inserting. No timer deletes an idle registry. |
 | Scoped grant files | Digests and spent-ticket markers. The token and policy remain in the operator process. Disconnect cleanup removes tickets. Abandoned old records are swept on later issuance, subject to capacity limits. This is not scheduled deletion. |
 | SDK memory | Observations, screenshots and proposals while needed. Observation cursors retain bounded fingerprints. Close drops observation history, cached plans and pending proposals. The caller, adapter closures, policy and unresolved verification data can retain references. JavaScript offers no secure memory erase. |

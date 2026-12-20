@@ -9,7 +9,7 @@ function fixture(t) {
     browserEnvironmentId: randomUUID(),
     startingPolicy: { mode: 'selected', websites: ['https://fixture.test'] },
     accessConsentVersion: 4,
-    semanticConsentVersion: 3,
+    semanticConsentVersion: 4,
   };
   const session = {};
   const setup = { id: 'fixture', url: 'chrome-extension://fixture/setup.html' };

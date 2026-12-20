@@ -389,9 +389,9 @@ try {
     await page.locator('#prepare[aria-busy="false"]:enabled').waitFor();
     await page.getByRole('button', { name: 'Create agent window', exact: true }).waitFor();
   };
-  // Neither earlier local SDK consent disclosed article grouping.
+  // Earlier SDK decisions did not disclose local receipt fingerprints.
   // The ordinary visual disclosure and website policy remain valid.
-  for (const version of [1, 2]) {
+  for (const version of [1, 2, 3]) {
     await worker.evaluate(
       (version) => chrome.storage.local.set({ semanticConsentVersion: version }),
       version,
@@ -417,7 +417,7 @@ try {
     await worker.evaluate(
       async () => (await chrome.storage.local.get('semanticConsentVersion')).semanticConsentVersion,
     ),
-    3,
+    4,
   );
   await restart();
   assert.equal(await page.locator('#semantic-consent').isChecked(), true);

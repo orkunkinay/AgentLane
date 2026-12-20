@@ -33,15 +33,15 @@ Use a build with `grantBinding` in the scoped browser greeting. Earlier
 development tickets cannot cross this update. Restart the native host and
 create a fresh session after reviewing outstanding operation receipts. A
 change in settings or a broker restart invalidates even unused tickets.
-SDK consent version 3 discloses article grouping and bounded scrolling.
-Versions 1 and 2 leave SDK access disabled. Review the new optional disclosure
+SDK consent version 4 adds local operation fingerprints for protected actions.
+Versions 1 through 3 leave SDK access disabled. Review the new optional disclosure
 before accepting. The existing visual disclosure and starting policy are
 preserved. Existing grants without `maxScrolls` or `records` cannot use those
 operations. The [record collector](platform/RECORDS.md) requires a matching
 extension and native broker with `scopedRecords: 1`. Flat collection is unchanged.
 
 For [receipt rules](platform/REVIEW-RECEIPTS.md#application-verification),
-use a matching native host with `scopedReceipts: 2` and a trusted
+use a matching extension and native host with `scopedReceipts: 2` and a trusted
 `verifyReceipt` callback in your application. Version 1 lacks the shared
 reservation check. Replace the SDK and broker together. Journal schema 4
 gains an auxiliary index with automatic expiry alongside each operation.

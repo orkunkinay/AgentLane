@@ -88,7 +88,16 @@ specific evidence, not a guarantee of exhaustive coverage.
 
 ## Data lifecycle and privacy
 
-Browser journal records omit raw browser arguments and page contents. Grant tickets
+Browser journal records omit raw browser arguments and page contents. To prevent
+two approved sessions from dispatching the same protected action, Chrome's local
+broker records a fingerprint with the admitted operation. The transaction checks
+the environment, tenant, user, origin and opaque receipt key together. The
+fingerprint can correlate actions and is unsuitable for private identifiers.
+It retires when the record leaves the 4,096-entry journal. No protection extends
+to a different database or a missing record. Require independent application
+idempotency even with a trusted verifier. See [the scope](REVIEW-RECEIPTS.md#application-verification).
+
+Grant tickets
 contain digests, with spent markers preserving one-use claims across crashes. Normal
 cleanup removes them. Old abandoned files are swept only during later grant issuance.
 Observation cursors retain a bounded set of fingerprints and opaque references in
