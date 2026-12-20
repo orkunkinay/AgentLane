@@ -1,11 +1,12 @@
 import { ChildProcess } from 'node:child_process';
 import { Readable, Writable } from 'node:stream';
 import { operationInput } from './catalog.js';
-import { compileExtraction, validateFields } from './fields.js';
+import { compileExtraction, validateFields, validateRecordFields } from './fields.js';
 const methods = [
   'open',
   'inspect',
   'collect',
+  'collectRecords',
   'waitFor',
   'observe',
   'execute',
@@ -82,6 +83,8 @@ async function call(session, method, input) {
       return session.inspect(input);
     case 'collect':
       return session.collect(fields);
+    case 'collectRecords':
+      return session.collectRecords(fields);
     case 'waitFor':
       return session.waitFor(expected, timeoutMs);
     case 'observe':
@@ -184,6 +187,7 @@ export function createPort({ session, child, capabilities, limits = {}, signal }
       throw TypeError('INVALID_TEMPLATE');
     if (template.method === 'extract') compileExtraction(input.schema);
     if (template.method === 'collect') validateFields(input.fields);
+    if (template.method === 'collectRecords') validateRecordFields(input.fields);
     templates.set(name, {
       method: template.method,
       input: snapshot(input),

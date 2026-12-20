@@ -177,6 +177,25 @@
         ]
       }
     },
+    "records": {
+      "type": "object",
+      "properties": {
+        "container": {
+          "type": "string",
+          "const": "article"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        }
+      },
+      "required": [
+        "container",
+        "limit"
+      ],
+      "additionalProperties": false
+    },
     "pixels": {
       "default": false,
       "type": "boolean"

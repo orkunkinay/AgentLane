@@ -499,6 +499,107 @@
       }
     },
     {
+      "name": "collectRecords",
+      "summary": "Collect full visible articles with one heading and distinct required labelled fields. Requires a records grant.",
+      "modes": [
+        "chrome",
+        "isolated"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "fields": {
+            "minItems": 2,
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "role": {
+                      "type": "string",
+                      "const": "heading"
+                    },
+                    "type": {
+                      "type": "string",
+                      "const": "string"
+                    },
+                    "index": {
+                      "type": "number",
+                      "const": 0
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "role",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+                    },
+                    "required": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "text",
+                        "listitem",
+                        "cell",
+                        "status",
+                        "link"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "string",
+                        "number",
+                        "boolean"
+                      ]
+                    },
+                    "prefix": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "role",
+                    "type",
+                    "prefix"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "extract",
       "summary": "Validate model output against a bounded strict schema and supplied literals.",
       "modes": [

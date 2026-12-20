@@ -36,7 +36,7 @@ chosen sandbox. Stderr must be ignored or routed by the parent to a private
 redacting sink. A piped stderr stream or extra IPC/descriptors is rejected.
 Use a dedicated session because disconnect revokes and closes it.
 
-Templates support open, inspect, collect, waitFor, observe, execute, act, agent,
+Templates support open, inspect, collect, collectRecords, waitFor, observe, execute, act, agent,
 extract and stats. Named inputs match the capability catalog schemas. Execute
 accepts only a fixed rule ID. Observation proposals cannot be supplied as a
 client argument. Collection fields and extraction schemas also receive their

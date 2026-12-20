@@ -53,12 +53,15 @@ export interface Policy {
   readonly actions?: readonly ActionRule[];
   /** Default empty. List every role needed for observations and action conditions. */
   readonly readRoles?: readonly Role[];
+  /** Explicit permission to group visible fields by native article. Max 16. */
+  readonly records?: Readonly<{ container: 'article'; limit: number }>;
   readonly pixels?: boolean;
   readonly maxScrolls?: number;
   readonly models?: readonly ModelGrant[];
   readonly budgets?: Partial<Budgets>;
 }
-export type NormalizedPolicy = Required<Omit<Policy, 'maxScrolls'>> & {
+export type NormalizedPolicy = Required<Omit<Policy, 'maxScrolls' | 'records'>> & {
+  readonly records?: Policy['records'];
   readonly maxScrolls?: number;
   readonly budgets: Readonly<Budgets>;
 };
@@ -79,6 +82,22 @@ type FieldValue<F extends Field> =
 export type Collection<T extends readonly Field[]> = {
   [F in T[number] as F['name']]: FieldValue<F>;
 };
+/** Supply one title field and one or more distinct labelled fields. */
+export type RecordField = Readonly<
+  { name: string; required?: true } & (
+    | { role: 'heading'; type: 'string'; index?: 0; prefix?: never }
+    | {
+        role: Exclude<Field['role'], 'heading'>;
+        type: Field['type'];
+        prefix: string;
+        index?: never;
+      }
+  )
+>;
+export type ViewportRecords<T extends readonly RecordField[]> = Readonly<{
+  extent: 'viewport';
+  records: readonly Readonly<Collection<T>>[];
+}>;
 export interface ObjectSchema {
   readonly type: 'object';
   readonly properties: Readonly<Record<string, ExtractionSchema>>;
@@ -258,6 +277,7 @@ export interface BrowserSession extends AsyncDisposable {
     options?: ModelOptions & VerifyOptions & { reuse?: boolean },
   ): Promise<ActionReceipt & { reused: boolean }>;
   collect<const T extends readonly Field[]>(fields: T): Promise<Collection<T>>;
+  collectRecords<const T extends readonly RecordField[]>(fields: T): Promise<ViewportRecords<T>>;
   extract<const S extends ObjectSchema>(
     instruction: string,
     schema: S,

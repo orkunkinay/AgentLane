@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { policyFor, denied, needsReview, ruleFor, proposalSchema } from './policy.js';
 import { guarded, inference, instructionText } from './inference.js';
-import { compileExtraction, validateFields, collectionResult } from './fields.js';
+import {
+  compileExtraction,
+  validateFields,
+  collectionResult,
+  validateRecordFields,
+  recordResult,
+} from './fields.js';
 import {
   condition,
   observed,
@@ -150,14 +156,22 @@ export function executionSession({
     if (prior && (Date.now() >= prior.expiresAt || performance.now() >= prior.deadline))
       throw denied('TARGET_CHANGED');
   }
-  async function read(roles) {
+  async function read(roles, records) {
     requireOpen();
     const readRoles = observationRoles(policy, roles);
     charge();
-    const raw = await backend.read(Object.freeze({ ...ctx, readRoles }));
+    const raw = await backend.read(
+      Object.freeze({ ...ctx, readRoles, ...(records ? { records } : {}) }),
+    );
     check();
     totals.reads++;
     const state = validateObservation(raw, { origin: policy.origin, readRoles });
+    if (records) {
+      // A projected record cannot serve as evidence for an earlier action.
+      // Never reassign adjacent labels after a backend scope mismatch.
+      if (state.items.length !== raw.items.length) throw denied('OBSERVATION_INVALID');
+      return { ...state, groupSizes: raw.groupSizes };
+    }
     if (observed(state, pendingVerification)) {
       pendingVerification = undefined;
     }
@@ -665,6 +679,19 @@ export function executionSession({
       if (selected.some((f) => !policy.readRoles.includes(f.role))) throw denied();
       const roles = [...new Set(selected.map((field) => field.role))];
       return collectionResult(await read(roles), selected, policy.origin);
+    },
+    collectRecords: async (fields) => {
+      if (!policy.records) throw denied();
+      let selected;
+      try {
+        selected = validateRecordFields(fields);
+      } catch {
+        throw denied('INVALID_REQUEST');
+      }
+      if (selected.some((field) => !policy.readRoles.includes(field.role))) throw denied();
+      const roles = [...new Set(selected.map((field) => field.role))];
+      const state = await read(roles, policy.records);
+      return recordResult(state, selected, policy.origin, policy.records);
     },
     extract: async (instruction, schema, options = {}) => {
       instructionText(instruction);

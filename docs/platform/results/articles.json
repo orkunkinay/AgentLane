@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "dateUTC": "2026-12-20",
+  "fixture": "experiments/platform-records.mjs",
+  "host": "macOS arm64, Node 24.18.0, Chrome for Testing 159.0.8154.6",
+  "setup": "Disposable unpacked 0.2.0 archive, synthetic loopback server, isolated launch fixture and private queue with one allocated slot. The server ledger covers the isolated session and queue only. No model calls.",
+  "earlierAttempts": [
+    "Reserved example domain refused during worker configuration. Replaced only the test configuration and kept the approved loopback launch fixture.",
+    "With dynamic admission the job had no terminal state on that call. A separate host pressure sample showed zero slots. The cause of this individual refusal was not recorded. The following trials allocate a slot explicitly."
+  ],
+  "trials": [
+    {
+      "stage": "explicit-slot",
+      "zipSha256": "808dea509816dcada19a971db82ac3630d1aba76035f32c8fbd78fe7dddd473c",
+      "result": {
+        "chrome": 2,
+        "draftPreserved": true,
+        "isolated": 2,
+        "incompleteRefusals": 3,
+        "worker": 2,
+        "isolatedAndWorkerPageRequests": 5
+      }
+    },
+    {
+      "stage": "bounded-rendered-text",
+      "zipSha256": "cccc6f408f9449ca856ad2d8a493715ab53a009c4bae58e97ae0b56b32d4b483",
+      "result": {
+        "chrome": 2,
+        "draftPreserved": true,
+        "isolated": 2,
+        "incompleteRefusals": 3,
+        "worker": 2,
+        "isolatedAndWorkerPageRequests": 5
+      }
+    }
+  ],
+  "expectedPageLedger": [
+    "/events",
+    "/missing",
+    "/repeated",
+    "/overflow",
+    "/events"
+  ],
+  "jobSubmissionsPerTrial": 2,
+  "groupingChecksAfterHardening": 17,
+  "limitations": [
+    "Viewport and sampled visibility only. Browser layouts can be misleading.",
+    "Synthetic worker origin substitution. Production egress and dynamic admission require separate evidence.",
+    "No physical desktop interaction or real account."
+  ]
+}

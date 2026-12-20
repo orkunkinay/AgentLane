@@ -2,6 +2,7 @@ import type { ChildProcess } from 'node:child_process';
 import type {
   BrowserSession,
   Field,
+  RecordField,
   Marker,
   ModelOptions,
   ObjectSchema,
@@ -19,6 +20,11 @@ export type PortTemplate =
   | {
       readonly method: 'collect';
       readonly input: { readonly fields: readonly Field[] };
+      readonly uses: number;
+    }
+  | {
+      readonly method: 'collectRecords';
+      readonly input: { readonly fields: readonly RecordField[] };
       readonly uses: number;
     }
   | {

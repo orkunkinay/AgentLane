@@ -327,6 +327,36 @@
       "limitations": "A literal match is necessary but insufficient for semantic truth. Small models misidentified venues."
     },
     {
+      "id": "DATA-02",
+      "scope": [
+        4,
+        8,
+        12,
+        15,
+        16
+      ],
+      "acceptance": "Grant article membership separately from labels. Extract required typed fields within each visible record and reject mixed, missing, ambiguous, stale or over-limit evidence. Verify identical SDK and worker results with repeated titles.",
+      "dependencies": [
+        "DATA-01",
+        "OBS-01",
+        "SEC-003"
+      ],
+      "status": "verified",
+      "tests": [
+        "test/platform-records.test.js",
+        "test/record-grants.test.js",
+        "test/platform-host.test.js",
+        "test/platform-port.test.js",
+        "experiments/platform-records.mjs",
+        "experiments/semantic-articles.mjs",
+        "experiments/setup.mjs"
+      ],
+      "benchmarks": [
+        "docs/platform/results/articles.json"
+      ],
+      "limitations": "Native articles in the top viewport only. Text visibility is sampled and site markup can mislead. The grouped worker integration uses an allocated slot and a synthetic origin. Separate private Compose verification is required."
+    },
+    {
       "id": "CACHE-01",
       "scope": [
         9,
@@ -518,7 +548,7 @@
         "docs/platform/capabilities.json",
         "docs/platform/MINIMUM-NODE.md"
       ],
-      "limitations": "17 scoped methods, typed queue and port imports and CLI catalog are in source. No registry release. Confirm the matching source build and packaged examples before qualification."
+      "limitations": "18 scoped methods, typed queue and port imports and CLI catalog are in source. No registry release. Confirm the matching source build and packaged examples before qualification."
     },
     {
       "id": "DX-02",

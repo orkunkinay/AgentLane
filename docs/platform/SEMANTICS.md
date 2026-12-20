@@ -115,9 +115,9 @@ A successful receipt distinguishes `moved` and `unchanged` by comparing the
 immediate vertical offsets. An unchanged offset may also reflect a scroll
 lock or nested scroll area. A stale frame can return `refused`. A missing
 acknowledgement fences subsequent input. Internal PNGs stay hidden from
-callers without a pixel grant. The separate version 2 SDK disclosure in
-personal Chrome must be accepted, even for an operator with a prior version 1
-acceptance. The eight visual MCP tools retain their existing contract.
+callers without a pixel grant. The separate version 3 SDK disclosure covers scrolling and grouping
+visible text into [article records](RECORDS.md). Versions 1 and 2 require
+a fresh decision in personal Chrome. The eight visual MCP tools retain their existing contract.
 
 [Disposable Chrome 159 measurements](results/viewport.json) from
 `node experiments/platform-scroll.mjs` exercised both backends with a

@@ -5,10 +5,10 @@ records without a model call. Each article must have exactly one visible heading
 and unambiguous labelled fields. The existing flat `collect(fields)` and ordinary
 worker jobs retain their original result contract.
 
-An isolated SDK session uses `policy.records` and `session.collectRecords(fields)`.
+Both the scoped Chrome SDK and the isolated SDK use `policy.records` and `session.collectRecords(fields)`.
 The grant is `{ container: 'article', limit: 8 }`, with an integer limit from 1 to
 16. Use a separate grant for each authorized origin and document set. A recipe has
-2 to 16 required fields. Exactly one is a string heading; its trusted field name
+2 to 16 required fields. Exactly one is a string heading. Its trusted field name
 can be `title` or another valid identifier. Other fields require exact unique
 prefixes and cannot use indexes. Prefixes cannot overlap. Optional fields,
 arbitrary selectors and model-supplied grouping are unavailable.
@@ -47,21 +47,42 @@ Duplicate headings, duplicate labels, reused identities, partial/truncated input
 missing fields and invalid types return `FIELD_NOT_READY` without a partial result.
 The result, array and record objects are frozen and bounded to 64 KiB.
 
-Article membership comes from the browser executor, not webpage instructions or a
-model. Returned values remain untrusted site content. Group-count metadata cannot
+The browser executor establishes membership from native HTML article elements.
+The page controls its markup and can still make misleading associations.
+Returned values remain untrusted site content. Group-count metadata cannot
 prove membership if a compromised trusted reader forges otherwise valid evidence.
-Existing sensitive-field, visibility, origin, role projection and execution-budget
-controls must apply before returning that evidence.
+Use the minimum `readRoles`, including `heading` and the roles for the other fields.
+An ungrouped role grant reveals no record boundaries. A grouped read sends only
+those roles inside the selected articles. Grouping adds no model or pixel access.
+The reader checks element geometry and samples occlusion. Those samples cannot
+prove complete pixel visibility. Nested, clipped or partially visible articles
+can prevent a result. Fully offscreen articles are excluded.
 
 `extent: 'viewport'` is deliberate. This result does not claim to enumerate an entire
 site or every off-screen record. Pagination, scrolling, recurring crawl identity and
 downstream event deduplication require separate authorized orchestration. A fresh
-crawl needs a fresh job ID; resubmitting an existing ID returns its retained outcome.
+crawl needs a fresh job ID. Resubmitting an existing ID returns its retained outcome.
 The worker keeps its bounded observation wait and cancellation/lease checks. It
 cannot publish a successful result after its attempt has been cancelled or revoked.
 
 Focused field and worker tests cover repeated titles, reordered labels, exact
 association within contiguous groups, malformed evidence, reused references,
 immutable grants, legacy payload compatibility, idempotent submission and
-cancellation before publication. Real browser grouping and SDK boundary validation
-require their separate integration fixtures.
+cancellation before publication. See [the grouped fixtures](results/articles.json) for the two
+initial setup failures and two subsequent runs with one allocated queue slot.
+
+## Browser verification
+
+Run `node experiments/semantic-articles.mjs` for bounded DOM and visibility
+checks. Grouped reads take text in document order. A conflicting accessibility
+label, displaced text or a sampled obstruction can stop the entire read. Site
+markup and styling can still be deceptive. Prefer source-issued event IDs and
+independent receipts when associating results over time.
+
+Run `node experiments/platform-records.mjs` on the supported Mac with the
+matching extracted ZIP selected by `AGENTLANE_TEST_EXTENSION`. Two same-title
+listings retained different locations and prices in personal-mode test Chrome,
+a disposable browser and a synthetic queue. The last two shared a five-request
+server ledger. Three malformed pages returned no batch and duplicate job
+submission produced one request. The synthetic human tab retained its draft.
+This test substitutes a loopback transport and does not validate public egress.

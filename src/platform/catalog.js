@@ -25,6 +25,29 @@ const fields = z
   )
   .min(1)
   .max(16);
+const recordBase = {
+  name: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/),
+  required: z.literal(true).optional(),
+};
+const recordFields = z
+  .array(
+    z.union([
+      z.strictObject({
+        ...recordBase,
+        role: z.literal('heading'),
+        type: z.literal('string'),
+        index: z.literal(0).optional(),
+      }),
+      z.strictObject({
+        ...recordBase,
+        role: z.enum(['text', 'listitem', 'cell', 'status', 'link']),
+        type: z.enum(['string', 'number', 'boolean']),
+        prefix: z.string().min(1).max(120),
+      }),
+    ]),
+  )
+  .min(2)
+  .max(16);
 const methods = [
   ['open', 'Open the first or specified exact URL in a new owned tab.', { url: url.optional() }],
   ['navigate', 'Visit an explicit grant URL in the same owned tab.', { url }],
@@ -63,6 +86,11 @@ const methods = [
     { instruction: text, ...verification, ...modelOptions, reuse: z.boolean().optional() },
   ],
   ['collect', 'Read a known record with deterministic field rules.', { fields }],
+  [
+    'collectRecords',
+    'Collect full visible articles with one heading and distinct required labelled fields. Requires a records grant.',
+    { fields: recordFields },
+  ],
   [
     'extract',
     'Validate model output against a bounded strict schema and supplied literals.',

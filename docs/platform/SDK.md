@@ -40,7 +40,8 @@ The child has no grant issuer, broker socket or direct browser access.
 
 **Personal Chrome.** Use the [matching source setup](../MANUAL-SETUP.md).
 The browser owner must accept both disclosures, including **Optional SDK
-access** in Browser settings, and authorize the site. Keep the workspace
+access** in Browser settings, and authorize the site. SDK consent version 3 includes article grouping.
+Review it again if you used an earlier source preview. Keep the workspace
 restored and unfocused. Confirm the intended profile and run
 `node scripts/platform.mjs environment` from the trusted installation.
 Pin the result in private operator configuration. Rediscovery on every run
@@ -145,6 +146,7 @@ The [worker queue](FLEET.md) offers collection only.
 | Execute | `execute(proposal)` binds the exact observed control for up to five seconds, once. `execute(id)` resolves the named rule anew. |
 | Resolve intent | `act(instruction, options)` matches an exact rule name or mode and name without inference. Other instructions use a constrained model decision or a validated local choice. |
 | Read known fields | `collect(fields)` converts by role and index or a unique prefix. Prefer this path for recurring layouts. |
+| Read repeated listings | `collectRecords(fields)` needs an explicit `records` grant. It verifies each [visible article](RECORDS.md) separately and returns `{extent: 'viewport', records}`. A missing field refuses the batch. |
 | Interpret a record | `extract(instruction, schema, options)` accepts a [strict bounded schema](EXTRACTION.md). Literal support alone cannot prove the association between fields. |
 | Pursue a goal | `agent(instruction, {goal, runId, model})` verifies the goal and limits each rule ID to one use per objective. Supply `runId` exactly when using [checkpoints](CHECKPOINTS.md). |
 | Request private work | Chrome only. `handoff()` suspends agent work. `waitForHandback()` waits for the browser owner. Observe again before continuing. |

@@ -21,6 +21,7 @@ function session() {
     },
     inspect: async () => ({ items: [{ role: 'heading', name: 'Approved fixture' }] }),
     collect: async () => ({ answer: 42 }),
+    collectRecords: async () => ({ extent: 'viewport', records: [{ title: 'One', price: 42 }] }),
     waitFor: async () => true,
     observe: async () => [],
     execute: async (id) => {
@@ -194,6 +195,16 @@ test('all supported fixed templates dispatch named arguments without granting ha
       input: { fields: [{ name: 'title', role: 'heading', type: 'string' }] },
       uses: 1,
     },
+    articles: {
+      method: 'collectRecords',
+      input: {
+        fields: [
+          { name: 'title', role: 'heading', type: 'string' },
+          { name: 'price', role: 'text', type: 'number', prefix: 'Price' },
+        ],
+      },
+      uses: 1,
+    },
     wait: {
       method: 'waitFor',
       input: { expected: { role: 'heading', name: 'Ready' }, timeoutMs: 100 },
@@ -245,7 +256,7 @@ test('all supported fixed templates dispatch named arguments without granting ha
   }
   const port = createPort({ session: s, child, capabilities: templates });
   const report = await port.closed;
-  assert.equal(report.successful, 10);
+  assert.equal(report.successful, names.length);
   assert.deepEqual(
     invoked.map((r) => r[0]),
     names.map((n) => templates[n].method),

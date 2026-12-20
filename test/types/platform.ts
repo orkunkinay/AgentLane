@@ -70,6 +70,19 @@ async function approved(environment: string) {
   return session.execute('inspect', { expect: { role: 'heading', name: 'Catalog' } });
 }
 async function typed(session: BrowserSession) {
+  const events = await session.collectRecords([
+    { name: 'title', role: 'heading', type: 'string' },
+    { name: 'cost', role: 'text', prefix: 'Price', type: 'number' },
+  ]);
+  events.extent satisfies 'viewport';
+  for (const event of events.records) {
+    event.title satisfies string;
+    event.cost satisfies number;
+    // @ts-expect-error Observed records are immutable.
+    event.title = 'different';
+  }
+  // @ts-expect-error Non-heading fields require a unique prefix.
+  await session.collectRecords([{ name: 'price', role: 'text', type: 'number' }]);
   const moved = await session.scroll('down');
   if (moved.performed) moved.status satisfies 'moved' | 'unchanged';
   // @ts-expect-error A document step has no arbitrary distance or OS coordinates.
