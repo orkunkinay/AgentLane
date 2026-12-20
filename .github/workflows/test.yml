@@ -70,6 +70,7 @@ jobs:
       - name: Verify packaged extension file transfers independently
         run: node experiments/platform-files.mjs
       - run: npm run example:platform
+      - run: npm run example:objective
       - run: npm run test:platform
         if: runner.os == 'macOS'
   isolated-images:
