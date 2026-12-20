@@ -2,6 +2,28 @@
 
 ## 0.2.0 — unreleased source
 
+- A [scoped JavaScript SDK](docs/platform/SDK.md) with TypeScript declarations,
+  grant schemas and a local capability catalog. It combines deterministic
+  controls, semantic and image observations, single-use proposals, verified
+  application outcomes, structured extraction and bounded objectives.
+- Named model permissions, usage and cost accounting, validated routine reuse
+  and [operator checkpoints](docs/platform/CHECKPOINTS.md). Unknown operations
+  require reconciliation. The [fixed-call pipe](docs/platform/PORT.md) can
+  delegate selected calls to a separately confined process.
+- [Self-hosted collection](docs/platform/DEPLOYMENT.md) uses disposable
+  sandboxed Chromium, a separate egress gateway, a private SQLite queue,
+  deadline and resource-aware leases, cancellation and aggregate metrics.
+  A [recurring event example](docs/platform/RECURRING-EVENTS.md) preserves
+  individual receipts and publishes complete batches.
+- [Stop browser access](docs/platform/STOP.md) revokes the personal profile's
+  bridge. Old tabs remain for human release. A fresh connection requires
+  renewed consent. Review [upgrade and rollback](docs/MIGRATION.md).
+- Explicit [bounded transfers](docs/platform/FILES.md), role summaries and
+  guarded clicks in the existing eight visual MCP tools. The optional SDK
+  can group visible fields by article under an explicit grant.
+- Updated quickstarts, threat model, source and website packaging, installed
+  dependency notices, CycloneDX SBOM and archive verification.
+
 - Browser-held tab-scoped document allowlists and sandbox/Permissions Policy headers;
   preemptive common modal/popup/download restrictions, attachment rejection and HTTP
   auth cancellation. Adds declarativeNetRequest and HTTP(S) host permissions.
@@ -21,8 +43,10 @@
   are rejected. Worker/Chrome registry loss fails closed; disk tab IDs are not adopted.
 - Explicit human takeover/handback/release and session observation-only access in the
   extension popup, updated from lifecycle events rather than a polling timer.
-- Disclosure version 2 for operation metadata; legacy extensions retain compatibility
-  without new journal retention. Node.js 22.13+ is required for the local broker.
+- Visual disclosure version 4 covers operation metadata, role summaries,
+  guarded clicks and transfers. SDK version 3 consent is separate and covers
+  grouping and scrolling. The native disclosure handshake remains version 2.
+  Node.js 22.13+ is required for the local broker.
 - Synthetic 1/2/5/10/20-client tests, server-side-effect acknowledgement-loss injection,
   expanded CI and security regressions. See docs/EVIDENCE.md for measured boundaries.
 

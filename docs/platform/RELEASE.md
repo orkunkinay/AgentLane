@@ -43,8 +43,9 @@ named project metadata. Profiles, local settings, caches, installed dependencies
 Git internals and experiment artifacts are excluded. Every archive member is
 verified against its source digest after creation. The archive includes the SBOM
 and complete third-party notices. Missing installed license files fail the build.
-Review the generated manifest and dirty flag before approving a release. Files
-remain the current working tree's bytes so a dirty build is identified explicitly.
+Review the generated manifest before approving a release. Packaging refuses
+uncommitted changes or untracked files within the release selection. Use a
+private detached checkout for rehearsal if another working tree has edits.
 ZIP timestamps and permissions are fixed. Chromium binaries are separate runtime
 prerequisites and are not redistributed by this source artifact.
 
