@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -108,8 +109,18 @@ syncBuiltinESMExports();
     await client.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ['--import', preload, 'src/workspace-mcp.js', directory],
-        env: { AGENTLANE_STATE_DIR: root },
+        args: [
+          '--import',
+          fileURLToPath(new URL('./fixtures/workspace-resources.mjs', import.meta.url)),
+          '--import',
+          preload,
+          'src/workspace-mcp.js',
+          directory,
+        ],
+        env: {
+          AGENTLANE_STATE_DIR: root,
+          AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'resource-samples'),
+        },
       }),
     );
     const pending = client
@@ -122,6 +133,11 @@ syncBuiltinESMExports();
         () => true,
       );
     pid = await runningPid(ready);
+    const samples = (await readFile(join(root, 'resource-samples'), 'utf8'))
+      .trim()
+      .split('\n')
+      .map(JSON.parse);
+    assert(samples.some((row) => row.sensor === 'free' && row.value === 1024 ** 3));
     await client.close();
     assert.equal(await pending, true);
     assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });

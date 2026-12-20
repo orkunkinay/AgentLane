@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Workspace } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { attentionControl } from '../src/attention-control.js';
 import { editorBinary } from '../src/appkit-editor.js';
+
+const sampler = fileURLToPath(new URL('./fixtures/workspace-resources.mjs', import.meta.url));
 
 test('concurrent workspace connections fence stale edits and recover committed versions', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'lane-workspace-'));
@@ -125,8 +127,11 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
     await client.connect(
       new StdioClientTransport({
         command: process.execPath,
-        args: ['src/workspace-mcp.js', dir],
-        env: { AGENTLANE_STATE_DIR: root },
+        args: ['--import', sampler, 'src/workspace-mcp.js', dir],
+        env: {
+          AGENTLANE_STATE_DIR: root,
+          AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'resource-samples'),
+        },
       }),
     );
     t.after(() => client.close());
@@ -142,6 +147,13 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   assert.ok(!comparison.isError, comparison.content[0].text);
   const diff = JSON.parse(comparison.content[0].text);
   assert.equal(diff.version, 2);
+  assert(
+    readFileSync(join(root, 'resource-samples'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map(JSON.parse)
+      .some((row) => row.sensor === 'free' && row.value === 1024 ** 3),
+  );
   assert.match(diff.diff, /^-one$/m);
   assert.match(diff.diff, /^\+two$/m);
   const read = await second.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
@@ -188,8 +200,11 @@ async function assertBlockedEdit(t, editor, applyControl) {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: ['--import', preload, 'src/workspace-mcp.js', directory],
-      env: { AGENTLANE_STATE_DIR: root },
+      args: ['--import', sampler, '--import', preload, 'src/workspace-mcp.js', directory],
+      env: {
+        AGENTLANE_STATE_DIR: root,
+        AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'resource-samples'),
+      },
     }),
   );
   async function edit() {
@@ -307,8 +322,11 @@ test('two granted MCP clients preserve competing edits and review receipts', asy
       client.connect(
         new StdioClientTransport({
           command: process.execPath,
-          args: ['src/workspace-mcp.js', directory],
-          env: { AGENTLANE_STATE_DIR: root },
+          args: ['--import', sampler, 'src/workspace-mcp.js', directory],
+          env: {
+            AGENTLANE_STATE_DIR: root,
+            AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'resource-samples'),
+          },
         }),
       ),
     ),
@@ -362,4 +380,51 @@ test('two granted MCP clients preserve competing edits and review receipts', asy
   assert.equal(jobs.get(afterApproval.id).state, 'failed');
   assert.equal(jobs.get(afterApproval.id).progress, 0);
   assert.deepEqual({ ...workspace.read('note') }, { body: 'written after approval', version: 4 });
+});
+
+test('workspace MCP high memory pressure refuses diff and rendering without dispatch or staged mutation', async (t) => {
+  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+  const root = mkdtempSync(join(tmpdir(), 'workspace-pressure-'));
+  const directory = join(root, 'workspace'),
+    samples = join(root, 'resource-samples');
+  const workspace = new Workspace(directory, [{ name: 'note', body: 'before' }]);
+  const client = new Client({ name: 'pressure-fixture', version: '1' });
+  t.after(async () => {
+    await client.close();
+    workspace.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['--import', sampler, 'src/workspace-mcp.js', directory],
+      env: {
+        AGENTLANE_STATE_DIR: root,
+        AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: samples,
+        AGENTLANE_WORKSPACE_FIXTURE_PRESSURE: 'high',
+      },
+    }),
+  );
+  const tools = await client.listTools();
+  for (const name of ['workspace_diff', 'workspace_editor_observe', 'workspace_preview'].filter(
+    (name) => tools.tools.some((tool) => tool.name === name),
+  )) {
+    const reply = await client.callTool({ name, arguments: { name: 'note' } });
+    assert(reply.isError);
+    assert.equal(reply.structuredContent.code, 'RESOURCE_BUSY');
+    assert.match(reply.content[0].text, /Attention Firewall: memory pressure/);
+  }
+  const decisions = JSON.parse(
+    (await client.callTool({ name: 'runtime_decisions', arguments: {} })).content[0].text,
+  );
+  assert(decisions.length > 0);
+  assert(decisions.every((row) => row.decision === 'memory pressure'));
+  const readings = readFileSync(samples, 'utf8').trim().split('\n').map(JSON.parse);
+  assert(readings.some((row) => row.sensor === 'free' && row.value === 0));
+  assert.equal(readings.filter((row) => row.sensor === 'helper').length, 0);
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
+  const read = await client.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
+  assert(!read.isError);
+  assert.deepEqual(JSON.parse(read.content[0].text), { body: 'before', version: 1 });
 });
