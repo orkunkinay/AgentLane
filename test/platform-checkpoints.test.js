@@ -108,6 +108,43 @@ test('concurrent stores fail closed and pending close needs exact reconciliation
   a.close();
   store.close();
 });
+test('a reader blocking close releases the local handle but keeps the durable input held', async (t) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const directory = fixture(t);
+  const store = openCheckpoints({ directory, secret });
+  const spec = input();
+  const active = store.begin(spec);
+  active.before('save');
+  const attempt = active.attempt;
+  const reader = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  try {
+    reader.exec('BEGIN');
+    const seen = reader.prepare('SELECT state,pending FROM objective').get();
+    assert.equal(seen.state, 'dispatched');
+    assert.ok(seen.pending);
+    // SQLite DELETE journalling cannot commit the unknown flag until the reader exits.
+    assert.throws(() => active.close());
+    assert.throws(() => active.used('save'));
+  } finally {
+    reader.close();
+  }
+  const resumed = store.begin(spec);
+  assert.equal(resumed.attempt, attempt);
+  assert.equal(resumed.state, 'unknown');
+  assert.equal(resumed.used('save'), true);
+  assert.throws(() => resumed.before('save'));
+  assert.throws(() => resumed.verified());
+  assert.throws(() => store.begin(spec));
+  active.close();
+  assert.throws(() => store.begin(spec));
+  resumed.close();
+  store.reconcile({ id: spec.id, attempt, evidenceSha256: 'f'.repeat(64), state: 'dispatched' });
+  const confirmed = store.begin(spec);
+  assert.equal(confirmed.steps, 1);
+  assert.equal(confirmed.used('save'), true);
+  confirmed.close();
+  store.close();
+});
 for (const committed of [false, true])
   test(`actual process death retains ${committed ? 'acknowledged' : 'uncertain'} action`, async (t) => {
     const directory = fixture(t),

@@ -132,6 +132,12 @@ export function openCheckpoints({ directory, secret }) {
     transaction(() => {
       const prior = db.prepare('SELECT scope,state FROM objective WHERE id=?').get(identity);
       if (prior && (prior.state === 'retired' || prior.scope !== scope)) fail();
+      // A previous handle may have lost its final write to a SQLite reader.
+      // Treat its dispatch intent like a process death, even in this process.
+      if (prior?.state === 'dispatched')
+        db.prepare("UPDATE objective SET state='unknown' WHERE id=? AND pending IS NOT NULL").run(
+          identity,
+        );
       if (!prior) {
         if (
           db.prepare("SELECT count(*) AS n FROM objective WHERE state<>'retired'").get().n >= 512 ||
@@ -152,7 +158,6 @@ export function openCheckpoints({ directory, secret }) {
         prior ? 'legacy' : null,
       );
     });
-    live.add(identity);
     let released = false;
     const row = () => {
       if (closed || released) fail();
@@ -167,6 +172,7 @@ export function openCheckpoints({ directory, secret }) {
         .get(identity);
     };
     const deadline = account().deadline;
+    live.add(identity);
     const available = () => {
       const state = row().state;
       if (state === 'unknown' || state === 'verified') fail();
@@ -335,13 +341,18 @@ export function openCheckpoints({ directory, secret }) {
       },
       close() {
         if (released) return;
-        if (!closed) {
-          const current = row();
-          if (current.pending)
-            db.prepare("UPDATE objective SET state='unknown' WHERE id=?").run(identity);
+        try {
+          if (!closed) {
+            const current = row();
+            if (current.pending && current.state !== 'unknown')
+              db.prepare("UPDATE objective SET state='unknown' WHERE id=?").run(identity);
+          }
+        } finally {
+          // A failed close must not strand this run in the in-memory set.
+          // The durable pending intent remains the barrier to redispatch.
+          released = true;
+          live.delete(identity);
         }
-        released = true;
-        live.delete(identity);
       },
     };
   }
