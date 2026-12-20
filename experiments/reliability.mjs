@@ -1,3 +1,4 @@
+import { gitText } from './report-output.mjs';
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
 import { desktopAcceptance, observe } from './acceptance-observer.mjs';
 import { createServer } from 'node:http';
@@ -28,6 +29,7 @@ const sourceFiles = [
   'experiments/benchmark/input-queue.mjs',
   'experiments/benchmark/reservation-overlay.mjs',
   'experiments/reliability.mjs',
+  'experiments/report-output.mjs',
   'src/client.js',
   'src/mcp.js',
   'src/broker-store.js',
@@ -54,10 +56,8 @@ const sourceHashes = Object.fromEntries(
     ]),
   ),
 );
-const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-const sourceDirty = Boolean(
-  execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim(),
-);
+const sourceRevision = gitText(['rev-parse', 'HEAD']);
+const sourceDirty = sourceRevision ? Boolean(gitText(['status', '--porcelain'])) : null;
 const sdkVersion = JSON.parse(
   await readFile('node_modules/@modelcontextprotocol/sdk/package.json', 'utf8'),
 ).version;

@@ -190,7 +190,14 @@ export function fixtureEnvironment(stage, home, env = process.env) {
 
 // A separate process group lets cancellation reach just this scenario. Keep
 // only a bounded failure tail in the private output directory.
-export async function scenario(stage, item, home, signal, timeoutMs = 300000) {
+export async function scenario(
+  stage,
+  item,
+  home,
+  signal,
+  timeoutMs = 300000,
+  environment = fixtureEnvironment(stage, home),
+) {
   if (signal.aborted)
     return {
       receipt: { ...item, result: 'cancelled', elapsedMs: 0, exitCode: null, signal: null },
@@ -199,7 +206,7 @@ export async function scenario(stage, item, home, signal, timeoutMs = 300000) {
   const started = performance.now();
   const child = spawn(process.execPath, [item.script, ...item.flags], {
     cwd: stage,
-    env: fixtureEnvironment(stage, home),
+    env: environment,
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   });

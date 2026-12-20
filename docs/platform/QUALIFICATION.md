@@ -1,0 +1,100 @@
+# Integrated browser release qualification
+
+```sh
+node experiments/qualification.mjs --list
+node experiments/qualification.mjs --run
+```
+
+The runner executes the 24 ordered cases used by the local release round at
+`d2a74c5`, followed by `recurring-events` and
+`platform-scroll --late-invalidation`. `--list` is safe without installed browsers
+and emits the fixed machine-readable plan. No selection, injected flags, automatic
+retry or foreground/physical-input mode is supported. The personal matrix and
+`npm run test:personal` retain their existing selection and behavior.
+
+Run from an unchanged clean Git checkout or an unpacked source release whose
+`source-provenance.json` digests still match every staged inventory member. A release
+unpacked inside another Git repository uses its own provenance. The receipt is a
+local integrity record, not a signed publisher attestation. Preflight requires:
+
+- A matching clean extension ZIP and build receipt in `artifacts/chrome-store/`,
+  produced by `npm run package:extension` from that exact source revision.
+- The existing locked npm dependencies installed with `npm ci --ignore-scripts`.
+  Playwright, Playwright Core and MCP SDK versions must match `package-lock.json`.
+- The installed Playwright Chromium test browser in the normal cache or the explicit
+  `PLAYWRIGHT_BROWSERS_PATH`. Cache selection is the only inherited browser setting.
+- The isolated engine previously provisioned using `scripts/prepare-isolated.mjs`.
+  Qualification checks its complete locked tree, copies it into the private stage,
+  then checks the copy again. It never downloads or installs an engine.
+- Python 3 for the bounded archive reader used by `extractExtension`.
+
+Installed dependencies and browser caches are trusted operator inputs; version
+checks do not authenticate every installed npm file. Keep them immutable while
+qualification runs. The runner starts no browser until source, ZIP, dependencies
+and isolated-engine preflight finish. A preflight failure stops before case execution.
+A dirty checkout, missing engine or mismatched package requires operator correction;
+qualification never changes an installation to repair it.
+
+## Cases and extension coverage
+
+The fixed original order is setup, settings authority, emergency stop, MCP browser,
+dropdown, browser boundaries, recovery, lifecycle, browser jobs, human friction,
+reliability, files, platform example, objective example, semantic document, semantic
+articles, semantic projection, platform records, scoped Chrome, platform safety,
+scroll, isolated execution, fleet, and static site. The final two cases add recurring
+events and late scroll invalidation. The browser case always enables MCP and its
+navigation probe; reliability always uses client counts `1,2,5`.
+
+`extractExtension` validates the exact sorted ZIP allowlist, build hash, source
+revision and each member against the reviewed source. Setup uses this supplied
+bundle directly. Most extension fixtures copy that validated bundle and append
+fixture instrumentation in disposable profiles; those tests verify instrumented
+copies, rather than byte-identical installed-store execution. Semantic document
+and article cases execute the packaged semantic module through a test CDP context.
+Isolated, fleet and recurring-event cases use the locked isolated engine, without
+a Chrome extension. Platform records and both scroll cases cover extension and
+isolated transports. The site case uses no extension. `--list` records these modes.
+
+All cases are headless synthetic fixtures. Their human surrogates and native-host
+registrations exist only in temporary profiles and fresh owner-only HOME directories.
+No personal profile, registration, setup settings or installed extension is reused.
+Inherited `AGENTLANE_*`, `NODE_OPTIONS`, secrets and arbitrary environment values are
+discarded. Browser sandbox settings remain controlled by the reviewed fixtures.
+These results do not establish physical focus, mouse, keyboard or Space isolation.
+
+## Reports, cancellation and evidence
+
+Verified source is copied into a private short-path `/tmp/al-q-*` stage. Relative
+legacy output, screenshots and nested fixture reports stay there and are deleted
+at the end. Existing tracked evidence and ignored release reports are never fixture
+output targets. No Git metadata is copied or synthesized. Reliability and recurring
+event fixture Git fields are therefore null; the outer report carries the verified
+source revision and whether it came from Git or the source-release inventory.
+
+`createReportOutput` allocates a fresh owner-only
+`artifacts/platform/qualification-*` directory. `report.json` is written atomically
+with metadata and case outcomes. Stdout contains only case names, status and timing;
+the report helper emits its new report path on stderr. Each failed case retains at
+most 64 KiB of combined diagnostics in a mode-0600 log. Successful output and raw
+screenshots are not copied to the persistent report. Diagnostics may contain
+synthetic fixture data and should remain private.
+
+Cases run serially with a fixed 15-minute case budget. Ordinary assertion failures
+are recorded and remaining cases continue. Timeout, cancellation or startup error
+stops the round. The shared scenario helper signals only that fixture's separate
+process group, escalating from SIGTERM to SIGKILL after three seconds. SIGINT and
+SIGTERM produce a cancelled report after cleanup. Interrupted actions are never
+replayed. Cleanup of browser processes in their own process groups also depends on
+Playwright’s normal termination handler; the runner never scans or kills unrelated
+host processes. An overall pass requires all 26 cases to pass; partial runs remain failed
+or cancelled. Preflight failures retain an error receipt and emit a bounded generic diagnostic
+without printing source contents or host configuration.
+
+Focused runner tests use synthetic files and processes, without launching browsers:
+
+```sh
+node --test test/qualification.test.js test/personal-matrix.test.js
+```
+
+Actual integrated browser execution is a separate release qualification step. Local
+fixture tests do not imply a completed integrated round or hosted CI success.
