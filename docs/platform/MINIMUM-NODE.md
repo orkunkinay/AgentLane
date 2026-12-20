@@ -106,3 +106,12 @@ vendor verification and fixed-message trials. This evidence qualifies the declar
 minimum against the stated snapshot. Later changes require integrated validation.
 It does not certify hosted CI, other operating systems, physical non-interruption,
 real provider quality/cost or production release readiness.
+
+The installer and doctor now offer advisory checks for the selected Node runtime,
+checkout, native launcher and recorded source target. They compare exact home-folder
+components and, where available, resolve symlink metadata and missing-target parents.
+Warnings identify affected component roles without disclosing their actual paths.
+They neither block installation nor change permissions, trust attributes or startup
+deadlines. An unresolved alias is not a declaration that a path is safe. Ten focused
+synthetic installer, doctor and classifier tests passed on Node 22.13.0; no personal
+installation was inspected or changed to validate these advisories.

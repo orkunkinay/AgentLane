@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { HOST_NAME, browsers, requireNode } from './host-paths.mjs';
+import { protectedPathAdvisory } from './protected-paths.mjs';
 
 const args = process.argv.slice(2);
 const browserFlag = args.find((a) => a.startsWith('--browser='))?.slice('--browser='.length);
@@ -39,6 +40,12 @@ await chmod(runtime, 0o700);
 const launcher = join(runtime, 'native-host');
 const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
 const source = resolve('src/native-host.js');
+const locationAdvisory = await protectedPathAdvisory([
+  { role: 'node', path: process.execPath },
+  { role: 'checkout', path: source },
+  { role: 'launcher', path: launcher },
+]);
+if (locationAdvisory) console.warn(locationAdvisory);
 // Chrome starts the host without a shell profile, so nvm/asdf shims are not on PATH.
 // Prefer the exact Node that ran this installer, then well-known locations, then PATH.
 const script = `#!/bin/sh

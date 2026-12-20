@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import net from 'node:net';
 import { HOST_NAME, browsers } from './host-paths.mjs';
 import { browserJournalDiagnostics } from './browser-journal-diagnostics.mjs';
+import { protectedPathAdvisory } from './protected-paths.mjs';
+import { fileURLToPath } from 'node:url';
 
 const lines = [];
 let failed = false;
@@ -102,6 +104,10 @@ try {
   warn(`state directory ${state} does not exist yet (created on install or first connect)`);
 }
 
+const locationTargets = [
+  { role: 'node', path: process.execPath },
+  { role: 'checkout', path: fileURLToPath(new URL('..', import.meta.url)) },
+];
 let manifests = 0;
 for (const [name, dir] of Object.entries(browsers())) {
   const file = join(dir, `${HOST_NAME}.json`);
@@ -130,11 +136,14 @@ for (const [name, dir] of Object.entries(browsers())) {
       `${name}: allowed_origins is not exactly one extension ID`,
       'reinstall with the correct ID',
     );
+  locationTargets.push({ role: 'launcher', path: manifest.path });
   if (await exists(manifest.path, constants.X_OK)) {
     ok(`${name}: launcher ${manifest.path} is executable`);
     const launcher = await readFile(manifest.path, 'utf8');
     const node = launcher.match(/^NODE='(.*)'$/m)?.[1];
     const source = launcher.match(/\[ ! -f '(.*)' \]/)?.[1];
+    if (node) locationTargets.push({ role: 'node', path: node });
+    if (source) locationTargets.push({ role: 'source', path: source });
     if (node && !(await exists(node, constants.X_OK)))
       warn(`${name}: recorded Node ${node} is gone; launcher will fall back to PATH`);
     if (source && !(await exists(source)))
@@ -160,5 +169,7 @@ if (await exists(socket)) {
   else warn('stale socket from a crashed host; it is reclaimed on next connect');
 } else warn('bridge is not running: open the AgentLane extension in Chrome and press Connect');
 
+const locationAdvisory = await protectedPathAdvisory(locationTargets);
+if (locationAdvisory) warn(locationAdvisory);
 await checkBrowserJournal();
 await finish();
