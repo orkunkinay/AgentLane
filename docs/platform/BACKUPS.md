@@ -98,3 +98,82 @@ duplicate protection. A verified backup format and a successful integrity check
 cannot replace that missing execution evidence. Objective checkpoint keys, event
 ledgers and other private stores have separate recovery requirements and are not
 restored by this queue-only drill.
+
+## Optional offline utility
+
+`scripts/fleet-snapshot.mjs` is an opt-in trusted operator tool. Existing queue
+workflows do not depend on it. It uses built-in SQLite `VACUUM INTO` to create a
+consistent self-contained database, including committed WAL data, rather than
+copying an open main file. SQLite documents the [snapshot and durability behavior](https://www.sqlite.org/lang_vacuum.html)
+and the [POSIX descriptor-close lock hazard](https://www.sqlite.org/howtocorrupt.html#_posix_advisory_locks_canceled_by_a_separate_thread_doing_close_).
+The tool finishes raw file checks before opening SQLite and hashes files only after
+that connection closes. It never closes an independent source-file descriptor while
+holding its SQLite connection. [WAL locking metadata](https://www.sqlite.org/wal.html#read_only_databases)
+may be created or updated by SQLite itself. Source queue rows, main database bytes
+and committed WAL bytes remain unchanged in the measured test.
+
+Stop all users of the selected queue, including supervisor restart paths, first.
+The utility requires Node.js 22.13.0 or newer and the explicit `--stopped` acknowledgement. It cannot prove that
+idle processes are stopped. The queue must already be paused or revoked and contain
+no running row or outstanding lease token. Unknown attempts are allowed and remain
+unknown. The selected private configuration must match the tenant, fingerprint,
+capacity and lease/history limits. It does not install, stop or resume services. Its built-in-only configuration
+normalization must match the existing worker fingerprint. It is not a replacement
+for worker destination authorization. The standalone test compares normalization
+with a queue created by the current worker, including default values.
+
+All arguments are explicit absolute canonical paths, with no symbolic-link path
+components. Source and destination-parent directories must already be owner-only.
+Configuration, database, manifest and recovery files must be private regular files
+with one link and the current owner. The destination itself must not exist.
+
+```sh
+node scripts/fleet-snapshot.mjs backup CONFIG_JSON SOURCE_QUEUE NEW_SNAPSHOT --stopped
+```
+
+Backup source must be the configuration's exact queue directory. The successful
+stdout receipt includes `manifestSha256`, with no URLs, instructions, payloads or
+results. Retain that digest independently from the snapshot. The snapshot contains
+only `fleet.sqlite` and `manifest.json`; both contain private information or
+metadata and remain mode 0600 in a mode 0700 directory. Do not open or modify the
+snapshot as a working queue.
+
+```sh
+node scripts/fleet-snapshot.mjs restore CONFIG_JSON SNAPSHOT ORIGINAL_QUEUE EXPECTED_MANIFEST_SHA256 --stopped
+```
+
+Restore requires that separate expected digest, checks the manifest and database
+size/hash, validates SQLite integrity and the original configuration identity, and
+lands paused. Revocation stays revoked. Destination must exactly equal the original
+`config.directory` and be absent. Archive any current stopped queue separately
+before restoring. Changing configuration paths to bypass the fingerprint is refused.
+No schema migration, attempt replay, uncertainty reconciliation or admission occurs.
+
+The tool exclusively reserves a fresh private target root and stages inside it.
+Complete files are fsynced and published with exclusive hard links, so concurrent
+invocations cannot replace an existing target. The manifest publishes last. This is
+not a claim of an atomic multi-file directory replacement. Failure can leave an
+empty or incomplete private target; inspect it and preserve evidence before any
+operator cleanup. A retry never overwrites it. Full filesystem durability and enough
+free space remain operator prerequisites. `VACUUM INTO` can change SQLite row IDs,
+so discard old list cursors after restore.
+
+A digest detects corruption when compared with the separately trusted expected
+value. It is not authentication against an attacker who controls that value or the
+operator's account. Backups can contain data later deleted from the live queue and
+can omit later completed effects. The separate application receipts, deletion log
+and occurrence history described above must still be reviewed before resume.
+
+Run `node --test test/fleet-snapshot.test.js` for synthetic utility qualification.
+The tests cover original-path restore, unknown and revoked state, missing pause or
+stop acknowledgement, running leases, digest corruption, link/permission refusal,
+concurrent destination reservation, metadata-only CLI output and committed WAL
+preservation after a stopped writer crash. No live queue, browser, network or
+customer state participates. These checks do not establish automated rollback
+detection or privacy erasure of older snapshots.
+
+All nine utility cases and the eight related stopped-restore/retention cases passed
+on 20 December 2026 with Node 24.18.0 on macOS arm64. The standalone CLI test copies
+only the utility into a private directory without project dependencies and verifies
+that its default configuration fingerprint matches a queue created by the current
+worker. Other platforms and filesystem failure behavior require their own drill.
