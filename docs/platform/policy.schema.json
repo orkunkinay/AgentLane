@@ -158,7 +158,25 @@
           "role",
           "name"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "if": {
+          "required": [
+            "receipt"
+          ]
+        },
+        "then": {
+          "required": [
+            "expect"
+          ],
+          "properties": {
+            "approval": {
+              "const": "required"
+            },
+            "limit": {
+              "const": 1
+            }
+          }
+        }
       }
     },
     "readRoles": {

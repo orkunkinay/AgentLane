@@ -76,7 +76,7 @@ const methods = [
   ['screenshot', 'Return a fresh PNG only with explicit pixel permission.'],
   [
     'waitFor',
-    'Wait for a visible marker without repeating input.',
+    'Wait without repeating input. A protected marker also requires committed application evidence.',
     { expected: conditionSchema, timeoutMs },
   ],
   [
@@ -138,7 +138,16 @@ export function operationInput(name, input) {
 }
 const jsonSchema = (shape) => z.toJSONSchema(shape, { io: 'input' });
 export function grantSchema() {
-  return jsonSchema(policySchema);
+  const schema = jsonSchema(policySchema);
+  // Zod cannot translate cross-field refinements. Keep the conditional
+  // requirements visible to validators before the operator issues a grant.
+  const action = schema.properties.actions.items;
+  action.if = { required: ['receipt'] };
+  action.then = {
+    required: ['expect'],
+    properties: { approval: { const: 'required' }, limit: { const: 1 } },
+  };
+  return schema;
 }
 export function capabilities() {
   return {
@@ -148,6 +157,13 @@ export function capabilities() {
     docs: 'SDK.md',
     enforcement:
       'Structural schemas describe named inputs. Runtime policy, current ownership and application evidence remain mandatory. These are not remote invocation endpoints.',
+    applicationReceipts: {
+      ruleField: 'receipt',
+      operatorCallback: 'verifyReceipt',
+      requires: ['unique-key', 'unique-control', 'unique-marker', 'approval', 'single-attempt'],
+      states: { before: 'absent', verify: 'committed' },
+      docs: 'REVIEW-RECEIPTS.md#application-verification',
+    },
     modes: {
       chrome: {
         factory: 'connectChrome',

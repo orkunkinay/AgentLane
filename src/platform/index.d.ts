@@ -428,6 +428,13 @@ export function capabilities(): {
   grantSchema: string;
   docs: string;
   enforcement: string;
+  applicationReceipts: {
+    ruleField: 'receipt';
+    operatorCallback: 'verifyReceipt';
+    requires: string[];
+    states: { before: 'absent'; verify: 'committed' };
+    docs: string;
+  };
   modes: Record<'chrome' | 'isolated', Record<string, unknown>>;
   operations: {
     name: Exclude<keyof BrowserSession, symbol>;

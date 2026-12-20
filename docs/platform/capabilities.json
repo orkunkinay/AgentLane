@@ -4,6 +4,22 @@
   "grantSchema": "policy.schema.json",
   "docs": "SDK.md",
   "enforcement": "Structural schemas describe named inputs. Runtime policy, current ownership and application evidence remain mandatory. These are not remote invocation endpoints.",
+  "applicationReceipts": {
+    "ruleField": "receipt",
+    "operatorCallback": "verifyReceipt",
+    "requires": [
+      "unique-key",
+      "unique-control",
+      "unique-marker",
+      "approval",
+      "single-attempt"
+    ],
+    "states": {
+      "before": "absent",
+      "verify": "committed"
+    },
+    "docs": "REVIEW-RECEIPTS.md#application-verification"
+  },
   "modes": {
     "chrome": {
       "factory": "connectChrome",
@@ -152,7 +168,7 @@
     },
     {
       "name": "waitFor",
-      "summary": "Wait for a visible marker without repeating input.",
+      "summary": "Wait without repeating input. A protected marker also requires committed application evidence.",
       "modes": [
         "chrome",
         "isolated"
