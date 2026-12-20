@@ -6,6 +6,7 @@ import { createConnection } from 'node:net';
 import { createSocket } from 'node:dgram';
 import { networkInterfaces, tmpdir } from 'node:os';
 import {
+  existsSync,
   readFileSync,
   writeFileSync,
   readdirSync,
@@ -85,8 +86,8 @@ export function dnsAnswer(packet, mode, publicQueries = 0) {
 }
 export function assertPrivateNamespace() {
   if (
-    process.platform !== 'linux' ||
     !existsSync('/.dockerenv') ||
+    process.platform !== 'linux' ||
     process.env.AGENTLANE_RESOLVER_FIXTURE !== 'private-offline-v1' ||
     Object.keys(networkInterfaces()).some((name) => name !== 'lo') ||
     readFileSync('/proc/net/route', 'utf8')
