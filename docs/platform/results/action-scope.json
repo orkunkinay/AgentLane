@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "extensionSha256": "04feb8c33cd774c63fbedf41f1e658d8d2c0cb9b0a4afd0153de3fc8d4a00c31",
+  "trials": [
+    {
+      "format": 1,
+      "sourceCommit": "112f485a90cbdea7913cf2fc14d09ff6ad3b53de",
+      "started": "2026-12-20T04:45:31.478Z",
+      "isolatedEngine": "159.0.8154.112",
+      "realModelCalls": 0,
+      "physicalInput": "unmeasured",
+      "runs": [
+        {
+          "kind": "extension",
+          "status": "passed",
+          "adapterItems": [
+            6,
+            2
+          ],
+          "deterministicReads": 1,
+          "proposals": 2,
+          "siblingRejected": true,
+          "serverReceipts": 1
+        },
+        {
+          "kind": "isolated",
+          "status": "passed",
+          "adapterItems": [
+            6,
+            2
+          ],
+          "deterministicReads": 1,
+          "proposals": 2,
+          "siblingRejected": true,
+          "serverReceipts": 1
+        }
+      ],
+      "syntheticDraftPreserved": true,
+      "status": "passed"
+    },
+    {
+      "format": 1,
+      "sourceCommit": "112f485a90cbdea7913cf2fc14d09ff6ad3b53de",
+      "started": "2026-12-20T04:47:14.120Z",
+      "isolatedEngine": "159.0.8154.112",
+      "realModelCalls": 0,
+      "physicalInput": "unmeasured",
+      "runs": [
+        {
+          "kind": "extension",
+          "status": "passed",
+          "adapterItems": [
+            6,
+            2
+          ],
+          "deterministicReads": 1,
+          "proposals": 2,
+          "siblingRejected": true,
+          "serverReceipts": 1
+        },
+        {
+          "kind": "isolated",
+          "status": "passed",
+          "adapterItems": [
+            6,
+            2
+          ],
+          "deterministicReads": 1,
+          "proposals": 2,
+          "siblingRejected": true,
+          "serverReceipts": 1
+        }
+      ],
+      "syntheticDraftPreserved": true,
+      "status": "passed"
+    }
+  ]
+}

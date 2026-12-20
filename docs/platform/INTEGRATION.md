@@ -12,6 +12,14 @@ host pressure and concurrent workloads.
 | `1e48902` | 445/446 | 19/20 | A synthetic syntax fixture lacked a website asset. The jobs workflow read during a document transition. |
 | `7f60e0d` | 511/514 | 22/24 | Three workspace tests failed during resource admission. The second projection browser timed out. Scroll planning saw a late navigation invalidation. |
 | `d2a74c5` | 567/568 | 24/24 | A fixture released its writer before staging human takeover. The next write hit a SQLite lock. |
+| `fbf5e1a` | 601/601 | [26/26](results/qualification.json) | None in this round. Zero skipped Node tests. |
+
+The fourth round used the integrated runner with recurring events and late
+scroll invalidation. Case durations summed to 972.264 seconds. The extension
+ZIP contained 22 files and 183,863 bytes. Its SHA-256 was
+`04feb8c33cd774c63fbedf41f1e658d8d2c0cb9b0a4afd0153de3fc8d4a00c31`.
+The source ZIP contained 924 files and had SHA-256
+`a013af616f2b20053677c608654616bb13086ae24295988996fec068b3211e52`.
 
 The second suite added settings authority, emergency stop, article semantics
 and grouped data collection. All sequences included setup, MCP navigation,

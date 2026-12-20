@@ -155,7 +155,7 @@ The [worker queue](FLEET.md) offers collection only.
 | Reach offscreen content | Set `maxScrolls` to 1–100. `scroll('down')` or `scroll('up')` returns `moved`, `unchanged` or `refused`. Inspect again. Only top-level scrolling is supported. |
 | Check a condition | `waitFor({role, name}, timeoutMs)` checks a visible marker. The default is two seconds. Zero checks once. Maximum 30 seconds. |
 | Inspect pixels | `screenshot()` returns `{mimeType, data}` with base64 PNG. Do not log it. |
-| Propose | `observe()` lists available proposals. `observe(instruction)` selects at most one. No input is sent. |
+| Propose | `observe()` lists eligible proposals. `observe(instruction)` selects at most one. [Pass `actionIds`](ACTION-SCOPE.md) to constrain either form to an ordered subset. No input is sent. |
 | Execute | `execute(proposal)` binds the exact observed control for up to five seconds, once. `execute(id)` resolves the named rule anew. |
 | Resolve intent | `act(instruction, options)` matches an exact rule name or mode and name without inference. Other instructions use a constrained model decision or a validated local choice. |
 | Read known fields | `collect(fields)` converts by role and index or a unique prefix. Prefer this path for recurring layouts. |

@@ -228,7 +228,9 @@
         "experiments/setup.mjs",
         "experiments/personal-matrix.mjs",
         "test/personal-matrix.test.js",
-        "experiments/platform-files.mjs"
+        "experiments/platform-files.mjs",
+        "test/qualification.test.js",
+        "experiments/qualification.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/baseline.json",
@@ -237,7 +239,9 @@
         "docs/platform/PERSONAL-MATRIX.md",
         "docs/platform/results/personal-matrix.json",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/integration.json"
+        "docs/platform/results/integration.json",
+        "docs/platform/QUALIFICATION.md",
+        "docs/platform/results/qualification.json"
       ],
       "limitations": "The integrated ZIP passed MCP navigation, ownership, dropdowns, boundaries and file transfer. Both personal matrix reports retain their actual outcomes. Physical input, closed shadow roots and arbitrary native controls remain limited."
     },
@@ -258,12 +262,17 @@
         "experiments/scoped-chrome.mjs",
         "experiments/isolated.mjs",
         "experiments/platform-scroll.mjs",
-        "test/platform-grants.test.js"
+        "test/platform-grants.test.js",
+        "test/types/observe.ts",
+        "test/platform-session.test.js",
+        "experiments/action-scope.mjs"
       ],
       "benchmarks": [
         "docs/platform/SEMANTICS.md",
         "docs/platform/results/paired-fast.json",
-        "docs/platform/results/viewport.json"
+        "docs/platform/results/viewport.json",
+        "docs/platform/ACTION-SCOPE.md",
+        "docs/platform/results/action-scope.json"
       ],
       "limitations": "Top-level controls and bounded document scrolling only. Nested scrolling and cross-frame semantic actions remain unsupported. The original MCP visual path covers rendered frames."
     },
@@ -290,7 +299,9 @@
         "experiments/semantic-projection.mjs",
         "examples/try-objective.mjs",
         "test/extract-roles.test.js",
-        "test/types/extract-roles.ts"
+        "test/types/extract-roles.ts",
+        "test/types/observe.ts",
+        "experiments/action-scope.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/capture-methods.json",
@@ -298,7 +309,9 @@
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/reuse.json",
         "docs/platform/results/model-comparison.json",
-        "docs/platform/EXTRACT-ROLES.md"
+        "docs/platform/EXTRACT-ROLES.md",
+        "docs/platform/ACTION-SCOPE.md",
+        "docs/platform/results/action-scope.json"
       ],
       "limitations": "Role projections default to no labels and separately restrict model reads. Global traversal limits still apply. Authorized pixels may contain sensitive data. Hybrid tests use scripted vision and establish no accuracy advantage."
     },
@@ -318,7 +331,9 @@
         "test/platform-session.test.js",
         "experiments/scoped-chrome.mjs",
         "test/semantic-projection.test.js",
-        "examples/try-objective.mjs"
+        "examples/try-objective.mjs",
+        "test/types/observe.ts",
+        "experiments/action-scope.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/paired-fast.json",
@@ -327,7 +342,9 @@
         "docs/platform/results/model-comparison.json",
         "docs/platform/OBSERVE-STUDY.md",
         "docs/platform/results/observe-options.json",
-        "docs/platform/results/observe-formats.json"
+        "docs/platform/results/observe-formats.json",
+        "docs/platform/ACTION-SCOPE.md",
+        "docs/platform/results/action-scope.json"
       ],
       "limitations": "A permitted action can be wrong. Ambiguous, missing and truncated targets can abstain. Marker observations are application evidence. Consequential effects require independent receipts."
     },
@@ -653,13 +670,17 @@
         "experiments/native-startup-probe.mjs",
         "llms.txt",
         "examples/unique-field.mjs",
-        "examples/recurring-events.mjs"
+        "examples/recurring-events.mjs",
+        "test/qualification.test.js",
+        "experiments/qualification.mjs"
       ],
       "benchmarks": [
         "docs/platform/capabilities.json",
         "docs/platform/MINIMUM-NODE.md",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/integration.json"
+        "docs/platform/results/integration.json",
+        "docs/platform/QUALIFICATION.md",
+        "docs/platform/results/qualification.json"
       ],
       "limitations": "18 scoped methods, typed queue and port imports and CLI catalog are in source. No registry release. Confirm the matching source build and packaged examples before qualification."
     },
@@ -787,7 +808,9 @@
         "test/personal-matrix.test.js",
         "test/experiment-output.test.js",
         "deploy/worker/pool-capacity.mjs",
-        "experiments/fleet-fairness.mjs"
+        "experiments/fleet-fairness.mjs",
+        "test/qualification.test.js",
+        "experiments/qualification.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
@@ -810,7 +833,9 @@
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/integration.json",
         "docs/platform/results/pool-capacity.json",
-        "docs/platform/results/fleet-fairness.json"
+        "docs/platform/results/fleet-fairness.json",
+        "docs/platform/QUALIFICATION.md",
+        "docs/platform/results/qualification.json"
       ],
       "limitations": "Virtual desktop, private network denial, synthetic cost, local models and 45-minute browser soak recorded. Multi-hour trials running. Physical macOS interaction and real provider charges remain unmeasured."
     },
@@ -865,14 +890,18 @@
         "test/release-reader.test.js",
         "scripts/archive-reader.mjs",
         "test/experiment-output.test.js",
-        "test/personal-matrix.test.js"
+        "test/personal-matrix.test.js",
+        "test/qualification.test.js",
+        "experiments/qualification.mjs"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
         "docs/platform/results/image-qualification.json",
         "docs/platform/MINIMUM-NODE.md",
         "docs/platform/INTEGRATION.md",
-        "docs/platform/results/integration.json"
+        "docs/platform/results/integration.json",
+        "docs/platform/QUALIFICATION.md",
+        "docs/platform/results/qualification.json"
       ],
       "limitations": "Source release must be rebuilt from committed files. Hosted CI, native x64 qualification, store review and publication are outside the recorded results."
     },
@@ -1017,14 +1046,19 @@
         "test/personal-privacy.test.js",
         "test/semantic-projection.test.js",
         "experiments/semantic-projection.mjs",
-        "examples/try-port.mjs"
+        "examples/try-port.mjs",
+        "test/types/observe.ts",
+        "test/platform-session.test.js",
+        "experiments/action-scope.mjs"
       ],
       "benchmarks": [
         "docs/platform/results/shared.json",
         "docs/platform/results/platform-safety.json",
         "docs/platform/results/reuse.json",
         "docs/platform/SAFETY-TESTS.md",
-        "docs/platform/results/port.json"
+        "docs/platform/results/port.json",
+        "docs/platform/ACTION-SCOPE.md",
+        "docs/platform/results/action-scope.json"
       ],
       "limitations": "Mediated SDK and browser paths only. Authorized text and pixels can contain secrets. No universal redaction or control over custom adapters, other tools, client retention or provider copies after disclosure."
     },

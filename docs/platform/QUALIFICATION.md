@@ -96,5 +96,6 @@ Focused runner tests use synthetic files and processes, without launching browse
 node --test test/qualification.test.js test/personal-matrix.test.js
 ```
 
-Actual integrated browser execution is a separate release qualification step. Local
-fixture tests do not imply a completed integrated round or hosted CI success.
+All [26 integrated cases](results/qualification.json) passed on the clean
+`fbf5e1a` checkout. See [integration results](INTEGRATION.md) for the accompanying
+Node tests, exact archive hashes and earlier failures. Hosted CI is separate.
