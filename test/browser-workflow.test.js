@@ -106,3 +106,122 @@ test('cancellation before dispatch has a known cancelled outcome', async () => {
   assert.equal(result.state, 'cancelled');
   assert.equal(result.result.reason, 'CANCELLED');
 });
+
+test('navigation observation refusals settle before postcondition mismatch without replay', async () => {
+  const calls = [],
+    generations = [];
+  let screenshots = 0;
+  const client = {
+    close() {},
+    async call(op, args, options) {
+      calls.push(op);
+      generations.push(options.pauseGeneration);
+      if (op === 'screenshot' && ++screenshots <= 2) {
+        const error = Error('private pending navigation');
+        error.details = { code: 'OBSERVATION_REQUIRED', mayHaveExecuted: false };
+        throw error;
+      }
+      return { data, frame: 'fixture' };
+    },
+  };
+  const result = await executeWorkflow(
+    { checkpoint() {} },
+    { script: JSON.stringify({ ...base, finalSha256: '0'.repeat(64) }) },
+    'fixture',
+    new AbortController().signal,
+    { clientFactory: () => client, pauseGeneration: 'original-admission' },
+  );
+  assert.equal(result.state, 'needs_review');
+  assert.equal(result.result.reason, 'POSTCONDITION_FAILED');
+  assert.deepEqual(calls, ['open', 'screenshot', 'screenshot', 'screenshot', 'screenshot']);
+  assert(generations.every((value) => value === 'original-admission'));
+});
+test('read-only waiting never retries ownership, human-control, unknown or mutation errors', async () => {
+  for (const [op, code, noEffect] of [
+    ['screenshot', 'HUMAN_CONTROL', true],
+    ['screenshot', 'TARGET_OWNERSHIP_CONFLICT', true],
+    ['screenshot', 'OBSERVATION_REQUIRED', false],
+    ['workflowClick', 'OBSERVATION_REQUIRED', true],
+  ]) {
+    let failures = 0;
+    const client = {
+      close() {},
+      async call(method) {
+        if (method === op) {
+          failures++;
+          const error = Error('private');
+          error.details = { code, mayHaveExecuted: !noEffect };
+          throw error;
+        }
+        return { data, frame: 'fixture' };
+      },
+    };
+    const result = await executeWorkflow(
+      { checkpoint() {} },
+      {
+        script: JSON.stringify({
+          ...base,
+          steps: [{ action: 'click', sha256, x: 1, y: 1, origin: base.url }],
+        }),
+      },
+      'fixture',
+      new AbortController().signal,
+      { clientFactory: () => client },
+    );
+    assert.equal(failures, 1);
+    assert.equal(result.state, op === 'workflowClick' ? 'outcome_unknown' : 'failed');
+    assert(!JSON.stringify(result.result).includes('private'));
+  }
+});
+test('cancellation during pending-document observation prevents the next read and input', async () => {
+  const controller = new AbortController();
+  let calls = 0;
+  const client = {
+    close() {},
+    async call(op) {
+      calls++;
+      if (op === 'screenshot') {
+        controller.abort();
+        const error = Error('pending');
+        error.details = { code: 'OBSERVATION_REQUIRED', mayHaveExecuted: false };
+        throw error;
+      }
+      return { data, frame: 'fixture' };
+    },
+  };
+  const result = await executeWorkflow(
+    { checkpoint() {} },
+    { script: JSON.stringify(base) },
+    'fixture',
+    controller.signal,
+    { clientFactory: () => client },
+  );
+  assert.equal(result.state, 'cancelled');
+  assert.equal(calls, 2);
+});
+
+test('persistent observation refusal stops at its fixed attempt bound', async () => {
+  let reads = 0;
+  const client = {
+    close() {},
+    async call(op) {
+      if (op === 'screenshot') {
+        reads++;
+        const error = Error('pending');
+        error.details = { code: 'OBSERVATION_REQUIRED', mayHaveExecuted: false };
+        throw error;
+      }
+      return {};
+    },
+  };
+  const result = await executeWorkflow(
+    { checkpoint() {} },
+    { script: JSON.stringify(base) },
+    'fixture',
+    new AbortController().signal,
+    { clientFactory: () => client },
+  );
+  assert.equal(reads, 16);
+  assert.equal(result.state, 'failed');
+  assert.equal(result.result.reason, 'BROWSER_OPERATION_FAILED');
+});

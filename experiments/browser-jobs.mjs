@@ -123,7 +123,12 @@ try {
   assert.equal((await terminal(finalCheck)).result.verification.verified, true);
   const finalMismatch = randomUUID();
   await submit(finalMismatch, [{ action: 'observe' }], { finalSha256: '0'.repeat(64) });
-  assert.equal((await terminal(finalMismatch)).result.reason, 'POSTCONDITION_FAILED');
+  const finalMismatchStatus = await terminal(finalMismatch);
+  assert.equal(
+    finalMismatchStatus.result.reason,
+    'POSTCONDITION_FAILED',
+    JSON.stringify(finalMismatchStatus),
+  );
   const rejected = randomUUID();
   await submit(rejected, [{ ...steps[1], sha256: '0'.repeat(64) }]);
   const mismatch = await terminal(rejected);

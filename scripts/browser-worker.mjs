@@ -42,7 +42,11 @@ const queue = new ExecutionQueue(
   'browser',
 );
 if (mode === 'run')
-  await supervise(queue, new AttentionFirewall('browser'), 'screenshot', (job, signal) =>
-    executeWorkflow(queue, job, environment, signal),
+  await supervise(
+    queue,
+    new AttentionFirewall('browser'),
+    'screenshot',
+    (job, signal, pauseGeneration) =>
+      executeWorkflow(queue, job, environment, signal, { pauseGeneration }),
   );
 else queue.close();

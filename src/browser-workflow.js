@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
-import { BrowserClient } from './client.js';
+import { BrowserClient, browserPauseGeneration } from './client.js';
+import { setTimeout as delay } from 'node:timers/promises';
 const url = z.string().url().max(2048);
 const digest = z.string().regex(/^[0-9a-f]{64}$/);
 const point = {
@@ -30,13 +31,38 @@ export async function executeWorkflow(
   job,
   environment,
   signal,
-  { clientFactory = (options) => new BrowserClient(options) } = {},
+  {
+    clientFactory = (options) => new BrowserClient(options),
+    pauseGeneration = browserPauseGeneration(),
+  } = {},
 ) {
   const plan = workflowSchema.parse(JSON.parse(job.script));
   const deadline = AbortSignal.timeout(plan.budgetMs ?? 120000);
   signal = AbortSignal.any([signal, deadline]);
   const client = clientFactory({ environment, ephemeral: true });
   const frames = [];
+  // One admission generation covers the whole job, including observation waits.
+  // A pause followed by resume cannot silently authorize its continuation.
+  const call = (op, args = {}) => client.call(op, args, { signal, pauseGeneration });
+  async function observe() {
+    for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
+      try {
+        return await call('screenshot');
+      } catch (error) {
+        // Opening/navigation can acknowledge before Chrome clears pendingUrl.
+        // Re-observe only a definitively refused read. Never retry navigation,
+        // input, transport failures, human-control or ownership refusals.
+        if (
+          error.details?.code !== 'OBSERVATION_REQUIRED' ||
+          error.details.mayHaveExecuted !== false ||
+          attempt >= 15
+        )
+          throw error;
+        await delay(Math.min(50 * 2 ** Math.min(attempt, 3), 400), undefined, { signal });
+      }
+    }
+  }
   let opened = false;
   let mutationPending = false;
   let progress = 0;
@@ -44,7 +70,7 @@ export async function executeWorkflow(
   try {
     signal.throwIfAborted();
     mutationPending = true;
-    await client.call('open', { url: plan.url }, { signal });
+    await call('open', { url: plan.url });
     opened = true;
     mutationPending = false;
 
@@ -54,10 +80,10 @@ export async function executeWorkflow(
       verified = false;
       if (step.action === 'navigate') {
         mutationPending = true;
-        await client.call('navigate', { url: step.url }, { signal });
+        await call('navigate', { url: step.url });
         mutationPending = false;
       } else {
-        const shot = await client.call('screenshot', {}, { signal });
+        const shot = await observe();
         const sha256 = createHash('sha256').update(Buffer.from(shot.data, 'base64')).digest('hex');
         frames.push({ step: progress, sha256 });
         if (step.sha256 && sha256 !== step.sha256)
@@ -68,24 +94,27 @@ export async function executeWorkflow(
         if (step.action === 'verify') verified = true;
         if (['click', 'fill'].includes(step.action)) mutationPending = true;
         if (step.action === 'click')
-          await client.call(
-            'workflowClick',
-            { frame: shot.frame, x: step.x, y: step.y, origin: step.origin },
-            { signal },
-          );
+          await call('workflowClick', {
+            frame: shot.frame,
+            x: step.x,
+            y: step.y,
+            origin: step.origin,
+          });
         if (step.action === 'fill')
-          await client.call(
-            'workflowFill',
-            { frame: shot.frame, text: step.text, x: step.x, y: step.y, origin: step.origin },
-            { signal },
-          );
+          await call('workflowFill', {
+            frame: shot.frame,
+            text: step.text,
+            x: step.x,
+            y: step.y,
+            origin: step.origin,
+          });
       }
       mutationPending = false;
       queue.checkpoint(job, ++progress);
     }
     if (plan.finalSha256) {
       signal.throwIfAborted();
-      const shot = await client.call('screenshot', {}, { signal });
+      const shot = await observe();
       const sha256 = createHash('sha256').update(Buffer.from(shot.data, 'base64')).digest('hex');
       frames.push({ step: progress, sha256 });
       if (sha256 !== plan.finalSha256)
