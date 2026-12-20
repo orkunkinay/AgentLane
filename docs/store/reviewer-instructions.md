@@ -165,11 +165,20 @@ failed save, retried release and three extension worker restarts.
 The Optional SDK access checkbox is separate and disabled by default. Enable it
 only for a trusted test application. It allows bounded page text and control-label
 reads, screenshots, bounded scrolling and named-control operations in that application's owned tabs.
-SDK disclosure version 4 covers grouping visible labels by article and requires
-fresh consent for versions 1 and 2. Test with `node experiments/platform-records.mjs`.
+SDK disclosure version 4 covers grouping visible labels by article and local
+fingerprints for protected actions. Versions 1 through 3 require fresh consent.
+Test with `node experiments/setup.mjs` and `node experiments/platform-records.mjs`.
 Scrolling is disabled unless an operator sets a positive per-grant limit.
 Input values, credential controls and editable contents are excluded from semantic
 reads. Screenshots and ordinary page text can contain sensitive information.
+
+Run `node experiments/receipt-race.mjs` for the synthetic two-owner test.
+Matching extension and broker support for `scopedReceipts: 2` is required.
+Both owners approve the same protected operation. The test service must see
+one request. With two distinct keys the service must see two. The broker
+retains a fingerprint with the operation for local duplicate detection. The
+[receipt guide](../platform/REVIEW-RECEIPTS.md#shared-chrome-reservations)
+lists the fields, lifetime and limits of this check.
 
 An SDK review request appears in the trusted popup with the exact action, control
 and supplied input. Approve once or deny it. Approval binds the exact request and
@@ -207,9 +216,3 @@ Use synthetic labels to verify incomplete control lists stop planning. Proposal 
 Read SDK.md and CHECKPOINTS.md under docs/platform for the optional objective journal. It stores protected scope and operation metadata. Operator retirement removes execution details while preserving permanent duplicate-prevention tombstones. SQLite deletion does not promise secure erasure. The store extension does not install this journal, the worker pool, Chromium or its network isolation. Same-user local processes and shared authenticated account effects remain within the trusted operator boundary.
 
 Before release, run the documented source consent, scoped Chrome, planner and checkpoint tests against the exact candidate checkout. Preserve raw failures and bind evidence to the candidate hash. This checklist does not establish live provider quality, physical desktop non-interruption or published store status.
-
-## Receipt-enabled source review
-
-Verify that optional SDK version 4 requires a fresh separate decision after version 3, while visual disclosure remains version 4. Match the extension and broker scopedReceipts:2 handshake before receipt-enabled Chrome work.
-
-Receipt-enabled Chrome grants require matching extension and broker support for scopedReceipts:2. The local broker stores one additional SHA-256 fingerprint derived from the browser environment, tenant, user, origin and operator-chosen nonsecret receipt key. It links the fingerprint to the operation for duplicate detection and removes it with that terminal operation record under the existing 4,096-record journal limit. Raw fields are not stored in this fingerprint record. A trusted verifyReceipt caller receives operation IDs and phase, without page content. This is local bounded duplicate detection, not anonymization or a global exactly-once guarantee.

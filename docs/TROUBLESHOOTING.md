@@ -225,7 +225,8 @@ handback does not relax CSP. A human reload after release may be required.
 ## Optional SDK diagnostics
 
 `BROWSER_BRIDGE_UPGRADE_REQUIRED` means the SDK needs matching scoped protocol v2
-components. Article grouping also needs `scopedRecords: 1` and an explicit
+components. Chrome receipt rules need `scopedReceipts: 2` from the extension
+and broker. Article grouping also needs `scopedRecords: 1` and an explicit
 `records` grant. Check extension and source versions, finish old sessions, reload the
 source extension and restart the bridge. Open a new SDK session after accepting
 **Browser settings → Optional SDK access** version 4. The historical 0.1.1 archive supports
@@ -237,6 +238,11 @@ extension review or the isolated worker's operator callback. Page text cannot
 authorize an action. `HUMAN_CONTROL` requires explicit handback before observation
 or input. `GRANT_REVOKED` requires a new operator grant. Do not broaden permission
 or switch to desktop control to work around these refusals.
+
+`RECEIPT_CONFLICT` means another local request reserved this application
+operation. This request sent no input. Never change the key to bypass the
+reservation. Confirm the exact marker and [committed receipt](platform/REVIEW-RECEIPTS.md#application-verification)
+or ask the operator to reconcile the earlier attempt.
 
 `OPERATION_OUTCOME_UNKNOWN` requires checking the application's receipt before
 considering another mutation. Objective checkpoints preserve action history and
@@ -292,15 +298,3 @@ identifies a location constraint on the tested machine, not a universal OS diagn
 Finish sessions and review existing registrations before relocating installed files.
 Do not delete a live socket, grant Full Disk Access, or change Chrome security flags
 as a shortcut. Use Node >=22.13.0 and preserve absolute path consistency.
-
-## Optional SDK receipt consent renewal
-
-Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
-
-Receipt-enabled Chrome grants require matching extension and broker support for
-`scopedReceipts:2`. The broker retains a local operation fingerprint for duplicate
-detection under its existing bounded journal retention. Raw fields are not stored
-in that fingerprint record. Review the [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/)
-and [architecture](ARCHITECTURE.md#optional-sdk-receipt-consent-renewal) before
-renewing consent. A trusted receipt check returns IDs and phase, not page content.
-An unknown operation still requires application reconciliation before continuation.

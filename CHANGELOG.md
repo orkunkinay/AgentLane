@@ -9,6 +9,8 @@
 - [Application receipt rules](docs/platform/REVIEW-RECEIPTS.md#application-verification)
   require a trusted service check before and after reviewed input. The SDK
   holds subsequent input while verification is outstanding, including on resume.
+  The Chrome broker reserves each protected receipt across agents while
+  the journal retains its operation.
 - Named model permissions, usage and cost accounting, validated routine reuse
   and [operator checkpoints](docs/platform/CHECKPOINTS.md). Unknown operations
   require reconciliation. The [fixed-call pipe](docs/platform/PORT.md) can
@@ -56,8 +58,9 @@
 - Explicit human takeover/handback/release and session observation-only access in the
   extension popup, updated from lifecycle events rather than a polling timer.
 - Visual disclosure version 4 covers operation metadata, role summaries,
-  guarded clicks and transfers. SDK version 3 consent is separate and covers
-  grouping and scrolling. The native disclosure handshake remains version 2.
+  guarded clicks and transfers. Separate SDK disclosure version 4 covers
+  grouping, scrolling and local operation fingerprints. Earlier SDK users
+  must opt in again. The native disclosure handshake remains version 2.
   Node.js 22.13+ is required for the local broker.
 - Synthetic 1/2/5/10/20-client tests, server-side-effect acknowledgement-loss injection,
   expanded CI and security regressions. See docs/EVIDENCE.md for measured boundaries.

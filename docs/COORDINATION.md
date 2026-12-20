@@ -141,6 +141,13 @@ Screenshots can be recaptured; clicks, text, keys and navigation are not automat
 repeated. MCP cancellation before dispatch is safe; after dispatch it is uncertain
 and fences the socket/session. Cancellation is not rollback.
 
+Two owners can both see an absent application receipt before either acts.
+For a protected input the broker serializes only the local admission check
+and journal write. The first reservation wins. The second request receives
+`RECEIPT_CONFLICT` without dispatch, even with fresh approval. The operation
+fingerprint retires with its journal record. Check the application's ledger
+before continuing. See [scope and evidence](platform/REVIEW-RECEIPTS.md#application-verification).
+
 The 0.2.0 extension requires visual disclosure version 4 before normal setup.
 The separate SDK disclosure is version 4 and is off by default. The native
 handshake uses disclosure protocol 2 to enable journal retention. Legacy extensions remain usable without
@@ -237,9 +244,3 @@ compatibility and comparative baselines need separate evidence. See EVIDENCE.md 
 benchmark documentation for measured results and omissions.
 
 See [Browser session collaboration](BROWSER-COLLABORATION.md) for the current tool arguments and authentication workflow.
-
-## Optional SDK receipt consent renewal
-
-Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
-
-Receipt-enabled Chrome grants require matching extension and broker support for scopedReceipts:2. The local broker stores one additional SHA-256 fingerprint derived from the browser environment, tenant, user, origin and operator-chosen nonsecret receipt key. It links the fingerprint to the operation for duplicate detection and removes it with that terminal operation record under the existing 4,096-record journal limit. Raw fields are not stored in this fingerprint record. A trusted verifyReceipt caller receives operation IDs and phase, without page content. This is local bounded duplicate detection, not anonymization or a global exactly-once guarantee.

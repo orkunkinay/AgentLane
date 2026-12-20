@@ -26,6 +26,8 @@ Screenshots, files, site addresses and visible or typed text can contain sensiti
 
 Chrome keeps website choices, consent versions, interaction restrictions and random environment and stop markers locally. Trusted browser-session memory can retain opaque ownership and handoff data, including temporary tabs held for release. The extension keeps no screenshot history. Decision expiry does not guarantee immediate deletion of in-memory review data. The local bridge keeps a bounded recovery journal of operation metadata without page content, URLs, screenshots or typed text.
 
+For an action with an application receipt, a trusted application checks the state of the operation using the approved identifiers. That check receives no page contents. The broker stores a fingerprint of the browser environment, tenant, user, origin and nonsecret receipt key to prevent repeats. It removes the fingerprint with the operation under the local 4,096-record limit. Other profiles and services can still affect the same account.
+
 AgentLane operates no hosted AI, advertising or screenshot collection service. Optional local SDK checkpoints and self-hosted collection workers are separate from this extension. Their operators manage dependencies, isolation and retained results.
 
 This listing draft describes the 0.2.0 source candidate. The historical 0.1.1 submission has different controls and permissions.
@@ -38,5 +40,3 @@ https://orkunkinay.github.io/AgentLane/privacy/
 
 Source and support
 https://github.com/orkunkinay/AgentLane
-
-Optional SDK version 4 requires fresh separate acceptance for local receipt fingerprints used in duplicate detection. Visual consent stays at version 4. The broker retains a SHA-256 fingerprint of the browser environment, tenant, user, origin and nonsecret receipt key with its operation, pruning both under the existing 4,096-record journal limit. Trusted receipt checks return IDs and phase without page contents. This does not promise anonymization or global exactly-once execution.

@@ -193,19 +193,8 @@ unconfirmed. See [runtime qualification](platform/MINIMUM-NODE.md). Do not grant
 filesystem permissions or weaken Chrome security to recover.
 
 Matching 0.2.0 source uses visual disclosure version 4 and optional SDK disclosure
-version 4. The latter covers bounded page reads, scrolling and grouped article
-fields. An explicitly trusted SDK application supplies its own scoped grants and
+version 4. The latter covers bounded page reads, scrolling, grouped article
+fields and local receipt fingerprints. Earlier SDK users must review it again.
+An explicitly trusted SDK application supplies its own scoped grants and
 model configuration. This differs from the visual MCP client route. Updating a
 checkout does not update installed extension code, an active host or MCP process.
-
-## Optional SDK receipt consent renewal
-
-Optional SDK disclosure version 4 requires a fresh separate decision for earlier SDK users and covers local operation fingerprints for duplicate detection. Visual disclosure stays at version 4.
-
-Receipt-enabled Chrome grants require matching extension and broker support for
-`scopedReceipts:2`. The broker retains a local operation fingerprint for duplicate
-detection under its existing bounded journal retention. Raw fields are not stored
-in that fingerprint record. Review the [privacy policy](https://orkunkinay.github.io/AgentLane/privacy/)
-and [architecture](ARCHITECTURE.md#optional-sdk-receipt-consent-renewal) before
-renewing consent. A trusted receipt check returns IDs and phase, not page content.
-An unknown operation still requires application reconciliation before continuation.
