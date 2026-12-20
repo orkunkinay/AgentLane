@@ -21,6 +21,8 @@ const recovery = {
     'Check objective identity, policy, profile, store ownership and attempt state.',
   VERIFICATION_REQUIRED:
     'Input was acknowledged. Wait for the expected marker or reconcile the application receipt before continuing.',
+  RECEIPT_REQUIRED:
+    'Check the exact operation in the trusted application ledger. Wait for committed evidence before continuing. Never retry input on a missing or uncertain receipt.',
   HUMAN_CONTROL: 'Wait for explicit handback. Do not capture during private entry.',
   FOCUS_ISOLATION_UNSUPPORTED: 'Wait for a safe background workspace or request a human handoff.',
   SESSION_BUSY: 'Finish the current operation or use another independent session.',
