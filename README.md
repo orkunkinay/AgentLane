@@ -44,6 +44,13 @@ independent effects and a checkpoint. Try `node scripts/platform.mjs capabilitie
 for machine-readable operations or `node scripts/platform.mjs schema` for
 the grant format. Start coding agents at [llms.txt](llms.txt).
 
+For a known next step, use `observe(undefined, { actionIds: ['details'] })`
+to inspect a permitted subset of existing action rules without inference. Proposals follow
+the listed order. Unknown or duplicate IDs are rejected. This
+narrows the decision surface and does not add authority. Inspect the returned
+proposal, execute it once and verify the application result. Controls sharing
+multiple declared input rules require an explicit `execute(id)` decision.
+
 [Architecture](docs/ARCHITECTURE.md) · [Capability comparison](docs/platform/STAGEHAND.md) ·
 [Validation and limitations](docs/VALIDATION.md) · [Implementation inventory](docs/platform/inventory.json)
 

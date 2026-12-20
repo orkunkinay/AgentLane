@@ -62,8 +62,8 @@ before starting new work. [Checkpoint retirement and rollback](platform/CHECKPOI
 cover permanent ID reservations and older readers.
 
 To roll back, finish sessions and retain all private state for review. Restore the
-known working source and lockfile in the original installation path, run `npm ci`
-and its tests, reload the matching unpacked extension, then restart its bridge and
+known working source and lockfile in the original installation path, run `npm ci --ignore-scripts`
+and its documented build and tests, reload the matching unpacked extension, then restart its bridge and
 MCP clients. Use a fresh lane. Do not reset a dirty checkout or delete journals to
 make an older version start. Unsupported journal versions fail closed. Select a
 new private state directory for an incompatible older bridge, configured consistently
