@@ -697,3 +697,26 @@ modify installed copies or establish browser/physical-human acceptance. Workspac
 authority, frame consumption and commit fencing continue to be enforced outside the
 native computation helper. Full repository regression status must be reported
 separately from these focused results.
+
+## 2026-12-22 transient child-frame diagnostic
+
+A disposable Chromium 159.0.8154.6 page added 30 cross-origin iframes and removed
+these at staggered 7 ms intervals. Both loopback origins were explicitly allowed.
+Run `node experiments/transient-frames.mjs` to repeat the workload. The fixture
+records only internal failure classes and counts. It does not use a personal
+profile or measure physical focus.
+
+The original workload failed browser request interception and then child-frame
+preparation overwrote its diagnosis with an embedded select-picker error. Child
+preparation now preserves an existing owner failure. The repeated fixture
+reported the original browser safety interception failure, 25 rejected child
+preparations and a refused screenshot. No input was retried and no protection was
+disabled. This improves failure attribution. Recovery for rapidly disappearing
+frames remains unresolved and the session must still be released for review.
+
+Two regression tests verify that an existing interception error survives child
+preparation and that a surviving child's picker-installation failure still stops
+the owner. All 93 lane tests and all 760 repository tests passed. The disposable
+browser-boundaries experiment completed with zero forbidden-origin hits. These
+results do not prove the exact cause of any external Reddit failure or universal
+iframe recovery.

@@ -501,7 +501,9 @@ export class Lane {
     preparation
       .catch(() => {
         if (generation !== this.generation) return;
-        owner.failed =
+        // A preceding interception failure can reject child preparation too.
+        // Preserve that diagnosis instead of replacing it with a picker error.
+        owner.failed ??=
           'Could not protect an embedded select picker; close the session and reload the extension.';
       })
       .finally(() => {

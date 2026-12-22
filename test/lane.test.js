@@ -2145,3 +2145,47 @@ test('the offer control waits for completion at the displayed origin before publ
   await lane.offer('a', undefined, expected);
   assert.equal(await lane.shareable(s), true);
 });
+
+test('child preparation preserves the original safety failure and continues blocking input', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const owner = f.lane.sessions.get('a');
+  const failure =
+    'Browser safety interception failed; release this tab for human review. No operation will be replayed.';
+  f.lane.safety.prepare = async () => {
+    owner.failed = failure;
+    throw Error('Interception failure');
+  };
+  await assert.rejects(
+    f.lane.attachFrame(
+      { tabId: 1 },
+      {
+        sessionId: 'child-frame',
+        targetInfo: { type: 'iframe' },
+      },
+    ),
+    /Interception failure/,
+  );
+  assert.equal(owner.failed, failure);
+  await assert.rejects(f.run('a', 'screenshot'), /Browser safety interception failed/);
+  assert.equal(owner.preparations.size, 0);
+});
+
+test('a surviving child preparation failure still stops the owner', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  f.lane.preparePicker = async () => {
+    throw Error('Picker installation failed');
+  };
+  await assert.rejects(
+    f.lane.attachFrame(
+      { tabId: 1 },
+      {
+        sessionId: 'child-frame',
+        targetInfo: { type: 'iframe' },
+      },
+    ),
+    /Picker installation failed/,
+  );
+  await assert.rejects(f.run('a', 'screenshot'), /Could not protect an embedded select picker/);
+});

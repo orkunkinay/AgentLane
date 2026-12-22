@@ -319,3 +319,13 @@ explicit `allowLaneSelection` fallback stages capture only from the start page t
 the owned tab and back, without activating the window. Input requires a final fresh
 frame after the target is inactive again. These checks do not certify physical
 non-interruption across arbitrary sites or desktop states.
+
+### Embedded frame preparation after an interception failure
+
+The source preserves the first session failure when preparing an embedded frame
+also fails. A browser safety interception error can therefore be the cause of a
+later picker preparation refusal. Release the affected session for human review
+and inspect the site's live state before continuing. No interrupted operation is
+replayed. Rapidly disappearing cross-origin frames remain a known failure case.
+Developers can reproduce this with `node experiments/transient-frames.mjs` in a
+disposable profile. See the dated evidence entry for the tested scope.
