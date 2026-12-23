@@ -1,5 +1,8 @@
 # Set up AgentLane from the Chrome Web Store
 
+For a matching source release, start with [agent-led setup](ONBOARDING.md).
+
+
 Use macOS, Google Chrome 134+ and Node.js 22.13.0 or newer. The store download installs the
 **extension only**. You also need the source checkout, local native bridge and an
 MCP client on the same Mac. Keep the checkout at its installed path.

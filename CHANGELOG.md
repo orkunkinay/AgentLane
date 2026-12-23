@@ -2,6 +2,10 @@
 
 ## 0.2.0 — unreleased source
 
+- [Agent-led onboarding](docs/ONBOARDING.md) configures Codex or Claude Code from
+  a trusted checkout with resumable stage checks, read-only MCP verification,
+  verified ZIP acquisition and a separate offline SDK smoke.
+
 - [Background handback](docs/platform/TAKEOVER-SCOPE.md) now refuses
   input and navigation on selected tabs. An explicit return can switch
   from the held tab to the verified workspace start page. Offers wait

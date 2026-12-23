@@ -2,7 +2,13 @@
 
 <img src="extension/icons/logo.png" alt="AgentLane logo" width="120">
 
-**Your AI agent wants to use Chrome. So do you.**
+**Give your agent AgentLane. Let your agent set it up.**
+
+Give Codex or Claude Code the [repository URL](https://github.com/orkunkinay/AgentLane)
+and ask it to install AgentLane and configure its own MCP connection. Setup
+reports what it can do and prompts you when Chrome requires permission or
+disclosure consent. Start with the [agent-led installation guide](docs/ONBOARDING.md)
+or follow the [manual steps](#first-time-installation).
 
 Keep working in your signed-in Chrome while several agents use their own tabs.
 They share the profile's logins and account effects. You can pause a single tab,

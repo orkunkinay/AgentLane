@@ -1,5 +1,8 @@
 # Manual install: latest repository changes
 
+For a matching source release, start with [agent-led setup](ONBOARDING.md).
+
+
 The [Chrome Web Store version](STORE-SETUP.md) is recommended for routine use.
 A manual unpacked installation lets you try repository changes before a store
 release. Those changes may not have completed Chrome Web Store review and can be
