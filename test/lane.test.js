@@ -2189,3 +2189,153 @@ test('a surviving child preparation failure still stops the owner', async () => 
   );
   await assert.rejects(f.run('a', 'screenshot'), /Could not protect an embedded select picker/);
 });
+
+async function embeddedFrame() {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const owner = f.lane.sessions.get('a');
+  const shot = await f.run('a', 'screenshot');
+  const source = { tabId: owner.tabId };
+  const event = (method, p, from = source) => f.lane.safety.event(from, method, p);
+  const add = () => event('Page.frameAttached', { frameId: 'child', parentFrameId: 'parent' });
+  const remove = (reason = 'remove') => event('Page.frameDetached', { frameId: 'child', reason });
+  const detach = (sessionId = 'frame-session') =>
+    event('Target.detachedFromTarget', { targetId: 'child', sessionId });
+  const start = () =>
+    f.lane.attachFrame(source, {
+      sessionId: 'frame-session',
+      targetInfo: { type: 'iframe', targetId: 'child' },
+    });
+  await add();
+  return { ...f, owner, shot, add, remove, detach, start, event };
+}
+
+test('exact child removal releases a lost debugger callback and invalidates old input', async () => {
+  const f = await embeddedFrame();
+  const { promise, resolve } = Promise.withResolvers();
+  const { promise: entered, resolve: started } = Promise.withResolvers();
+  const original = f.lane.api.debugger.sendCommand;
+  const child = [];
+  f.lane.api.debugger.sendCommand = (to, method, p) => {
+    if (!to.sessionId) return original(to, method, p);
+    child.push(method);
+    started();
+    return promise;
+  };
+  const preparing = f.start();
+  await entered;
+  await f.detach();
+  assert.equal(f.owner.preparations.size, 1);
+  await f.remove();
+  await preparing;
+  resolve({});
+  await new Promise(setImmediate);
+  assert.equal(f.owner.preparations.size, 0);
+  assert.deepEqual(child, ['Network.setBypassServiceWorker']);
+  assert.ok(!f.owner.failed);
+  await assert.rejects(f.run('a', 'click', { x: 5, y: 6, frame: f.shot.frame }));
+  assert.ok((await f.run('a', 'screenshot')).frame);
+  assert.ok(!f.calls.some(([m]) => m.startsWith('Input.')));
+});
+
+test('a missing child session needs matching removal and detach even when the events arrive late', async () => {
+  for (const mode of [
+    'gone',
+    'swap',
+    'wrong-session',
+    'new-frame',
+    'other-tab',
+    'no-detach',
+    'other-error',
+    'control-changed',
+  ]) {
+    const f = await embeddedFrame();
+    const orig = f.lane.api.debugger.sendCommand;
+    const error =
+      mode === 'other-error'
+        ? 'Missing permission'
+        : '{"code":-32001,"message":"Session with given id not found."}';
+    f.lane.api.debugger.sendCommand = async (to, m, p) => {
+      if (!to.sessionId) return orig(to, m, p);
+      const events = async () => {
+        if (mode === 'control-changed') f.owner.controlEpoch++;
+        if (mode === 'other-tab')
+          await f.event(
+            'Page.frameDetached',
+            { frameId: 'child', reason: 'remove' },
+            { tabId: 999 },
+          );
+        else await f.remove(mode === 'swap' ? 'swap' : 'remove');
+        if (mode === 'new-frame') await f.add();
+        if (mode !== 'no-detach')
+          await f.detach(mode === 'wrong-session' ? 'second-frame' : 'frame-session');
+      };
+      if (mode === 'gone') setTimeout(events, 1);
+      else await events();
+      throw Error(error);
+    };
+    if (mode === 'gone') {
+      await f.start();
+      assert.ok(!f.owner.failed);
+      assert.equal(f.owner.frame, null);
+    } else {
+      await assert.rejects(f.start(), undefined, mode);
+      assert.match(f.owner.failed, /embedded select picker/, mode);
+    }
+  }
+});
+
+test('only an approved document for the same removed child can discard an invalid interception ID', async () => {
+  for (const mode of [
+    'removed',
+    'during',
+    'active',
+    'main',
+    'swap',
+    'other',
+    'denied',
+    'auth',
+    'subresource',
+    'replaced',
+    'nested',
+    'evicted',
+    'timeout',
+  ]) {
+    const f = await embeddedFrame();
+    const original = f.lane.api.debugger.sendCommand;
+    const methods = [];
+    f.lane.api.debugger.sendCommand = async (to, method, p) => {
+      if (!method.startsWith('Fetch.')) return original(to, method, p);
+      methods.push(method);
+      if (mode === 'during') await f.remove();
+      throw Error(
+        mode === 'timeout'
+          ? 'Safety interception timed out'
+          : '{"code":-32602,"message":"Invalid InterceptionId."}',
+      );
+    };
+    if (!['active', 'during'].includes(mode)) await f.remove(mode === 'swap' ? 'swap' : 'remove');
+    if (mode === 'replaced') await f.add();
+    if (mode === 'evicted')
+      for (let i = 0; i < 128; i++)
+        await f.event('Page.frameAttached', { frameId: 'extra' + i, parentFrameId: 'parent' });
+    await f.event(
+      mode === 'auth' ? 'Fetch.authRequired' : 'Fetch.requestPaused',
+      {
+        frameId: mode === 'main' ? 'parent' : mode === 'other' ? 'sibling' : 'child',
+        requestId: 'req',
+        resourceType: mode === 'subresource' ? 'Image' : 'Document',
+        request: { url: mode === 'denied' ? 'https://outside.test/' : 'https://example.com/frame' },
+      },
+      mode === 'nested' ? { tabId: 1, sessionId: 'nested' } : undefined,
+    );
+    if (mode === 'removed' || mode === 'during') {
+      assert.ok(!f.owner.failed);
+      assert.deepEqual(methods, ['Fetch.continueRequest']);
+      assert.equal(f.owner.frame, null);
+    } else {
+      assert.match(f.owner.failed, /Browser safety interception failed/, mode);
+      if (mode === 'denied') assert.ok(methods.every((m) => m === 'Fetch.failRequest'));
+    }
+  }
+});

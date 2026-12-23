@@ -720,3 +720,38 @@ the owner. All 93 lane tests and all 760 repository tests passed. The disposable
 browser-boundaries experiment completed with zero forbidden-origin hits. These
 results do not prove the exact cause of any external Reddit failure or universal
 iframe recovery.
+
+## 2026-12-23 removed child frames
+
+Two disposable loopback workloads on Chromium 159.0.8154.6 reproduced a
+session stop at fa84f19. The first loses an allowed child document's Fetch
+interception ID when the page removes the iframe. The second can lose a child
+debugger session during preparation. The browser can report a missing session
+or leave a command without its callback. Reproduce without a personal profile
+using either of these commands.
+
+```sh
+node experiments/transient-frames.mjs
+node experiments/transient-frames.mjs --overlap
+```
+
+The first page creates 30 iframes with removals at 7 ms intervals. The second
+creates 18 and starts removals after 40 ms at 3 ms intervals. Both use two
+explicitly allowed loopback origins. Timing affects which race occurs. Check
+the reported child starts and confirmed removals before interpreting a pass.
+
+The fix tracks up to 128 children per owner. Recovery requires a matching
+browser removal in the same control epoch. Retiring a pending child setup also
+requires detachment of its exact debugger session. The owner discards its last
+observation. No input is retried. Renderer swaps alone, stale ownership, request
+denials, unknown errors and live child failures do not qualify.
+
+Three runs of each workload returned a new screenshot with zero pending or
+failed child preparations. The first had 21–24 preparations and 8–20 confirmed
+removals per run. The second had 18 preparations and 12–18 confirmations.
+All 768 repository tests passed under normal macOS permissions. The disposable
+dropdown and browser-boundary experiments passed with zero forbidden-origin
+hits in the latter. The MCP navigation probe preserved the simulated user's
+field and selected tab in 30 concurrent renderer rounds. It did not measure
+physical focus, user input or a live account. A similar picker message on an
+external site does not establish that these races caused it.

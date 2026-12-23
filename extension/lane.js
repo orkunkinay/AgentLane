@@ -41,6 +41,11 @@ function stopped() {
 }
 
 class PendingDocument extends CoordinationError {}
+class ChildSessionGone extends Error {
+  constructor() {
+    super('The browser no longer has the child debugger session.');
+  }
+}
 
 // Only this module holds real Chrome tab IDs. Never accept one from an agent.
 export class Lane {
@@ -486,15 +491,62 @@ export class Lane {
     const [id, owner] = entry;
     if (this.accessStopped || owner.releaseOnly) return;
     const generation = owner.generation;
+    const target = params.targetInfo.targetId;
+    const child = source.sessionId ? undefined : this.safety.child(owner, target);
+    // A debugger command can lose its callback when Chrome destroys a child.
+    // Only its specific pending preparation can race confirmed removal.
+    let retirement, drain;
+    if (child && params.sessionId && !child.session) {
+      child.session = params.sessionId;
+      retirement = new Promise((resolve) => {
+        // Give a queued callback (including a real preparation error) priority
+        // over our missing-callback path. A retired frame is never resumed.
+        child.finish = () => {
+          drain ??= setTimeout(() => resolve(child), 0);
+        };
+      });
+    }
     const preparation = (async () => {
       await this.owned(id);
-      const frame = { tabId: source.tabId, childSessionId: params.sessionId, generation, owner };
+      const frame = {
+        tabId: source.tabId,
+        childSessionId: params.sessionId,
+        generation,
+        owner,
+        retirement,
+        child,
+      };
       await this.safety.prepare(frame);
       await this.preparePicker(frame);
       await this.owned(id);
       // Only child frames of an owned tab are resumed; never attach to another tab.
       await this.command(frame, 'Runtime.runIfWaitingForDebugger');
-    })();
+    })().catch(async (error) => {
+      // Chrome may reject the pending debugger command just before sending
+      // the removal events. Continue fencing the tab while waiting for proof.
+      if (!retirement || !(error instanceof ChildSessionGone)) throw error;
+      if (!(child.detached && child.removed)) {
+        let timer;
+        try {
+          await Promise.race([
+            retirement,
+            new Promise((r) => {
+              timer = setTimeout(r, 60);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      // A removed, detached iframe has no renderer to prepare or resume.
+      if (
+        child.detached &&
+        child.session === params.sessionId &&
+        this.safety.confirmRemoval(owner, target, child)
+      )
+        return;
+      throw error;
+    });
     owner.preparations ??= new Set();
     owner.preparations.add(preparation);
     this.framePreparations.add(preparation);
@@ -507,6 +559,10 @@ export class Lane {
           'Could not protect an embedded select picker; close the session and reload the extension.';
       })
       .finally(() => {
+        if (retirement) {
+          clearTimeout(drain);
+          delete child.finish;
+        }
         owner.preparations.delete(preparation);
         this.framePreparations.delete(preparation);
       });
@@ -622,6 +678,7 @@ export class Lane {
       (method === 'Runtime.callFunctionOn' && !['followHere', 'semantic'].includes(operation?.op));
     if (effect || (method === 'Page.captureScreenshot' && operation?.inputFrame))
       this.requireBackground(owner, tab);
+    if (s.retirement && s.child.detached && s.child.removed) throw new ChildSessionGone();
     let timer;
     try {
       if (operation && effect) operation.dispatched = true;
@@ -640,6 +697,7 @@ export class Lane {
       }
       const result = await Promise.race([
         dispatch,
+        ...(s.retirement ? [s.retirement] : []),
         new Promise((_, reject) => {
           timer = setTimeout(() => {
             const failure =
@@ -672,8 +730,15 @@ export class Lane {
           'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
         );
       this.assertOwner(s);
+      if (s.retirement && result === s.child) throw new ChildSessionGone();
       return result;
     } catch (e) {
+      if (e instanceof ChildSessionGone) throw e;
+      if (
+        s.retirement &&
+        e?.message === '{"code":-32001,"message":"Session with given id not found."}'
+      )
+        throw new ChildSessionGone();
       const error = Error(method + ': ' + e.message);
       error.details = e.details;
       throw error;

@@ -34,6 +34,8 @@ export class BrowserSafety {
   constructor(lane) {
     this.lane = lane;
     this.rulesTail = Promise.resolve();
+    // Browser events only. Never persist child identities across ownership changes.
+    this.children = new WeakMap();
   }
   rules(execute) {
     const next = this.rulesTail.then(execute);
@@ -106,6 +108,7 @@ export class BrowserSafety {
     });
   }
   async prepare(s) {
+    if (!s.childSessionId) this.children.delete(s);
     await this.lane.command(s, 'Network.setBypassServiceWorker', { bypass: true });
     await this.lane.command(s, 'Fetch.enable', {
       handleAuthRequests: true,
@@ -115,9 +118,64 @@ export class BrowserSafety {
       ],
     });
   }
+  // A detached debugger session by itself may just be a renderer swap.
+  // Remember only children reported by the tab's own Page domain. Missing,
+  // out-of-order or evicted evidence preserves the normal fail-closed path.
+  trackChild(s, method, p) {
+    let children = this.children.get(s);
+    if (
+      method === 'Page.frameAttached' &&
+      p.frameId &&
+      p.parentFrameId &&
+      p.frameId !== p.parentFrameId
+    ) {
+      if (!children) this.children.set(s, (children = new Map()));
+      children.delete(p.frameId);
+      if (children.size >= 128) children.delete(children.keys().next().value);
+      children.set(p.frameId, { epoch: s.controlEpoch });
+    } else if (method === 'Page.frameDetached') {
+      const child = children?.get(p.frameId);
+      if (child && p.reason === 'remove') {
+        child.removed = true;
+        if (child.detached) child.finish?.();
+      } else if (child?.removed || p.reason !== 'swap') children?.delete(p.frameId);
+    } else if (method === 'Target.detachedFromTarget') {
+      const child = children?.get(p.targetId);
+      if (child && p.sessionId && p.sessionId === child.session) {
+        child.detached = true;
+        if (child.removed) child.finish?.();
+      }
+    }
+  }
+  child(s, id) {
+    const child = this.children.get(s)?.get(id);
+    if (child && child.epoch === s.controlEpoch) return child;
+  }
+  confirmRemoval(s, id, witness) {
+    if (
+      !witness?.removed ||
+      this.child(s, id) !== witness ||
+      s.failed ||
+      s.detached ||
+      s.suspended ||
+      s.releaseOnly ||
+      s.authReturn ||
+      this.lane.cancelled?.has(s.session) ||
+      s.control !== 'AGENT_CONTROL' ||
+      this.lane.accessStopped ||
+      this.lane.sessions.get(s.session) !== s ||
+      this.lane.generation !== s.generation
+    )
+      return false;
+    this.lane.invalidate(s.tabId, 'Chrome removed a child frame');
+    return true;
+  }
   async event(source, method, p, notifySetup = () => {}) {
     if (
       ![
+        'Page.frameAttached',
+        'Page.frameDetached',
+        'Target.detachedFromTarget',
         'Fetch.requestPaused',
         'Fetch.authRequired',
         'Page.fileChooserOpened',
@@ -128,11 +186,26 @@ export class BrowserSafety {
     const lane = this.lane;
     const s = [...lane.sessions.values()].find((s) => s.tabId === source.tabId);
     if (!s) return;
+    if (
+      ['Page.frameAttached', 'Page.frameDetached', 'Target.detachedFromTarget'].includes(method)
+    ) {
+      if (!source.sessionId) this.trackChild(s, method, p);
+      return;
+    }
+    const child =
+      !source.sessionId &&
+      method === 'Fetch.requestPaused' &&
+      p.resourceType === 'Document' &&
+      p.requestId
+        ? this.child(s, p.frameId)
+        : undefined;
     const mode = s.scope ? 'selected' : lane.mode,
       origins = s.scope ? [s.scope.origin] : lane.origins;
     // Interception responses must still deny unsafe requests when human focus/control
     // fences normal commands. Only the exact current capability may be addressed.
+    let attempted;
     const send = async (method, params) => {
+      attempted = method;
       if (lane.sessions.get(s.session) !== s || s.generation !== lane.generation) return;
       let timer;
       try {
@@ -243,7 +316,17 @@ export class BrowserSafety {
           await send('Fetch.continueRequest', { requestId: p.requestId });
         }
       }
-    } catch {
+    } catch (error) {
+      // An approved child request may already have been cancelled by Chrome.
+      // Never ignore a failed denial, a live frame, a modal, or a timeout.
+      if (
+        ['Fetch.continueRequest', 'Fetch.continueResponse', 'Fetch.fulfillRequest'].includes(
+          attempted,
+        ) &&
+        error?.message === '{"code":-32602,"message":"Invalid InterceptionId."}' &&
+        this.confirmRemoval(s, p.frameId, child)
+      )
+        return;
       changed = true;
       s.failed =
         'Browser safety interception failed; release this tab for human review. No operation will be replayed.';

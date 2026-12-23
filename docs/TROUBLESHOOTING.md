@@ -326,6 +326,13 @@ The source preserves the first session failure when preparing an embedded frame
 also fails. A browser safety interception error can therefore be the cause of a
 later picker preparation refusal. Release the affected session for human review
 and inspect the site's live state before continuing. No interrupted operation is
-replayed. Rapidly disappearing cross-origin frames remain a known failure case.
-Developers can reproduce this with `node experiments/transient-frames.mjs` in a
-disposable profile. See the dated evidence entry for the tested scope.
+replayed.
+
+Current source can continue after Chrome confirms removal of a previously
+observed child in two narrow cases. An allowed document interception may lose
+its request ID. A child being prepared may also lose its debugger connection
+when Chrome detaches that exact session. Get a fresh observation before any
+further input. If removal is uncertain or the session still reports failure,
+stop and release it. Do not bypass a picker guard or retry a possible write.
+Developers can run `node experiments/transient-frames.mjs` with and without
+`--overlap` in a disposable profile. See the 2026-12-23 evidence entry.
