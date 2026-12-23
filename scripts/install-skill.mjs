@@ -1,4 +1,4 @@
-import { cp, lstat, mkdir } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,7 +33,21 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 await mkdir(dirname(destination), { recursive: true });
-await cp(source, destination, { recursive: true, errorOnExist: true, force: false });
+const staging = await mkdtemp(join(dirname(destination), '.agentlane-skill-'));
+try {
+  const staged = join(staging, 'skill');
+  await cp(source, staged, { recursive: true, errorOnExist: true, force: false });
+  // An existing nonempty custom skill cannot be replaced by rename.
+  try {
+    await lstat(destination);
+    throw Error('Skill already exists. Review it before replacing it.');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  await rename(staged, destination);
+} finally {
+  await rm(staging, { recursive: true, force: true });
+}
 console.log(`Installed AgentLane skill at ${destination}`);
 console.log(
   target === 'claude'

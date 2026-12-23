@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict';
+import { execFile, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { promisify } from 'node:util';
+import { acquireSource } from '../scripts/acquire-source.mjs';
+import { options } from '../scripts/setup.mjs';
+
+const exec = promisify(execFile);
+const node = process.execPath;
+const source = resolve('.');
+const id = 'a'.repeat(32);
+const sha = (buffer) => createHash('sha256').update(buffer).digest('hex');
+const stubs = `#!${node}
+const fs = require('node:fs');
+const p = process.env.HOME + '/.fixture-mcp.json';
+const [group, action, ...args] = process.argv.slice(2);
+if (group === '--version') process.exit(0);
+if (group !== 'mcp') process.exit(70);
+if (action === 'get') {
+  if (fs.existsSync(p)) process.stdout.write(fs.readFileSync(p));
+  else { console.error("Error: No MCP server named 'agentlane' found."); process.exitCode = 1; }
+} else if (action === 'add') {
+  const [command, ...serverArgs] = args.slice(args.indexOf('--') + 1);
+  fs.writeFileSync(p, JSON.stringify({name:'agentlane',enabled:true,transport:{type:'stdio',command,args:serverArgs}}),{flag:'wx',mode:0o600});
+} else if (action === 'remove') fs.unlinkSync(p);
+else process.exit(71);
+`;
+const claudeStub = `#!${node}
+const fs = require('node:fs');
+const p = process.env.HOME + '/.claude.json';
+const [group, action, scope, user, name, ...args] = process.argv.slice(2);
+if (group === '--version') process.exit(0);
+if (group !== 'mcp' || scope !== '--scope' || user !== 'user' || name !== 'agentlane')
+  process.exit(70);
+const config = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p)) : {};
+config.mcpServers ||= {};
+if (action === 'add' && args[0] === '--' && !config.mcpServers.agentlane) {
+  config.mcpServers.agentlane = { type:'stdio', command: args[1], args:args.slice(2), env:{} };
+} else if (action === 'remove') delete config.mcpServers.agentlane;
+else process.exit(71);
+fs.writeFileSync(p, JSON.stringify(config), {mode:0o600});
+`;
+async function temp(t) {
+  const path = await realpath(await mkdtemp(join(tmpdir(), 'al-onboard-')));
+  t.after(() => rm(path, { recursive: true, force: true }));
+  return path;
+}
+test('schema defaults to read-only personal status and rejects unknown options or invalid targets', () => {
+  assert.equal(options([]).command, 'status');
+  for (const args of [
+    ['setup', '--mode', 'personalish'],
+    ['setup', '--extension-id', '../escape'],
+    ['setup', '--browser-path', 'relative'],
+    ['setup', '--wait', '301'],
+    ['setup', ' extra'],
+  ])
+    assert.throws(() => options(args));
+});
+async function fixture(t) {
+  const dir = await temp(t);
+  const checkout = join(dir, 'checkout');
+  const fakeHome = join(dir, 'user');
+  const bin = join(dir, 'bin');
+  await Promise.all([checkout, fakeHome, bin].map((path) => mkdir(path, { mode: 0o700 })));
+  for (const name of ['scripts', 'src', 'skills', 'extension', 'package.json', 'package-lock.json'])
+    await cp(join(source, name), join(checkout, name), { recursive: true });
+  await symlink(join(source, 'node_modules'), join(checkout, 'node_modules'), 'dir');
+  await writeFile(join(bin, 'codex'), stubs, { mode: 0o700 });
+  await writeFile(join(bin, 'claude'), claudeStub, { mode: 0o700 });
+  async function run(...args) {
+    const result = await exec(node, ['scripts/setup.mjs', ...args, '--json'], {
+      cwd: checkout,
+      timeout: 20000,
+      env: { HOME: fakeHome, PATH: bin + ':' + process.env.PATH, TMPDIR: dir },
+    }).catch((error) => {
+      assert.equal(error.code, 2, error.stderr);
+      return error;
+    });
+    return JSON.parse(result.stdout);
+  }
+  return { checkout, fakeHome, bin, run };
+}
+
+test('offline dry-run reports absent dependencies without invoking npm', async (t) => {
+  const f = await fixture(t);
+  await rm(join(f.checkout, 'node_modules'));
+  const result = await f.run('setup', '--mode', 'sdk', '--offline', '--dry-run');
+  assert.equal(result.problem.code, 'DEPENDENCIES_MISSING');
+  await assert.rejects(readFile(join(f.checkout, '.agentlane-setup.lock', 'owner')), {
+    code: 'ENOENT',
+  });
+});
+
+test('dependency certificate and registry failures are classified with no raw diagnostics', async (t) => {
+  const f = await fixture(t);
+  await rm(join(f.checkout, 'node_modules'));
+  for (const [failure, code] of [
+    ['SELF_SIGNED_CERT_IN_CHAIN', 'DEPENDENCY_TLS'],
+    ['E403', 'DEPENDENCY_NETWORK'],
+  ]) {
+    const npm = join(f.bin, 'npm');
+    await writeFile(
+      npm,
+      '#!/bin/sh\nprintf "%s\\n" "' + failure + ' PRIVATE_FIXTURE_TEXT" >&2\nexit 1\n',
+      { mode: 0o700 },
+    );
+    const result = await f.run('setup', '--mode', 'sdk', '--offline');
+    assert.equal(result.problem.code, code);
+    assert(!JSON.stringify(result).includes('PRIVATE_FIXTURE_TEXT'));
+  }
+});
+
+test('personal setup resumes after missing bridge, prevents competing runs and removes only owned entries', async (t) => {
+  const supported =
+    process.platform === 'darwin' &&
+    (await readFile('/Applications/Google Chrome.app/Contents/Info.plist').then(
+      () => true,
+      () => false,
+    ));
+  const f = await fixture(t);
+  const ext = ['--extension-id', id, '--extension-version', '0.2.0'];
+  if (!supported) {
+    if (process.platform !== 'darwin')
+      assert.equal((await f.run('setup', ...ext)).problem.code, 'PERSONAL_UNSUPPORTED');
+    else t.skip('Chrome app prerequisite unavailable on this macOS test host');
+    return;
+  }
+  assert.equal(
+    (await f.run('setup', '--extension-id', id, '--extension-version', '0.1.1')).problem.code,
+    'EXTENSION_VERSION_MISMATCH',
+  );
+  const lock = join(f.fakeHome, '.agentlane-setup.lock');
+  await mkdir(lock);
+  assert.equal((await f.run('setup', ...ext)).problem.code, 'SETUP_LOCKED');
+  await rm(lock, { recursive: true });
+  assert.equal((await f.run('setup', ...ext, '--dry-run')).state, 'planned');
+  await assert.rejects(readFile(join(f.fakeHome, '.fixture-mcp.json')), { code: 'ENOENT' });
+  await writeFile(
+    join(f.fakeHome, '.fixture-mcp.json'),
+    JSON.stringify({ transport: { type: 'http' } }),
+    { mode: 0o600 },
+  );
+  assert.equal((await f.run('setup', ...ext)).problem.code, 'MCP_CONFLICT');
+  await rm(join(f.fakeHome, '.fixture-mcp.json'));
+  const host = join(
+    f.fakeHome,
+    'Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json',
+  );
+  const runtime = join(f.fakeHome, '.agentlane');
+  assert.equal((await f.run('setup', ...ext)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const before = await readFile(host);
+  assert.deepEqual(JSON.parse(before).allowed_origins, ['chrome-extension://' + id + '/']);
+  assert.equal((await f.run('repair', ...ext)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.deepEqual(await readFile(host), before);
+  const owned = JSON.parse(await readFile(join(runtime, 'setup-codex.json')));
+  assert.equal(owned.owned.host, sha(before));
+  assert.equal((await f.run('uninstall', ...ext, '--revert')).state, 'removed');
+  await assert.rejects(readFile(host), { code: 'ENOENT' });
+  await assert.rejects(readFile(join(f.fakeHome, '.fixture-mcp.json')), { code: 'ENOENT' });
+  assert(await readFile(join(runtime, 'native-host')));
+  assert.deepEqual(JSON.parse(await readFile(join(runtime, 'setup-codex.json'))).owned, {});
+  const claude = ['--client', 'claude', ...ext];
+  const config = join(f.fakeHome, '.claude.json');
+  await writeFile(config, JSON.stringify({ mcpServers: { other: { type: 'http' } } }), {
+    mode: 0o600,
+  });
+  assert.equal((await f.run('setup', ...claude)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const result = JSON.parse(await readFile(config)).mcpServers;
+  assert.equal(result.agentlane.type, 'stdio');
+  assert.equal(result.other.type, 'http');
+  assert.equal((await f.run('uninstall', ...claude, '--revert')).state, 'removed');
+  assert.deepEqual(JSON.parse(await readFile(config)).mcpServers, { other: { type: 'http' } });
+});
+
+test('offline artifact acquisition checks digest and selected revision before returning source', async (t) => {
+  const r = await temp(t);
+  const directory = join(r, 'input');
+  await mkdir(directory);
+  const data = {
+    'package.json': '{"version":"0.2.0"}',
+    'package-lock.json': '{"version":"0.2.0"}',
+    'sbom.cdx.json': '{}',
+    'THIRD-PARTY-NOTICES.txt': 'fixture',
+  };
+  const row = (path) => ({ path, bytes: Buffer.byteLength(data[path]), sha256: sha(data[path]) });
+  const revision = 'a'.repeat(40);
+  data['source-provenance.json'] = JSON.stringify({
+    format: 2,
+    sourceCommit: revision,
+    sourceDirty: false,
+    lockSha256: sha(data['package-lock.json']),
+    files: ['package.json', 'package-lock.json'].map(row),
+    generated: ['sbom.cdx.json', 'THIRD-PARTY-NOTICES.txt'].map(row),
+  });
+  for (const [path, bytes] of Object.entries(data)) await writeFile(join(directory, path), bytes);
+  const zip = join(r, 'source.zip');
+  execFileSync(
+    '/usr/bin/python3',
+    [
+      '-c',
+      'import sys,zipfile,os\nwith zipfile.ZipFile(sys.argv[1],"w") as z:\n for n in os.listdir("."): z.write(n)',
+      zip,
+    ],
+    { cwd: directory },
+  );
+  const sum = sha(await readFile(zip));
+  const dest = join(r, 'installation');
+  await assert.rejects(acquireSource(zip, '0'.repeat(64), revision, dest), /ZIP_DIGEST/);
+  await assert.rejects(acquireSource(zip, sum, 'b'.repeat(40), dest), /revision differs/);
+  const receipt = await acquireSource(zip, sum, revision, dest);
+  assert.equal(receipt.revisionMatched, true);
+  assert.equal(receipt.files, 5);
+  const original = await readFile(join(dest, 'package.json'));
+  await assert.rejects(acquireSource(zip, sum, revision, dest), { code: 'EEXIST' });
+  assert.deepEqual(await readFile(join(dest, 'package.json')), original);
+});

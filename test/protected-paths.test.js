@@ -83,7 +83,12 @@ test(
     const checkout = join(home, 'Desktop/private-checkout');
     await mkdir(join(checkout, 'scripts'), { recursive: true });
     await mkdir(join(checkout, 'src'));
-    for (const name of ['install-host.mjs', 'host-paths.mjs', 'protected-paths.mjs'])
+    for (const name of [
+      'install-host.mjs',
+      'host-paths.mjs',
+      'protected-paths.mjs',
+      'native-launcher.mjs',
+    ])
       await copyFile('scripts/' + name, join(checkout, 'scripts', name));
     await writeFile(join(checkout, 'src/native-host.js'), '// Synthetic installation target');
     const state = join(home, 'state'),

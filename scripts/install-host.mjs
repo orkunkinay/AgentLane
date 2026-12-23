@@ -1,12 +1,24 @@
-import { mkdir, writeFile, chmod, access, lstat, rename, rm } from 'node:fs/promises';
+import {
+  mkdir,
+  writeFile,
+  readFile,
+  chmod,
+  access,
+  lstat,
+  rename,
+  link,
+  rm,
+} from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { HOST_NAME, browsers, requireNode } from './host-paths.mjs';
+import { nativeLauncher } from './native-launcher.mjs';
 import { protectedPathAdvisory } from './protected-paths.mjs';
 
 const args = process.argv.slice(2);
 const browserFlag = args.find((a) => a.startsWith('--browser='))?.slice('--browser='.length);
+const preserveLauncher = args.includes('--preserve-launcher');
 const [id, explicitDir] = args.filter((a) => !a.startsWith('--'));
 const usage = `Usage: node scripts/install-host.mjs <extension-id> [manifest-directory] [--browser=${Object.keys(browsers()).join('|')}]`;
 if (!/^[a-p]{32}$/.test(id || '')) throw Error(usage);
@@ -40,7 +52,6 @@ if (!info.isDirectory() || info.isSymbolicLink() || info.uid !== process.getuid(
   throw Error('Unsafe native host directory');
 await chmod(runtime, 0o700);
 const launcher = join(runtime, 'native-host');
-const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
 const source = resolve('src/native-host.js');
 const locationAdvisory = await protectedPathAdvisory([
   { role: 'node', path: process.execPath },
@@ -50,39 +61,37 @@ const locationAdvisory = await protectedPathAdvisory([
 if (locationAdvisory) console.warn(locationAdvisory);
 // Chrome starts the host without a shell profile, so nvm/asdf shims are not on PATH.
 // Prefer the exact Node that ran this installer, then well-known locations, then PATH.
-const script = `#!/bin/sh
-export AGENTLANE_STATE_DIR=${quote(runtime)}
-NODE=${quote(process.execPath)}
-if [ ! -x "$NODE" ]; then
-  for candidate in /opt/homebrew/bin/node /usr/local/bin/node "$(command -v node)"; do
-    if [ -n "$candidate" ] && [ -x "$candidate" ]; then NODE="$candidate"; break; fi
-  done
-fi
-if [ ! -x "$NODE" ]; then
-  echo "AgentLane: Node.js was not found (it may have been upgraded or removed). Follow docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge; review and back up the existing registration before reinstalling." >&2
-  exit 127
-fi
-if [ ! -f ${quote(source)} ]; then
-  echo "AgentLane: source checkout moved. Follow docs/MANUAL-SETUP.md#repair-a-moved-or-outdated-bridge from the current checkout; review and back up the existing registration before reinstalling." >&2
-  exit 127
-fi
-exec "$NODE" ${quote(source)} "$@"
-`;
-// One launcher serves every browser manifest, so replace it atomically.
+const script = nativeLauncher(runtime, process.execPath, source);
+// The setup path can reuse an exact launcher left by an interrupted registration.
+let reuse = false;
 try {
   const existing = await lstat(launcher);
   if (!existing.isFile() || existing.uid !== process.getuid())
     throw Error('Unsafe native host launcher');
+  if (preserveLauncher) {
+    if (
+      existing.nlink !== 1 ||
+      (existing.mode & 0o777) !== 0o700 ||
+      existing.size !== Buffer.byteLength(script) ||
+      (await readFile(launcher, 'utf8')) !== script
+    )
+      throw Error('Existing native host launcher differs');
+    reuse = true;
+  }
 } catch (e) {
   if (e.code !== 'ENOENT') throw e;
 }
-const staged = launcher + '.' + process.pid;
-await writeFile(staged, script, { mode: 0o700, flag: 'wx' });
-await chmod(staged, 0o700);
-await rename(staged, launcher).catch(async (e) => {
-  await rm(staged, { force: true });
-  throw e;
-});
+if (!reuse) {
+  const staged = launcher + '.' + process.pid;
+  await writeFile(staged, script, { mode: 0o700, flag: 'wx' });
+  try {
+    await chmod(staged, 0o700);
+    if (preserveLauncher) await link(staged, launcher);
+    else await rename(staged, launcher);
+  } finally {
+    await rm(staged, { force: true });
+  }
+}
 await mkdir(dir, { recursive: true });
 await writeFile(
   target,

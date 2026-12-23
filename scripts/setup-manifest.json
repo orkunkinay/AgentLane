@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/orkunkinay/AgentLane",
+  "entrypoint": "node scripts/setup.mjs",
+  "minimumNode": "22.13.0",
+  "personal": {
+    "platform": "darwin",
+    "architectures": ["arm64", "x64"],
+    "minimumChrome": 134,
+    "clients": ["codex", "claude"],
+    "storeExtensionId": "mpiigaljakpfmmihkahppdaaccmpgmmk",
+    "freshClientSessionRequired": true
+  },
+  "stages": [
+    "discovery",
+    "compatibility",
+    "download",
+    "dependencies",
+    "extension",
+    "nativeBridge",
+    "mcp",
+    "skills",
+    "permissions",
+    "verification",
+    "ready"
+  ],
+  "guide": "docs/ONBOARDING.md"
+}

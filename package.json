@@ -9,6 +9,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "setup": "node scripts/setup.mjs setup",
+    "setup:status": "node scripts/setup.mjs status",
     "test": "node --test --test-concurrency=4 test/*.test.js",
     "test:browser": "node experiments/browser.mjs",
     "test:personal": "node experiments/personal-matrix.mjs",
