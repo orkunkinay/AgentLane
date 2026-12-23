@@ -158,11 +158,6 @@ test('personal setup resumes after missing bridge, prevents competing runs and r
   assert.deepEqual(await readFile(host), before);
   const owned = JSON.parse(await readFile(join(runtime, 'setup-codex.json')));
   assert.equal(owned.owned.host, sha(before));
-  assert.equal((await f.run('uninstall', ...ext, '--revert')).state, 'removed');
-  await assert.rejects(readFile(host), { code: 'ENOENT' });
-  await assert.rejects(readFile(join(f.fakeHome, '.fixture-mcp.json')), { code: 'ENOENT' });
-  assert(await readFile(join(runtime, 'native-host')));
-  assert.deepEqual(JSON.parse(await readFile(join(runtime, 'setup-codex.json'))).owned, {});
   const claude = ['--client', 'claude', ...ext];
   const config = join(f.fakeHome, '.claude.json');
   await writeFile(config, JSON.stringify({ mcpServers: { other: { type: 'http' } } }), {
@@ -172,8 +167,17 @@ test('personal setup resumes after missing bridge, prevents competing runs and r
   const result = JSON.parse(await readFile(config)).mcpServers;
   assert.equal(result.agentlane.type, 'stdio');
   assert.equal(result.other.type, 'http');
+  const firstRemoval = await f.run('uninstall', ...ext, '--revert');
+  assert.equal(firstRemoval.state, 'removed');
+  assert(firstRemoval.result.retained.includes(host));
+  assert.deepEqual(await readFile(host), before);
+  await assert.rejects(readFile(join(f.fakeHome, '.fixture-mcp.json')), { code: 'ENOENT' });
   assert.equal((await f.run('uninstall', ...claude, '--revert')).state, 'removed');
   assert.deepEqual(JSON.parse(await readFile(config)).mcpServers, { other: { type: 'http' } });
+  assert.equal((await f.run('uninstall', ...ext, '--revert')).state, 'removed');
+  await assert.rejects(readFile(host), { code: 'ENOENT' });
+  assert(await readFile(join(runtime, 'native-host')));
+  assert.deepEqual(JSON.parse(await readFile(join(runtime, 'setup-codex.json'))).owned, {});
 });
 
 test('offline artifact acquisition checks digest and selected revision before returning source', async (t) => {

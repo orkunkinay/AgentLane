@@ -387,6 +387,10 @@ async function personal(opts, stage, preview, mutate, installDeps) {
     'agentlane-browser',
   );
   const ledger = join(runtime, 'setup-' + opts.client + '.json');
+  const peerLedger = join(
+    runtime,
+    'setup-' + (opts.client === 'codex' ? 'claude' : 'codex') + '.json',
+  );
   const lock = join(home, '.agentlane-setup.lock');
   for (const path of [runtime, dirname(target), dirname(skill)]) await safeParents(path);
   const chrome = '/Applications/Google Chrome.app/Contents/Info.plist';
@@ -539,13 +543,17 @@ async function personal(opts, stage, preview, mutate, installDeps) {
       await removeOwned('skill', skill, existingSkill, existingSkill === receipt.owned.skill, () =>
         rm(skill, { recursive: true }),
       );
+      const peer = await json(peerLedger);
+      const bridgeInUse = peer?.bridgeInUse || Boolean(await info(join(runtime, 'browser.sock')));
       await removeOwned(
         'host',
         target,
         host.registered,
-        host.registered && receipt.owned.host === hash(await file(target)),
+        host.registered && !bridgeInUse && receipt.owned.host === hash(await file(target)),
         () => rm(target),
       );
+      receipt.bridgeInUse = Boolean(mcp && !removed.includes(opts.client + ' MCP entry'));
+      await save();
       return { removed: true, entriesRemoved: removed, retained };
     }
     if (opts['dry-run']) return { planned: true };
@@ -592,6 +600,10 @@ async function personal(opts, stage, preview, mutate, installDeps) {
         'SKILL_UPDATE_REQUIRED',
         'Back up the earlier skill before installing the matching copy.',
       );
+    if (mutate && !receipt.bridgeInUse) {
+      receipt.bridgeInUse = true;
+      await save();
+    }
     await stage('verification', () =>
       mcpVerify(false).catch(() =>
         stop('MCP_START_FAILED', 'Run npm run doctor and inspect the configured Node executable.'),

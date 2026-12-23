@@ -760,7 +760,8 @@
         "examples/recurring-events.mjs",
         "test/qualification.test.js",
         "experiments/qualification.mjs",
-        "test/types/receipts.ts"
+        "test/types/receipts.ts",
+        "test/onboarding.test.js"
       ],
       "benchmarks": [
         "docs/platform/capabilities.json",
@@ -771,7 +772,8 @@
         "docs/platform/results/qualification.json",
         "docs/platform/results/qualification-31-release-source.json",
         "docs/platform/results/release-checks.json",
-        "docs/platform/results/qualification-31-final.json"
+        "docs/platform/results/qualification-31-final.json",
+        "docs/ONBOARDING.md"
       ],
       "limitations": "The extracted macOS arm64 source passed declared type, discovery and example checks. The eight MCP tools and 18 scoped SDK methods carry different authority. No registry release or remote general-purpose API."
     },
@@ -990,13 +992,15 @@
         "docs/platform/RELEASE.md",
         "docs/platform/SOURCE-INTEGRITY.md",
         "docs/platform/DEPLOYMENT.md",
-        "docs/platform/OPERATIONS.md"
+        "docs/platform/OPERATIONS.md",
+        "test/onboarding.test.js"
       ],
       "benchmarks": [
         "docs/platform/results/receipt-race.json",
         "docs/platform/INTEGRATION.md",
         "docs/platform/results/qualification-31-release-source.json",
-        "docs/platform/results/qualification-31-final.json"
+        "docs/platform/results/qualification-31-final.json",
+        "docs/ONBOARDING.md"
       ],
       "limitations": "The static pages passed all 12 local previews. Handback and homepage layouts were visually reviewed at 390 and 1440 pixels. Store media and submission records remain historical. No live website or account changes."
     },
@@ -1030,7 +1034,8 @@
         "test/release-source.test.js",
         "docs/platform/SOURCE-INTEGRITY.md",
         "scripts/verify-source.mjs",
-        "scripts/entrypoint.mjs"
+        "scripts/entrypoint.mjs",
+        "test/onboarding.test.js"
       ],
       "benchmarks": [
         "docs/platform/RELEASE.md",
@@ -1049,7 +1054,8 @@
         "docs/platform/results/personal-matrix.json",
         "docs/platform/results/current-images.json",
         "docs/platform/results/release-checks.json",
-        "docs/platform/results/qualification-31-final.json"
+        "docs/platform/results/qualification-31-final.json",
+        "docs/ONBOARDING.md"
       ],
       "limitations": "Private local qualification covers two Node runtimes on macOS arm64, fresh source builds, checked ZIP contents, dependency scans and migration fixtures. Hosted CI, native AMD64 testing, publisher identity, store review and publication are separate gates."
     },

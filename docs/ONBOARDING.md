@@ -71,6 +71,9 @@ entries with a completed ownership receipt.
 Finish active sessions before removal. Run `uninstall --dry-run` with the same
 client, ID and version, then `uninstall --revert` to remove unchanged owned
 entries. Chrome registration, client entry and skill are checked separately.
+The native registration is retained while the other client uses it or the
+bridge socket exists. Close the workspace and rerun removal for the original
+installing client once both clients have stopped using it.
 The shared launcher, browser data, existing installations and journals remain
 available for manual inspection. Remove the extension from its Chrome profile
 separately. For versioned changes, review the [upgrade and rollback
@@ -126,8 +129,10 @@ See [Playwright browser provisioning](https://playwright.dev/docs/browsers).
 Use `node --test test/onboarding.test.js` for disposable installer and
 acquisition checks. The personal fixture substitutes client CLIs in a temporary
 home and checks the transition to waiting when no Chrome bridge is connected.
+On macOS arm64, separate temporary homes also passed real CLI setup, repair and
+removal with Codex CLI 0.179.0 and Claude Code 2.1.346. Registry and certificate
+refusals use synthetic npm diagnostics in the regression suite.
 
 Run `node experiments/setup-smoke.mjs` with the Playwright Chromium fixture installed
-to check positive status through the native host and real extension. It does not
-establish permission handling in a real profile or physical
-non-interruption. For the latter use the headed [acceptance protocol](VALIDATION.md).
+to check positive status through the native host and real extension. Physical input, real-profile consent and browser permissions remain to be
+qualified independently. For the latter use the headed [acceptance protocol](VALIDATION.md).
