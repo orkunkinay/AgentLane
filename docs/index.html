@@ -112,7 +112,7 @@ npm run example:objective</code></pre><button type="button" class="copy" data-co
             <thead><tr><th>Surface</th><th>Status</th><th>Notes</th></tr></thead>
             <tbody>
               <tr><td>macOS + Google Chrome</td><td><span class="tag ok">Supported</span></td><td>Tested on Chrome 157 (normal profile) and Chrome for Testing 159 (disposable).</td></tr>
-              <tr><td>Node.js</td><td><span class="tag ok">Supported</span></td><td>22 or newer.</td></tr>
+              <tr><td>Node.js</td><td><span class="tag ok">Supported</span></td><td>22.13 or newer.</td></tr>
               <tr><td>Codex (MCP, stdio)</td><td><span class="tag ok">Supported</span></td><td>Full protocol path tested. Does not replace Codex's native computer use.</td></tr>
               <tr><td>Claude Code (MCP, stdio)</td><td><span class="tag ok">Supported</span></td><td>Verified on 2.1.326: registration, tool discovery and an open → screenshot → close run.</td></tr>
               <tr><td>Other stdio MCP clients</td><td><span class="tag unk">Untested</span></td><td>Expected to work: standard tool and image content. Coordinate reading depends on the model.</td></tr>
@@ -136,7 +136,8 @@ npm run example:objective</code></pre><button type="button" class="copy" data-co
         <p class="req"><b>0.2.0 source is unreleased.</b> The last store build tested here was 0.1.1. Check your installed version in Chrome. See the <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/COORDINATION.md" rel="noopener">multi-agent scheduling, logical recovery, operation semantics and human takeover guide</a>. Updating this checkout does not update an installed extension.</p>
         <section id="install">
           <h2>Install</h2>
-          <p>Give your coding agent the AgentLane repository URL and ask it to set up its own MCP connection. <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/ONBOARDING.md">Agent-led installation for Codex and Claude Code</a>. Manual setup follows below.</p>
+          <p>Give Codex CLI or Claude Code the <a href="../#install">setup request</a>. <a href="https://github.com/orkunkinay/AgentLane/blob/main/docs/ONBOARDING.md">Guided installation</a> requires matching versions. Check the AgentLane card in <code>chrome://extensions</code>. If it shows 0.1.1, use the manual store steps below. To try 0.2.0 source, you can <a href="#manual-install">load the matching unpacked copy</a> with its own ID.</p>
+          <p>Already connected? <a href="../#first-read">Read a public page while you write</a>.</p>
           <p class="req">Choose a permanent checkout such as <code>~/Developer/AgentLane</code>. Keep both the code and the Node executable outside Desktop, Documents and Downloads. On macOS, the native host can stall before reading files there. The launcher and MCP configuration use absolute paths.</p>
           <h3 id="install-1">1. Get the code and verify it</h3>
           <div class="code"><pre><code>git clone https://github.com/<wbr>orkunkinay/AgentLane.git

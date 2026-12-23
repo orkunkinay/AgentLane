@@ -3,6 +3,7 @@
 ## Install and configure your client
 
 - Start with docs/ONBOARDING.md and scripts/setup-manifest.json in a trusted checkout. Clone the canonical repository to a permanent path outside macOS protected folders.
+- Compare the operator's reported extension version with extension/manifest.json. For a mismatch stop the guided install. Explain the separate store guide and the optional unpacked build with its own ID. Never substitute a version to pass the check.
 - Run node scripts/setup.mjs setup --client codex --dry-run --json. Use claude for Claude Code. Read the structured action, get the extension ID and version from the intended Chrome profile, then run setup with --extension-id and --extension-version.
 - Ask the user to approve Chrome permissions and AgentLane disclosure when prompted. Rerun with --wait 120. Once ready, start a fresh session and call lane_open with action status.
 - Use --mode sdk for a disposable browser check and --offline with a seeded npm cache. See the onboarding guide for verified ZIP acquisition and recovery.

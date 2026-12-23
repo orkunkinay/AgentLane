@@ -2,16 +2,26 @@
 
 <img src="extension/icons/logo.png" alt="AgentLane logo" width="120">
 
-**Give your agent AgentLane. Let your agent set it up.**
+**Your AI agents want to use Chrome. So do you.**
 
-Give Codex or Claude Code the [repository URL](https://github.com/orkunkinay/AgentLane)
-and ask it to install AgentLane and configure its own MCP connection. Setup
-reports what it can do and prompts you when Chrome requires permission or
-disclosure consent. Start with the [agent-led installation guide](docs/ONBOARDING.md)
-or follow the [manual steps](#first-time-installation).
+I built AgentLane so you can keep writing while one agent checks the preview
+and another reads the ticket. Each gets a separate tab in your signed-in Chrome.
 
-Keep working in your signed-in Chrome while several agents use their own tabs.
-They share the profile's logins and account effects. You can pause a single tab,
+On a Mac with Chrome 134+ and Node.js 22.13+, give **Codex CLI or Claude Code** this request.
+
+```text
+Help me set up https://github.com/orkunkinay/AgentLane for this client.
+Follow docs/ONBOARDING.md and start with the dry run. Show me what will
+change before installing. Leave Chrome permissions and sign-in to me.
+```
+
+[Agent-led setup](docs/ONBOARDING.md) requires the extension version to match
+your checkout. If your Chrome card shows 0.1.1, use the
+[store guide](docs/STORE-SETUP.md) for that build. To try the 0.2.0 preview,
+you can [load its matching extension](docs/MANUAL-SETUP.md) with Developer mode.
+Already connected? [Try a first read](#use-agentlane-if-it-is-already-installed).
+
+Tabs share the profile's logins and account effects. You can pause a single tab,
 take over for private input, or [stop access for this profile](docs/platform/STOP.md).
 The shared agent window must stay unminimized and unfocused. Opening a held tab
 for assistance focuses that window and pauses its other agents too.
@@ -88,13 +98,20 @@ are not universally isolated. [Read the evidence and failures.](docs/EVIDENCE.md
    flows requiring the original tab still need takeover.
 2. Use a conversation with the AgentLane MCP tools enabled. After first-time
    installation, start a fresh conversation to discover the tools.
-3. Paste a task such as:
+3. For a first read, allow `https://orkunkinay.github.io` under **Selected websites**
+   before starting any task. Give your agent this request, then keep typing in
+   your own window.
 
    ```text
-   Use the agentlane-browser skill. Open https://www.google.com and search for
-   “Chrome DevTools Protocol”. Use AgentLane lane tools and screenshots only.
-   Show me the result, then close your owned tab.
+   Use only AgentLane. Check your connection, then read the opening headline
+   at https://orkunkinay.github.io/AgentLane/ in your own tab. Return the
+   headline and its link. If blocked, stop. No desktop control, sign-in or
+   changes. Close only your task tab when done.
    ```
+
+   Check the answer against the [live page](https://orkunkinay.github.io/AgentLane/).
+   Did you keep your place in your draft? Next time, try asking for a build
+   number and its source on a preview you have permission to use.
 
 On current source, the AgentLane toolbar badge counts tabs waiting for you.
 Open the popup to see **Action needed**. When the site provides a verified

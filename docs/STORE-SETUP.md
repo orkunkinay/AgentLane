@@ -1,7 +1,10 @@
 # Set up AgentLane from the Chrome Web Store
 
-For a matching source release, start with [agent-led setup](ONBOARDING.md).
-
+Check the AgentLane card in `chrome://extensions`. When its version matches
+your checkout, you can start with [agent-led setup](ONBOARDING.md).
+The 0.2.0 guided installer stops if you enter 0.1.1. The manual steps here
+are for the store route. Store users should rely only on features present in
+their installed version.
 
 Use macOS, Google Chrome 134+ and Node.js 22.13.0 or newer. The store download installs the
 **extension only**. You also need the source checkout, local native bridge and an
@@ -38,12 +41,13 @@ In a terminal:
 git clone https://github.com/orkunkinay/AgentLane.git
 cd AgentLane
 npm ci --ignore-scripts
-# Complete source validation on macOS requires Xcode Command Line Tools.
-npm run build:native
-npm test
 node scripts/install-host.mjs mpiigaljakpfmmihkahppdaaccmpgmmk
 npm run doctor
 ```
+
+For optional full source validation, install Xcode Command Line Tools and run
+`npm run build:native` followed by `npm test`. The visual Chrome bridge does
+not require these development helpers.
 
 If you already have the checkout, use it instead of cloning again. If the installer
 reports **Manifest exists**, follow the migration section below before retrying.

@@ -108,6 +108,24 @@ for (const page of ['index.html', 'docs/index.html'])
   )
     problems.push(`${page}: Node ${nodeMinimum} requirement missing or outdated`);
 const manifest = JSON.parse(await readFile('extension/manifest.json', 'utf8'));
+// A matching footer does not make a stale requirement in the install table safe.
+const nodeRow = html['docs/index.html'].match(/<tr>\s*<td>Node\.js<\/td>(.*?)<\/tr>/s)?.[1];
+if (!nodeRow?.replace(/<[^>]*>/g, ' ').includes(`${nodeMinimum} or newer`))
+  problems.push(`docs: Node.js support table must specify ${nodeMinimum} or newer`);
+
+const setup = JSON.parse(await readFile('scripts/setup-manifest.json', 'utf8'));
+if (
+  setup.minimumNode !== pkg.engines.node.replace(/^>=/, '') ||
+  setup.personal.storeExtensionId !== storeId
+)
+  problems.push('setup: site requirements disagree with setup manifest');
+for (const page of ['index.html', 'docs/index.html']) {
+  const install = html[page].split('id="install"')[1]?.split('<ol')[0] || '';
+  if (!install.includes(GH + 'blob/main/' + setup.guide))
+    problems.push(`${page}: no agent setup guide at the installation step`);
+  if (!install.includes(manifest.version))
+    problems.push(`${page}: show the required extension version before setup`);
+}
 for (const perm of manifest.permissions)
   if (!html['docs/index.html'].includes(`<code>${perm}</code>`))
     problems.push(`docs: extension permission ${perm} undocumented`);
@@ -115,6 +133,7 @@ for (const perm of manifest.permissions)
 for (const script of [
   'install-host.mjs',
   'install-skill.mjs',
+  'setup.mjs',
   'demo-server.mjs',
   'concurrency-demo.mjs',
 ])

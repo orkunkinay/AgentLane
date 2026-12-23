@@ -5,15 +5,33 @@ and ask it to install AgentLane and configure its own client. The agent-facing
 entry point is [llms.txt](../llms.txt). The [setup manifest](../scripts/setup-manifest.json)
 lists the supported clients, stages, and system requirements.
 
+**Choose the right route first.** On macOS you need Chrome 134+ and Node.js
+22.13+. If installed, find the ID and version at `chrome://extensions`.
+The guided installer compares the version you report with the checkout's
+[manifest](../extension/manifest.json).
+
+- **Using the store extension?** If the versions match, continue below. If the
+  card shows 0.1.1 and your checkout is 0.2.0, follow the separate
+  [store setup guide](STORE-SETUP.md) for the store build.
+- **Want the source preview?** The optional [unpacked route](MANUAL-SETUP.md)
+  uses Developer mode, the checkout's own `extension/` and that copy's ID.
+  You handle updates. Review the [permissions](../SECURITY.md) first.
+
+If an existing setup works, keep it in place. Before switching installations,
+read the [migration instructions](STORE-SETUP.md#switching-from-an-unpacked-extension).
+Never substitute the source version or another extension's ID to pass the check.
+
 ## Install in personal Chrome
 
 1. Clone the canonical GitHub repository into a permanent user-owned location such
    as `~/Developer/AgentLane`. Review the source and select the intended revision.
    Keep the checkout and Node executable outside Desktop, Documents and Downloads.
 2. From that checkout, run `node scripts/setup.mjs setup --client codex --dry-run --json`.
-   Use `--client claude` for Claude Code. Review the preview and follow the reported
+   Use `--client claude` throughout for Claude Code. Review the preview and follow the reported
    next action. Running the setup command without dry-run authorizes the named
-   client's user-scope configuration changes.
+   client's user-scope configuration changes. A fresh checkout can report
+   `DEPENDENCIES_MISSING` on the dry run. The setup step installs locked
+   dependencies. `EXTENSION_CONFIRMATION` means it needs your Chrome card details.
 3. In the intended Chrome profile, load the checkout's `extension/` directory
    through **Load unpacked**, or use the matching Web Store build. Chrome requires
    the user to review extension permissions. Read its ID and version from that
@@ -31,6 +49,8 @@ lists the supported clients, stages, and system requirements.
    `lane_open` with action `status`. The installer uses this same read-only
    request through a fresh MCP process. It checks tool discovery and waits for
    a ready workspace without visiting a site, observing pixels or sending input.
+6. [Read a public headline while you write](../README.md#use-agentlane-if-it-is-already-installed).
+   Check the result against the source. Keep sensitive sites out of this first task.
 
 The checkout and extension versions must match. The installer treats ID and
 version as operator-confirmed because it does not enumerate browser profiles
