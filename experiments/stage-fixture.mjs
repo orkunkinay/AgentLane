@@ -1,6 +1,8 @@
 import { constants } from 'node:fs';
-import { cp, lstat, mkdir, open } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { cp, lstat, mkdir, open, readdir, readFile } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
+import { extensionFiles } from '../scripts/extension-files.mjs';
 
 // Fixture code must still be trusted. A plain recursive cp preserves symlinks,
 // so a later write to an instrumented file could modify the original checkout.
@@ -35,10 +37,40 @@ export async function copyFixtureSources(
   });
 }
 
-export async function stageExtension(bundle, destination, instrumentation) {
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+// Identify the copied bytes before Chrome creates metadata or a test hook
+// changes worker.js. Never publish arbitrary bundle paths or manifest text.
+async function extensionEvidence(directory) {
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true });
+  const files = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+  const rows = [];
+  for (const name of files) rows.push([name, sha256(await readFile(join(directory, name)))]);
+  const members = rows.filter(([name]) => extensionFiles.includes(name));
+  const { version } = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8'));
+  return {
+    version:
+      typeof version === 'string' && /^\d{1,5}(?:\.\d{1,5}){0,3}$/.test(version) ? version : null,
+    treeSha256: sha256(JSON.stringify(rows)),
+    memberHashes: Object.fromEntries(members),
+    additionalFiles: rows.length - members.length,
+  };
+}
+
+export async function stageExtension(
+  bundle,
+  destination,
+  instrumentation,
+  { record = false } = {},
+) {
   await copyTree(bundle, destination);
+  const evidence = record ? await extensionEvidence(destination) : undefined;
+  const workerPath = join(destination, 'worker.js');
   const worker = await open(
-    join(destination, 'worker.js'),
+    workerPath,
     constants.O_APPEND | constants.O_WRONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
   );
   try {
@@ -48,4 +80,6 @@ export async function stageExtension(bundle, destination, instrumentation) {
   } finally {
     await worker.close();
   }
+  if (evidence) evidence.instrumentedWorkerSha256 = sha256(await readFile(workerPath));
+  return evidence;
 }

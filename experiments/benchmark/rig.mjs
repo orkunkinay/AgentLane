@@ -19,16 +19,15 @@ export async function createRig(origin, options) {
   if (traceDirectory) readiness = await prepareReadinessTrace(profile);
   try {
     const extension = join(profile, 'extension');
-    const bundle =
-      sourceRoot === root && process.env.AGENTLANE_TEST_EXTENSION
-        ? resolve(process.env.AGENTLANE_TEST_EXTENSION)
-        : join(sourceRoot, 'extension');
-    await stageExtension(
+    const supplied = sourceRoot === root && process.env.AGENTLANE_TEST_EXTENSION;
+    const bundle = supplied ? resolve(supplied) : join(sourceRoot, 'extension');
+    const evidence = await stageExtension(
       bundle,
       extension,
       (readiness?.workerSource ?? '') +
         '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n' +
         (options.retireNativePort ? 'globalThis.benchRetirePort=()=>retirePort();\n' : ''),
+      { record: options.recordExtension },
     );
     context = await chromium.launchPersistentContext(profile, {
       env: await fixtureBrowserEnvironment(profile),
@@ -218,6 +217,14 @@ export async function createRig(origin, options) {
       mcpPid: transport?.pid ?? null,
       metadata: {
         browserVersion: await browserSession.send('Browser.getVersion'),
+        ...(evidence
+          ? {
+              extension: {
+                source: supplied ? 'supplied' : sourceRoot === root ? 'checkout' : 'alternate',
+                ...evidence,
+              },
+            }
+          : {}),
         windowId,
         humanWindow,
         browserPid,

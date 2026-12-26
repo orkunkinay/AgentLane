@@ -1,8 +1,9 @@
 import { gitText } from './report-output.mjs';
+import { extensionFiles } from '../scripts/extension-files.mjs';
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
 import { desktopAcceptance, observe } from './acceptance-observer.mjs';
 import { createServer } from 'node:http';
-import { mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { lstat, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { cpus, platform, release } from 'node:os';
 import assert from 'node:assert/strict';
@@ -19,45 +20,59 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 const sourceFiles = [
+  'package-lock.json',
   'src/native-host.js',
+  'src/attention-control.js',
+  'src/attention-drafts.js',
   'src/attention-firewall.js',
+  'src/attention-pause-directory.js',
+  'src/capture-queue.js',
+  'src/memory-budget.js',
+  'src/platform/grants.js',
+  'src/platform/policy.js',
+  'src/platform/roles.js',
+  'src/platform/sqlite-files.js',
   'src/resource-policy.js',
+  'src/stdio-transport.js',
+  'experiments/acceptance-observer.mjs',
   'experiments/benchmark/admission.mjs',
   'experiments/benchmark/admission-trace.mjs',
+  'experiments/benchmark/resources.mjs',
   'experiments/benchmark/rig.mjs',
+  'experiments/benchmark/statistics.mjs',
   'experiments/benchmark/frame-reservations.mjs',
   'experiments/benchmark/input-queue.mjs',
   'experiments/benchmark/reservation-overlay.mjs',
   'experiments/reliability.mjs',
   'experiments/report-output.mjs',
+  'experiments/native-host-fixture.mjs',
+  'experiments/native-readiness-trace.mjs',
+  'experiments/stage-fixture.mjs',
+  'scripts/extension-files.mjs',
   'src/client.js',
   'src/mcp.js',
   'src/broker-store.js',
   'src/session-key.js',
-  'extension/lane.js',
-  'extension/worker.js',
-  'extension/errors.js',
-  'extension/starting-websites.js',
-  'extension/select-picker.js',
   'src/framing.js',
   'src/paths.js',
-  'extension/browser-safety.js',
-  'extension/frame-witness.js',
-  'extension/continuity.js',
-  'extension/manifest.json',
+  ...extensionFiles.map((file) => 'extension/' + file),
 ];
+async function contentHash(path) {
+  try {
+    if (!(await lstat(path)).isFile()) return null;
+    return createHash('sha256')
+      .update(await readFile(path))
+      .digest('hex');
+  } catch {
+    return null;
+  }
+}
 const sourceHashes = Object.fromEntries(
-  await Promise.all(
-    sourceFiles.map(async (path) => [
-      path,
-      await readFile(path)
-        .then((bytes) => createHash('sha256').update(bytes).digest('hex'))
-        .catch(() => null),
-    ]),
-  ),
+  await Promise.all(sourceFiles.map(async (path) => [path, await contentHash(path)])),
 );
 const sourceRevision = gitText(['rev-parse', 'HEAD']);
-const sourceDirty = sourceRevision ? Boolean(gitText(['status', '--porcelain'])) : null;
+const status = sourceRevision ? gitText(['status', '--porcelain']) : null;
+const sourceDirty = status === null ? null : status.length > 0;
 const sdkVersion = JSON.parse(
   await readFile('node_modules/@modelcontextprotocol/sdk/package.json', 'utf8'),
 ).version;
@@ -172,15 +187,19 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
-let rig, sourceRoot;
+let rig, sourceRoot, resourceSamplerSha256;
 try {
   if (reserveInput)
     sourceRoot = await reservationOverlay(process.cwd(), { selective, maxHeldCredits, queueInput });
+  resourceSamplerSha256 = await contentHash(
+    join(sourceRoot ?? '.', 'artifacts/native/resource-sample'),
+  );
   rig = await createRig(origin, {
     backend: 'agentlane',
     timeout: 60000,
     headed: Boolean(process.env.AGENTLANE_HEADED),
     traceAdmission,
+    recordExtension: true,
     resourceMode: process.env.AGENTLANE_RESOURCE_MODE,
     sourceRoot,
   });
@@ -522,7 +541,10 @@ try {
             sourceHashes,
             nodeVersion: process.versions.node,
             sdkVersion,
-            extensionVersion: version,
+            packageVersion: version,
+            extensionVersion: rig.metadata.extension.version,
+            testedExtension: rig.metadata.extension,
+            resourceSamplerSha256,
             requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
             clientStaggerMs: staggerMs,
             adaptivePacing: adaptive,

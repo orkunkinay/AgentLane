@@ -54,7 +54,7 @@ node experiments/recurring-events.mjs
 ```
 
 For an [integrated qualification run](platform/QUALIFICATION.md), use
-`node experiments/qualification.mjs --list` to review the 30 cases and
+`node experiments/qualification.mjs --list` to review the 31 cases and
 `node experiments/qualification.mjs --run` from a clean checkout or unpacked
 release. This requires the prepared engine and extension ZIP above. It includes
 the [action scope](platform/ACTION-SCOPE.md) and [independent receipt](platform/REVIEW-RECEIPTS.md)
@@ -62,6 +62,23 @@ fixtures. It complements the separate 40-case personal matrix.
 
 These automated checks cannot establish physical keyboard, pointer or Space
 isolation.
+
+### Identifying the tested extension
+
+Run `AGENTLANE_COUNTS=1,2 node experiments/reliability.mjs` for a short
+synthetic concurrency check. To exercise a packaged build set
+`AGENTLANE_TEST_EXTENSION` to a trusted extracted extension directory.
+The test instruments a private copy. Supply regular files and directories
+only. Keep the ZIP's SHA-256 separately for release identification.
+
+The report's `sourceHashes` describe the checkout. Compare
+`testedExtension.memberHashes` with the extracted package for the actual
+pre-instrumentation inputs. `additionalFiles` counts files outside the
+packaging allowlist. `treeSha256` covers all files, including those extras.
+It hashes the UTF-8 JSON encoding of `[relativePath, sha256]` pairs sorted
+by slash-separated path using JavaScript string order, with no whitespace
+or final newline. `instrumentedWorkerSha256` identifies the worker after the
+test hooks were appended. A null digest means the file was unavailable.
 
 ## Headed macOS acceptance
 
