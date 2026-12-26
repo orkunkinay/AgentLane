@@ -87,6 +87,10 @@ A process sharing the operator's OS identity remains inside the local trust boun
    guarded staging from the single verified live extension start page to the owned tab and back inside the unfocused lane. Input frames are captured after the target is inactive again.
 5. Bounded per-owner FIFOs order operations. Independent renderer input/navigation
    can overlap. Direct screenshot readback and tab creation/closure share a mutex.
+   Creation holds it through guard installation and dispatch of the initial
+   background navigation. The site response waits on that owner's queue.
+   Failed navigation cleanup reacquires the mutex and verifies the original
+   owner, generation and tab before touching the target.
    Up to two owners can settle acquired images concurrently. Explicit staging
    keeps the mutex across its entire capture operation. Selected targets are refused for ordinary commands. Explicit Chrome tab-drag edit refusals wait boundedly.
    Every debugger dispatch rechecks ownership, cancellation, control/focus generations

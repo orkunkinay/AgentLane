@@ -194,7 +194,8 @@ export class Lane {
           // Allow two acquired images to settle concurrently. Actual readback remains exclusive.
           return this.scheduleCapture(execute);
         }
-        return ['open', 'adopt', 'close', 'screenshot'].includes(message.op)
+        if (message.op === 'open') return this.stage(execute, owner ? undefined : context);
+        return ['adopt', 'close', 'screenshot'].includes(message.op)
           ? this.stage(execute)
           : execute();
       })
@@ -229,12 +230,23 @@ export class Lane {
     });
     return next;
   }
-  stage(execute) {
+  stage(execute, opening) {
     const next = this.stagingTail.then(execute);
     this.stagingTail = next.then(
       () => {},
       () => {},
     );
+    if (opening) {
+      // Keep creation, guard installation and the initial dispatch exclusive.
+      // Waiting on the site's reply needs only the owner's FIFO.
+      const started = Promise.withResolvers();
+      opening.releaseCreation = () => {
+        opening.releaseCreation = undefined;
+        opening.navigationSent = true;
+        started.resolve();
+      };
+      this.stagingTail = Promise.race([this.stagingTail, started.promise]);
+    }
     return next;
   }
   scheduleCapture(execute) {
@@ -747,6 +759,7 @@ export class Lane {
         method,
         params,
       );
+      if (method === 'Page.navigate' && operation?.op === 'open') operation.releaseCreation?.();
       if (trackedNavigation) {
         owner.navigation = operation;
         const settled = () => {
@@ -805,6 +818,34 @@ export class Lane {
     } finally {
       clearTimeout(timer);
     }
+  }
+  async cleanupOpen(s, session, generation, tabId) {
+    // A tab can leave the lane and even return during a failed open.
+    // Window membership alone cannot restore the retired owner.
+    const stillOwned = () =>
+      generation === this.generation &&
+      this.sessions.get(session) === s &&
+      s.session === session &&
+      s.generation === generation &&
+      s.tabId === tabId;
+    const held = () => ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control);
+    if (!stillOwned()) return;
+    let current;
+    if (!held()) {
+      await this.api.debugger.detach({ tabId }).catch(() => {});
+      if (!stillOwned()) return;
+      current = await this.lookupTab(s);
+      if (!stillOwned()) return;
+    }
+    if (held()) {
+      s.failed = 'This tab was interrupted during setup. Release it from the AgentLane popup.';
+      await this.checkpoint();
+      return;
+    }
+    this.sessions.delete(session);
+    if (current) await this.api.tabs.remove(tabId).catch(() => {});
+    await this.safety.retireRules(tabId).catch(() => {});
+    await this.checkpoint();
   }
   async navigateDocument(s, url, revision) {
     s.safetyBlock = null;
@@ -1594,27 +1635,11 @@ export class Lane {
         }
         return { opened: true, ...this.surface(s), width: 1100, height: 760 };
       } catch (e) {
-        // A tab can leave the lane and even return during a failed open.
-        // Window membership alone cannot restore the retired owner.
-        const stillOwned = () => generation === this.generation && this.sessions.get(session) === s;
-        const held = () => ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control);
-        if (!stillOwned()) throw e;
-        let current;
-        if (!held()) {
-          await this.api.debugger.detach({ tabId: tab.id }).catch(() => {});
-          if (!stillOwned()) throw e;
-          current = await this.lookupTab(s);
-          if (!stillOwned()) throw e;
-        }
-        if (held()) {
-          s.failed = 'This tab was interrupted during setup. Release it from the AgentLane popup.';
-          await this.checkpoint();
-          throw e;
-        }
-        this.sessions.delete(session);
-        if (current) await this.api.tabs.remove(tab.id).catch(() => {});
-        await this.safety.retireRules(tab.id).catch(() => {});
-        await this.checkpoint();
+        // A navigation failure can arrive while another tab edit is running.
+        // Rejoin staging before cleanup only if we released it on dispatch.
+        const cleanup = () => this.cleanupOpen(s, session, generation, tab.id);
+        if (context.navigationSent) await this.stage(cleanup);
+        else await cleanup();
         throw e;
       }
     }

@@ -2684,3 +2684,147 @@ for (const change of ['movement', 'takeover', 'lookup failure']) {
     assert(!f.calls.some(([method]) => method.startsWith('Input.')));
   });
 }
+
+function holdFirstNavigation(f) {
+  const entered = Promise.withResolvers(),
+    reply = Promise.withResolvers();
+  const send = f.lane.api.debugger.sendCommand;
+  let waited = false;
+  f.lane.api.debugger.sendCommand = async (target, method, params) => {
+    if (method === 'Page.navigate' && !waited) {
+      waited = true;
+      entered.resolve(target.tabId);
+      const result = await send(target, method, params);
+      await reply.promise;
+      return result;
+    }
+    return send(target, method, params);
+  };
+  return { entered: entered.promise, reply };
+}
+const openURL = { url: 'https://example.com/task' };
+test('the first navigation releases staging to a peer but retains the owner FIFO', async () => {
+  const f = fixture();
+  const hold = holdFirstNavigation(f);
+  const opening = f.run('slow', 'open', openURL);
+  const id = await hold.entered;
+  const same = f.run('slow', 'status');
+  let sawStatus = false;
+  same.then(() => {
+    sawStatus = true;
+  });
+  const operations = f.run('peer', 'open', openURL).then(async (opened) => {
+    const shot = await f.run('peer', 'screenshot');
+    assert(shot.frame);
+    assert((await f.run('peer', 'close')).closed);
+    return opened;
+  });
+  // The fixture dispatches immediately. Let Chrome's promise callbacks
+  // run before inspecting the second dispatch, without a timing target.
+  await new Promise((resolve) => setImmediate(resolve));
+  const reached = f.calls.some(([op, tab]) => op === 'Page.navigate' && tab !== id);
+  if (reached) await operations;
+  assert(!sawStatus);
+  assert.equal(f.lane.sessions.get('slow').tabId, id);
+  hold.reply.resolve();
+  const [slow, peer, status] = await Promise.all([opening, operations, same]);
+  assert.equal(status.surface.id, slow.id);
+  assert.notEqual(peer.id, slow.id);
+  assert.deepEqual([...f.tabs.keys()], [id]);
+  assert.equal(f.calls.filter(([op]) => op === 'Page.navigate').length, 2);
+  assert.equal(f.lane.queued, 0);
+  assert.equal(await f.lane.stagingTail, undefined);
+  assert(reached, 'the peer must finish before the server answers the slow open');
+});
+
+for (const change of ['none', 'move', 'reassignment', 'stop', 'replacement']) {
+  test('late initial navigation cleanup waits for staging and respects ' + change, async () => {
+    const f = fixture(),
+      hold = holdFirstNavigation(f);
+    const detached = [];
+    f.lane.api.debugger.detach = async ({ tabId }) => {
+      detached.push(tabId);
+    };
+    const opening = f.run('slow', 'open', openURL).then(
+      () => assert.fail('unexpected open'),
+      (err) => err.details,
+    );
+    const id = await hold.entered;
+    const original = f.lane.sessions.get('slow');
+    const stage = Promise.withResolvers();
+    let editing = false;
+    const edit = f.lane.stage(async () => {
+      editing = true;
+      await stage.promise;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert(editing);
+    let stopped;
+    if (change === 'stop') stopped = f.lane.stopAccess();
+    if (change === 'reassignment') {
+      // Model the identity rotation used for an explicitly offered surface.
+      f.lane.sessions.delete('slow');
+      original.session = 'new-owner';
+      original.controlEpoch++;
+      f.lane.sessions.set(original.session, original);
+    }
+    if (change === 'replacement') {
+      f.lane.windowRemoved(7);
+      f.lane.configure(8, ['https://example.com']);
+      f.lane.sessions.set('slow', {
+        ...original,
+        generation: f.lane.generation,
+        surfaceId: crypto.randomUUID(),
+      });
+    }
+    hold.reply.reject(Error('Controlled reply loss'));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert(f.tabs.has(id));
+    assert.deepEqual(detached, []);
+    if (change === 'move') {
+      f.tabs.get(id).windowId = 99;
+      assert(f.lane.tabDetached(id));
+      f.tabs.get(id).windowId = 7;
+    }
+    stage.resolve();
+    await edit;
+    const failed = await opening;
+    await stopped;
+    assert.equal(failed.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert(failed.mayHaveExecuted && !failed.retrySafe);
+    assert.equal(f.tabs.has(id), change !== 'none');
+    assert.deepEqual(detached, ['none', 'move'].includes(change) ? [id] : []);
+    if (change === 'reassignment') assert.equal(f.lane.sessions.get('new-owner'), original);
+    if (change === 'stop') assert(original.releaseOnly && !original.failed);
+    if (change === 'replacement')
+      assert.notEqual(f.lane.sessions.get('slow').surfaceId, original.surfaceId);
+    assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+    assert.equal(f.lane.queued, 0);
+  });
+}
+
+test('a failed initial setup retains staging until pre-dispatch cleanup finishes', async () => {
+  const f = fixture();
+  const entered = Promise.withResolvers(),
+    finish = Promise.withResolvers();
+  const prepare = f.lane.prepareTarget.bind(f.lane);
+  f.lane.prepareTarget = async (owner) => {
+    if (owner.session === 'slow') throw Error('Controlled target failure');
+    return prepare(owner);
+  };
+  f.lane.api.debugger.detach = async () => {
+    entered.resolve();
+    await finish.promise;
+  };
+  const refused = assert.rejects(f.run('slow', 'open', openURL), /Controlled target failure/);
+  await entered.promise;
+  const peer = f.run('peer', 'open', openURL);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.tabs.size, 1);
+  assert(!f.lane.sessions.has('peer'));
+  finish.resolve();
+  await refused;
+  assert((await peer).opened);
+  assert.deepEqual([...f.tabs.keys()], [2]);
+  assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+});
