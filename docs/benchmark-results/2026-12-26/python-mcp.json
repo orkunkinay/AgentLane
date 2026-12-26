@@ -1,0 +1,82 @@
+{
+  "fixture": "experiments/python-mcp.mjs",
+  "fixtureCommit": "7e804815c2d43edee080d5008bf623d0b1800be1",
+  "before": {
+    "sourceCommit": "53e58f6289160c757602d22560605c49075b9610",
+    "extension": "checkout",
+    "exit": 1,
+    "observations": [
+      {
+        "outcome": "held",
+        "heldOwners": 2,
+        "queued": 2,
+        "visits": [
+          {
+            "arrivalMs": 4214,
+            "signedIn": true
+          },
+          {
+            "arrivalMs": 8063,
+            "signedIn": true
+          }
+        ],
+        "statuses": [
+          "fulfilled",
+          "fulfilled"
+        ],
+        "releaseMs": 7764
+      }
+    ]
+  },
+  "after": {
+    "sourceCommit": "7e804815c2d43edee080d5008bf623d0b1800be1",
+    "extension": "checkout",
+    "exit": 0,
+    "observations": [
+      {
+        "outcome": "both",
+        "heldOwners": 3,
+        "queued": 2,
+        "visits": [
+          {
+            "arrivalMs": 2305,
+            "signedIn": true
+          },
+          {
+            "arrivalMs": 2682,
+            "signedIn": true
+          }
+        ],
+        "statuses": [
+          "fulfilled",
+          "fulfilled"
+        ],
+        "releaseMs": 2696
+      },
+      {
+        "node": "v24.18.0",
+        "python": "3.13.0",
+        "mcp": "1.27.0",
+        "chrome": "Chrome/159.0.8154.6",
+        "tools": 8,
+        "overlappingPythonClients": 2,
+        "authenticatedLoads": 2,
+        "validatedImages": 2,
+        "pythonMutations": 0,
+        "peerSaves": 1,
+        "survivingPeer": true,
+        "draftPreserved": true,
+        "selectionPreserved": true,
+        "remainingOwners": 0,
+        "physicalInput": "unmeasured",
+        "syntheticBridge": {
+          "timeout": true,
+          "cancellation": true,
+          "lostReply": true
+        },
+        "overlapMs": 2696,
+        "elapsedMs": 12943
+      }
+    ]
+  }
+}

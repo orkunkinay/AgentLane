@@ -780,3 +780,14 @@ over 16 calls per build. The test used real MCP subprocesses, a simulated
 bridge greeting and separate SQLite connections. No job worker ran.
 See [commands and limitations](rsi/2026-12-26.md#browser-job-admission)
 and [individual observations](benchmark-results/2026-12-26/browser-job-pressure.json).
+
+## 2026-12-26 independent browser openings
+
+A held first HTTP response delayed screenshots on an existing tab and
+prevented a third client from completing its own save before the 4 s
+watchdog in six of six rounds. Releasing the shared creation lock after
+guarded dispatch let both peers finish in time in all six candidate
+rounds. Both builds saved exactly once per round. A separate experiment
+reproduced the delay with two Python clients and a JavaScript peer.
+These are synthetic authenticated sites in disposable Chrome profiles.
+See the [commands, trial boundaries and timings](rsi/2026-12-26-recovery.md#waiting-for-a-sites-first-response).

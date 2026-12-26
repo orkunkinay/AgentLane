@@ -1,0 +1,212 @@
+{
+  "fixture": "experiments/browser-open-order.mjs",
+  "fixtureCommit": "c2a0ab1ff21cffe265c3f8d534d52485524c72be",
+  "before": {
+    "extensionCommit": "9650fd00abf72d8d529fcf01049b4ce4d2803fd2",
+    "sha256": "c96dad54c12ed85189b3ccca4830f26be264c1fa499eab3ba0b3d9d9356bf751"
+  },
+  "after": {
+    "extensionCommit": "6a83966207b26b2d049e73aa8a9bb9d168d28832",
+    "extension": "checkout"
+  },
+  "summary": {
+    "before": {
+      "rounds": 6,
+      "completedBeforeRelease": 0,
+      "medianMs": {
+        "requestMs": 4376.5,
+        "fastOpenMs": 4420,
+        "neighborShotMs": 4731,
+        "fastDoneMs": 5255.5
+      }
+    },
+    "after": {
+      "rounds": 6,
+      "completedBeforeRelease": 6,
+      "medianMs": {
+        "requestMs": 290,
+        "fastOpenMs": 331.5,
+        "neighborShotMs": 524.5,
+        "fastDoneMs": 1065
+      }
+    }
+  },
+  "runs": [
+    {
+      "build": "before",
+      "exit": 1,
+      "chrome": "Chrome/159.0.8154.6",
+      "node": "v24.18.0",
+      "owners": 3,
+      "authenticatedLoads": 6,
+      "saves": 3,
+      "remainingOwners": 0,
+      "draftPreserved": true,
+      "selectionPreserved": true,
+      "physicalInput": "unmeasured",
+      "holdLimitMs": 4000,
+      "completedBeforeRelease": 0,
+      "receipts": [
+        {
+          "round": 1,
+          "requestMs": 4386,
+          "fastOpenMs": 4425,
+          "neighborShotMs": 4375,
+          "fastDoneMs": 5361,
+          "released": "deadline",
+          "releaseMs": 4005
+        },
+        {
+          "round": 2,
+          "requestMs": 4283,
+          "fastOpenMs": 4295,
+          "neighborShotMs": 4725,
+          "fastDoneMs": 4818,
+          "released": "deadline",
+          "releaseMs": 4002
+        },
+        {
+          "round": 3,
+          "requestMs": 4367,
+          "fastOpenMs": 4415,
+          "neighborShotMs": 4737,
+          "fastDoneMs": 5158,
+          "released": "deadline",
+          "releaseMs": 4010
+        }
+      ]
+    },
+    {
+      "build": "after",
+      "exit": 0,
+      "chrome": "Chrome/159.0.8154.6",
+      "node": "v24.18.0",
+      "owners": 3,
+      "authenticatedLoads": 6,
+      "saves": 3,
+      "remainingOwners": 0,
+      "draftPreserved": true,
+      "selectionPreserved": true,
+      "physicalInput": "unmeasured",
+      "holdLimitMs": 4000,
+      "completedBeforeRelease": 3,
+      "receipts": [
+        {
+          "round": 1,
+          "requestMs": 271,
+          "fastOpenMs": 278,
+          "neighborShotMs": 524,
+          "fastDoneMs": 955,
+          "released": "peers",
+          "releaseMs": 955
+        },
+        {
+          "round": 2,
+          "requestMs": 259,
+          "fastOpenMs": 264,
+          "neighborShotMs": 562,
+          "fastDoneMs": 726,
+          "released": "peers",
+          "releaseMs": 726
+        },
+        {
+          "round": 3,
+          "requestMs": 334,
+          "fastOpenMs": 339,
+          "neighborShotMs": 525,
+          "fastDoneMs": 1004,
+          "released": "peers",
+          "releaseMs": 1004
+        }
+      ]
+    },
+    {
+      "build": "after",
+      "exit": 0,
+      "chrome": "Chrome/159.0.8154.6",
+      "node": "v24.18.0",
+      "owners": 3,
+      "authenticatedLoads": 6,
+      "saves": 3,
+      "remainingOwners": 0,
+      "draftPreserved": true,
+      "selectionPreserved": true,
+      "physicalInput": "unmeasured",
+      "holdLimitMs": 4000,
+      "completedBeforeRelease": 3,
+      "receipts": [
+        {
+          "round": 1,
+          "requestMs": 309,
+          "fastOpenMs": 336,
+          "neighborShotMs": 283,
+          "fastDoneMs": 1131,
+          "released": "peers",
+          "releaseMs": 1131
+        },
+        {
+          "round": 2,
+          "requestMs": 244,
+          "fastOpenMs": 327,
+          "neighborShotMs": 497,
+          "fastDoneMs": 1126,
+          "released": "peers",
+          "releaseMs": 1126
+        },
+        {
+          "round": 3,
+          "requestMs": 524,
+          "fastOpenMs": 673,
+          "neighborShotMs": 905,
+          "fastDoneMs": 1171,
+          "released": "peers",
+          "releaseMs": 1171
+        }
+      ]
+    },
+    {
+      "build": "before",
+      "exit": 1,
+      "chrome": "Chrome/159.0.8154.6",
+      "node": "v24.18.0",
+      "owners": 3,
+      "authenticatedLoads": 6,
+      "saves": 3,
+      "remainingOwners": 0,
+      "draftPreserved": true,
+      "selectionPreserved": true,
+      "physicalInput": "unmeasured",
+      "holdLimitMs": 4000,
+      "completedBeforeRelease": 0,
+      "receipts": [
+        {
+          "round": 1,
+          "requestMs": 4536,
+          "fastOpenMs": 4556,
+          "neighborShotMs": 4452,
+          "fastDoneMs": 5353,
+          "released": "deadline",
+          "releaseMs": 4020
+        },
+        {
+          "round": 2,
+          "requestMs": 4298,
+          "fastOpenMs": 4311,
+          "neighborShotMs": 4746,
+          "fastDoneMs": 5075,
+          "released": "deadline",
+          "releaseMs": 4006
+        },
+        {
+          "round": 3,
+          "requestMs": 4526,
+          "fastOpenMs": 4692,
+          "neighborShotMs": 4876,
+          "fastDoneMs": 5471,
+          "released": "deadline",
+          "releaseMs": 4009
+        }
+      ]
+    }
+  ]
+}
