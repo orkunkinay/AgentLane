@@ -91,6 +91,11 @@ A process sharing the operator's OS identity remains inside the local trust boun
    background navigation. The site response waits on that owner's queue.
    Failed navigation cleanup reacquires the mutex and verifies the original
    owner, generation and tab before touching the target.
+   Setup displays the guarded tab at dispatch. Taking control during this
+   first navigation leaves a release-only tab with an uncertain outcome.
+   The site may still respond. The interrupted opening cannot authorize
+   handback, even after a worker restart. Later ordinary navigations can
+   return to the established owner after explicit handback.
    Up to two owners can settle acquired images concurrently. Explicit staging
    keeps the mutex across its entire capture operation. Selected targets are refused for ordinary commands. Explicit Chrome tab-drag edit refusals wait boundedly.
    Every debugger dispatch rechecks ownership, cancellation, control/focus generations

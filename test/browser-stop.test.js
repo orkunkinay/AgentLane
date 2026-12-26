@@ -602,3 +602,73 @@ test('a stop during a detached-target check prevents a late debugger reattach', 
   await check;
   assert.equal(attempts, 0);
 });
+
+for (const action of ['pause', 'stop', 'release', 'deadline', 'staged', 'disconnected']) {
+  test('first document response cannot delay or reverse human control on ' + action, async () => {
+    const f = fixture();
+    const continuity = new Continuity(f.lane, f.api, 'fixture');
+    f.lane.checkpoint = () => continuity.save();
+    const entered = deferred(),
+      reply = deferred();
+    const send = f.api.debugger.sendCommand;
+    f.api.debugger.sendCommand = async (t, m, p) => {
+      const value = await send(t, m, p);
+      if (m === 'Page.navigate') {
+        entered.resolve();
+        await reply.promise;
+      }
+      return value;
+    };
+    if (action === 'deadline') f.lane.commandTimeoutMs = 40;
+    const interrupted = assert.rejects(
+      f.open(
+        'first',
+        action === 'staged' ? { staged: true } : { persistent: action !== 'release' },
+      ),
+      (error) =>
+        error.details.code === 'OPERATION_OUTCOME_UNKNOWN' &&
+        error.details.mayHaveExecuted &&
+        error.details.retrySafe === false,
+    );
+    await entered.promise;
+    const owner = f.lane.sessions.get('first');
+    const queued = assert.rejects(f.run('first', 'close'), refused);
+    if (action === 'disconnected') f.lane.suspend('first');
+    const transfer = action === 'stop' ? f.lane.stopAccess() : f.lane.pause('first');
+    try {
+      assert.equal(owner.control, 'HUMAN_CONTROL');
+      assert(owner.uncertain && owner.releaseOnly && !owner.staged);
+      await transfer;
+      const restored = new Lane(f.api);
+      const receipt = await new Continuity(restored, f.api, 'fixture').restore();
+      assert.equal(receipt.restored, 1);
+      assert.equal(restored.accessStopped, action === 'stop');
+      const held = restored.sessions.get('first');
+      assert(held.uncertain && held.releaseOnly && !held.staged);
+      await assert.rejects(restored.resume('first'), refused);
+      await assert.rejects(f.lane.resume('first'), refused);
+      await f.lane.cancel('first');
+      assert.equal(f.lane.sessions.get('first'), owner);
+      if (action === 'deadline') await interrupted;
+      if (action === 'release') await f.lane.release('first');
+    } finally {
+      reply.resolve();
+      await Promise.all([interrupted, queued, transfer]);
+    }
+    assert.equal(f.lane.sessions.has('first'), action !== 'release');
+    assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+    assert.equal(
+      f.calls.filter(([method]) => method === 'detach').length,
+      action === 'release' ? 1 : 0,
+    );
+    assert(!f.calls.some(([method]) => method === 'remove' || method.startsWith('Input.')));
+    if (action !== 'release') {
+      assert(!owner.failed && owner.releaseOnly && owner.uncertain);
+      assert(f.rules.length > 0);
+      await f.lane.release('first');
+    }
+    assert(f.tabs.has(owner.tabId));
+    assert.equal(f.rules.length, 0);
+    assert.equal(f.saved.continuity.owners.length, 0);
+  });
+}

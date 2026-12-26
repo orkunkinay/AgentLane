@@ -8,6 +8,9 @@ import {
   restoreAccessPolicies,
 } from './starting-websites.js';
 export const lane = new Lane(chrome);
+// A first server response can take seconds. Surface the guarded tab in
+// an already-open setup view as soon as Chrome receives the navigation.
+lane.onInitialNavigation = notifySetup;
 const semanticConsentVersion = 4;
 let preparing = false;
 const confirmations = new Map();

@@ -742,7 +742,7 @@ export class Lane {
     if (method === 'Page.navigate' && operation?.companionParent)
       this.assertCompanionParent(operation.companionParent);
     const trackedNavigation =
-      method === 'Page.navigate' && ['navigate', 'followHere'].includes(operation?.op);
+      method === 'Page.navigate' && ['open', 'navigate', 'followHere'].includes(operation?.op);
     // A selected tab can raise its unfocused window on the very first
     // press. Check both Chrome's last answer and events during that read.
     const effect =
@@ -759,7 +759,6 @@ export class Lane {
         method,
         params,
       );
-      if (method === 'Page.navigate' && operation?.op === 'open') operation.releaseCreation?.();
       if (trackedNavigation) {
         owner.navigation = operation;
         const settled = () => {
@@ -767,6 +766,10 @@ export class Lane {
         };
         // The command deadline cannot cancel Chrome's pending navigation.
         dispatch.then(settled, settled);
+        if (operation.op === 'open') {
+          operation.releaseCreation?.();
+          this.onInitialNavigation?.();
+        }
       }
       const result = await Promise.race([
         dispatch,
@@ -829,7 +832,7 @@ export class Lane {
       s.generation === generation &&
       s.tabId === tabId;
     const held = () => ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control);
-    if (!stillOwned()) return;
+    if (!stillOwned() || s.releaseOnly) return;
     let current;
     if (!held()) {
       await this.api.debugger.detach({ tabId }).catch(() => {});
@@ -912,6 +915,22 @@ export class Lane {
     if (s.control === 'AGENT_CONTROL') s.control = 'DISCONNECTED';
     this.checkpoint().catch(() => {});
   }
+  retainForRelease(s) {
+    s.releaseOnly = true;
+    if (s.scope) s.scope = { origin: s.scope.origin, urls: s.scope.urls };
+    s.offered = false;
+    s.offerId = undefined;
+    s.staged = false;
+    s.stagedOrigin = undefined;
+    s.authReturn = undefined;
+    s.intervention = undefined;
+    s.suspended = true;
+    clearObservation(s);
+    this.captureFences.delete(s);
+    const active = s.operation?.active ? s.operation : undefined;
+    s.uncertain = Boolean(s.uncertain || s.releasePending || s.navigation || active?.dispatched);
+    return active;
+  }
   // An emergency stop is not a handoff. Keep the exact targets and the
   // browser's safety rules for human release, never for renewed dispatch.
   // Latch every owner synchronously before waiting for any one renderer.
@@ -926,19 +945,7 @@ export class Lane {
     for (const s of this.sessions.values()) {
       s.generation = this.generation;
       s.controlEpoch++;
-      s.releaseOnly = true;
-      if (s.scope) s.scope = { origin: s.scope.origin, urls: s.scope.urls };
-      s.offered = false;
-      s.offerId = undefined;
-      s.staged = false;
-      s.stagedOrigin = undefined;
-      s.authReturn = undefined;
-      s.intervention = undefined;
-      s.suspended = true;
-      clearObservation(s);
-      this.captureFences.delete(s);
-      const active = s.operation?.active ? s.operation : undefined;
-      s.uncertain = Boolean(s.uncertain || s.releasePending || s.navigation || active?.dispatched);
+      const active = this.retainForRelease(s);
       // A navigation can continue in Chrome. No more input will be sent.
       if (active?.dispatched && active !== s.navigation && active.settled) {
         s.control = 'HANDOFF_PENDING';
@@ -974,6 +981,9 @@ export class Lane {
     clearObservation(s);
     const active = s.operation?.active ? s.operation : undefined;
     const mayHaveExecuted = Boolean(active?.dispatched);
+    // The first open has no confirmed surface to hand back. Preserve a
+    // release handle across worker restarts, even for an ephemeral owner.
+    if (active?.op === 'open' && active === s.navigation) this.retainForRelease(s);
     // A guarded readback has yet to dispatch input. The control epoch fences
     // its continuation even if the operator hands back before it settles.
     const readingClickWitness = active?.readingClickWitness;
