@@ -525,3 +525,50 @@ test('journal refuses overflow when every entry is still in flight', async () =>
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('delayed acknowledgements cannot settle recovered or re-admitted application attempts after journal eviction', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-stale-ack-'));
+  let store, diagnostic;
+  try {
+    const intent = 'a'.repeat(64);
+    store = await openBrokerStore(dir);
+    const first = store.start('owner', 'request', 'semanticAction', false, undefined, intent);
+    store.close();
+    store = await openBrokerStore(dir);
+    assert.equal(store.list().find((row) => row.id === first).state, 'OUTCOME_UNKNOWN');
+    store.finish(first, 'COMPLETED');
+    assert.equal(store.list().find((row) => row.id === first).state, 'OUTCOME_UNKNOWN');
+    assert.throws(
+      () => store.start('peer', 'request', 'semanticAction', false, undefined, intent),
+      (error) => error.details?.code === 'RECEIPT_CONFLICT',
+    );
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    diagnostic.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4095)
+      INSERT INTO operations SELECT 'filler-'||i, 'dedupe-'||i, 'neighbor', 'status', 'COMPLETED', i FROM indices`);
+    store.finish(store.start('neighbor', 'rollover', 'status'), 'COMPLETED');
+    assert(!store.list().some((row) => row.id === first));
+    // The bounded dedupe window has retired the original reservation. Admission
+    // now represents a distinct attempt even with the same caller request ID.
+    const replacement = store.start('owner', 'request', 'semanticAction', false, undefined, intent);
+    assert.notEqual(replacement, first);
+    for (const state of ['COMPLETED', 'FAILED', 'CANCELLED', 'OUTCOME_UNKNOWN']) {
+      store.finish(first, state);
+      assert.equal(store.list().find((row) => row.id === replacement).state, 'RUNNING');
+    }
+    store.finish(replacement, 'CANCELLED');
+    store.finish(replacement, 'COMPLETED');
+    store.reconcile([[first, { state: 'COMPLETED' }]], []);
+    assert.equal(store.list().find((row) => row.id === replacement).state, 'CANCELLED');
+    assert.throws(
+      () => store.start('third', 'request', 'semanticAction', false, undefined, intent),
+      (error) => error.details?.code === 'RECEIPT_CONFLICT',
+    );
+    store.close();
+    store = await openBrokerStore(dir);
+    assert.equal(store.list().find((row) => row.id === replacement).state, 'CANCELLED');
+  } finally {
+    diagnostic?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { NativeDecoder, nativeFrame } from '../src/framing.js';
 import { issueGrant } from '../src/platform/grants.js';
 
@@ -180,6 +181,43 @@ test(
     assert.equal(disconnect.session, idleOpen.session);
     assert.equal((await peer('__hello', {})).result.browserEnvironmentId, environmentId);
     assert.equal((await (await connect())('__grant', short)).details.code, 'CAPABILITY_DENIED');
+
+    // Expire a second grant while its open acknowledgement is still pending.
+    // An unrelated live client must remain usable after the late native frame.
+    const delayed = await connect();
+    const delayedSocket = sockets.at(-1);
+    const delayedClosed = once(delayedSocket, 'close');
+    const expiring = issue({ ...ticket.policy, budgets: { ms: 1250 } });
+    assert.equal((await delayed('__grant', expiring)).result.bound, true);
+    const endedRequest = assert.rejects(delayed('open', { url }), SyntaxError);
+    const delayedOpen = await next();
+    await delayedClosed;
+    await endedRequest;
+    const delayedDisconnect = await next();
+    assert.equal(delayedDisconnect.op, 'disconnect');
+    assert.equal(delayedDisconnect.session, delayedOpen.session);
+    send({ id: delayedOpen.id, result: { id: randomUUID(), opened: true } });
+    send({
+      event: 'disclosure',
+      version: 2,
+      collaboration: 1,
+      captureFence: 1,
+      scopedBrowser: 2,
+      receiptConsent: true,
+      settingsVersion,
+      environmentId,
+    });
+    assert.equal((await next()).event, 'disclosureAccepted');
+    assert.equal((await peer('__hello', {})).result.browserEnvironmentId, environmentId);
+    const persisted = new DatabaseSync(join(root, 'operations.sqlite'));
+    try {
+      assert.equal(
+        persisted.prepare('SELECT state FROM operations WHERE id=?').get(delayedOpen.id).state,
+        'OUTCOME_UNKNOWN',
+      );
+    } finally {
+      persisted.close();
+    }
 
     const receiptPolicy = {
       ...ticket.policy,
