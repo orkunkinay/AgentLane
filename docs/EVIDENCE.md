@@ -768,3 +768,15 @@ kept both drafts and sent only the explicit companion navigation.
 See the [campaign record and reproduction commands](rsi/2026-12-26.md#browser-input-intent).
 The site, session and records were synthetic. No physical desktop
 isolation or live account result is implied.
+
+## 2026-12-26 durable browser job admission
+
+During interleaved SQLite writer and reader conflicts, a global pause and
+resume allowed eight stale browser submissions to enter the original queue.
+With interruptible admission, none of eight stale submissions entered the
+queue. Both builds accepted eight ordinary submissions. Median runtime
+status latency during the deliberately held lock changed from 472 to 5.5 ms
+over 16 calls per build. The test used real MCP subprocesses, a simulated
+bridge greeting and separate SQLite connections. No job worker ran.
+See [commands and limitations](rsi/2026-12-26.md#browser-job-admission)
+and [individual observations](benchmark-results/2026-12-26/browser-job-pressure.json).

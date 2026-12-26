@@ -1,0 +1,387 @@
+{
+  "format": 1,
+  "started": "2026-12-26T13:01:20.244Z",
+  "sourceCommit": "e0e6b3b15aade36ea72bcfe950c0c7a04777b935",
+  "extensionSha256": "5ef17d9dacfc034f57beeff1cec172feaa14c476ce7f1038df04113bf67db00d",
+  "sampler": "dea0ca2eae8619707b4d39535431fb15e1ece9c71b2cd4deb175178f2ef7c1b7",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "selected": "all",
+  "total": 40,
+  "mode": "instrumented-headless",
+  "physicalInput": "unmeasured",
+  "status": "passed",
+  "runs": [
+    {
+      "group": "authority",
+      "script": "experiments/emergency-stop.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 27836
+    },
+    {
+      "group": "authority",
+      "script": "experiments/settings-authority.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 15090
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-setup-cross-view.mjs",
+      "flags": ["--require-convergence", "--stale-actions"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 23129
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-setup-async-authority.mjs",
+      "flags": ["--require-current-authority"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 18842
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-setup-refresh-order.mjs",
+      "flags": ["--require-ordered", "--parallel-control"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 14245
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-setup-refresh-order.mjs",
+      "flags": ["--require-ordered", "--stale-error"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 13945
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-setup-refresh-order.mjs",
+      "flags": ["--require-ordered", "--restart"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 15078
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-adoption-access.mjs",
+      "flags": ["--require-preserved-access", "--restart"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 17754
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-precommit-frame.mjs",
+      "flags": ["--require-refusal"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 8002
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-precommit-frame.mjs",
+      "flags": ["--require-refusal", "--iframe"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 7919
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-click-witness.mjs",
+      "flags": ["--guarded", "--faults", "--early-takeover"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 15126
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-click-witness.mjs",
+      "flags": ["--guarded", "--visual-limits"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 16447
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-pause-fence.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 10100
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-concurrent-mutation-cancellation.mjs",
+      "flags": ["--journal-lock", "--restart-broker"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 13404
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-deferred-closures.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 11623
+    },
+    {
+      "group": "authority",
+      "script": "experiments/browser-child-coexistence.mjs",
+      "flags": ["--require-filtered-events"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 10970
+    },
+    {
+      "group": "authority",
+      "script": "experiments/navigation-response-identity.mjs",
+      "flags": ["--reject-late"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 6087
+    },
+    {
+      "group": "authority",
+      "script": "experiments/navigation-worker-recovery.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 8577
+    },
+    {
+      "group": "authority",
+      "script": "experiments/platform-scroll.mjs",
+      "flags": ["--late-invalidation"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 14077
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-connection-capacity.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 12849
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-connection-capacity.mjs",
+      "flags": ["--established"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 14739
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-status-admission.mjs",
+      "flags": ["--require-status-reserve"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 13909
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-status-admission.mjs",
+      "flags": ["--require-status-reserve", "--transient-peer"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 11032
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-cancel-waiter.mjs",
+      "flags": ["--require-cancel-safe"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 12593
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-cancel-waiter.mjs",
+      "flags": ["--require-cancel-safe", "--after-admission"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 11715
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-fairness.mjs",
+      "flags": ["--require-preserved-allowance"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 4969
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-fairness.mjs",
+      "flags": ["--require-preserved-allowance", "--transient"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 4995
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-recovery-fairness.mjs",
+      "flags": ["--require-preserved-allowance", "--saturated"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 4408
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-journal-capacity.mjs",
+      "flags": ["--restart-after-close"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 7895
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-journal-capacity.mjs",
+      "flags": ["--persistent-negotiation"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 7899
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-capture-clip.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 11695
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/browser-active-companion-pressure.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 10013
+    },
+    {
+      "group": "capacity",
+      "script": "experiments/shared-platform.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 19964
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/session-collaboration.mjs",
+      "flags": [],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 18080
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/session-collaboration.mjs",
+      "flags": ["--concurrent-handback"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 21113
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/session-collaboration.mjs",
+      "flags": ["--interrupted-stream"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 23618
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/companion-targets.mjs",
+      "flags": ["--overlapping-handoff", "--require-overlap-receipts"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 36477
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/companion-targets.mjs",
+      "flags": [
+        "--overlapping-handoff",
+        "--require-overlap-receipts",
+        "--overlap-reconnect",
+        "--require-recovery-receipt"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 44258
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/runtime-browser-handoff-restart.mjs",
+      "flags": [
+        "--require-restart-guidance",
+        "--require-durable-handoff",
+        "--require-retry-fence",
+        "--verify-handoff-stall"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 46176
+    },
+    {
+      "group": "collaboration",
+      "script": "experiments/runtime-browser-workspace-release.mjs",
+      "flags": ["--shutdown", "--require-shutdown-fence", "--control-lock"],
+      "exitCode": 0,
+      "signal": null,
+      "result": "passed",
+      "elapsedMs": 18116
+    }
+  ]
+}

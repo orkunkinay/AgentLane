@@ -1,0 +1,390 @@
+{
+  "experiment": "experiments/browser-job-pressure.mjs",
+  "node": "24.18.0",
+  "protocol": "stdio MCP with a disposable Unix socket greeting and local SQLite queue",
+  "afterStatusHoldMs": 400,
+  "workerLaunched": false,
+  "builds": {
+    "A": "b26fe8c0cd7a79249e44e55820818915c818045d",
+    "B": "f83cca2e046d65905f37ea7564164b6746fb6e48"
+  },
+  "fixture": "f897aa7d8398a90468a1ff2c4e0501d334420f7b",
+  "runs": [
+    {
+      "run": 1,
+      "build": "A",
+      "passed": false,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 471,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 476,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 437,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 515,
+          "beforeRelease": false,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "build": "B",
+      "passed": true,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 4,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 1,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 7,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 6,
+          "beforeRelease": true,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "build": "B",
+      "passed": true,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 5,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 11,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 1,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 2,
+          "beforeRelease": true,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 4,
+      "build": "A",
+      "passed": false,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 493,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 424,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 447,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 478,
+          "beforeRelease": false,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 5,
+      "build": "B",
+      "passed": true,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 14,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 3,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 11,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 2,
+          "beforeRelease": true,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 6,
+      "build": "A",
+      "passed": false,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 506,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 482,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 452,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 460,
+          "beforeRelease": false,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 7,
+      "build": "A",
+      "passed": false,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 508,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 431,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 473,
+          "beforeRelease": false,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 466,
+          "beforeRelease": false,
+          "statusOk": true
+        }
+      ]
+    },
+    {
+      "run": 8,
+      "build": "B",
+      "passed": true,
+      "measures": [
+        {
+          "lock": "writer",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 5,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "writer",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 9,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": true,
+          "probes": 1,
+          "code": "OPERATION_CANCELLED",
+          "queued": 0,
+          "statusMs": 7,
+          "beforeRelease": true,
+          "statusOk": true
+        },
+        {
+          "lock": "reader",
+          "pause": false,
+          "probes": 1,
+          "code": "ACCEPTED",
+          "queued": 1,
+          "statusMs": 8,
+          "beforeRelease": true,
+          "statusOk": true
+        }
+      ]
+    }
+  ]
+}

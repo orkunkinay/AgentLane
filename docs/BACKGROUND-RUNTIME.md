@@ -624,6 +624,19 @@ further steps when observed. The final record keeps a known result, or reports
 `outcome_unknown` if the worker lost the result. Check the site before submitting
 any replacement work. A digest mismatch yields `needs_review`.
 
+The runtime checks for a global pause across browser connection and local
+queue writes. A pause followed by resume during that wait invalidates the
+older submission. Cancelling a pending MCP request can prevent submission.
+Once the queue accepts a job, use `runtime_browser_control` to cancel it.
+
+When another writer holds the queue or a reader prevents commit, the runtime
+allows up to two seconds for local contention. It can repeat a transaction
+only when it never began or the rollback succeeded. It checks cancellation
+and the original pause generation during the wait. Status, pause and cancel
+remain available during a global pause. A busy database can still prevent
+them from completing. After a timeout or lost reply, inspect the original
+job UUID before taking further action. Another UUID can create a second job.
+
 ### Running a queue worker at login on macOS
 
 A browser or terminal queue can have its own LaunchAgent. With the queue
