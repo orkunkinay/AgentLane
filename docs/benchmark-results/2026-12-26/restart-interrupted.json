@@ -1,0 +1,139 @@
+{
+  "fixture": "experiments/browser-restart-move.mjs",
+  "flags": [
+    "--interrupted-recovery"
+  ],
+  "fixtureCommit": "fcdaf3bc9b28685ac3ad9263897244ff75e375f3",
+  "node": "v24.18.0",
+  "mode": "sandboxed disposable Chrome with worker instrumentation",
+  "before": {
+    "sourceCommit": "07c331dc9f79bfc33960cc23c026460f3fc916aa",
+    "extensionSha256": "20c19c04d3b194ec142bea6594a57f46a78d99d1880066cd2e9c25fc6d133580",
+    "observations": [
+      {
+        "failedRecovery": true,
+        "failedReads": 2,
+        "owners": 0,
+        "saves": 0
+      },
+      {
+        "workerRestarted": true,
+        "selectionUnchanged": true,
+        "rows": {
+          "returned": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          },
+          "outside": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "partial": {
+            "preserved": true,
+            "rules": 2,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": true,
+            "saved": true
+          },
+          "peer": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          }
+        },
+        "restarts": 2
+      },
+      {
+        "returnedHandback": true,
+        "partialHandback": false,
+        "releasedRules": 0,
+        "reads": {
+          "returned": true,
+          "outside": true,
+          "partial": true
+        }
+      },
+      {
+        "peerHandback": true,
+        "saves": 1,
+        "extraVisits": 0,
+        "draftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ],
+    "exitCode": 1
+  },
+  "after": {
+    "sourceCommit": "9650fd00abf72d8d529fcf01049b4ce4d2803fd2",
+    "extensionSha256": "c96dad54c12ed85189b3ccca4830f26be264c1fa499eab3ba0b3d9d9356bf751",
+    "observations": [
+      {
+        "failedRecovery": true,
+        "failedReads": 2,
+        "owners": 0,
+        "saves": 0
+      },
+      {
+        "workerRestarted": true,
+        "selectionUnchanged": true,
+        "rows": {
+          "returned": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "outside": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "partial": {
+            "preserved": true,
+            "rules": 2,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": true,
+            "saved": true
+          },
+          "peer": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          }
+        },
+        "restarts": 2
+      },
+      {
+        "returnedHandback": false,
+        "partialHandback": false,
+        "releasedRules": 0,
+        "reads": {
+          "returned": true,
+          "outside": true,
+          "partial": true
+        }
+      },
+      {
+        "peerHandback": true,
+        "saves": 1,
+        "extraVisits": 0,
+        "draftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ],
+    "exitCode": 0
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "baseline": "3f25df95d5232485471796293a64097ede587eff",
+  "candidate": "1891b5f62381c8bd0ef64bea10b5f4c4d2577a6d",
+  "fixtureCommit": "9650fd00abf72d8d529fcf01049b4ce4d2803fd2",
+  "pairedObservations": [
+    {
+      "shape": "linefeeds",
+      "round": 0,
+      "build": "staged-editor-baseline",
+      "wallMs": 1328,
+      "status": 0,
+      "cpu": "real 1.31\nuser 0.17\nsys 0.03\n"
+    },
+    {
+      "shape": "linefeeds",
+      "round": 0,
+      "build": "staged-editor",
+      "wallMs": 668,
+      "status": 0,
+      "cpu": "real 0.65\nuser 0.11\nsys 0.03\n"
+    },
+    {
+      "shape": "linefeeds",
+      "round": 1,
+      "build": "staged-editor",
+      "wallMs": 567,
+      "status": 0,
+      "cpu": "real 0.56\nuser 0.10\nsys 0.02\n"
+    },
+    {
+      "shape": "linefeeds",
+      "round": 1,
+      "build": "staged-editor-baseline",
+      "wallMs": 1135,
+      "status": 0,
+      "cpu": "real 1.12\nuser 0.19\nsys 0.04\n"
+    },
+    {
+      "shape": "ascii",
+      "round": 0,
+      "build": "staged-editor-baseline",
+      "wallMs": 3016,
+      "status": null,
+      "error": "ETIMEDOUT",
+      "cpu": ""
+    },
+    {
+      "shape": "ascii",
+      "round": 0,
+      "build": "staged-editor",
+      "wallMs": 2572,
+      "status": 0,
+      "cpu": "real 2.56\nuser 0.49\nsys 0.02\n"
+    },
+    {
+      "shape": "ascii",
+      "round": 1,
+      "build": "staged-editor",
+      "wallMs": 1839,
+      "status": 0,
+      "cpu": "real 1.80\nuser 0.44\nsys 0.01\n"
+    },
+    {
+      "shape": "ascii",
+      "round": 1,
+      "build": "staged-editor-baseline",
+      "wallMs": 3009,
+      "status": null,
+      "error": "ETIMEDOUT",
+      "cpu": ""
+    }
+  ],
+  "comparison": {
+    "node": "v24.18.0",
+    "arch": "arm64",
+    "binarySha256": {
+      "before": "3ba27dc545853409a4d62b9e2274259159f266555237a427eb26bcdf1b81b939",
+      "after": "760b266a0a8abcf7806cdc6a1cf4776bffa0841dafa40dc43e536938795b0847"
+    },
+    "timeoutMs": 3000,
+    "shapes": 20,
+    "trials": 100,
+    "different": 0,
+    "failed": 0,
+    "matchedMs": {
+      "before": {
+        "pairs": 100,
+        "p50": 98,
+        "p95": 786
+      },
+      "after": {
+        "pairs": 100,
+        "p50": 81,
+        "p95": 477
+      }
+    }
+  }
+}

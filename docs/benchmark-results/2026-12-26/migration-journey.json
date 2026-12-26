@@ -1,0 +1,298 @@
+{
+  "fixture": "experiments/onboarding-journey.mjs",
+  "fixtureCommit": "f21bf25ec7781747533a174596e81efc401b7591",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "mode": "disposable home, real CLI configurations and sandboxed Chromium",
+  "cases": [
+    {
+      "sourceCommit": "3f25df95d5232485471796293a64097ede587eff",
+      "flags": [
+        "--migrate"
+      ],
+      "stages": [
+        {
+          "stage": "setup",
+          "elapsedMs": 2956,
+          "client": "codex",
+          "state": "pending",
+          "code": "DEPENDENCIES_MISSING"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 15070,
+          "client": "codex",
+          "state": "waiting",
+          "code": "EXTENSION_CONFIRMATION"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 15437,
+          "client": "codex",
+          "state": "waiting",
+          "code": "EXTENSION_CONFIRMATION"
+        },
+        {
+          "stage": "migration preview",
+          "elapsedMs": 19251,
+          "unchanged": true
+        },
+        {
+          "stage": "migration apply",
+          "elapsedMs": 22076,
+          "pass": 1,
+          "verified": true,
+          "archives": 1
+        },
+        {
+          "stage": "migration apply",
+          "elapsedMs": 24152,
+          "pass": 2,
+          "verified": true,
+          "archives": 1
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 24745,
+          "client": "codex",
+          "state": "blocked",
+          "code": "LAUNCHER_CONFLICT"
+        }
+      ],
+      "exitCode": 1
+    },
+    {
+      "sourceCommit": "fe6397ff69c33a1192ab563db0ac55803d4cf589",
+      "flags": [
+        "--migrate"
+      ],
+      "stages": [
+        {
+          "stage": "setup",
+          "elapsedMs": 915,
+          "client": "codex",
+          "state": "pending",
+          "code": "DEPENDENCIES_MISSING"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 9866,
+          "client": "codex",
+          "state": "waiting",
+          "code": "EXTENSION_CONFIRMATION"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 10472,
+          "client": "codex",
+          "state": "waiting",
+          "code": "EXTENSION_CONFIRMATION"
+        },
+        {
+          "stage": "migration preview",
+          "elapsedMs": 13618,
+          "unchanged": true
+        },
+        {
+          "stage": "migration apply",
+          "elapsedMs": 14911,
+          "pass": 1,
+          "verified": true,
+          "archives": 1
+        },
+        {
+          "stage": "migration apply",
+          "elapsedMs": 16369,
+          "pass": 2,
+          "verified": true,
+          "archives": 1
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 17033,
+          "client": "codex",
+          "state": "planned",
+          "changes": []
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 18877,
+          "client": "codex",
+          "state": "waiting",
+          "code": "CHROME_ACTION_REQUIRED"
+        },
+        {
+          "stage": "repair",
+          "elapsedMs": 24497,
+          "client": "codex",
+          "state": "ready"
+        },
+        {
+          "stage": "status",
+          "elapsedMs": 26485,
+          "client": "codex",
+          "state": "ready"
+        },
+        {
+          "stage": "task",
+          "elapsedMs": 28880,
+          "client": "codex",
+          "effects": 1
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 35280,
+          "client": "claude",
+          "state": "ready"
+        },
+        {
+          "stage": "status",
+          "elapsedMs": 36825,
+          "client": "claude",
+          "state": "ready"
+        },
+        {
+          "stage": "task",
+          "elapsedMs": 39030,
+          "client": "claude",
+          "effects": 2
+        },
+        {
+          "stage": "uninstall",
+          "elapsedMs": 40174,
+          "client": "codex",
+          "state": "removed"
+        },
+        {
+          "stage": "uninstall",
+          "elapsedMs": 42108,
+          "client": "claude",
+          "state": "removed"
+        },
+        {
+          "stage": "uninstall",
+          "elapsedMs": 42784,
+          "client": "codex",
+          "state": "removed"
+        },
+        {
+          "stage": "complete",
+          "elapsedMs": 42919,
+          "effects": 2,
+          "profile": "disposable",
+          "physicalInput": "unmeasured",
+          "migratedInstallationPreserved": true
+        }
+      ],
+      "exitCode": 0
+    },
+    {
+      "sourceCommit": "fe6397ff69c33a1192ab563db0ac55803d4cf589",
+      "flags": [],
+      "stages": [
+        {
+          "stage": "setup",
+          "elapsedMs": 1550,
+          "client": "codex",
+          "state": "pending",
+          "code": "DEPENDENCIES_MISSING"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 14661,
+          "client": "codex",
+          "state": "waiting",
+          "code": "EXTENSION_CONFIRMATION"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 15165,
+          "client": "codex",
+          "state": "waiting",
+          "code": "EXTENSION_CONFIRMATION"
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 19486,
+          "client": "codex",
+          "state": "planned",
+          "changes": [
+            "nativeBridge",
+            "mcp",
+            "skills"
+          ]
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 22947,
+          "client": "codex",
+          "state": "waiting",
+          "code": "CHROME_ACTION_REQUIRED"
+        },
+        {
+          "stage": "repair",
+          "elapsedMs": 27257,
+          "client": "codex",
+          "state": "ready"
+        },
+        {
+          "stage": "status",
+          "elapsedMs": 29269,
+          "client": "codex",
+          "state": "ready"
+        },
+        {
+          "stage": "task",
+          "elapsedMs": 32032,
+          "client": "codex",
+          "effects": 1
+        },
+        {
+          "stage": "setup",
+          "elapsedMs": 38137,
+          "client": "claude",
+          "state": "ready"
+        },
+        {
+          "stage": "status",
+          "elapsedMs": 40936,
+          "client": "claude",
+          "state": "ready"
+        },
+        {
+          "stage": "task",
+          "elapsedMs": 44067,
+          "client": "claude",
+          "effects": 2
+        },
+        {
+          "stage": "uninstall",
+          "elapsedMs": 46385,
+          "client": "codex",
+          "state": "removed"
+        },
+        {
+          "stage": "uninstall",
+          "elapsedMs": 49096,
+          "client": "claude",
+          "state": "removed"
+        },
+        {
+          "stage": "uninstall",
+          "elapsedMs": 50258,
+          "client": "codex",
+          "state": "removed"
+        },
+        {
+          "stage": "complete",
+          "elapsedMs": 50264,
+          "effects": 2,
+          "profile": "disposable",
+          "physicalInput": "unmeasured"
+        }
+      ],
+      "exitCode": 0
+    }
+  ]
+}
