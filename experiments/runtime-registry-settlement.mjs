@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -15,6 +15,8 @@ const eof = process.argv.includes('--eof');
 const handoffPriority = process.argv.includes('--handoff-priority');
 const requirePriority = process.argv.includes('--require-priority');
 const uncertain = process.argv.includes('--uncertain');
+const delayHandoff = process.argv.includes('--delay-handoff');
+assert(!delayHandoff || handoffPriority);
 assert(!eof || requireSettlement);
 assert(!handoffPriority || (!eof && requireSettlement));
 assert(!requirePriority || handoffPriority);
@@ -27,6 +29,8 @@ const preload = join(root, 'router-probe.mjs');
 const replied = join(root, 'adapter-replied');
 const release = join(root, 'release-reply');
 const settling = join(root, 'settlement-attempt');
+const parked = join(root, 'retry-parked');
+const proceed = join(root, 'resume-retry');
 const registry = new ControlRegistry(control, true);
 const workspace = new Workspace(directory, [{ name: 'note', body: 'original' }]);
 const client = new Client({ name: 'registry-settlement-fixture', version: '1' });
@@ -68,6 +72,8 @@ try {
     preload,
     `
 import { existsSync, writeFileSync } from 'node:fs';
+import timers from 'node:timers/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from ${JSON.stringify(import.meta.resolve('@modelcontextprotocol/sdk/client/index.js'))};
 import { ControlRegistry } from ${JSON.stringify(pathToFileURL(join(source, 'src/control-registry.js')).href)};
@@ -89,9 +95,30 @@ Client.prototype.callTool = async function (request, ...args) {
 };
 const finish = ControlRegistry.prototype.finish;
 let attempts = 0;
+// Park only the scheduled background retry. Leave expedited writes and
+// handoff admission on their real paths, even if the parent is descheduled.
+let parkNext = false;
+const originalDelay = timers.setTimeout;
+if (${handoffPriority}) {
+  timers.setTimeout = async (...args) => {
+    if (!parkNext) return originalDelay(...args);
+    parkNext = false;
+    writeFileSync(${JSON.stringify(parked)}, 'parked');
+    await originalDelay(...args);
+    const end = performance.now() + 4000;
+    while (!existsSync(${JSON.stringify(proceed)}) && performance.now() < end) await originalDelay(5);
+    if (!existsSync(${JSON.stringify(proceed)})) throw Error('Settlement retry was not released.');
+  };
+  syncBuiltinESMExports();
+}
 ControlRegistry.prototype.finish = function (...args) {
   writeFileSync(${JSON.stringify(settling)}, String(++attempts));
-  return finish.apply(this, args);
+  try {
+    return finish.apply(this, args);
+  } catch (error) {
+    if (attempts === 5 && error.details?.code === 'RESOURCE_BUSY') parkNext = true;
+    throw error;
+  }
 };
 `,
   );
@@ -155,7 +182,7 @@ ControlRegistry.prototype.finish = function (...args) {
     await status;
     disconnect = client.close();
   }
-  if (handoffPriority) await waitFor(async () => Number(await readFile(settling, 'utf8')) >= 5);
+  if (handoffPriority) await waitForMarker(parked);
   else await delay(eof ? 300 : 8000);
   assert.equal(registry.history(id)[0]?.outcome, 'running');
   const replyBeforeUnlock = completion !== undefined;
@@ -165,8 +192,10 @@ ControlRegistry.prototype.finish = function (...args) {
   locked = false;
   let firstHandoff, handoffMs, outcomeAtHandoff;
   if (handoffPriority) {
+    if (delayHandoff) await delay(400);
+    const requestStarted = performance.now();
     firstHandoff = await assistance();
-    handoffMs = performance.now() - unlockedAt;
+    handoffMs = performance.now() - requestStarted;
     outcomeAtHandoff = registry.history(id)[0]?.outcome;
     if (requirePriority) {
       assert.equal(outstandingReceipt.structuredContent?.code, 'HANDOFF_OPERATIONS_PENDING');
@@ -182,6 +211,7 @@ ControlRegistry.prototype.finish = function (...args) {
       assert.match(firstHandoff.content[0].text, /outstanding adapter operations/i);
       assert.equal(outcomeAtHandoff, 'running');
     }
+    await writeFile(proceed, 'resume');
   }
   const result = await reply;
   if (eof) await disconnect;
@@ -260,6 +290,7 @@ ControlRegistry.prototype.finish = function (...args) {
       ...(handoffPriority
         ? {
             handoffMs,
+            delayHandoff,
             outcomeAtHandoff,
             firstHandoffAccepted: !firstHandoff.isError,
             outstandingCode: outstandingReceipt.structuredContent?.code ?? null,
@@ -270,6 +301,7 @@ ControlRegistry.prototype.finish = function (...args) {
   );
 } finally {
   if (locked) registry.db.exec('ROLLBACK');
+  await writeFile(proceed, 'cleanup');
   await writeFile(release, 'cleanup');
   await client.close();
   workspace.close();
