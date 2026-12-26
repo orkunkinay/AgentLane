@@ -1,10 +1,77 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { request } from 'node:http';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
+import { compareCommits, createCommitWitness } from '../experiments/benchmark/commit-witness.mjs';
+
+async function witnessFixture(t, delayMs) {
+  const witness = createCommitWitness('fixture', delayMs);
+  const { server } = witness;
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.listening && witness.close());
+  return { ...witness, url: 'http://127.0.0.1:' + server.address().port + '/commit' };
+}
+
+test('only a complete POST with the exact fixture cookie counts as a save', async (t) => {
+  const { server, commits, url, close } = await witnessFixture(t);
+  const cookie = 'fixture=synthetic';
+  assert.equal((await fetch(url, { headers: { cookie } })).status, 405);
+  for (const invalid of ['no_fixture=synthetic', 'fixture=synthetic-other', 'missing=1']) {
+    const response = await fetch(url, { method: 'POST', headers: { cookie: invalid } });
+    assert.equal(response.status, 401);
+  }
+  const seen = once(server, 'request');
+  const partial = request(url, { method: 'POST', headers: { cookie, 'Content-Length': 10 } });
+  partial.on('error', () => {});
+  partial.write('x');
+  const [incoming] = await seen;
+  const aborted = once(incoming, 'aborted');
+  partial.destroy();
+  await aborted;
+  const saved = await fetch(url, {
+    method: 'POST',
+    headers: { cookie: 'other=1; ' + cookie },
+    body: 'intended',
+  });
+  assert.equal(await saved.text(), 'ok');
+  assert.deepEqual(await close(), {
+    authenticatedRequests: 2,
+    rejectedRequests: 4,
+    authenticatedCommits: 1,
+  });
+  assert.deepEqual(commits, ['intended']);
+});
+
+test('a complete upload can commit after disconnection and is included at shutdown', async (t) => {
+  const { server, commits, url, close } = await witnessFixture(t, 100);
+  const accepted = new Promise((done) => server.once('request', (req) => req.once('end', done)));
+  const client = request(url, { method: 'POST', headers: { cookie: 'fixture=synthetic' } });
+  client.on('error', () => {});
+  client.end('late');
+  await accepted;
+  client.destroy();
+  assert.equal(commits.length, 0);
+  assert.deepEqual(await close(), {
+    authenticatedRequests: 1,
+    rejectedRequests: 0,
+    authenticatedCommits: 1,
+  });
+  assert.deepEqual(commits, ['late']);
+});
+
+test('the effect check identifies missing and duplicate saves without reporting bodies', () => {
+  assert.deepEqual(compareCommits(['first', 'second', 'third'], ['first', 'first', 'other']), {
+    missing: 2,
+    duplicate: 1,
+    unexpected: 1,
+  });
+});
 
 test('an unavailable extension leaves a private report with unattempted scenarios', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'al-early-report-'));
@@ -33,6 +100,8 @@ test('an unavailable extension leaves a private report with unattempted scenario
   assert.equal(result.extensionVersion, null);
   assert.equal(result.browser, null);
   assert.equal(result.authenticatedCommits, 0);
+  assert.equal(result.authenticatedRequests, 0);
+  assert.equal(result.rejectedRequests, 0);
   assert.deepEqual(result.results, []);
   assert.deepEqual(
     result.unattempted.map((s) => s.agents),

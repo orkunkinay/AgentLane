@@ -145,3 +145,35 @@ Use task and tool durations for latency comparisons and keep sampler teardown
 time separate. No personal profiles,
 URLs, cookies, text payloads or screenshots are written. Synthetic authentication
 is set by the loopback fixture and checked via an account marker, never exported.
+
+## Browser reliability and late saves
+
+The synthetic reliability run uses a disposable Chromium profile. A reader
+collects four screenshots per round. A writer uses three screenshot/input
+pairs to focus, type and save, then observes again. Check the independently
+received bodies against the intended values. Keep an early verification
+failure even if the server finishes later. Never repeat the click to obtain
+a more convenient timing.
+
+```sh
+AGENTLANE_COUNTS=3 AGENTLANE_READER_CLIENTS=1 AGENTLANE_ROUNDS=2 npm run test:reliability
+AGENTLANE_COUNTS=1 AGENTLANE_FIXTURE_COMMIT_DELAY_MS=2200 npm run test:reliability
+```
+
+The second command intentionally delays the synthetic server after a complete
+upload. Expect a nonzero exit if verification occurs first. The delay is
+configurable up to 5000 ms and cannot be combined with physical acceptance.
+Read the private JSON report printed on stderr even on failure. A slow client
+may verify after the delay and pass.
+
+Schema 5 counts authenticated POST requests separately from completed
+`authenticatedCommits`. A rejected request, unfinished body, missing save,
+duplicate or unexpected save prevents a clean result. On a failed cohort,
+compare `sideEffects`, `sideEffectsAtClientClose` and the last cohort's
+`sideEffectsAtServerClose`. The final check waits for accepted saves after
+browser shutdown. The report contains counts of mismatched values. Successful
+screenshot and writer input samples include replies through client close on
+a failed cohort. Durations run from MCP invocation through result decoding
+and exclude simulated thinking, deliberate client pacing and final server
+drain. Keep the refusal and sample counts with the percentiles. The synthetic
+fixture only accounts for effects it receives.

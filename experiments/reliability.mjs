@@ -2,7 +2,7 @@ import { gitText } from './report-output.mjs';
 import { extensionFiles } from '../scripts/extension-files.mjs';
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
 import { desktopAcceptance, observe } from './acceptance-observer.mjs';
-import { createServer } from 'node:http';
+import { compareCommits, createCommitWitness } from './benchmark/commit-witness.mjs';
 import { lstat, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { cpus, platform, release } from 'node:os';
@@ -37,6 +37,7 @@ const sourceFiles = [
   'experiments/acceptance-observer.mjs',
   'experiments/benchmark/admission.mjs',
   'experiments/benchmark/admission-trace.mjs',
+  'experiments/benchmark/commit-witness.mjs',
   'experiments/benchmark/resources.mjs',
   'experiments/benchmark/rig.mjs',
   'experiments/benchmark/statistics.mjs',
@@ -161,33 +162,22 @@ const scenarios = counts.flatMap((agents) =>
   })),
 );
 const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:600px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}</style><input><button onclick="fetch('/commit',{method:'POST',body:document.querySelector('input').value}).then(()=>document.querySelector('button').textContent='Saved')">Save</button>`;
-const commits = [];
-let authenticatedCommits = 0;
-const server = createServer((req, res) => {
-  if (req.url === '/seed')
-    res.setHeader('Set-Cookie', 'fixture=synthetic; HttpOnly; SameSite=Lax; Path=/');
-  if (req.url === '/commit') {
-    if (!req.headers.cookie?.includes('fixture=synthetic')) {
-      res.statusCode = 401;
-      res.end('Synthetic session missing');
-      return;
-    }
-    authenticatedCommits++;
-    let data = '';
-    req.on('data', (c) => (data += c));
-    req.on('end', () => {
-      commits.push(data);
-      res.end('ok');
-    });
-    return;
-  }
-  res.setHeader('Content-Type', 'text/html');
-  res.end(fixture);
-});
+const commitDelayMs = Number(process.env.AGENTLANE_FIXTURE_COMMIT_DELAY_MS ?? 0);
+if (
+  !Number.isInteger(commitDelayMs) ||
+  commitDelayMs < 0 ||
+  commitDelayMs > 5000 ||
+  (physical && commitDelayMs)
+)
+  throw Error('Commit delay must be a whole number from 0 to 5000 ms and is synthetic only.');
+const witness = createCommitWitness(fixture, commitDelayMs);
+const { server, commits } = witness;
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
 let rig, sourceRoot, resourceSamplerSha256, runFailure;
+let lastStart = 0,
+  lastExpected;
 try {
   if (reserveInput)
     sourceRoot = await reservationOverlay(process.cwd(), { selective, maxHeldCredits, queueInput });
@@ -239,6 +229,7 @@ try {
     let completedReaders = 0;
     const readerLatencies = [];
     const writerInputLatencies = [];
+    const latencies = [];
     let unheldCaptures = 0;
     let unheldWaits = 0;
     const progress = Array.from({ length: count }, (_, client) => ({
@@ -271,14 +262,23 @@ try {
           }
         : {};
     const fallbackMetrics = () => (selective ? { unheldCaptures, unheldWaits } : {});
-    const writerInputMetrics = () =>
-      selective
-        ? {
-            writerInputs: writerInputLatencies.length,
-            writerInputP95Ms: quantile(writerInputLatencies, 0.95),
-          }
-        : {};
+    const latencyMetrics = () => ({
+      screenshotSamples: [...latencies].sort((a, b) => a - b),
+      screenshotP50Ms: quantile(latencies, 0.5),
+      screenshotP95Ms: quantile(latencies, 0.95),
+      writerInputSamples: [...writerInputLatencies].sort((a, b) => a - b),
+      writerInputs: writerInputLatencies.length,
+      writerInputP50Ms: quantile(writerInputLatencies, 0.5),
+      writerInputP95Ms: quantile(writerInputLatencies, 0.95),
+    });
     const before = commits.length;
+    lastStart = before;
+    const expected = progress
+      .filter(({ role }) => role === 'writer')
+      .flatMap(({ client }) =>
+        Array.from({ length: rounds }, (_, round) => payload(client, round)),
+      );
+    lastExpected = expected;
     const start = performance.now();
     try {
       stopObserver = await observe();
@@ -294,7 +294,6 @@ try {
         clients.push(c);
       }
       resourcesBefore = snapshot(rig.browserPid, clients);
-      const latencies = [];
       const call = async (c, op, args = {}) => {
         const begin = performance.now();
         const r = await c.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
@@ -405,16 +404,10 @@ try {
       const humanResult = await humanWork;
       if (activity === 'renderer-active') assert(humanResult.cycles > 0);
       const resourcesAfter = snapshot(rig.browserPid, clients);
-      const expected = progress
-        .filter(({ role }) => role === 'writer')
-        .flatMap(({ client }) =>
-          Array.from({ length: rounds }, (_, round) => payload(client, round)),
-        )
-        .sort();
       assert.deepEqual(
-        commits.slice(before).sort(),
-        expected,
-        'no wrong-target or duplicate side effects',
+        compareCommits(expected, commits.slice(before)),
+        { missing: 0, duplicate: 0, unexpected: 0 },
+        'missing, duplicate or unexpected side effects at verification',
       );
       let sentinelCheck;
       if (!physical) {
@@ -441,13 +434,12 @@ try {
       }
       await Promise.all(clients.map((c) => call(c, 'close')));
       assert.equal(await rig.worker.evaluate(() => globalThis.benchLane.sessions.size), 0);
-      latencies.sort((a, b) => a - b);
       observation = await stopObserver();
       results.push({
         agents: count,
         ...readerMetrics(),
         ...fallbackMetrics(),
-        ...writerInputMetrics(),
+        ...latencyMetrics(),
         ...progressMetrics(),
         activity,
         simulatedHumanCycles: humanResult.cycles,
@@ -461,12 +453,9 @@ try {
         ...(observation ? { desktopObservation: observation } : {}),
         resourcesBefore,
         resourcesAfter,
-        screenshotSamples: latencies,
         ok: true,
         sideEffects: commits.length - before,
         durationMs: performance.now() - start,
-        screenshotP50Ms: quantile(latencies, 0.5),
-        screenshotP95Ms: quantile(latencies, 0.95),
         ...(pacer ? { admission: pacer.stats() } : {}),
       });
       console.log(JSON.stringify(results.at(-1)));
@@ -478,7 +467,7 @@ try {
         agents: count,
         ...readerMetrics(),
         ...fallbackMetrics(),
-        ...writerInputMetrics(),
+        ...latencyMetrics(),
         ...progressMetrics(),
         activity,
         ok: false,
@@ -501,7 +490,7 @@ try {
       await Promise.allSettled(clients.map((c) => c.close()));
       if (failure) {
         failure.sideEffectsAtClientClose = commits.length - before;
-        Object.assign(failure, readerMetrics(), fallbackMetrics());
+        Object.assign(failure, readerMetrics(), fallbackMetrics(), latencyMetrics());
         if (rounds > 1) failure.progressAtClientClose = progressMetrics().progress;
         if (pacer) failure.admission = pacer.stats();
       }
@@ -519,33 +508,53 @@ try {
   throw error;
 } finally {
   try {
-    const admissionTrace =
-      rig && traceAdmission
-        ? (await readFile(rig.admissionTrace, 'utf8'))
-            .trim()
-            .split('\n')
-            .filter(Boolean)
-            .map(JSON.parse)
-        : undefined;
-    const reservationEvents =
-      rig && reserveInput
-        ? (
-            await readFile(join(rig.bridgeState, 'reservations.jsonl'), 'utf8').catch((error) => {
-              if (error.code === 'ENOENT') return '';
-              throw error;
-            })
-          )
-            .trim()
-            .split('\n')
-            .filter(Boolean)
-            .map(JSON.parse)
-        : undefined;
+    let admissionTrace, reservationEvents, effects;
+    try {
+      admissionTrace =
+        rig && traceAdmission
+          ? (await readFile(rig.admissionTrace, 'utf8'))
+              .trim()
+              .split('\n')
+              .filter(Boolean)
+              .map(JSON.parse)
+          : undefined;
+      reservationEvents =
+        rig && reserveInput
+          ? (
+              await readFile(join(rig.bridgeState, 'reservations.jsonl'), 'utf8').catch((error) => {
+                if (error.code === 'ENOENT') return '';
+                throw error;
+              })
+            )
+              .trim()
+              .split('\n')
+              .filter(Boolean)
+              .map(JSON.parse)
+          : undefined;
+    } finally {
+      try {
+        await rig?.close();
+      } finally {
+        effects = await witness.close();
+      }
+    }
+    const last = results.at(-1);
+    if (last) {
+      last.sideEffectsAtServerClose = commits.length - lastStart;
+      last.effectCheckAtServerClose = compareCommits(lastExpected, commits.slice(lastStart));
+    }
+    const mismatch =
+      !runFailure &&
+      (effects.rejectedRequests !== 0 ||
+        effects.authenticatedRequests !== commits.length ||
+        commits.length !== results.reduce((sum, row) => sum + (row.agents - readers) * rounds, 0));
+    if (mismatch) runFailure = { phase: 'verification', code: 'EFFECT_MISMATCH' };
     await mkdir(dirname(reportPath), { recursive: true, mode: 0o700 });
     await writeFile(
       reportPath,
       JSON.stringify(
         {
-          schema: 4,
+          schema: 5,
           status: runFailure ? 'failed' : 'passed',
           failure: runFailure,
           sourceRevision,
@@ -571,7 +580,8 @@ try {
           reservationEvents,
           ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
           trialsPerScenario: 1,
-          authenticatedCommits,
+          ...effects,
+          commitDelayMs,
           resourceCaveat:
             'Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.',
           statisticalCaveat:
@@ -592,9 +602,8 @@ try {
       { flag: 'wx', mode: 0o600 },
     );
     console.error('Reliability report: ' + reportPath);
+    if (mismatch) throw Error('Server effects changed or requests were rejected during the trial.');
   } finally {
-    await rig?.close();
     if (sourceRoot) await rm(sourceRoot, { recursive: true, force: true });
-    await new Promise((r) => server.close(r));
   }
 }
