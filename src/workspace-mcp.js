@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport, exactFields } from './stdio-transport.js';
 import { z } from 'zod';
 import { compiler, queryLanguage } from './staged-language.js';
 import { workspaceDiff } from './workspace-diff.js';
@@ -141,30 +141,49 @@ async function withWorkspaceHelper(run) {
   }
 }
 function register(tool, description, inputSchema, run) {
-  server.registerTool(tool, { description, inputSchema }, async (args, context) => {
-    let generation =
-      tool === 'workspace_edit' ||
-      tool === 'workspace_editor_input' ||
-      tool === 'job_submit' ||
-      tool === 'job_control'
-        ? firewall.pauseGeneration()
-        : undefined;
-    const queuedObservation = tool === 'workspace_diff' || tool === 'workspace_language';
-    try {
-      if (queuedObservation || tool === 'workspace_editor_input') {
-        generation = await firewall.admitBeforeDispatch(tool, context.signal);
-        firewall.requireAdmissionFence(generation);
-      } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
-      else firewall.require(tool);
-      const result = await (queuedObservation || tool === 'workspace_editor_input'
-        ? withWorkspaceHelper(() => run(args, generation, context.signal))
-        : run(args, generation, context.signal));
-      if (queuedObservation) firewall.requireAdmissionFence(generation);
-      return { content: [{ type: 'text', text: JSON.stringify(result) }] };
-    } catch (error) {
-      return coordinationFailure(error);
-    }
-  });
+  server.registerTool(
+    tool,
+    {
+      description,
+      inputSchema:
+        tool === 'workspace_editor_input'
+          ? exactFields(inputSchema).refine(
+              (args) =>
+                args.action === 'insert'
+                  ? args.text !== undefined && args.x === undefined && args.y === undefined
+                  : args.text === undefined && args.x !== undefined && args.y !== undefined,
+              {
+                message:
+                  'Use text for insert and both x and y for click or extend. Request not dispatched.',
+              },
+            )
+          : exactFields(inputSchema),
+    },
+    async (args, context) => {
+      let generation =
+        tool === 'workspace_edit' ||
+        tool === 'workspace_editor_input' ||
+        tool === 'job_submit' ||
+        tool === 'job_control'
+          ? firewall.pauseGeneration()
+          : undefined;
+      const queuedObservation = tool === 'workspace_diff' || tool === 'workspace_language';
+      try {
+        if (queuedObservation || tool === 'workspace_editor_input') {
+          generation = await firewall.admitBeforeDispatch(tool, context.signal);
+          firewall.requireAdmissionFence(generation);
+        } else if (tool === 'job_control') firewall.requireJobControl(tool, args.action);
+        else firewall.require(tool);
+        const result = await (queuedObservation || tool === 'workspace_editor_input'
+          ? withWorkspaceHelper(() => run(args, generation, context.signal))
+          : run(args, generation, context.signal));
+        if (queuedObservation) firewall.requireAdmissionFence(generation);
+        return { content: [{ type: 'text', text: JSON.stringify(result) }] };
+      } catch (error) {
+        return coordinationFailure(error);
+      }
+    },
+  );
 }
 register('workspace_list', 'List staged documents and their current versions.', {}, () =>
   workspace.list(),
@@ -229,13 +248,13 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const priority = z.number().int().min(-5).max(5);
 register(
   'job_submit',
-  'Queue checkpointed staged edits for the independent workspace worker.',
+  'Queue staged edits for the workspace worker. Set review to true on each step that needs approval.',
   {
     id,
     priority: priority.default(0),
     steps: z
       .array(
-        z.object({
+        exactFields({
           name,
           version: z.number().int().positive(),
           body: z.string().max(65536),
@@ -276,7 +295,10 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
     {
       description:
         'Capture the connection-local macOS text view of a staged file, optionally scrolled to a vertical point offset.',
-      inputSchema: { name, top: z.number().int().min(0).max(maximumEditorHeight).optional() },
+      inputSchema: exactFields({
+        name,
+        top: z.number().int().min(0).max(maximumEditorHeight).optional(),
+      }),
     },
     async ({ name, top }, context) => {
       try {
@@ -316,7 +338,7 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
     'workspace_preview',
     {
       description: 'Render the first page of a staged UTF-8 document into an offscreen bitmap.',
-      inputSchema: { name },
+      inputSchema: exactFields({ name }),
     },
     async ({ name }, context) => {
       try {
@@ -344,7 +366,10 @@ if (process.platform === 'darwin' && existsSync(renderer)) {
 }
 server.registerTool(
   'runtime_decisions',
-  { description: 'Read the last 128 local workspace dispatch decisions.', inputSchema: {} },
+  {
+    description: 'Read the last 128 local workspace dispatch decisions.',
+    inputSchema: exactFields({}),
+  },
   () => ({ content: [{ type: 'text', text: JSON.stringify(firewall.recent) }] }),
 );
 function stop() {

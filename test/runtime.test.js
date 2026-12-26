@@ -8,6 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ControlRegistry } from '../src/control-registry.js';
 import { Workspace } from '../src/workspace.js';
+import { WorkspaceJobs } from '../src/workspace-jobs.js';
 
 test('a staged edit retries brief commit-fence contention within its original authority', () => {
   const output = execFileSync(
@@ -88,6 +89,51 @@ test('runtime reports failed control registration without advertising adapter ac
     arguments: { id: 'review' },
   });
   assert.equal(handoff.structuredContent?.code, 'CAPABILITY_DENIED');
+  assert.equal(workspace.read('note').version, 1);
+});
+
+test('runtime rejects misplaced step review options before a workspace edit can be queued', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'runtime-review-'));
+  const directory = join(home, 'workspace');
+  const config = join(home, 'config.json');
+  const workspace = new Workspace(directory, [{ name: 'note', body: 'draft' }]);
+  const queue = new WorkspaceJobs(workspace);
+  const client = new Client({ name: 'runtime-review', version: '1' });
+  t.after(async () => {
+    await client.close();
+    workspace.close();
+    rmSync(home, { recursive: true, force: true });
+  });
+  writeFileSync(config, JSON.stringify({ workspace: directory }), { mode: 0o600 });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['src/runtime-mcp.js', config],
+      env: { HOME: home, AGENTLANE_STATE_DIR: home },
+    }),
+  );
+  const submit = (args) =>
+    client.callTool({
+      name: 'runtime_execute',
+      arguments: { adapter: 'workspace', intent: 'submit', arguments: args },
+    });
+  const step = { name: 'note', version: 1, body: 'edited' };
+  for (const args of [
+    { id: 'typo', steps: [{ ...step, reveiw: true }] },
+    { id: 'top', review: true, steps: [step] },
+  ]) {
+    const reply = await submit(args);
+    if (!reply.isError) {
+      queue.tick();
+      assert.fail('Unexpected queued edit. Document version ' + workspace.read('note').version);
+    }
+    assert.match(reply.content[0].text, /Unexpected argument/);
+    assert.throws(() => queue.get(args.id), /Unknown job/);
+  }
+  const reply = await submit({ id: 'correct', steps: [{ ...step, review: true }] });
+  assert(!reply.isError, reply.content[0].text);
+  assert(queue.tick());
+  assert.equal(queue.get('correct').state, 'waiting_for_approval');
   assert.equal(workspace.read('note').version, 1);
 });
 
