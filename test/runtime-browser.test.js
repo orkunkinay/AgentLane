@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ControlRegistry } from '../src/control-registry.js';
@@ -41,7 +42,7 @@ async function fixture(t, { jobs = false } = {}) {
       const { id, op } = JSON.parse(line);
       const ack = (result) => socket.write(JSON.stringify({ id, result }) + '\n');
       if (op === '__hello') {
-        state.beforeHello?.();
+        state.beforeHello?.(socket);
         return ack({
           protocol: 2,
           journal: true,
@@ -135,6 +136,55 @@ test(
     const cancel = await call('runtime_browser_control', { id, action: 'cancel' });
     assert(!cancel.isError, cancel.content[0].text);
     assert.equal(queue.status(id).state, 'cancelled');
+  },
+);
+
+test(
+  'browser job queue contention cannot carry a submission across a global pause',
+  { timeout: 30000 },
+  async (t) => {
+    const { root, call, state, queue } = await fixture(t, { jobs: true });
+    const results = [];
+    for (const lock of ['writer', 'reader']) {
+      const closed = Promise.withResolvers();
+      let probes = 0;
+      state.beforeHello = (socket) => {
+        probes++;
+        socket.once('close', closed.resolve);
+      };
+      // One connection holds a writer reservation or a read snapshot
+      // preventing COMMIT. The runtime has a separate process and database.
+      queue.db.exec(lock === 'writer' ? 'BEGIN IMMEDIATE' : 'BEGIN; SELECT id FROM job');
+      const pending = call('runtime_browser_submit', {
+        id: randomUUID(),
+        workflow: { url: 'https://example.test/', steps: [{ action: 'observe' }] },
+      });
+      try {
+        await Promise.race([
+          closed.promise,
+          pending.then(() => {
+            throw Error('Submission settled before bridge negotiation');
+          }),
+        ]);
+        // Keep the lock while the runtime moves from negotiation to storage.
+        await delay(100);
+        attentionControl('pause', root);
+        attentionControl('resume', root);
+      } finally {
+        queue.db.exec('ROLLBACK');
+      }
+      const reply = await pending;
+      results.push({ lock, probes, code: reply.structuredContent?.code, jobs: queue.counts() });
+    }
+    assert.deepEqual(
+      results,
+      ['writer', 'reader'].map((lock) => ({
+        lock,
+        probes: 1,
+        code: 'OPERATION_CANCELLED',
+        jobs: {},
+      })),
+    );
   },
 );
 

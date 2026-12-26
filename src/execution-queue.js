@@ -9,6 +9,17 @@ import { CoordinationError } from '../extension/errors.js';
 const reservations = `CASE WHEN json_valid(resource) THEN CASE WHEN json_type(resource)='array' THEN resource
     ELSE json_array(resource) END ELSE json_array(resource) END`;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+// Only issued for an unstarted or successfully rolled back transaction.
+// A raw SQLite error from cleanup must never authorize a second write.
+export class QueueWriteBusy extends CoordinationError {
+  constructor(error) {
+    super('RESOURCE_BUSY', 'The execution queue is busy. No queue change was committed.', {
+      retrySafe: true,
+      recovery: 'Check current job status before submitting again.',
+    });
+    this.errcode = error.errcode;
+  }
+}
 function database(directory, name, create) {
   const path = join(directory, name);
   if (create) closeSync(openSync(path, 'wx', 0o600));
@@ -91,13 +102,16 @@ export class ExecutionQueue {
     }
   }
   transaction(fn) {
-    this.db.exec('BEGIN IMMEDIATE');
+    let started = false;
     try {
+      this.db.exec('BEGIN IMMEDIATE');
+      started = true;
       const result = fn();
       this.db.exec('COMMIT');
       return result;
     } catch (e) {
-      this.db.exec('ROLLBACK');
+      if (started) this.db.exec('ROLLBACK');
+      if (!this.waitForLocks && [5, 6].includes(e?.errcode & 0xff)) throw new QueueWriteBusy(e);
       throw e;
     }
   }

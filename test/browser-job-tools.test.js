@@ -12,8 +12,8 @@ const { AttentionFirewall } = await import('../src/attention-firewall.js');
 const { registerBrowserJobs } = await import('../src/browser-job-tools.js');
 after(() => rm(root, { recursive: true, force: true }));
 
-test('cancellation during bridge negotiation cannot enqueue a durable browser workflow', async (t) => {
-  const directory = join(root, 'queue');
+function fixture(t) {
+  const directory = join(root, randomUUID());
   new ExecutionQueue(directory, root, 'fixture', true, 'browser').close();
   const tools = new Map();
   const queue = registerBrowserJobs(
@@ -26,6 +26,16 @@ test('cancellation during bridge negotiation cannot enqueue a durable browser wo
   );
   t.after(() => queue.close());
   t.mock.method(AttentionFirewall.prototype, 'require', () => {});
+  const submit = (id, signal) =>
+    tools.get('runtime_browser_submit')(
+      { id, workflow: { url: 'https://example.test', steps: [{ action: 'observe' }] } },
+      { signal },
+    );
+  return { queue, tools, submit };
+}
+
+test('cancellation during bridge negotiation cannot enqueue a durable browser workflow', async (t) => {
+  const { queue, submit } = fixture(t);
   const entered = Promise.withResolvers(),
     finish = Promise.withResolvers();
   let receivedSignal;
@@ -35,13 +45,7 @@ test('cancellation during bridge negotiation cannot enqueue a durable browser wo
     await finish.promise;
   });
   const controller = new AbortController();
-  const pending = tools.get('runtime_browser_submit')(
-    {
-      id: randomUUID(),
-      workflow: { url: 'https://example.test', steps: [{ action: 'observe' }] },
-    },
-    { signal: controller.signal },
-  );
+  const pending = submit(randomUUID(), controller.signal);
   await entered.promise;
   controller.abort();
   finish.resolve();
@@ -50,14 +54,133 @@ test('cancellation during bridge negotiation cannot enqueue a durable browser wo
   assert.equal(queue.db.prepare('SELECT COUNT(*) AS count FROM job').get().count, 0);
   const next = new AbortController();
   const id = randomUUID();
-  await tools.get('runtime_browser_submit')(
-    {
-      id,
-      workflow: { url: 'https://example.test', steps: [{ action: 'observe' }] },
-    },
-    { signal: next.signal },
-  );
+  await submit(id, next.signal);
   assert.equal(receivedSignal, next.signal);
   assert.equal(queue.status(id).state, 'queued');
   assert.equal(queue.db.prepare('SELECT COUNT(*) AS count FROM job').get().count, 1);
+});
+
+test('only the local transaction repeats after a writer conflict or a rolled back commit', async (t) => {
+  const { queue, submit } = fixture(t);
+  const connect = t.mock.method(BrowserClient.prototype, 'connect', async () => {});
+  const peer = ExecutionQueue.openForOperator(queue.directory);
+  t.after(() => peer.close());
+  const attempt = queue.submit.bind(queue);
+  let tried;
+  const writes = t.mock.method(queue, 'submit', (...args) => {
+    tried.resolve();
+    return attempt(...args);
+  });
+  for (const [i, lock] of ['BEGIN IMMEDIATE', 'BEGIN; SELECT id FROM job'].entries()) {
+    tried = Promise.withResolvers();
+    const id = randomUUID();
+    peer.db.exec(lock);
+    const pending = submit(id, new AbortController().signal);
+    await tried.promise;
+    peer.db.exec('ROLLBACK');
+    await pending;
+    assert.equal(peer.status(id).state, 'queued');
+    assert.deepEqual(peer.counts(), { queued: i + 1 });
+    assert.equal(connect.mock.callCount(), i + 1);
+    assert.equal(writes.mock.callCount(), (i + 1) * 2);
+  }
+});
+
+test('a caller can cancel while a competing job writer is active', async (t) => {
+  const { queue, submit } = fixture(t);
+  t.mock.method(BrowserClient.prototype, 'connect', async () => {});
+  const peer = ExecutionQueue.openForOperator(queue.directory);
+  t.after(() => peer.close());
+  const started = Promise.withResolvers();
+  const first = queue.submit.bind(queue);
+  const writes = t.mock.method(queue, 'submit', (...args) => {
+    started.resolve();
+    return first(...args);
+  });
+  const controller = new AbortController();
+  peer.db.exec('BEGIN IMMEDIATE');
+  const pending = submit(randomUUID(), controller.signal);
+  await started.promise;
+  controller.abort();
+  await assert.rejects(
+    pending,
+    (error) => error.details?.code === 'OPERATION_CANCELLED' && !error.details.mayHaveExecuted,
+  );
+  peer.db.exec('ROLLBACK');
+  assert.deepEqual(peer.counts(), {});
+  assert.equal(writes.mock.callCount(), 1);
+});
+
+test('a raw busy error after a committed write never authorizes replay', async (t) => {
+  const { queue, submit } = fixture(t);
+  t.mock.method(BrowserClient.prototype, 'connect', async () => {});
+  const first = queue.submit.bind(queue);
+  const writes = t.mock.method(queue, 'submit', (...args) => {
+    first(...args);
+    throw Object.assign(Error('late fixture failure'), { errcode: 5 });
+  });
+  await assert.rejects(
+    submit(randomUUID(), new AbortController().signal),
+    (error) =>
+      error.details?.code === 'OPERATION_OUTCOME_UNKNOWN' &&
+      error.details.mayHaveExecuted &&
+      !error.details.retrySafe,
+  );
+  assert.equal(writes.mock.callCount(), 1);
+  assert.deepEqual(queue.counts(), { queued: 1 });
+});
+
+test(
+  'persistent browser queue contention produces a definite refusal for reads and writes',
+  { timeout: 10000 },
+  async (t) => {
+    const { queue, submit, tools } = fixture(t);
+    const connect = t.mock.method(BrowserClient.prototype, 'connect', async () => {});
+    const peer = ExecutionQueue.openForOperator(queue.directory);
+    t.after(() => peer.close());
+    const id = randomUUID();
+    const signal = new AbortController().signal;
+    peer.db.exec('BEGIN EXCLUSIVE');
+    const retryable = (error) =>
+      error.details?.code === 'RESOURCE_BUSY' &&
+      error.details.retrySafe &&
+      !error.details.mayHaveExecuted;
+    await Promise.all([
+      assert.rejects(submit(id, signal), retryable),
+      assert.rejects(tools.get('runtime_browser_status')({ id }, { signal }), retryable),
+    ]);
+    peer.db.exec('ROLLBACK');
+    assert.equal(connect.mock.callCount(), 1);
+    assert.deepEqual(peer.counts(), {});
+    await submit(id, signal);
+    assert.deepEqual(peer.counts(), { queued: 1 });
+  },
+);
+
+test('a later pause for the same job cannot overtake a waiting resume', async (t) => {
+  const { queue, tools } = fixture(t);
+  const peer = ExecutionQueue.openForOperator(queue.directory);
+  t.after(() => peer.close());
+  const id = randomUUID();
+  peer.submit(id, 'fixture');
+  peer.control(id, 'pause');
+  const signal = new AbortController().signal;
+  const control = (action) => tools.get('runtime_browser_control')({ id, action }, { signal });
+  const attempt = Promise.withResolvers();
+  const original = queue.control.bind(queue);
+  t.mock.method(queue, 'control', (...args) => {
+    attempt.resolve();
+    return original(...args);
+  });
+  peer.db.exec('BEGIN IMMEDIATE');
+  const resume = control('resume');
+  await attempt.promise;
+  peer.db.exec('ROLLBACK');
+  const pause = control('pause');
+  const results = await Promise.allSettled([resume, pause]);
+  assert.equal(peer.status(id).state, 'suspended');
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ['fulfilled', 'fulfilled'],
+  );
 });
