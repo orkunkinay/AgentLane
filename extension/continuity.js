@@ -53,7 +53,7 @@ export class Continuity {
     });
     return next;
   }
-  async restore() {
+  async restore(losses) {
     const { continuity: snapshot } = await this.api.storage.session.get('continuity');
     if (!snapshot) return { level: 'SAFE_FAILURE', restored: 0 };
     if (
@@ -102,24 +102,47 @@ export class Continuity {
     if (!Number.isInteger(snapshot.windowId) || snapshot.windowId < 0)
       return { level: 'SAFE_FAILURE', restored: 0 };
     const w = await this.api.windows.get(snapshot.windowId).catch(() => null);
-    if (!w) return { level: 'SAFE_FAILURE', restored: 0 };
+    if (w?.id !== snapshot.windowId) return { level: 'SAFE_FAILURE', restored: 0 };
+    // Do all fallible reads before publishing any owner. A tab can leave
+    // and return during a sibling's lookup, keeping the same target ID.
+    const current = new Map();
+    for (const s of snapshot.owners)
+      current.set(s.tabId, await this.api.tabs.get(s.tabId).catch(() => null));
     const targets = await this.api.debugger.getTargets();
     const rules = await this.api.declarativeNetRequest.getSessionRules();
+    if (losses?.overflow || losses?.windows.has(w.id))
+      return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
     this.lane.configure(w.id, snapshot.origins, snapshot.mode);
     if (typeof snapshot.workspaceId === 'string') this.lane.workspaceId = snapshot.workspaceId;
-    let restored = 0;
+    let restored = 0,
+      revoked = false;
     for (const s of snapshot.owners) {
-      const tab = await this.api.tabs.get(s.tabId).catch(() => null);
+      const tab = current.get(s.tabId);
       const witness = targets.find(
         (t) => t.tabId === s.tabId && t.type === 'page' && t.id === s.target,
       );
       // Existing browser-held policy is part of the witness. No fresh installation
       // of rules on an unverifiable target can manufacture continuity.
       const guarded = rules.some(
-        (r) => r.condition.tabIds?.includes(s.tabId) && r.action.type === 'modifyHeaders',
+        (r) =>
+          r.condition.tabIds?.length === 1 &&
+          r.condition.tabIds[0] === s.tabId &&
+          r.action.type === 'modifyHeaders',
       );
       if (
-        !tab ||
+        losses?.tabs.has(s.tabId) ||
+        (tab?.id === s.tabId &&
+          Number.isSafeInteger(tab.windowId) &&
+          tab.windowId >= 0 &&
+          tab.windowId !== w.id)
+      ) {
+        revoked = true;
+        // An event or remembered ID alone cannot justify touching a tab.
+        if (tab?.id === s.tabId && witness && guarded) this.lane.retireTabGuards(s.tabId);
+        continue;
+      }
+      if (
+        tab?.id !== s.tabId ||
         tab.windowId !== w.id ||
         !witness ||
         !guarded ||
@@ -127,7 +150,14 @@ export class Continuity {
         (s.failed && !s.releaseOnly)
       )
         continue;
-      const releaseOnly = this.lane.accessStopped || s.releaseOnly === true;
+      // Header evidence alone cannot prove that the browser still blocks
+      // disallowed documents. Preserve a release handle, never a handback.
+      const incomplete =
+        !this.lane.accessStopped &&
+        !s.releaseOnly &&
+        !this.lane.safety.hasDocumentPolicy(s.tabId, rules);
+      if (incomplete) revoked = true;
+      const releaseOnly = this.lane.accessStopped || s.releaseOnly === true || incomplete;
       this.lane.sessions.set(s.session, {
         session: s.session,
         tabId: s.tabId,
@@ -146,7 +176,10 @@ export class Continuity {
         controlEpoch: s.controlEpoch + 1,
         suspended: releaseOnly || !s.stagedOrigin,
         ...(releaseOnly
-          ? { releaseOnly: true, uncertain: s.uncertain !== false || s.releasePending === true }
+          ? {
+              releaseOnly: true,
+              uncertain: incomplete || s.uncertain !== false || s.releasePending === true,
+            }
           : {}),
         frame: null,
         detached: true,
@@ -162,6 +195,7 @@ export class Continuity {
     return {
       level: this.lane.accessStopped ? 'RELEASE_ONLY' : 'EXACT_TARGET_REQUIRES_HANDBACK',
       restored,
+      revoked,
     };
   }
 }

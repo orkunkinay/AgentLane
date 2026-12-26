@@ -84,23 +84,37 @@ const settingsReady = chrome.storage.local
       await chrome.storage.local.set({ browserEnvironmentId: environmentId });
     }
   });
-let continuity;
-const runtimeReady = settingsReady.then(async () => {
-  continuity = new Continuity(lane, chrome, environmentId, settings);
-  await continuity.restore();
-  lane.checkpoint = () => continuity.save();
-  if (lane.accessStopped) {
-    // A surviving release-only witness also fences an interrupted local write.
-    if (accessConsent) stopSaveFailed = true;
-    accessConsent = lane.documentConsent = lane.semanticConsent = false;
-    if ([...lane.sessions.values()].some((s) => !s.releaseOnly)) await lane.stopAccess();
-    // Stop may have run before this worker installed its checkpoint hook.
-    // Keep a session latch even when the local write failed and no owner
-    // remains. A worker restart must not revive the old consent.
-    else await lane.checkpoint();
-  }
-  if (lane.sessions.size) notifySetup();
-});
+// Chrome can wake a worker to deliver a removal before either store has
+// responded. These short-lived IDs can only veto restoration. They cannot
+// authorize a read, establish ownership or select an existing tab.
+let startupLosses = { tabs: new Set(), windows: new Set() };
+function recordLoss(kind, id) {
+  if (!startupLosses) return;
+  const lost = startupLosses[kind];
+  if (lost.size < 256) lost.add(id);
+  else if (!lost.has(id)) startupLosses.overflow = true;
+}
+const runtimeReady = settingsReady
+  .then(async () => {
+    const continuity = new Continuity(lane, chrome, environmentId, settings);
+    const recovery = await continuity.restore(startupLosses);
+    startupLosses = null;
+    lane.checkpoint = () => continuity.save();
+    if (lane.accessStopped) {
+      // A surviving release-only witness also fences an interrupted local write.
+      if (accessConsent) stopSaveFailed = true;
+      accessConsent = lane.documentConsent = lane.semanticConsent = false;
+      if ([...lane.sessions.values()].some((s) => !s.releaseOnly)) await lane.stopAccess();
+      // Stop may have run before this worker installed its checkpoint hook.
+      // Keep a session latch even when the local write failed and no owner
+      // remains. A worker restart must not revive the old consent.
+      else await lane.checkpoint();
+    } else if (recovery.revoked) await lane.checkpoint();
+    if (lane.sessions.size) notifySetup();
+  })
+  .finally(() => {
+    startupLosses = null;
+  });
 
 let port;
 let retirePort;
@@ -829,7 +843,10 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
   });
 });
 chrome.windows.onRemoved.addListener((windowId) => {
+  recordLoss('windows', windowId);
+  const owned = lane.windowId === windowId;
   lane.windowRemoved(windowId);
+  if (owned) lane.checkpoint().catch(() => {});
   notifySetup();
 });
 chrome.windows.onFocusChanged.addListener((windowId) => {
@@ -846,6 +863,7 @@ chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
   if (windowId === lane.windowId) notifySetup();
 });
 function retireTab(tabId) {
+  recordLoss('tabs', tabId);
   if (!lane.tabDetached(tabId)) return;
   lane.checkpoint().catch(() => {});
   notifySetup();
@@ -855,6 +873,7 @@ chrome.tabs.onDetached.addListener(retireTab);
 // debugger, observation, setup offer or browser-session witness.
 chrome.tabs.onReplaced.addListener((_added, removed) => retireTab(removed));
 chrome.tabs.onRemoved.addListener((tabId) => {
+  recordLoss('tabs', tabId);
   if (!lane.tabDetached(tabId)) lane.safety.retireRules(tabId).catch(() => {});
   lane.checkpoint().catch(() => {});
   notifySetup();

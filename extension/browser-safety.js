@@ -30,6 +30,19 @@ export function approvedDocument(url, mode, origins) {
 // Fragments never travel in the HTTP request. The final document check in
 // the isolated world also binds the fragment before a read or action.
 const networkUrl = (url) => url.split('#', 1)[0];
+// IDs are allocated from the current session. Key ordering is not part of
+// the browser policy. Every condition, priority and header still matters.
+function policyKey({ id, ...rule }) {
+  return JSON.stringify(rule, (key, value) => {
+    if (key === 'resourceTypes' && Array.isArray(value)) return [...value].sort();
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((key) => [key, value[key]]),
+    );
+  });
+}
 export class BrowserSafety {
   constructor(lane) {
     this.lane = lane;
@@ -61,12 +74,26 @@ export class BrowserSafety {
     });
   }
   async install(tabId, origin, urls) {
-    const mode = origin ? 'selected' : this.lane.mode,
-      origins = origin ? [origin] : this.lane.origins;
     const api = this.lane.api.declarativeNetRequest;
     if (!api) throw Error('Browser-enforced background policy is unavailable');
+    const addRules = this.documentRules(tabId, origin, urls);
     const rules = await api.getSessionRules();
     let id = Math.max(0, ...rules.map((r) => r.id)) + 1;
+    for (const rule of addRules) rule.id = id++;
+    await api.updateSessionRules({ addRules });
+  }
+  hasDocumentPolicy(tabId, rules) {
+    // Only ordinary and staged targets are resumable. A scoped grant
+    // cannot be rebuilt after a restart, even if its rules survived.
+    const current = rules
+      .filter((rule) => !rule.condition.tabIds || rule.condition.tabIds.includes(tabId))
+      .map(policyKey);
+    const expected = this.documentRules(tabId).map(policyKey);
+    return current.length === expected.length && expected.every((key) => current.includes(key));
+  }
+  documentRules(tabId, origin, urls) {
+    const mode = origin ? 'selected' : this.lane.mode,
+      origins = origin ? [origin] : this.lane.origins;
     const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const allowed = mode === 'any' ? '^https?://' : '^(' + origins.map(escape).join('|') + ')(/|$)';
     if (allowed.length > 1500)
@@ -80,43 +107,44 @@ export class BrowserSafety {
           isUrlFilterCaseSensitive: true,
         }))
       : [{ regexFilter: allowed }];
-    await api.updateSessionRules({
-      addRules: [
-        { id: id++, priority: 1, action: { type: 'block' }, condition },
-        ...allow.map((filter) => ({
-          id: id++,
-          priority: 2,
-          action: { type: 'allow' },
-          condition: { ...condition, ...filter },
-        })),
-        {
-          id: id++,
-          priority: 3,
-          action: {
-            type: 'modifyHeaders',
-            responseHeaders: [
-              {
-                header: 'content-security-policy',
-                operation: 'append',
-                value: `sandbox allow-scripts allow-same-origin allow-forms; object-src 'none'; frame-src ${mode === 'any' ? 'http: https:' : origins.join(' ') || "'none'"}`,
-              },
-              {
-                header: 'permissions-policy',
-                operation: 'append',
-                value: documentHeaders([], mode, origins)[1].value,
-              },
-            ],
-          },
-          condition,
+    return [
+      { priority: 1, action: { type: 'block' }, condition },
+      ...allow.map((filter) => ({
+        priority: 2,
+        action: { type: 'allow' },
+        condition: { ...condition, ...filter },
+      })),
+      {
+        priority: 3,
+        action: {
+          type: 'modifyHeaders',
+          responseHeaders: [
+            {
+              header: 'content-security-policy',
+              operation: 'append',
+              value: `sandbox allow-scripts allow-same-origin allow-forms; object-src 'none'; frame-src ${mode === 'any' ? 'http: https:' : origins.join(' ') || "'none'"}`,
+            },
+            {
+              header: 'permissions-policy',
+              operation: 'append',
+              value: documentHeaders([], mode, origins)[1].value,
+            },
+          ],
         },
-      ],
-    });
+        condition,
+      },
+    ];
   }
   async remove(tabId, { retired = false } = {}) {
     const api = this.lane.api.declarativeNetRequest;
     const rules = await api.getSessionRules();
     if (retired && this.lane.ownsTab(tabId)) return;
-    const removeRuleIds = rules.filter((r) => r.condition.tabIds?.includes(tabId)).map((r) => r.id);
+    const owned = rules.filter((r) => r.condition.tabIds?.includes(tabId));
+    // AgentLane installs single-tab rules only. A malformed shared entry
+    // cannot safely be removed on behalf of one of its targets.
+    if (owned.some((r) => r.condition.tabIds.length !== 1))
+      throw Error('Cannot remove a browser rule shared by multiple tabs.');
+    const removeRuleIds = owned.map((r) => r.id);
     if (removeRuleIds.length) await api.updateSessionRules({ removeRuleIds });
   }
   async prepare(s) {

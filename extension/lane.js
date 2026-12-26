@@ -1133,14 +1133,17 @@ export class Lane {
       held.releasing = false;
     }
   }
+  retireTabGuards(tabId) {
+    void this.retireDebugger(tabId);
+    this.safety.retireRules(tabId).catch(() => {});
+  }
   tabDetached(tabId) {
     for (const [session, s] of this.sessions) {
       if (s.tabId !== tabId) continue;
       s.controlEpoch++;
       clearObservation(s);
       this.sessions.delete(session);
-      void this.retireDebugger(tabId);
-      this.safety.retireRules(tabId).catch(() => {});
+      this.retireTabGuards(tabId);
       return true;
     }
     return false;

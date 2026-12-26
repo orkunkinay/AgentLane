@@ -112,10 +112,11 @@ test('continuity requires browser target, window and live policy witness and alw
       },
     ],
   };
+  const rules = [];
   const api = {
     storage: { session: { get: async () => ({ continuity: snapshot }) } },
     windows: { get: async () => ({ id: 7 }) },
-    tabs: { get: async () => ({ windowId: 7 }) },
+    tabs: { get: async (id) => ({ id, windowId: 7 }) },
     debugger: {
       getTargets: async () => [
         { id: 'original', tabId: 1, type: 'page' },
@@ -123,16 +124,20 @@ test('continuity requires browser target, window and live policy witness and alw
       ],
     },
     declarativeNetRequest: {
-      getSessionRules: async () => [
-        { condition: { tabIds: [1, 2] }, action: { type: 'modifyHeaders' } },
-      ],
+      getSessionRules: async () => structuredClone(rules),
+      updateSessionRules: async ({ addRules }) => rules.push(...addRules),
     },
   };
+  const previous = new Lane(api);
+  previous.configure(7, snapshot.origins);
+  await previous.safety.installRules(1);
+  await previous.safety.installRules(2);
   const lane = new Lane(api);
   const continuity = new Continuity(lane, api, 'env');
   await continuity.restore();
   assert.equal(lane.sessions.size, 1);
   assert.equal(lane.sessions.get('a').control, 'HUMAN_CONTROL');
+  assert(!lane.sessions.get('a').releaseOnly);
   assert.equal(lane.sessions.get('a').frame, null);
   assert.equal(lane.sessions.get('a').suspended, true);
   const wrong = new Continuity(new Lane(api), api, 'another');

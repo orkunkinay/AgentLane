@@ -393,6 +393,107 @@ test('release-only continuity cannot adopt a replaced or unguarded target by per
   assert(!f.calls.some(([m]) => m === 'remove'));
 });
 
+for (const change of [
+  'missing block',
+  'missing allow',
+  'broader destination',
+  'partial resources',
+  'missing header',
+  'changed priority',
+  'additional allow',
+  'restricted condition',
+]) {
+  test('retained policy with ' + change + ' permits only human cleanup', async () => {
+    const f = fixture();
+    await f.open('damaged', { persistent: true });
+    await f.open('intact', { persistent: true });
+    const first = f.lane.sessions.get('damaged').tabId;
+    const second = f.lane.sessions.get('intact').tabId;
+    await new Continuity(f.lane, f.api, 'fixture').save();
+    const rule = (type) =>
+      f.rules.find((r) => r.condition.tabIds.includes(first) && r.action.type === type);
+    const block = rule('block'),
+      allow = rule('allow'),
+      headers = rule('modifyHeaders');
+    if (change === 'missing block') f.rules.splice(f.rules.indexOf(block), 1);
+    if (change === 'missing allow') f.rules.splice(f.rules.indexOf(allow), 1);
+    if (change === 'broader destination') allow.condition.regexFilter = '^https?://';
+    if (change === 'partial resources') block.condition.resourceTypes = ['sub_frame'];
+    if (change === 'missing header') headers.action.responseHeaders.pop();
+    if (change === 'changed priority') allow.priority = 4;
+    if (change === 'additional allow')
+      f.rules.push({
+        ...allow,
+        id: 101,
+        priority: 4,
+        condition: { ...allow.condition, regexFilter: '^https?://' },
+      });
+    if (change === 'restricted condition') block.condition.requestDomains = ['fixture.test'];
+    // Chrome chooses key and rule order. Neither establishes identity.
+    f.rules.reverse();
+    const peerRules = structuredClone(f.rules.filter((r) => r.condition.tabIds.includes(second)));
+    const next = new Lane(f.api);
+    const recovery = await new Continuity(next, f.api, 'fixture').restore();
+    assert.equal(recovery.restored, 2);
+    const owner = next.sessions.get('damaged');
+    assert.equal(owner.control, 'HUMAN_CONTROL');
+    assert.equal(owner.releaseOnly, true);
+    assert.equal(owner.uncertain, true);
+    assert(!next.accessStopped);
+    assert(!next.sessions.get('intact').releaseOnly);
+    await assert.rejects(next.resume('damaged'), refused);
+    await assert.rejects(next.offer('damaged', origin), refused);
+    assert.deepEqual(await next.release('damaged'), { released: true });
+    assert(f.tabs.has(first));
+    assert.deepEqual(f.rules, peerRules);
+  });
+}
+
+test('an unexpected shared rule cannot be removed during a single-tab release', async () => {
+  const f = fixture();
+  await f.open('a', { persistent: true });
+  await f.open('b', { persistent: true });
+  await new Continuity(f.lane, f.api, 'fixture').save();
+  const block = f.rules.find((rule) => rule.action.type === 'block');
+  block.condition = { ...block.condition, tabIds: [1, 2] };
+  const before = structuredClone(f.rules);
+  const next = new Lane(f.api);
+  await new Continuity(next, f.api, 'fixture').restore();
+  assert(next.sessions.get('a').releaseOnly);
+  assert(next.sessions.get('b').releaseOnly);
+  await assert.rejects(next.release('a'), /Retry releasing/);
+  assert(next.sessions.get('a').releaseFailed);
+  assert.deepEqual(f.rules, before);
+  assert.equal(f.tabs.size, 2);
+});
+
+test('retained policy tolerates browser field order, rule ID and resource type order', async () => {
+  for (const mode of ['selected', 'any']) {
+    const f = fixture();
+    if (mode === 'any') f.lane.configure(7, [], 'any');
+    await f.open('a', { persistent: true });
+    await new Continuity(f.lane, f.api, 'fixture').save();
+    const rules = f.rules
+      .map((rule) => ({
+        action: rule.action,
+        condition: {
+          ...rule.condition,
+          resourceTypes: [...rule.condition.resourceTypes].reverse(),
+        },
+        id: rule.id + 12,
+        priority: rule.priority,
+      }))
+      .reverse();
+    f.api.declarativeNetRequest.getSessionRules = async () => structuredClone(rules);
+    const next = new Lane(f.api);
+    await new Continuity(next, f.api, 'fixture').restore();
+    const owner = next.sessions.get('a');
+    assert.equal(owner.control, 'HUMAN_CONTROL');
+    assert(!owner.releaseOnly);
+    assert.equal(owner.recoveryLevel, 'EXACT_TARGET_REQUIRES_HANDBACK');
+  }
+});
+
 for (const failure of ['initial record', 'debugger', 'browser rules', 'final record']) {
   test('retry release after failed ' + failure + ' retains a human-only handle', async () => {
     const f = fixture();

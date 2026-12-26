@@ -14,6 +14,11 @@ function fixture(t) {
   const session = {};
   const setup = { id: 'fixture', url: 'chrome-extension://fixture/setup.html' };
   const ignore = { addListener() {}, removeListener() {} };
+  const event = () => ({
+    addListener(handler) {
+      this.emit = handler;
+    },
+  });
   let received,
     gate,
     refuseLocal = true,
@@ -58,16 +63,12 @@ function fixture(t) {
     debugger: { onEvent: ignore, onDetach: ignore },
     tabs: {
       onActivated: ignore,
-      onDetached: ignore,
-      onRemoved: ignore,
+      onDetached: event(),
+      onRemoved: event(),
       onUpdated: ignore,
-      onReplaced: {
-        addListener(handler) {
-          this.emit = handler;
-        },
-      },
+      onReplaced: event(),
     },
-    windows: { onRemoved: ignore, onFocusChanged: ignore, onBoundsChanged: ignore },
+    windows: { onRemoved: event(), onFocusChanged: ignore, onBoundsChanged: ignore },
   };
   t.after(() => {
     delete globalThis.chrome;
@@ -378,4 +379,179 @@ test('a replaced tab loses its witness without granting authority over the repla
   );
   assert.deepEqual(removed, [9]);
   assert.deepEqual(detached, [9]);
+});
+
+async function savedPair(t) {
+  const f = fixture(t);
+  const lane = await f.boot();
+  await f.settled();
+  const origin = 'https://fixture.test';
+  lane.configure(7, [origin]);
+  const detached = [];
+  let rules = [];
+  chrome.declarativeNetRequest = {
+    getSessionRules: async () => structuredClone(rules),
+    async updateSessionRules({ addRules = [], removeRuleIds = [] }) {
+      rules = rules.filter((r) => !removeRuleIds.includes(r.id)).concat(addRules);
+    },
+  };
+  chrome.windows.get = async () => ({ id: 7, focused: false, state: 'normal' });
+  chrome.tabs.get = async (id) => ({
+    id,
+    windowId: 7,
+    url: origin + '/',
+    active: false,
+    status: 'complete',
+  });
+  chrome.debugger.detach = async ({ tabId }) => detached.push(tabId);
+  chrome.debugger.getTargets = async () =>
+    [9, 10].map((tabId) => ({ tabId, type: 'page', id: 'target-' + tabId }));
+  for (const [session, tabId] of [
+    ['old', 9],
+    ['peer', 10],
+  ]) {
+    await lane.safety.installRules(tabId);
+    lane.sessions.set(session, {
+      session,
+      generation: lane.generation,
+      control: 'AGENT_CONTROL',
+      access: 'interact',
+      persistent: true,
+      tabId,
+      surfaceId: randomUUID(),
+      controlEpoch: 3,
+      frame: 'usable',
+    });
+  }
+  await lane.checkpoint();
+  assert.equal(f.session.continuity.owners.length, 2);
+  return { f, detached, ruleTabs: () => rules.map((r) => r.condition.tabIds[0]) };
+}
+
+for (const timing of ['settings', 'own lookup', 'peer lookup']) {
+  test(
+    'a detach and return during worker ' + timing + ' cannot restore the prior tab',
+    async (t) => {
+      const { f, detached, ruleTabs } = await savedPair(t);
+      const get = chrome.tabs.get;
+      const begin = f.blockStartup();
+      const next = await f.boot();
+      let moved = false;
+      function move() {
+        moved = true;
+        chrome.tabs.onDetached.emit(9, { oldWindowId: 7, oldPosition: 1 });
+        // The very same target returns. All subsequent reads see the old window.
+      }
+      chrome.tabs.get = async (id) => {
+        const tab = await get(id);
+        if (!moved && timing === (id === 9 ? 'own lookup' : 'peer lookup')) move();
+        return tab;
+      };
+      if (timing === 'settings') move();
+      begin();
+      const state = await f.settled();
+      await next.safety.rulesTail;
+      assert(moved);
+      assert.deepEqual([...next.sessions.keys()], ['peer']);
+      assert.deepEqual(
+        state.sessions.map((row) => row.id),
+        ['peer'],
+      );
+      assert.equal(next.sessions.get('peer').control, 'HUMAN_CONTROL');
+      assert.deepEqual(
+        f.session.continuity.owners.map((row) => row.tabId),
+        [10],
+      );
+      assert.deepEqual(ruleTabs(), [10, 10, 10]);
+      assert.deepEqual(detached, [9]);
+      const reboot = await f.boot();
+      await f.settled();
+      assert.deepEqual([...reboot.sessions.keys()], ['peer']);
+    },
+  );
+}
+
+test('a replacement during reconciliation cannot detach or adopt an unverified target', async (t) => {
+  const { f, detached } = await savedPair(t);
+  const begin = f.blockStartup();
+  const next = await f.boot();
+  chrome.debugger.getTargets = async () => [
+    { id: 'different', tabId: 9, type: 'page' },
+    { id: 'target-10', tabId: 10, type: 'page' },
+    { id: 'target-9', tabId: 11, type: 'page' },
+  ];
+  chrome.tabs.onReplaced.emit(11, 9);
+  begin();
+  await f.settled();
+  assert.deepEqual([...next.sessions.keys()], ['peer']);
+  assert.deepEqual(
+    f.session.continuity.owners.map((row) => row.tabId),
+    [10],
+  );
+  assert.deepEqual(detached, []);
+});
+
+test('a window removed while restoring cannot leave live entries or an old witness', async (t) => {
+  const { f, detached } = await savedPair(t);
+  const begin = f.blockStartup();
+  const next = await f.boot();
+  const get = chrome.tabs.get;
+  chrome.tabs.get = async (id) => {
+    if (id === 10) chrome.windows.onRemoved.emit(7);
+    return get(id);
+  };
+  begin();
+  await f.settled();
+  assert.equal(next.windowId, null);
+  assert.equal(next.sessions.size, 0);
+  assert.deepEqual(f.session.continuity.owners, []);
+  assert.deepEqual(detached, []);
+});
+
+test('restoration ignores unrelated early movement and discards its startup history', async (t) => {
+  const { f, detached, ruleTabs } = await savedPair(t);
+  const begin = f.blockStartup();
+  const next = await f.boot();
+  chrome.tabs.onDetached.emit(99, { oldWindowId: 8 });
+  chrome.windows.onRemoved.emit(8);
+  begin();
+  await f.settled();
+  assert.equal(next.sessions.size, 2);
+  assert.deepEqual(detached, []);
+  assert.deepEqual(ruleTabs(), [9, 9, 9, 10, 10, 10]);
+  chrome.tabs.onDetached.emit(10, { oldWindowId: 7 });
+  await next.safety.rulesTail;
+  assert.deepEqual([...next.sessions.keys()], ['old']);
+  assert.deepEqual(detached, [10]);
+});
+
+test('an event overflow while restoring cannot revive uncertain authority or bypass a stop', async (t) => {
+  const { f, detached } = await savedPair(t);
+  f.session.continuity.stopped = true;
+  const begin = f.blockStartup();
+  const next = await f.boot();
+  for (let id = 100; id <= 356; id++) chrome.tabs.onDetached.emit(id, { oldWindowId: 8 });
+  begin();
+  await f.settled();
+  assert(next.accessStopped);
+  assert.equal(next.sessions.size, 0);
+  assert(f.session.continuity.stopped);
+  assert.deepEqual(f.session.continuity.owners, []);
+  assert.deepEqual(detached, []);
+});
+
+test('a partial retained policy stays release-only even if rules return after another worker loss', async (t) => {
+  const { f } = await savedPair(t);
+  const rules = await chrome.declarativeNetRequest.getSessionRules();
+  const block = rules.find((r) => r.condition.tabIds.includes(9) && r.action.type === 'block');
+  await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [block.id] });
+  for (let i = 0; i < 2; i++) {
+    const next = await f.boot();
+    const state = await f.settled();
+    assert(state.sessions.find((s) => s.id === 'old').releaseOnly);
+    assert(!state.sessions.find((s) => s.id === 'peer').releaseOnly);
+    assert(f.session.continuity.owners.find((s) => s.tabId === 9).releaseOnly);
+    await assert.rejects(next.resume('old'), (error) => error.details?.code === 'GRANT_REVOKED');
+    if (i === 0) await chrome.declarativeNetRequest.updateSessionRules({ addRules: [block] });
+  }
 });
