@@ -110,7 +110,10 @@ async function withWorkspaceHelper(run) {
 function register(tool, description, inputSchema, run) {
   server.registerTool(tool, { description, inputSchema }, async (args, context) => {
     let generation =
-      tool === 'workspace_edit' || tool === 'workspace_editor_input'
+      tool === 'workspace_edit' ||
+      tool === 'workspace_editor_input' ||
+      tool === 'job_submit' ||
+      tool === 'job_control'
         ? firewall.pauseGeneration()
         : undefined;
     const queuedObservation = tool === 'workspace_diff' || tool === 'workspace_language';
@@ -209,7 +212,10 @@ register(
       .min(1)
       .max(16),
   },
-  (args) => jobs.submit(args.id, args.steps, args.priority),
+  (args, generation) =>
+    jobs.submit(args.id, args.steps, args.priority, () =>
+      firewall.requireAdmissionFence(generation),
+    ),
 );
 register('job_inspect', 'Inspect durable job state and committed step count.', { id }, (args) =>
   jobs.get(args.id),
@@ -218,7 +224,12 @@ register(
   'job_control',
   'Pause, resume, cancel or reprioritize a workspace job.',
   { id, action: z.enum(['pause', 'resume', 'cancel', 'priority']), priority: priority.optional() },
-  (args) => jobs.control(args.id, args.action, args.priority),
+  (args, generation) =>
+    jobs.control(args.id, args.action, args.priority, {
+      admit: ['pause', 'cancel'].includes(args.action)
+        ? undefined
+        : () => firewall.requireAdmissionFence(generation),
+    }),
 );
 if (process.platform === 'darwin' && existsSync(editorBinary)) {
   const editor = new AppKitEditor(workspace, editWhileActive, firewall);
