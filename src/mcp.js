@@ -68,7 +68,7 @@ async function dispatch(operation, args, signal, pauseGeneration) {
     }
   }
 }
-let waitingForHandback = false;
+let handbackWait;
 async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, signal) {
   try {
     if (!surfaceId || !interventionId)
@@ -76,9 +76,10 @@ async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, 
         'INVALID_REQUEST',
         'Supply the surface and intervention IDs from handoff.',
       );
-    if (waitingForHandback)
+    if (handbackWait)
       throw new CoordinationError('RESOURCE_BUSY', 'This connection already has a handback wait.');
-    waitingForHandback = true;
+    handbackWait = new AbortController();
+    signal = AbortSignal.any([signal, handbackWait.signal]);
     try {
       const deadline = performance.now() + waitSeconds * 1000;
       let interval = 250;
@@ -111,7 +112,7 @@ async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, 
         interval = Math.min(interval * 2, 2000);
       }
     } finally {
-      waitingForHandback = false;
+      handbackWait = undefined;
     }
   } catch (error) {
     const failure = signal.aborted
@@ -128,6 +129,9 @@ function tool(name, description, schema, op) {
   server.registerTool(name, { description, inputSchema: schema }, handle);
   function handle(args, extra) {
     if (op === 'open' && args.action === 'wait') return waitForHandback(args, extra.signal);
+    // Only fence the wait that preceded this release. An explicit later wait
+    // is a new request and may reconnect once the queue reaches it.
+    const priorWait = op === 'open' && args.action === 'release' ? handbackWait : undefined;
     return serial(async (generation) => {
       try {
         if (extra.signal.aborted)
@@ -137,6 +141,7 @@ function tool(name, description, schema, op) {
           );
         if (op === 'open' && args.action === 'release') {
           const result = await client.release(extra.signal);
+          priorWait?.abort();
           return { ...text(result), structuredContent: result };
         }
         // Older hosts reject the distinct hover operation before dispatch.

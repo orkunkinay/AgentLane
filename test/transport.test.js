@@ -567,3 +567,70 @@ test(
     assert.equal(JSON.parse(reply).result.frame, 'current');
   },
 );
+
+test(
+  'release cancels a live handback wait without polling a new lease',
+  { timeout: 10000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'al-wait-'));
+    const client = new Client({ name: 'wait-fixture', version: '1' });
+    const surfaceId = 'b1e677ba-96f6-400a-8225-e5c25f0ce308';
+    const interventionId = 'bbb9c962-a067-432c-b9cc-87e87ac72826';
+    const firstPoll = Promise.withResolvers();
+    const observed = [];
+    let returned = false;
+    const server = net.createServer((socket) => {
+      const lines = createInterface({ input: socket });
+      lines.on('line', (line) => {
+        const { id, op } = JSON.parse(line);
+        observed.push(op);
+        const result =
+          op === '__hello'
+            ? { protocol: 2, journal: true, collaboration: true, browserEnvironmentId: 'fixture' }
+            : op === '__resume'
+              ? { sessionId: 'owner', browserEnvironmentId: 'fixture' }
+              : {
+                  surface: {
+                    id: surfaceId,
+                    control: returned ? 'DISCONNECTED' : 'HUMAN_CONTROL',
+                    intervention: {
+                      id: interventionId,
+                      state: returned ? 'RETURNED' : 'REQUESTED',
+                    },
+                  },
+                  recoveryRequired: returned,
+                };
+        socket.write(JSON.stringify({ id, result }) + '\n');
+        if (op === 'status') firstPoll.resolve();
+      });
+    });
+    t.after(async () => {
+      await client.close();
+      await new Promise((resolve) => server.close(resolve));
+      await rm(dir, { recursive: true, force: true });
+    });
+    await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['src/mcp.js'],
+        env: { AGENTLANE_STATE_DIR: dir },
+        stderr: 'pipe',
+      }),
+    );
+    const open = (args) => client.callTool({ name: 'lane_open', arguments: args });
+    const wait = () => open({ action: 'wait', surfaceId, interventionId, waitSeconds: 1 });
+    const pending = wait();
+    await firstPoll.promise;
+    assert.equal((await open({ action: 'release' })).structuredContent.released, true);
+    const cancelled = await pending;
+    assert.equal(cancelled.isError, true);
+    assert.equal(cancelled.structuredContent.code, 'OPERATION_CANCELLED');
+    assert.deepEqual(observed, ['__hello', '__resume', 'status']);
+    returned = true;
+    const resumed = await wait();
+    assert.equal(resumed.structuredContent.state, 'returned');
+    assert.equal(resumed.structuredContent.recoveryRequired, true);
+    assert.deepEqual(observed, ['__hello', '__resume', 'status', '__hello', '__resume', 'status']);
+  },
+);

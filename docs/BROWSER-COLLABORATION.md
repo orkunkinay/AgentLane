@@ -105,6 +105,7 @@ a new action. The legacy open, screenshot and input path remains available.
 | `{ action: "handoff", reason }` | Fence input and create a bounded intervention on the owning tab. A repeated request while that intervention is active returns the same ID. No free-form page text or credential values are sent to the popup. |
 | Optional `returnOnSignIn` on an authentication handoff | Return after the exact application completion document commits and settles and Chrome reports the lane unfocused. Requires the [response contract](AUTONOMY.md#automatic-return-after-sign-in). |
 | `{ action: "wait", surfaceId, interventionId, waitSeconds? }` | Wait for the exact Chrome control-return receipt on this MCP connection. A pending result can be awaited again without another request. The default is 20 seconds. |
+| `{ action: "release" }` | Disconnect the recoverable session and cancel its outstanding wait with `OPERATION_CANCELLED`. The tab and pending handoff remain. A later explicit wait can reconnect using the same receipt. |
 | `{ action: "resume" }` | Reconcile only the caller's surviving capability. After explicit human handback, this is safe to call even if the same adapter already has control. It never allocates or navigates a tab. |
 
 The surface reports opaque `id`, `control`, connectivity, access, current
