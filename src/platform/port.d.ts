@@ -5,6 +5,8 @@ import type {
   RecordField,
   Marker,
   ModelOptions,
+  ObserveOptions,
+  ExtractOptions,
   ObjectSchema,
   Role,
   VerifyOptions,
@@ -34,7 +36,7 @@ export type PortTemplate =
     }
   | {
       readonly method: 'observe';
-      readonly input?: Options & { readonly instruction?: string };
+      readonly input?: ObserveOptions & { readonly instruction?: string };
       readonly uses: number;
     }
   | {
@@ -63,7 +65,10 @@ export type PortTemplate =
     }
   | {
       readonly method: 'extract';
-      readonly input: Options & { readonly instruction: string; readonly schema: ObjectSchema };
+      readonly input: ExtractOptions & {
+        readonly instruction: string;
+        readonly schema: ObjectSchema;
+      };
       readonly uses: number;
     }
   | {
@@ -87,6 +92,7 @@ export interface PortReport {
     | 'revoked'
     | 'cancelled'
     | 'peer-exit'
+    | 'peer-error'
     | 'pipe-loss'
     | 'input-limit'
     | 'pipelining-denied'
