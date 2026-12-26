@@ -348,19 +348,32 @@ export class Lane {
         'The parent tab changed before the companion opened. Check the current tab before trying again.',
       );
   }
-  async assertLane() {
-    if (this.windowId === null) throw Error('Prepare a lane in the extension first');
+  async lookupWindow() {
     const windowId = this.windowId;
-    let w;
-    try {
-      w = await this.api.windows.get(windowId);
-    } catch {
-      this.windowRemoved(windowId);
-      throw Error(
-        'Agent window is closed. Reopen it from the AgentLane extension, then call lane_open.',
+    const generation = this.generation;
+    if (windowId === null) return null;
+    // A failed query does not establish removal. Only the actual removal
+    // event can invalidate every owner in a live window.
+    const window = await this.api.windows.get(windowId).catch(() => null);
+    if (generation !== this.generation || windowId !== this.windowId)
+      throw new CoordinationError(
+        'SESSION_RECOVERY_REQUIRED',
+        'The agent window changed during lookup. The next action was not dispatched. Check current status.',
+      );
+    return window?.id === windowId ? window : null;
+  }
+  async assertLane(owner) {
+    if (this.windowId === null) throw Error('Prepare a lane in the extension first');
+    const w = await this.lookupWindow();
+    if (!w) {
+      if (owner && this.sessions.get(owner.session) === owner) clearObservation(owner);
+      throw new CoordinationError(
+        'SESSION_RECOVERY_REQUIRED',
+        'Chrome could not check the agent window. The operation was stopped.',
+        { recovery: 'Check lane_open status, then take a fresh screenshot before input.' },
       );
     }
-    if (w.id !== windowId || windowId !== this.windowId || w.focused !== false)
+    if (w.id !== this.windowId || w.focused !== false)
       throw Error('Lane is focused by a human; input is paused. Switch to your own window.');
     if (w.state === 'minimized')
       throw Error('Lane is minimized; restore it manually. No focus fallback.');
@@ -641,7 +654,7 @@ export class Lane {
           'Control or navigation changed before dispatch.',
         );
     }
-    await this.assertLane();
+    await this.assertLane(owner);
     const tab = await this.api.tabs.get(s.tabId);
     this.assertOwner(s);
     if (tab.windowId !== this.windowId) {
@@ -1215,8 +1228,7 @@ export class Lane {
   async status(session, recover) {
     const generation = this.generation;
     const owner = this.sessions.get(session);
-    const window =
-      this.windowId === null ? null : await this.api.windows.get(this.windowId).catch(() => null);
+    const window = await this.lookupWindow();
     const tab = owner && (await this.api.tabs.get(owner.tabId).catch(() => null));
     const candidates = [...this.sessions.values()].filter((s) => s.staged && s.offered);
     const offers = await Promise.all(
@@ -1370,7 +1382,7 @@ export class Lane {
       return { ...this.surface(s), handoffRequested: true };
     }
     if (op === 'close') {
-      await this.assertLane();
+      await this.assertLane(context.expectedOwner);
       if (generation !== this.generation)
         throw Error('Lane was recreated; close was not dispatched.');
       const s = await this.owned(session, true);
@@ -1412,7 +1424,7 @@ export class Lane {
       return { closed: true };
     }
     if (this.failed) throw Error(this.failed);
-    await this.assertLane();
+    await this.assertLane(context.expectedOwner);
     if (generation !== this.generation)
       throw Error('Lane was recreated; the action was not dispatched. Call lane_open.');
     if (op === 'open') {

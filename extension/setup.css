@@ -534,7 +534,8 @@ summary:focus-visible {
   font-size: 11px;
   font-weight: 600;
 }
-#settings-conflict {
+#settings-conflict,
+#window-unavailable {
   margin: 10px 0;
   padding: 10px 12px;
   background: #fff3de;
@@ -543,10 +544,12 @@ summary:focus-visible {
   line-height: 1.5;
   border-radius: 8px;
 }
-#settings-conflict p {
+#settings-conflict p,
+#window-unavailable p {
   margin: 0 0 8px;
 }
-#load-settings {
+#load-settings,
+#recheck-window {
   padding: 6px 9px;
   border-radius: 6px;
   border: 1px solid currentColor;

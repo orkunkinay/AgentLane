@@ -66,15 +66,18 @@ function render() {
   const paused = connected && (state.focused || state.minimized);
   const stopping = state.stopping || activeActions.has('stopAccess');
   const held = state.accessStopped && state.activeSessions > 0;
-  const blocked = stopping || held || state.stopSaveFailed;
+  const unavailable = state.windowLookupUnavailable && !stopping;
+  const blocked = stopping || held || state.stopSaveFailed || unavailable;
+  document.querySelector('#window-unavailable').hidden = !unavailable;
   const pill = document.querySelector('#connection');
-  pill.dataset.tone = state.accessStopped
-    ? 'warning'
-    : connected
-      ? paused
-        ? 'warning'
-        : 'ready'
-      : 'neutral';
+  pill.dataset.tone =
+    state.accessStopped || unavailable
+      ? 'warning'
+      : connected
+        ? paused
+          ? 'warning'
+          : 'ready'
+        : 'neutral';
   document.querySelector('#connection-label').textContent = stopping
     ? 'Stopping…'
     : state.accessStopped
@@ -89,9 +92,11 @@ function render() {
               : state.activeSessions
                 ? 'In use'
                 : 'Connected'
-            : state.windowOpen
-              ? 'Not connected'
-              : 'Setup needed';
+            : unavailable
+              ? 'Check window'
+              : state.windowOpen
+                ? 'Not connected'
+                : 'Setup needed';
   document.querySelector('#access-controls').hidden =
     state.consentRequired && !state.stopSaveFailed;
   stopAccess.disabled = stopping;
@@ -315,6 +320,7 @@ input.addEventListener('input', changed);
 consent.addEventListener('change', changed);
 semanticConsent.addEventListener('change', changed);
 stopAccess.addEventListener('click', () => runAction({ op: 'stopAccess' }));
+document.querySelector('#recheck-window').addEventListener('click', refresh);
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

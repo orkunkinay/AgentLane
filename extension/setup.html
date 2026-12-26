@@ -38,6 +38,13 @@
         before restarting.
       </p>
       <p id="stop-status" role="status" hidden></p>
+      <section id="window-unavailable" hidden>
+        <p role="alert">
+          Chrome couldn’t check the agent window. Keep it open and check again before changing
+          settings.
+        </p>
+        <button type="button" id="recheck-window">Check window again</button>
+      </section>
       <section id="sessions" hidden aria-label="Agent session controls">
         <h2 id="sessions-heading">Agent tabs</h2>
         <p id="session-help" class="field-help">

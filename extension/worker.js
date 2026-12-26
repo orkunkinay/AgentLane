@@ -493,18 +493,13 @@ async function setupState() {
     }
   }
   const version = setupVersion;
-  let window;
-  if (!stopping && lane.windowId !== null) {
-    try {
-      window = await chrome.windows.get(lane.windowId);
-    } catch {
-      lane.windowRemoved(lane.windowId);
-    }
-  }
-  return {
+  const generation = lane.generation;
+  const window = stopping ? null : await lane.lookupWindow();
+  const state = {
     setupVersion: version,
     settingsVersion: lane.settingsVersion,
     windowOpen: Boolean(window),
+    windowLookupUnavailable: !stopping && lane.windowId !== null && !window,
     bridge,
     bridgeStartupError,
     focused: Boolean(window?.focused),
@@ -566,6 +561,9 @@ async function setupState() {
       }),
     ),
   };
+  if (generation !== lane.generation)
+    throw Error('The agent window changed during lookup. Check the current setup again.');
+  return state;
 }
 function requireSetupControl(message) {
   const owner = lane.sessions.get(message.session);
@@ -671,6 +669,8 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
       // never authorize a new destination or SDK session in memory.
       await lane.stage(async () => {
         const current = await setupState();
+        if (current.windowLookupUnavailable)
+          throw Error('Chrome could not check the agent window. Check again before saving.');
         if (lane.failed)
           throw Error(
             'Close and recreate the agent window, or reload AgentLane, to reset the failed lane.',

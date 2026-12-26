@@ -193,3 +193,86 @@ test('ambiguous or malformed consent markers cannot enable the broker', async (t
   assert(!state.accessStopped && !state.stopSaveFailed && state.semanticConsent);
   assert.equal(f.connections, 0);
 });
+
+test('setup keeps held owners and refuses replacement on an unavailable window lookup', async (t) => {
+  const f = fixture(t);
+  const lane = await f.boot();
+  const { settingsVersion } = await f.settled();
+  lane.configure(7, ['https://fixture.test']);
+  const owner = {
+    session: 'held',
+    generation: lane.generation,
+    control: 'HUMAN_CONTROL',
+    tabId: 9,
+    surfaceId: randomUUID(),
+    controlEpoch: 3,
+  };
+  lane.sessions.set(owner.session, owner);
+  const workspace = lane.workspaceId;
+  let creates = 0;
+  chrome.windows.create = async () => {
+    creates++;
+    return { id: 17 };
+  };
+  chrome.windows.get = async () => {
+    throw Error('Transient window lookup');
+  };
+  chrome.tabs.get = async () => ({
+    id: 9,
+    windowId: 7,
+    url: 'https://fixture.test/',
+    active: false,
+  });
+  const unavailable = await f.send('status');
+  assert.equal(lane.sessions.get('held'), owner);
+  assert.equal(lane.workspaceId, workspace);
+  assert.equal(unavailable.windowLookupUnavailable, true);
+  assert.equal(unavailable.windowOpen, false);
+  assert.equal(unavailable.activeSessions, 1);
+  assert.equal(unavailable.sessions[0].control, 'HUMAN_CONTROL');
+  const before = structuredClone(f.local);
+  const attempt = await f.send('prepare', {
+    origins: ['https://fixture.test'],
+    settingsVersion,
+    semanticConsent: true,
+  });
+  assert.match(attempt.error, /check the agent window/i);
+  assert.deepEqual(f.local, before);
+  assert.equal(creates, 0);
+  assert.equal(f.connections, 0);
+  chrome.windows.get = async () => ({ id: 7, focused: false, state: 'normal' });
+  const fresh = await f.send('status');
+  assert(!fresh.windowLookupUnavailable);
+  assert(fresh.windowOpen);
+  assert.equal(fresh.sessions[0].surfaceId, owner.surfaceId);
+  assert.equal(lane.sessions.get('held'), owner);
+});
+
+for (const outcome of ['late failure', 'stale success']) {
+  test('setup ' + outcome + ' cannot clear or describe a replacement window', async (t) => {
+    const f = fixture(t);
+    const lane = await f.boot();
+    await f.settled();
+    lane.configure(7, ['https://fixture.test']);
+    const started = Promise.withResolvers(),
+      delayed = Promise.withResolvers();
+    chrome.windows.get = async () => {
+      started.resolve();
+      return delayed.promise;
+    };
+    const status = f.send('status');
+    await started.promise;
+    lane.windowRemoved(7);
+    lane.configure(17, ['https://fixture.test']);
+    const replacement = lane.workspaceId;
+    if (outcome === 'late failure') delayed.reject(Error('Old lookup failed'));
+    else delayed.resolve({ id: 7, focused: true });
+    const reply = await status;
+    assert.equal(lane.windowId, 17);
+    assert.equal(lane.workspaceId, replacement);
+    assert.match(reply.error, /window changed/i);
+    chrome.windows.get = async () => ({ id: 17, focused: false, state: 'normal' });
+    const fresh = await f.send('status');
+    assert(fresh.windowOpen && !fresh.focused);
+  });
+}

@@ -2342,3 +2342,59 @@ test('only an approved document for the same removed child can discard an invali
     }
   }
 });
+
+test('one failed window check preserves both live owners and fences the affected input', async () => {
+  const f = fixture();
+  const first = await f.run('a', 'open', { url: 'https://example.com/' });
+  const held = await f.run('b', 'open', { url: 'https://example.com/held' });
+  await f.run('b', 'handoff', { reason: 'manual_review' });
+  const shot = await f.run('a', 'screenshot');
+  const workspace = f.lane.workspaceId;
+  const get = f.lane.api.windows.get;
+  f.lane.api.windows.get = async () => {
+    throw Error('Synthetic internal window error');
+  };
+  const click = () => f.run('a', 'click', { frame: shot.frame, x: 41, y: 42 });
+  const error = await click().then(
+    () => null,
+    (reason) => reason,
+  );
+  assert.equal(f.lane.sessions.size, 2);
+  assert.equal(f.lane.workspaceId, workspace);
+  assert.equal(error.details.code, 'SESSION_RECOVERY_REQUIRED');
+  assert.equal(error.details.mayHaveExecuted, false);
+  assert.doesNotMatch(error.message, /Synthetic internal|window is closed/);
+  assert(!f.calls.some(([method]) => method.startsWith('Input.')));
+  f.lane.api.windows.get = get;
+  assert.equal((await f.run('a', 'status')).surface.id, first.id);
+  const second = (await f.run('b', 'status')).surface;
+  assert.equal(second.id, held.id);
+  assert.equal(second.control, 'HUMAN_CONTROL');
+  await assert.rejects(click(), /Stale/);
+  const fresh = await f.run('a', 'screenshot');
+  await f.run('a', 'click', { frame: fresh.frame, x: 41, y: 42 });
+  assert.deepEqual(
+    f.calls.filter(([method]) => method === 'Input.dispatchMouseEvent').map(([, id]) => id),
+    [1, 1, 1],
+  );
+});
+
+test('late failure of an old window check cannot revoke a replacement with the same ID', async () => {
+  const f = fixture();
+  const started = Promise.withResolvers(),
+    delayed = Promise.withResolvers();
+  f.lane.api.windows.get = async () => {
+    started.resolve();
+    return delayed.promise;
+  };
+  const pending = f.run('a', 'open', { url: 'https://example.com/' });
+  await started.promise;
+  f.lane.windowRemoved(7);
+  f.lane.configure(7, ['https://example.com']);
+  const replacement = f.lane.workspaceId;
+  delayed.reject(Error('Old window removed'));
+  await assert.rejects(pending);
+  assert.equal(f.lane.workspaceId, replacement);
+  assert.equal(f.lane.windowId, 7);
+  assert.equal(f.tabs.size, 0);
+});
