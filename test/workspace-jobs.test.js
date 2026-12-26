@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -55,7 +55,24 @@ test('worker checkpoints survive termination, duplicate submission and human tak
     rmSync(root, { recursive: true, force: true });
   });
   function start() {
-    worker = spawn(process.execPath, ['scripts/workspace-worker.mjs', dir], { stdio: 'ignore' });
+    worker = spawn(
+      process.execPath,
+      [
+        '--import',
+        fileURLToPath(new URL('./fixtures/workspace-resources.mjs', import.meta.url)),
+        'scripts/workspace-worker.mjs',
+        dir,
+      ],
+      {
+        stdio: 'ignore',
+        env: {
+          ...process.env,
+          AGENTLANE_STATE_DIR: root,
+          AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'samples'),
+          AGENTLANE_WORKSPACE_FIXTURE_PRESSURE: 'normal',
+        },
+      },
+    );
     exited = once(worker, 'exit');
   }
   async function until(predicate) {
@@ -63,7 +80,7 @@ test('worker checkpoints survive termination, duplicate submission and human tak
       if (predicate()) return;
       await delay(10);
     }
-    assert.fail('Worker deadline elapsed');
+    assert.fail('Worker deadline elapsed ' + JSON.stringify(jobs.workerStatus()));
   }
   const steps = Array.from({ length: 16 }, (_, i) => ({
     name: 'note',
@@ -274,4 +291,43 @@ test('human review binds to a single job step and document version', (t) => {
   assert.throws(() => jobs.decide('two', two.receipt, true), /stale/);
   jobs.decide('two', jobs.review('two').receipt, false);
   assert.equal(jobs.get('two').state, 'cancelled');
+});
+
+test('worker memory refusal preserves the queued edit and reports pressure', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'workspace-worker-pressure-'));
+  const dir = join(root, 'workspace');
+  const ws = new Workspace(dir, [{ name: 'note', body: 'before' }]);
+  const jobs = new WorkspaceJobs(ws);
+  jobs.submit('pressure', [{ name: 'note', version: 1, body: 'after' }]);
+  const child = spawn(
+    process.execPath,
+    [
+      '--import',
+      fileURLToPath(new URL('./fixtures/workspace-resources.mjs', import.meta.url)),
+      'scripts/workspace-worker.mjs',
+      dir,
+    ],
+    {
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        AGENTLANE_STATE_DIR: root,
+        AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'samples'),
+        AGENTLANE_WORKSPACE_FIXTURE_PRESSURE: 'high',
+      },
+    },
+  );
+  const exited = once(child, 'exit');
+  t.after(async () => {
+    child.kill('SIGTERM');
+    await exited;
+    ws.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const deadline = performance.now() + 5000;
+  while (jobs.workerStatus().state === 'unobserved' && performance.now() < deadline)
+    await delay(10);
+  assert.equal(jobs.workerStatus().admission, 'memory pressure');
+  assert.equal(jobs.get('pressure').progress, 0);
+  assert.deepEqual({ ...ws.read('note') }, { body: 'before', version: 1 });
 });
