@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 23 | Stop, stale settings and handback, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 24 | Stop, stale settings and handback, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 14 | Admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -58,6 +58,12 @@ the popup and check that all three pages can still read the local site.
 An intact peer requires handback, resumes the original surface and sends
 the only save. The fixture checks worker-global loss, initial visits,
 the saved owners, tab selection and a synthetic human draft.
+
+Repeat with `--lookup-failure` to reject each of three Chrome reads once
+during recovery. The window lookup also stays unavailable through the
+first popup status. Setup must offer a recheck and emergency stop, hide
+the prepare button and retain the peer. Only after a successful recheck
+and explicit handback can that peer make its single save.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops

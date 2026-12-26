@@ -8,6 +8,9 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 
+const lookupFailure = process.argv[2] === '--lookup-failure';
+if (process.argv.length !== (lookupFailure ? 3 : 2))
+  throw Error('Usage: node experiments/browser-restart-move.mjs [--lookup-failure]');
 const effects = [];
 const names = ['returned', 'outside', 'partial', 'peer'];
 const visits = [];
@@ -94,7 +97,7 @@ try {
   const worker = context.serviceWorkers().find((current) => current.url() === rig.worker.url());
   assert(worker);
   const report = await worker.evaluate(
-    async ({ before, humanWindow }) => {
+    async ({ before, humanWindow, lookupFailure }) => {
       if (globalThis.benchOldWorker) throw Error('Worker did not restart');
       const until = performance.now() + 12000;
       while (!globalThis.benchFinishRestore) {
@@ -123,7 +126,40 @@ try {
         chrome.tabs.onDetached.removeListener(record);
       }
       if (lane.sessions.size) throw Error('Hold did not precede reconciliation');
-      await globalThis.benchFinishRestore();
+      // Exercise the actual popup while the API needed for focus proof
+      // remains unavailable. Fail three independent metadata reads once.
+      const faults = {};
+      const restore = [];
+      if (lookupFailure) {
+        const refuse = (name, api, method, shouldFail) => {
+          const get = api[method];
+          api[method] = function (...args) {
+            if (!shouldFail(...args)) return get.apply(this, args);
+            faults[name] = (faults[name] ?? 0) + 1;
+            if (name !== 'window') api[method] = get;
+            return Promise.reject(Error('Synthetic unavailable ' + name + ' metadata'));
+          };
+          return () => {
+            api[method] = get;
+          };
+        };
+        globalThis.benchAllowWindow = refuse(
+          'window',
+          chrome.windows,
+          'get',
+          (id) => id === before.windowId,
+        );
+        restore.push(
+          refuse('tab', chrome.tabs, 'get', (id) => id === before.tabs.peer),
+          refuse('targets', chrome.debugger, 'getTargets', () => true),
+          refuse('rules', chrome.declarativeNetRequest, 'getSessionRules', () => true),
+        );
+      }
+      try {
+        await globalThis.benchFinishRestore();
+      } finally {
+        for (const reset of restore) reset();
+      }
       await lane.safety.rulesTail;
       const rules = await chrome.declarativeNetRequest.getSessionRules();
       const { continuity } = await chrome.storage.session.get('continuity');
@@ -142,13 +178,26 @@ try {
       }
       return {
         workerRestarted: true,
+        ...(lookupFailure ? { faults } : {}),
         selectionUnchanged: first !== undefined && first === (await selected()),
         rows,
       };
     },
-    { before, humanWindow: metadata.humanWindow },
+    { before, humanWindow: metadata.humanWindow, lookupFailure },
   );
   console.log(JSON.stringify(report));
+  if (lookupFailure) {
+    assert(report.faults.window >= 2);
+    for (const key of ['tab', 'targets', 'rules']) assert.equal(report.faults[key], 1);
+    await setup.locator('#recheck-window').waitFor();
+    assert(!(await setup.locator('#prepare').isVisible()));
+    assert(await setup.locator('#stop-access').isVisible());
+    assert.equal(effects.length, 0);
+    await worker.evaluate(() => globalThis.benchAllowWindow());
+    await setup.locator('#recheck-window').click();
+    await setup.locator('#recheck-window').waitFor({ state: 'hidden' });
+    console.log(JSON.stringify({ recheckedWindow: true, savesBeforeHandback: effects.length }));
+  }
   assert(report.selectionUnchanged);
   const row = (name) =>
     setup.locator('.session-row').filter({ hasText: surfaces[name].slice(0, 8) });
