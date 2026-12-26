@@ -170,8 +170,18 @@ async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, 
     };
   }
 }
+function exactFields(shape) {
+  // Dropping misspelled fields can turn an intended hover into a click, or
+  // an attachment into typing. Keep unknown field names out of diagnostics.
+  return z.strictObject(shape, {
+    error: (issue) =>
+      issue.code === 'unrecognized_keys'
+        ? 'Unexpected argument. Use only the fields in the tool schema. Request not dispatched.'
+        : undefined,
+  });
+}
 function tool(name, description, schema, op) {
-  server.registerTool(name, { description, inputSchema: schema }, handle);
+  server.registerTool(name, { description, inputSchema: exactFields(schema) }, handle);
   function handle(args, extra) {
     if (op === 'open' && args.action === 'wait') return waitForHandback(args, extra.signal);
     // Only fence the wait that preceded this release. An explicit later wait
@@ -310,7 +320,7 @@ tool(
   {
     format: z.enum(['pixels', 'structure']).optional(),
     allowLaneSelection: z.boolean().optional(),
-    guardPoint: z.object({ x: x.int(), y: y.int() }).optional(),
+    guardPoint: exactFields({ x: x.int(), y: y.int() }).optional(),
   },
   'screenshot',
 );
@@ -336,15 +346,13 @@ tool(
   {
     frame,
     text: z.string().max(10000),
-    file: z
-      .object({
-        name: z.string().min(1).max(100),
-        origin: z.string().max(2048),
-        x,
-        y,
-        base64: z.string().max(87384).optional(),
-      })
-      .optional(),
+    file: exactFields({
+      name: z.string().min(1).max(100),
+      origin: z.string().max(2048),
+      x,
+      y,
+      base64: z.string().max(87384).optional(),
+    }).optional(),
   },
   'type',
 );
