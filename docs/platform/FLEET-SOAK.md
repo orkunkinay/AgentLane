@@ -71,3 +71,28 @@ success because it selected the oldest events. It now selects the latest retaine
 `node --test --test-name-pattern='bounded timeline' test/fleet.test.js` to reproduce.
 This validates diagnostic history under repeated recovery. It does not establish
 browser reliability or physical input isolation.
+
+## Process recovery campaign, December 26
+
+Run `node experiments/fleet-process-recovery.mjs` with Node.js 22.13+.
+The experiment uses disposable SQLite queues and forked Node workers, publishes
+an owner-only report under `artifacts/platform/`, and removes its queues and child
+processes on completion. It uses no browser, Docker or installed integration.
+
+On macOS arm64 with Node.js 24.18.0, all 20 scenarios passed. Eight workers were
+killed before dispatch and eight after dispatch. Each queue reopened after the
+kill. Predispatch work acquired a distinct attempt with the same absolute deadline.
+Postdispatch work remained unknown, refused a replacement claim and required
+reconciliation against the exact attempt and epoch. Every original lease was
+rejected when attempting to finish after recovery. Two further killed-worker
+cases exhausted their execution deadline before reopening, producing failed and
+unknown states respectively. Two live children attempted completion after
+operator cancellation and both received `STALE_LEASE`.
+
+The measured eight-crash groups took 8,899 ms before dispatch and 9,820 ms after
+dispatch under concurrent local campaign load. These include process startup and
+intentional lease-expiry waits, so they are experiment durations rather than
+throughput or latency benchmarks. An earlier 18-scenario run also passed before
+the deadline cases were added. No runtime defect was demonstrated by these cases.
+They establish queue persistence and fencing across process boundaries, without
+establishing browser cleanup, external effect uniqueness or host-crash durability.
