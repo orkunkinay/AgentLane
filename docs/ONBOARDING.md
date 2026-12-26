@@ -170,3 +170,16 @@ refusals use synthetic npm diagnostics in the regression suite.
 Run `node experiments/setup-smoke.mjs` with the Playwright Chromium fixture installed
 to check positive status through the native host and real extension. Physical input, real-profile consent and browser permissions remain to be
 qualified independently. For the latter use the headed [acceptance protocol](VALIDATION.md).
+
+### Rehearse both registrations on macOS
+
+Run `node experiments/onboarding-journey.mjs` from the checkout with both client
+CLIs on PATH, Chrome in Applications, the Playwright Chromium fixture available
+and npm registry access. This developer experiment uses temporary HOME, npm
+cache, source and browser directories. It installs locked npm dependencies with
+lifecycle scripts disabled. It copies the generated native manifest into the
+disposable browser's own registration directory and accepts the fixture disclosure
+only there. It launches the commands read from both client registrations through
+the MCP SDK, verifies two independent synthetic saves and checks removal after
+browser shutdown. This exercises client configuration and the transport without
+a model conversation, live credentials or personal Chrome permissions.
