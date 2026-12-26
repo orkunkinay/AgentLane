@@ -1,5 +1,5 @@
 import { activeReview, decideReview } from './scoped.js';
-import { Continuity } from './continuity.js';
+import { Continuity, StartupLosses } from './continuity.js';
 import { Lane } from './lane.js';
 import { describeFailure } from './errors.js';
 import {
@@ -87,12 +87,9 @@ const settingsReady = chrome.storage.local
 // Chrome can wake a worker to deliver a removal before either store has
 // responded. These short-lived IDs can only veto restoration. They cannot
 // authorize a read, establish ownership or select an existing tab.
-let startupLosses = { tabs: new Set(), windows: new Set() };
+let startupLosses = new StartupLosses(chrome.storage.session);
 function recordLoss(kind, id) {
-  if (!startupLosses) return;
-  const lost = startupLosses[kind];
-  if (lost.size < 256) lost.add(id);
-  else if (!lost.has(id)) startupLosses.overflow = true;
+  startupLosses?.record(kind, id);
 }
 const runtimeReady = settingsReady
   .then(async () => {
@@ -112,8 +109,15 @@ const runtimeReady = settingsReady
     } else if (recovery.revoked) await lane.checkpoint();
     if (lane.sessions.size) notifySetup();
   })
-  .finally(() => {
-    startupLosses = null;
+  .catch(async (error) => {
+    if (lane.accessStopped && accessConsent) stopSaveFailed = true;
+    accessConsent = lane.documentConsent = lane.semanticConsent = false;
+    await startupLosses?.persist();
+    if (startupLosses?.writeFailed)
+      throw Error(
+        'Chrome could not save the recovery record. Stop access and review the tabs before restarting.',
+      );
+    throw error;
   });
 
 let port;

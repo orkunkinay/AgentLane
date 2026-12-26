@@ -14,6 +14,56 @@ async function readRecoveryEvidence(read) {
   return null;
 }
 
+// A failed startup can still receive move events until Chrome terminates
+// the worker. Keep only vetoes against existing witnesses. If the witness
+// itself was unreadable, a single bit excludes the whole uncertain set.
+export class StartupLosses {
+  constructor(store) {
+    this.store = store;
+    this.tabs = new Set();
+    this.windows = new Set();
+    this.writes = Promise.resolve();
+    this.pendingCount = 0;
+  }
+  record(kind, id) {
+    if (this.failed && this.witness) {
+      const { windowId, owners } = this.witness;
+      if (kind === 'windows' ? id !== windowId : !owners.some((s) => s.tabId === id)) return;
+    }
+    const lost = this[kind];
+    if (lost.size < 256) lost.add(id);
+    else if (!lost.has(id)) this.overflow = true;
+    if (this.failed) this.persist();
+  }
+  persist() {
+    this.failed = true;
+    if (!this.overflow && !this.tabs.size && !this.windows.size) return this.writes;
+    const all = !this.witness || this.overflow || this.windows.has(this.witness.windowId);
+    const veto = all
+      ? true
+      : this.witness.owners.filter((s) => this.tabs.has(s.tabId)).map((s) => s.target);
+    const count = all ? Infinity : veto.length;
+    if (count <= this.pendingCount) return this.writes;
+    this.pendingCount = count;
+    // Serialize growing sets. Never replace the saved stop flag or publish
+    // a fresh owner when startup couldn't finish checking browser state.
+    this.writes = this.writes.then(async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          await this.store.set({ continuityVeto: veto });
+          this.writeFailed = false;
+          return;
+        } catch {
+          // Replacing the same deny-only record is idempotent.
+        }
+      }
+      this.writeFailed = true;
+      if (this.pendingCount === count) this.pendingCount = 0;
+    });
+    return this.writes;
+  }
+}
+
 // Browser-session memory is a witness, not disk tab-ID authority. Restoration always
 // requires human handback; no operation/token or page content is persisted here.
 export class Continuity {
@@ -59,7 +109,7 @@ export class Continuity {
           target: targets.find((t) => t.tabId === s.tabId && t.type === 'page')?.id,
         }))
         .filter((s) => s.target);
-      await this.api.storage.session.set({ continuity: snapshot });
+      await this.api.storage.session.set({ continuity: snapshot, continuityVeto: null });
     });
     this.tail = next.catch(() => {
       lane.failed =
@@ -68,7 +118,9 @@ export class Continuity {
     return next;
   }
   async restore(losses) {
-    const stored = await readRecoveryEvidence(() => this.api.storage.session.get('continuity'));
+    const stored = await readRecoveryEvidence(() =>
+      this.api.storage.session.get(['continuity', 'continuityVeto']),
+    );
     if (!stored) throw Error('Chrome could not read the saved browser session.');
     const { continuity: snapshot } = stored;
     if (!snapshot) return { level: 'SAFE_FAILURE', restored: 0 };
@@ -88,7 +140,7 @@ export class Continuity {
       (snapshot.mode !== this.policy.mode ||
         JSON.stringify(snapshot.origins) !== JSON.stringify(this.policy.websites))
     )
-      return { level: 'SAFE_FAILURE', restored: 0 };
+      return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
     const sessions = new Set(),
       tabs = new Set();
     for (const owner of snapshot.owners) {
@@ -117,8 +169,19 @@ export class Continuity {
     }
     if (!Number.isInteger(snapshot.windowId) || snapshot.windowId < 0)
       return { level: 'SAFE_FAILURE', restored: 0 };
+    if (losses) losses.witness = snapshot;
+    const veto = stored.continuityVeto;
+    if (veto != null) {
+      for (const owner of snapshot.owners) {
+        if (!Array.isArray(veto) || veto.includes(owner.target)) {
+          losses ??= { tabs: new Set(), windows: new Set() };
+          losses.tabs.add(owner.tabId);
+        }
+      }
+    }
     const w = await readRecoveryEvidence(() => this.api.windows.get(snapshot.windowId));
-    if (w && w.id !== snapshot.windowId) return { level: 'SAFE_FAILURE', restored: 0 };
+    if (w && w.id !== snapshot.windowId)
+      return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
     // Do all fallible reads before publishing any owner. A tab can leave
     // and return during a sibling's lookup, keeping the same target ID.
     const current = new Map();
@@ -166,8 +229,12 @@ export class Continuity {
         !guarded ||
         typeof s.session !== 'string' ||
         (s.failed && !s.releaseOnly)
-      )
+      ) {
+        // There will be no live owner to receive later move events.
+        // The older witness must not authorize a subsequent worker.
+        revoked = true;
         continue;
+      }
       candidates.push(s);
     }
     // A live tab with the exact debugger target and retained guards also

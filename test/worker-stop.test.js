@@ -638,3 +638,206 @@ test('unavailable recovery window metadata cannot erase a live peer or revive a 
   await f.settled();
   assert.deepEqual([...reboot.sessions.keys()], ['peer']);
 });
+
+for (const source of ['targets', 'rules', 'witness']) {
+  test(
+    'failed recovery of ' + source + ' cannot revive a returned tab on another worker',
+    async (t) => {
+      const { f, detached, ruleTabs } = await savedPair(t);
+      const begin = f.blockStartup();
+      const next = await f.boot();
+      const [api, method] = {
+        targets: [chrome.debugger, 'getTargets'],
+        rules: [chrome.declarativeNetRequest, 'getSessionRules'],
+        witness: [chrome.storage.session, 'get'],
+      }[source];
+      const original = api[method];
+      let attempts = 0;
+      api[method] = async () => {
+        attempts++;
+        throw Error('PRIVATE_CONTROLLED_DIAGNOSTIC');
+      };
+      chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+      begin();
+      const state = await f.settled();
+      assert.match(state.error, /could not (verify|read)/);
+      assert(!JSON.stringify(state).includes('PRIVATE_CONTROLLED_DIAGNOSTIC'));
+      assert.equal(attempts, 2);
+      assert.equal(next.sessions.size, 0);
+      assert.equal(f.connections, 0);
+      assert.deepEqual(detached, []);
+      assert.deepEqual(f.session.continuityVeto, source === 'witness' ? true : ['target-9']);
+      api[method] = original;
+      const recovered = await f.boot();
+      await f.settled();
+      assert(!recovered.sessions.has('old'));
+      await recovered.safety.rulesTail;
+      if (source !== 'witness') {
+        assert.deepEqual([...recovered.sessions.keys()], ['peer']);
+        assert.equal(recovered.sessions.get('peer').control, 'HUMAN_CONTROL');
+        assert.deepEqual(ruleTabs(), [10, 10, 10]);
+        assert.deepEqual(detached, [9]);
+      } else {
+        assert.equal(recovered.sessions.size, 0);
+        assert.deepEqual(ruleTabs(), []);
+        assert.deepEqual(detached, [9, 10]);
+      }
+      assert.equal(f.session.continuityVeto, null);
+      assert(!f.session.continuity.owners.some((s) => s.tabId === 9));
+    },
+  );
+}
+
+test('failed recovery remembers later moves without persisting unrelated tab IDs or granting access', async (t) => {
+  const { f, ruleTabs, detached } = await savedPair(t);
+  const begin = f.blockStartup();
+  const failed = await f.boot();
+  const get = chrome.debugger.getTargets;
+  chrome.debugger.getTargets = async () => {
+    throw Error('private target diagnostic');
+  };
+  chrome.tabs.onDetached.emit(55, { oldWindowId: 32 });
+  begin();
+  assert.match((await f.settled()).error, /targets/);
+  assert.equal(f.session.continuityVeto, null);
+  chrome.tabs.onDetached.emit(68, { oldWindowId: 32 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.session.continuityVeto, null);
+  const first = Promise.withResolvers(),
+    finish = Promise.withResolvers();
+  const set = chrome.storage.session.set;
+  const writes = [];
+  chrome.storage.session.set = async (record) => {
+    writes.push(structuredClone(record));
+    if (writes.length === 1) {
+      first.resolve();
+      await finish.promise;
+    }
+    return set(record);
+  };
+  chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+  await first.promise;
+  chrome.tabs.onDetached.emit(10, { oldWindowId: 7 });
+  chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+  finish.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(writes, [
+    { continuityVeto: ['target-9'] },
+    { continuityVeto: ['target-9', 'target-10'] },
+  ]);
+  assert.equal(failed.sessions.size, 0);
+  assert.deepEqual(detached, []);
+  chrome.storage.session.set = set;
+  chrome.debugger.getTargets = get;
+  const recovered = await f.boot();
+  await f.settled();
+  await recovered.safety.rulesTail;
+  assert.equal(recovered.sessions.size, 0);
+  assert.deepEqual(detached, [9, 10]);
+  assert.deepEqual(ruleTabs(), []);
+  assert.equal(f.session.continuityVeto, null);
+  assert.deepEqual(f.session.continuity.owners, []);
+});
+
+for (const failures of [1, 2]) {
+  test(
+    'failed recovery with ' + failures + ' rejected veto writes reports only durable outcomes',
+    async (t) => {
+      const { f } = await savedPair(t);
+      const begin = f.blockStartup();
+      await f.boot();
+      const get = chrome.declarativeNetRequest.getSessionRules;
+      const set = chrome.storage.session.set;
+      chrome.declarativeNetRequest.getSessionRules = async () => {
+        throw Error('PRIVATE_BROWSER_DIAGNOSTIC');
+      };
+      let writes = 0;
+      chrome.storage.session.set = async (record) => {
+        assert.deepEqual(record, { continuityVeto: ['target-9'] });
+        if (++writes <= failures) throw Error('PRIVATE_STORAGE_DIAGNOSTIC');
+        return set(record);
+      };
+      chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+      begin();
+      const state = await f.settled();
+      assert(!JSON.stringify(state).includes('PRIVATE_'));
+      assert.equal(writes, 2);
+      assert.equal(f.connections, 0);
+      chrome.declarativeNetRequest.getSessionRules = get;
+      chrome.storage.session.set = set;
+      if (failures === 2) {
+        assert.match(state.error, /could not save.*recovery/i);
+        return;
+      }
+      assert.match(state.error, /rules/);
+      const recovered = await f.boot();
+      await f.settled();
+      assert.deepEqual([...recovered.sessions.keys()], ['peer']);
+    },
+  );
+}
+
+test('failed recovery preserves a stopped witness through repeated metadata loss', async (t) => {
+  const { f } = await savedPair(t);
+  f.session.continuity.stopped = true;
+  const get = chrome.debugger.getTargets;
+  chrome.debugger.getTargets = async () => {
+    throw Error('PRIVATE_BROWSER_DIAGNOSTIC');
+  };
+  for (let i = 0; i < 2; i++) {
+    const begin = f.blockStartup();
+    const held = await f.boot();
+    if (i === 0) chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+    begin();
+    const state = await f.settled();
+    assert(held.accessStopped);
+    assert(state.accessStopped && state.consentRequired);
+    assert(f.session.continuity.stopped);
+    assert.deepEqual(f.session.continuityVeto, ['target-9']);
+  }
+  chrome.debugger.getTargets = get;
+  const recovered = await f.boot();
+  const state = await f.settled();
+  assert(state.accessStopped && state.consentRequired);
+  assert(f.session.continuity.stopped);
+  assert.deepEqual([...recovered.sessions.keys()], ['peer']);
+  assert(recovered.sessions.get('peer').releaseOnly);
+  assert.equal(f.connections, 0);
+});
+
+for (const source of ['tab', 'target', 'guard', 'window ID']) {
+  test(
+    'uncertain startup ' + source + ' cannot leave an older handback after a second boot',
+    async (t) => {
+      const { f, detached } = await savedPair(t);
+      const begin = f.blockStartup();
+      const held = await f.boot();
+      const [api, method] = {
+        tab: [chrome.tabs, 'get'],
+        target: [chrome.debugger, 'getTargets'],
+        guard: [chrome.declarativeNetRequest, 'getSessionRules'],
+        'window ID': [chrome.windows, 'get'],
+      }[source];
+      const original = api[method];
+      api[method] = async (...args) => {
+        const result = await original.apply(api, args);
+        if (source === 'tab' && args[0] === 9) throw Error('PRIVATE_CONTROLLED_DIAGNOSTIC');
+        if (source === 'target') return result.filter((t) => t.tabId !== 9);
+        if (source === 'guard') return result.filter((r) => !r.condition.tabIds.includes(9));
+        if (source === 'window ID') return { ...result, id: 77 };
+        return result;
+      };
+      begin();
+      await f.settled();
+      assert(!held.sessions.has('old'));
+      assert.deepEqual(detached, []);
+      chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+      api[method] = original;
+      const retry = await f.boot();
+      await f.settled();
+      assert(!retry.sessions.has('old'));
+      if (source !== 'window ID') assert.deepEqual([...retry.sessions.keys()], ['peer']);
+      assert.equal(f.connections, 0);
+    },
+  );
+}
