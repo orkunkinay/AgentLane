@@ -102,7 +102,11 @@ Chrome hold is still active. If the operator has returned or changed that
 hold, `BROWSER_HANDOFF_STATE_CHANGED` reports the change without opening
 a new hold. A lost Chrome acknowledgement leaves the result unknown and
 the runtime does not send the same handoff again. Assistance requested
-before a tab is owned has no Chrome tab to hold.
+before a tab is owned has no Chrome tab to hold. If Chrome cannot look up
+the workspace or the existing primary tab, the runtime returns
+`RESOURCE_BUSY` before publishing a new assistance request or starting a
+companion transfer. Check browser status and retry with the same request
+ID after the lookup succeeds.
 Taking control through Chrome setup can proceed while a directly dispatched
 navigation awaits Chrome. The setup popup shows when the earlier navigation
 may still finish. Agent input waits for Chrome to settle that navigation.

@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline';
+import test from 'node:test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ControlRegistry } from '../src/control-registry.js';
+import { createSessionKey } from '../src/session-key.js';
+
+async function fixture(t) {
+  const root = await mkdtemp(join(tmpdir(), 'al-receipt-'));
+  const control = join(root, 'control');
+  const config = join(root, 'runtime.json');
+  const key = join(root, 'session.json');
+  const registry = new ControlRegistry(control, true);
+  const client = new Client({ name: 'runtime-browser', version: '1' });
+  const browserEnvironmentId = randomUUID();
+  const surface = {
+    id: randomUUID(),
+    controlEpoch: 0,
+    access: 'interact',
+    connected: true,
+    control: 'AGENT_CONTROL',
+  };
+  const operationId = randomUUID();
+  const requests = [];
+  const state = {};
+  const server = createServer((socket) => {
+    const input = createInterface({ input: socket });
+    input.on('line', (line) => {
+      const { id, op } = JSON.parse(line);
+      const ack = (result) => socket.write(JSON.stringify({ id, result }) + '\n');
+      if (op === '__hello')
+        return ack({
+          protocol: 2,
+          journal: true,
+          collaboration: true,
+          companionOpenFence: true,
+          companionAdoptFence: true,
+          browserEnvironmentId,
+        });
+      if (op === '__resume') return ack({ sessionId: randomUUID(), browserEnvironmentId });
+      requests.push(op);
+      if (op === 'status')
+        return ack(
+          state.status ?? { surface, companionOpenFence: true, companionAdoptFence: true },
+        );
+      if (op === 'handoff')
+        return ack({
+          ...surface,
+          control: 'HUMAN_CONTROL',
+          handoffRequested: true,
+          intervention: { id: randomUUID(), state: 'REQUESTED' },
+        });
+      assert.ok(['open', 'adopt'].includes(op));
+      // The journal accepted a request but the final reply is lost.
+      socket.end(JSON.stringify({ id, event: 'accepted', operationId }) + '\n');
+    });
+  });
+  t.after(async () => {
+    await client.close();
+    await new Promise((done) => server.close(done));
+    registry.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  await createSessionKey(key);
+  await writeFile(config, JSON.stringify({ control, browser: { companions: true } }), {
+    mode: 0o600,
+  });
+  server.listen(join(root, 'browser.sock'));
+  await once(server, 'listening');
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['src/runtime-mcp.js', config],
+      env: { AGENTLANE_STATE_DIR: root, AGENTLANE_SESSION_FILE: key },
+      stderr: 'ignore',
+    }),
+  );
+  const call = (name, args = {}) => client.callTool({ name, arguments: args });
+  const companion = (args) =>
+    call('runtime_browser_open_companion', { url: 'https://example.com/', ...args });
+  return { call, companion, registry, state, requests, operationId };
+}
+
+test(
+  'a failed Chrome lookup leaves persistent assistance unpublished until the primary is held',
+  { timeout: 15000 },
+  async (t) => {
+    const { call, companion, registry, state, requests } = await fixture(t);
+    state.status = { surface: null, surfaceLookupUnavailable: true };
+    const handoff = () =>
+      call('runtime_request_assistance', {
+        adapter: 'browser',
+        id: 'review',
+        reason: 'manual_review',
+      });
+    const interrupted = await handoff();
+    assert.deepEqual(registry.pendingHandoffs(), []);
+    const child = await companion();
+    for (const reply of [interrupted, child]) {
+      assert.equal(reply.structuredContent?.code, 'RESOURCE_BUSY');
+      assert.equal(reply.structuredContent.retrySafe, true);
+      assert.equal(reply.structuredContent.mayHaveExecuted, false);
+    }
+    assert.deepEqual(requests, ['status', 'status']);
+    state.status = undefined;
+    assert.equal(JSON.parse((await handoff()).content[0].text).state, 'waiting');
+    assert.equal(registry.pendingHandoffs().length, 1);
+    assert.deepEqual(requests, ['status', 'status', 'status', 'handoff']);
+  },
+);
+
+test(
+  'only confirmed absence permits a new registry-only browser hold',
+  { timeout: 15000 },
+  async (t) => {
+    const { call, registry, state, requests } = await fixture(t);
+    const handoff = () =>
+      call('runtime_request_assistance', {
+        adapter: 'browser',
+        id: 'help',
+        reason: 'authentication',
+      });
+    for (const status of [{ surface: null, workspaceState: 'UNAVAILABLE' }, {}]) {
+      state.status = status;
+      assert.equal((await handoff()).structuredContent?.code, 'RESOURCE_BUSY');
+      assert.deepEqual(registry.pendingHandoffs(), []);
+    }
+    state.status = { surface: null, workspaceState: 'READY' };
+    assert.equal(JSON.parse((await handoff()).content[0].text).state, 'waiting');
+    assert.equal(registry.pendingHandoffs().length, 1);
+    assert.deepEqual(requests, ['status', 'status', 'status']);
+  },
+);

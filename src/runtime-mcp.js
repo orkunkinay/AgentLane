@@ -502,6 +502,25 @@ try {
       recovery: 'Inspect the owned tab in Chrome setup.',
     });
   }
+  function requireBrowserLookup(status) {
+    // Only an observed absence permits a registry-only handoff. A failed
+    // lookup also cannot establish a change of owner during companion startup.
+    if (
+      status?.surface === undefined ||
+      status.surfaceLookupUnavailable ||
+      status.workspaceState === 'UNAVAILABLE'
+    )
+      throw new CoordinationError(
+        'RESOURCE_BUSY',
+        'Chrome could not confirm the primary tab. No new browser action was dispatched.',
+        {
+          retrySafe: true,
+          recovery:
+            'Check browser status and retry the same request when Chrome can confirm the tab.',
+        },
+      );
+    return status;
+  }
   async function holdPersistentBrowser(id, reason, signal) {
     const browser = clients.get('browser');
     const bounded = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
@@ -533,7 +552,7 @@ try {
     };
     if (previous && !previous.interventionId)
       throw uncertainBrowserHandoff('The previous browser handoff was not acknowledged.');
-    const { surface } = await open({ action: 'status' });
+    const { surface } = requireBrowserLookup(await open({ action: 'status' }));
     if (previous) {
       if (
         surface?.id !== previous.surfaceId ||
@@ -698,7 +717,7 @@ try {
         companionBrokerFence,
         companionAdoptFence,
         companionAdoptBrokerFence,
-      } = reply.structuredContent ?? {};
+      } = requireBrowserLookup(reply.structuredContent);
       if (expectedSurface && surface?.id !== expectedSurface.id)
         throw new CoordinationError(
           'TARGET_OWNERSHIP_CONFLICT',

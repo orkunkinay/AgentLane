@@ -99,6 +99,35 @@ async function exercise(mode, { popup = false, abrupt = false, expire = false } 
     await row.getByRole('button', { name: 'Take control', exact: true }).click();
     await row.getByRole('button', { name: 'Hand back to agent', exact: true }).waitFor();
   }
+  if (mode === 'registryOnly' && requireDurableHandoff) {
+    // A temporary lookup failure must not let the registry announce a
+    // handoff while the exact primary tab remains under automated control.
+    await rig.worker.evaluate((id) => {
+      const { tabs } = globalThis.benchLane.api;
+      const get = tabs.get;
+      globalThis.restoreLookup = () => {
+        tabs.get = get;
+      };
+      tabs.get = async (tabId) => {
+        if (tabId === id) throw Error('Fixture tab temporarily unavailable');
+        return get.call(tabs, tabId);
+      };
+    }, before);
+    try {
+      const refusal = await call(runtime, 'runtime_request_assistance', {
+        adapter: 'browser',
+        id: 'review',
+        reason: 'manual_review',
+      });
+      assert.equal((await tab()).control, 'AGENT_CONTROL');
+      assert.deepEqual(registry.pendingHandoffs(), []);
+      assert.equal(refusal.structuredContent?.code, 'RESOURCE_BUSY');
+      assert.equal(refusal.structuredContent.mayHaveExecuted, false);
+      assert.equal(refusal.structuredContent.retrySafe, true);
+    } finally {
+      await rig.worker.evaluate(() => globalThis.restoreLookup());
+    }
+  }
   const request = JSON.parse(
     ok(
       await call(runtime, 'runtime_request_assistance', {
