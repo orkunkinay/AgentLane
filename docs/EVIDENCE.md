@@ -791,3 +791,15 @@ rounds. Both builds saved exactly once per round. A separate experiment
 reproduced the delay with two Python clients and a JavaScript peer.
 These are synthetic authenticated sites in disposable Chrome profiles.
 See the [commands, trial boundaries and timings](rsi/2026-12-26-recovery.md#waiting-for-a-sites-first-response).
+
+## 2026-12-26 control during loss of the browser worker
+
+In disposable Chrome, failed recovery writes had allowed a moved tab to
+reappear as eligible for handback. With an independent exclusion record,
+the tab survived two worker restarts without any handback offer or session
+rules. A guarded peer made one verified save after explicit handback.
+A separate failed-startup trial found a hidden stop control and a stop
+that disappeared on the next worker. With the corrected popup and session
+marker, the operator could stop, retry saving, release the old tab and
+reconnect only with fresh consent. Persistent refusal of all storage writes
+still requires manual review. See the [reproduction and paired results](rsi/2026-12-26-recovery.md#replacement-checkpoint-failure).

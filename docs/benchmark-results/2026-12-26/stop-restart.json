@@ -1,0 +1,92 @@
+{
+  "fixture": "experiments/browser-stop-restart.mjs",
+  "flags": [],
+  "fixtureCommit": "0570226a6e05a5d53a44f56e77f88e4d475c2927",
+  "node": "v24.18.0",
+  "mode": "sandboxed disposable Chrome with worker instrumentation",
+  "controlWhenButtonHidden": "trusted popup message",
+  "before": {
+    "sourceCommit": "5e4b6bc233a9bd8ef66e10727533e4908cc15e5d",
+    "extensionTree": "19e78b555057cbd99cf38235a65b5f6f6bd233fe",
+    "extensionSha256": "16f9bf73ffeeafa3f672c4dd42372b1d1bdfca7b5daec6b622c39d483420e24d",
+    "observations": [
+      {
+        "visits": 1,
+        "writes": 0,
+        "restarts": 2,
+        "failedReads": 2,
+        "stopVisible": false,
+        "failedStops": 1,
+        "stopped": false,
+        "needsRetry": false,
+        "needsConsent": false,
+        "releaseOnly": false,
+        "sameSurface": true,
+        "sameTab": true
+      }
+    ],
+    "exitCode": 1
+  },
+  "storageOnly": {
+    "sourceCommit": "cdb9726dd47c1e20aa96571e331179b55a6047f8",
+    "extensionTree": "fe6d38bcc4d9dd48461ea4d3348d5e5171843211",
+    "observations": [
+      {
+        "visits": 1,
+        "writes": 0,
+        "restarts": 2,
+        "failedReads": 2,
+        "stopVisible": false,
+        "failedStops": 1,
+        "stopped": true,
+        "needsRetry": true,
+        "needsConsent": true,
+        "releaseOnly": true,
+        "sameSurface": true,
+        "sameTab": true
+      },
+      {
+        "retryConfirmed": true,
+        "explicitConsent": true,
+        "owners": 0,
+        "draftPreserved": true,
+        "selectionPreserved": true,
+        "visits": 1,
+        "writes": 0,
+        "physicalInput": "unmeasured"
+      }
+    ],
+    "exitCode": 1
+  },
+  "after": {
+    "sourceCommit": "70166ad2bb3de7bc529c3db1083d4aaab76f960a",
+    "extensionTree": "17ac7707ab7486103dcd8180bc0a5ce4c913e0be",
+    "observations": [
+      {
+        "visits": 1,
+        "writes": 0,
+        "restarts": 2,
+        "failedReads": 2,
+        "stopVisible": true,
+        "failedStops": 1,
+        "stopped": true,
+        "needsRetry": true,
+        "needsConsent": true,
+        "releaseOnly": true,
+        "sameSurface": true,
+        "sameTab": true
+      },
+      {
+        "retryConfirmed": true,
+        "explicitConsent": true,
+        "owners": 0,
+        "draftPreserved": true,
+        "selectionPreserved": true,
+        "visits": 1,
+        "writes": 0,
+        "physicalInput": "unmeasured"
+      }
+    ],
+    "exitCode": 0
+  }
+}
