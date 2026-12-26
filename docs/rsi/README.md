@@ -1,7 +1,8 @@
 # AgentLane improvement loop
 
-Start from the [next experiments](2026-12-10.md#continue). Read the relevant
-sections of the [iteration log](2026-12-10.md) for comparison commands and results.
+Start from the [current campaign](2026-12-26.md) and its
+[next experiments](2026-12-26.md#next-experiments). Read the
+[previous iteration log](2026-12-10.md) for comparison commands and results.
 The [evidence log](../EVIDENCE.md)
 describes verified browser behavior, the [runtime report](../RUNTIME-VALIDATION.md)
 covers adapters and recovery, and the [benchmark protocol](../benchmarks/METHODOLOGY.md)
