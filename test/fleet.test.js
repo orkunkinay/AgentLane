@@ -38,17 +38,28 @@ test('atomic dependencies, capacity, resource exclusion, private metadata and id
   assert.equal(f.claim({ workerId: 'w3', capacity: 2 }), null);
   assert.throws(() => f.heartbeat(a), /STALE_LEASE/);
 });
-test('expired predispatch claims recover; dispatched claims preserve uncertainty', async (t) => {
+test('expired predispatch claims recover; dispatched claims preserve uncertainty', (t) => {
+  let now = 1800000000000;
+  t.mock.method(Date, 'now', () => now);
   const { fleet: f } = fixture(t, { leaseMs: 100 });
   f.submit({ id: 'a', payload: {} });
-  let a = f.claim({ workerId: 'dead' });
-  await new Promise((r) => setTimeout(r, 120));
-  a = f.claim({ workerId: 'replacement' });
-  assert.equal(a.id, 'a');
-  f.dispatched(a);
-  await new Promise((r) => setTimeout(r, 120));
+  const first = f.claim({ workerId: 'dead' });
+  now += 99;
+  assert.equal(f.claim({ workerId: 'early' }), null);
+  now++;
+  assert.throws(() => f.dispatched(first), /STALE_LEASE/);
+  const replacement = f.claim({ workerId: 'replacement' });
+  assert.equal(replacement.id, 'a');
+  assert.notEqual(replacement.attempt, first.attempt);
+  assert.equal(replacement.deadline, first.deadline);
+  now += 99;
+  f.dispatched(replacement);
+  now++;
+  assert.throws(() => f.finish(replacement, 'succeeded'), /STALE_LEASE/);
   assert.equal(f.claim({ workerId: 'third' }), null);
   assert.equal(f.status('a').state, 'unknown');
+  assert.equal(f.status('a').attempt, replacement.attempt);
+  assert.equal(f.timeline('a').filter((event) => event.state === 'dispatched').length, 1);
   f.control('reconcile', {
     id: 'a',
     outcome: 'succeeded',
