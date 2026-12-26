@@ -1,5 +1,19 @@
 import { interventionReasons } from './errors.js';
 
+// Only cold-start metadata reads get a second attempt. A missing reply
+// proves neither that a target was removed nor that an action completed.
+async function readRecoveryEvidence(read) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await read();
+      if (result != null) return result;
+    } catch {
+      // Chrome diagnostics can include browser state. Report only the stage.
+    }
+  }
+  return null;
+}
+
 // Browser-session memory is a witness, not disk tab-ID authority. Restoration always
 // requires human handback; no operation/token or page content is persisted here.
 export class Continuity {
@@ -54,7 +68,9 @@ export class Continuity {
     return next;
   }
   async restore(losses) {
-    const { continuity: snapshot } = await this.api.storage.session.get('continuity');
+    const stored = await readRecoveryEvidence(() => this.api.storage.session.get('continuity'));
+    if (!stored) throw Error('Chrome could not read the saved browser session.');
+    const { continuity: snapshot } = stored;
     if (!snapshot) return { level: 'SAFE_FAILURE', restored: 0 };
     if (
       snapshot.schema !== 1 ||
@@ -101,21 +117,23 @@ export class Continuity {
     }
     if (!Number.isInteger(snapshot.windowId) || snapshot.windowId < 0)
       return { level: 'SAFE_FAILURE', restored: 0 };
-    const w = await this.api.windows.get(snapshot.windowId).catch(() => null);
-    if (w?.id !== snapshot.windowId) return { level: 'SAFE_FAILURE', restored: 0 };
+    const w = await readRecoveryEvidence(() => this.api.windows.get(snapshot.windowId));
+    if (w && w.id !== snapshot.windowId) return { level: 'SAFE_FAILURE', restored: 0 };
     // Do all fallible reads before publishing any owner. A tab can leave
     // and return during a sibling's lookup, keeping the same target ID.
     const current = new Map();
     for (const s of snapshot.owners)
-      current.set(s.tabId, await this.api.tabs.get(s.tabId).catch(() => null));
-    const targets = await this.api.debugger.getTargets();
-    const rules = await this.api.declarativeNetRequest.getSessionRules();
-    if (losses?.overflow || losses?.windows.has(w.id))
+      current.set(s.tabId, await readRecoveryEvidence(() => this.api.tabs.get(s.tabId)));
+    const targets = await readRecoveryEvidence(() => this.api.debugger.getTargets());
+    if (!Array.isArray(targets)) throw Error('Chrome could not verify the saved browser targets.');
+    const rules = await readRecoveryEvidence(() =>
+      this.api.declarativeNetRequest.getSessionRules(),
+    );
+    if (!Array.isArray(rules)) throw Error('Chrome could not verify the saved browser rules.');
+    if (losses?.overflow || losses?.windows.has(snapshot.windowId))
       return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
-    this.lane.configure(w.id, snapshot.origins, snapshot.mode);
-    if (typeof snapshot.workspaceId === 'string') this.lane.workspaceId = snapshot.workspaceId;
-    let restored = 0,
-      revoked = false;
+    const candidates = [];
+    let revoked = false;
     for (const s of snapshot.owners) {
       const tab = current.get(s.tabId);
       const witness = targets.find(
@@ -134,7 +152,7 @@ export class Continuity {
         (tab?.id === s.tabId &&
           Number.isSafeInteger(tab.windowId) &&
           tab.windowId >= 0 &&
-          tab.windowId !== w.id)
+          tab.windowId !== snapshot.windowId)
       ) {
         revoked = true;
         // An event or remembered ID alone cannot justify touching a tab.
@@ -143,13 +161,23 @@ export class Continuity {
       }
       if (
         tab?.id !== s.tabId ||
-        tab.windowId !== w.id ||
+        tab.windowId !== snapshot.windowId ||
         !witness ||
         !guarded ||
         typeof s.session !== 'string' ||
         (s.failed && !s.releaseOnly)
       )
         continue;
+      candidates.push(s);
+    }
+    // A live tab with the exact debugger target and retained guards also
+    // proves which window still exists. It cannot prove focus. Setup,
+    // handback and all input still require their own live window checks.
+    if (!w && !candidates.length) return { level: 'SAFE_FAILURE', restored: 0, revoked };
+    const windowId = w?.id ?? current.get(candidates[0].tabId).windowId;
+    this.lane.configure(windowId, snapshot.origins, snapshot.mode);
+    if (typeof snapshot.workspaceId === 'string') this.lane.workspaceId = snapshot.workspaceId;
+    for (const s of candidates) {
       // Header evidence alone cannot prove that the browser still blocks
       // disallowed documents. Preserve a release handle, never a handback.
       const incomplete =
@@ -190,11 +218,10 @@ export class Continuity {
         generation: this.lane.generation,
         recoveryLevel: releaseOnly ? 'RELEASE_ONLY' : 'EXACT_TARGET_REQUIRES_HANDBACK',
       });
-      restored++;
     }
     return {
       level: this.lane.accessStopped ? 'RELEASE_ONLY' : 'EXACT_TARGET_REQUIRES_HANDBACK',
-      restored,
+      restored: candidates.length,
       revoked,
     };
   }

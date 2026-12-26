@@ -555,3 +555,86 @@ test('a partial retained policy stays release-only even if rules return after an
     if (i === 0) await chrome.declarativeNetRequest.updateSessionRules({ addRules: [block] });
   }
 });
+
+for (const source of ['window', 'tab', 'targets', 'rules', 'witness']) {
+  test(
+    'one unavailable recovery read of ' + source + ' preserves exact handback after a recheck',
+    async (t) => {
+      const { f, detached, ruleTabs } = await savedPair(t);
+      const begin = f.blockStartup();
+      const next = await f.boot();
+      const [api, method] = {
+        window: [chrome.windows, 'get'],
+        tab: [chrome.tabs, 'get'],
+        targets: [chrome.debugger, 'getTargets'],
+        rules: [chrome.declarativeNetRequest, 'getSessionRules'],
+        witness: [chrome.storage.session, 'get'],
+      }[source];
+      const original = api[method];
+      let refused = false;
+      api[method] = async (...args) => {
+        if (!refused) {
+          refused = true;
+          throw Error('PRIVATE_CONTROLLED_DIAGNOSTIC');
+        }
+        return original.apply(api, args);
+      };
+      begin();
+      const state = await f.settled();
+      assert(refused);
+      assert(!JSON.stringify(state).includes('PRIVATE_CONTROLLED_DIAGNOSTIC'));
+      assert.equal(state.windowOpen, true);
+      assert.deepEqual([...next.sessions.keys()], ['old', 'peer']);
+      assert(state.sessions.every((s) => s.control === 'HUMAN_CONTROL' && !s.releaseOnly));
+      assert.deepEqual(ruleTabs(), [9, 9, 9, 10, 10, 10]);
+      assert.deepEqual(detached, []);
+    },
+  );
+}
+
+test('unavailable recovery window metadata cannot erase a live peer or revive a returned tab at the next boot', async (t) => {
+  const { f, detached, ruleTabs } = await savedPair(t);
+  const begin = f.blockStartup();
+  const next = await f.boot();
+  const original = chrome.windows.get;
+  chrome.windows.get = async () => {
+    throw Error('PRIVATE_CONTROLLED_DIAGNOSTIC');
+  };
+  chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+  begin();
+  const state = await f.settled();
+  assert(!JSON.stringify(state).includes('PRIVATE_CONTROLLED_DIAGNOSTIC'));
+  assert.equal(state.windowLookupUnavailable, true);
+  assert(!state.windowOpen);
+  assert.equal(f.connections, 0);
+  assert(!next.sessions.has('old'));
+  const peer = next.sessions.get('peer');
+  const epoch = peer.controlEpoch;
+  await assert.rejects(
+    next.resume('peer'),
+    (error) => error.details?.code === 'SESSION_RECOVERY_REQUIRED',
+  );
+  assert.equal(peer.control, 'HUMAN_CONTROL');
+  assert.equal(peer.controlEpoch, epoch);
+  const before = structuredClone(f.local);
+  const attempt = await f.send('prepare', {
+    origins: state.websites,
+    settingsVersion: state.settingsVersion,
+  });
+  assert.match(attempt.error, /check the agent window/i);
+  assert.deepEqual(f.local, before);
+  assert.equal(f.connections, 0);
+  chrome.windows.get = original;
+  const checked = await f.send('status');
+  assert(checked.windowOpen);
+  assert.deepEqual(
+    checked.sessions.map((s) => s.id),
+    ['peer'],
+  );
+  await next.safety.rulesTail;
+  assert.deepEqual(ruleTabs(), [10, 10, 10]);
+  assert.deepEqual(detached, [9]);
+  const reboot = await f.boot();
+  await f.settled();
+  assert.deepEqual([...reboot.sessions.keys()], ['peer']);
+});
