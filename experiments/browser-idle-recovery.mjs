@@ -1,6 +1,7 @@
 // Two independent stdio owners across idle periods and client restarts.
 // Server receipts, selected human tab and synthetic draft are checked separately.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -13,8 +14,10 @@ import { descendants } from './benchmark/resources.mjs';
 
 const cycles = Number(process.env.AGENTLANE_IDLE_CYCLES ?? 3);
 const idleMs = Number(process.env.AGENTLANE_IDLE_MS ?? 1000);
+const portEvery = Number(process.env.AGENTLANE_IDLE_PORT_EVERY ?? 0);
 assert(Number.isInteger(cycles) && cycles >= 1 && cycles <= 720);
 assert(Number.isInteger(idleMs) && idleMs >= 0 && idleMs <= 3600000);
+assert(Number.isInteger(portEvery) && portEvery >= 0 && portEvery <= cycles);
 const ledger = [];
 const server = createServer((req, res) => {
   res.writeHead(200, {
@@ -64,6 +67,39 @@ async function call(owner, op, args = {}) {
     throw Error(owner.name + ' ' + op + ' ' + (reply.structuredContent?.code ?? 'unclassified'));
   return JSON.parse(reply.content[op === 'screenshot' ? 1 : 0].text);
 }
+async function recover(owner) {
+  const status = await call(owner, 'open', { action: 'status' });
+  assert.equal(status.recoveryRequired, true);
+  assert.equal(status.surface?.id, owner.surface);
+  const resumed = await call(owner, 'open', { action: 'resume' });
+  assert.equal(resumed.recovered, true);
+  assert.equal(resumed.opened, false);
+  assert.equal(resumed.id, owner.surface);
+}
+async function rotatePort() {
+  // Retire this fixture's port through the worker's disconnect path. The
+  // host receives EOF. Do not signal processes by a PID read from disk.
+  const host = async () => {
+    const pid = Number(await readFile(rig.nativePidFile, 'utf8'));
+    assert(Number.isSafeInteger(pid) && pid > 0);
+    return pid;
+  };
+  const previous = await host();
+  const began = performance.now();
+  await rig.worker.evaluate(() => globalThis.benchRetirePort());
+  while ((await rig.worker.evaluate(() => globalThis.benchBridge())) !== 'connected') {
+    assert(performance.now() - began < 20000, 'Bridge did not reconnect after port retirement');
+    await delay(50, undefined, { signal: cancellation.signal });
+  }
+  assert.notEqual(await host(), previous, 'Expected a replacement native host');
+  return Math.round(performance.now() - began);
+}
+const currentTabs = () =>
+  rig.worker.evaluate(() =>
+    [...globalThis.benchLane.sessions.values()]
+      .map(({ surfaceId, tabId }) => [surfaceId, tabId])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
 function memory() {
   const rows = execFileSync('ps', ['-axo', 'pid=,ppid=,rss='], {
     encoding: 'utf8',
@@ -86,8 +122,24 @@ process.once('SIGTERM', stop);
 process.once('SIGINT', stop);
 const started = performance.now();
 try {
-  rig = await createRig(origin, { backend: 'agentlane', timeout: 15000, skipOpen: true });
-  console.log(JSON.stringify({ browser: rig.metadata.browserVersion.product, cycles, idleMs }));
+  rig = await createRig(origin, {
+    backend: 'agentlane',
+    timeout: 15000,
+    skipOpen: true,
+    retireNativePort: portEvery > 0,
+  });
+  console.log(
+    JSON.stringify({ browser: rig.metadata.browserVersion.product, cycles, idleMs, portEvery }),
+  );
+  if (portEvery) {
+    // Use the real setup form to enable reconnection in the disposable profile.
+    await rig.human2.goto(new URL('setup.html', rig.worker.url()).href);
+    await rig.human2.locator('#origins').fill(origin);
+    await rig.human2.locator('#consent').check();
+    await rig.human2.locator('#prepare').click();
+    await rig.human2.getByRole('button', { name: 'Websites saved', exact: true }).waitFor();
+    await rig.human2.goto(origin + '/human-two');
+  }
   const selected = () =>
     rig.worker.evaluate(
       async (windowId) => (await chrome.tabs.query({ windowId, active: true }))[0]?.id,
@@ -106,6 +158,9 @@ try {
     assert.ok(owner.surface);
   }
   assert.notEqual(owners[0].surface, owners[1].surface);
+  const tabs = await currentTabs();
+  assert.deepEqual(tabs.map(([id]) => id).sort(), owners.map((o) => o.surface).sort());
+  assert.equal(new Set(tabs.map(([, id]) => id)).size, 2);
   for (let round = 1; round <= cycles; round++) {
     const [left, right] = owners;
     // Leave one logical owner disconnected, and vary what survives the idle period.
@@ -115,13 +170,11 @@ try {
     else assert.equal((await call(returning, 'open', { action: 'release' })).released, true);
     await delay(idleMs, undefined, { signal: cancellation.signal });
     const start = performance.now();
+    const replaceHost = portEvery > 0 && round % portEvery === 0;
+    const bridgeMs = replaceHost ? await rotatePort() : undefined;
     if (restart) await connect(returning);
-    const status = await call(returning, 'open', { action: 'status' });
-    assert.equal(status.recoveryRequired, true);
-    assert.equal(status.surface?.id, returning.surface);
-    const resumed = await call(returning, 'open', { action: 'resume' });
-    assert.equal(resumed.recovered, true);
-    assert.equal(resumed.id, returning.surface);
+    if (replaceHost) await Promise.all(owners.map(recover));
+    else await recover(returning);
     const recoveryMs = Math.round(performance.now() - start);
     const work = owners.map(async (owner) => {
       const shot = await call(owner, 'screenshot');
@@ -136,10 +189,12 @@ try {
     assert.deepEqual(ledger.slice(-2).sort(), ['/left/' + round, '/right/' + round]);
     assert.equal(await draft.inputValue(), expectedDraft);
     assert.equal(await selected(), humanTab);
+    assert.deepEqual(await currentTabs(), tabs);
     console.log(
       JSON.stringify({
         round,
         restart,
+        bridgeMs,
         recoveryMs,
         activeMs: Math.round(performance.now() - start),
         elapsedMs: Math.round(performance.now() - started),

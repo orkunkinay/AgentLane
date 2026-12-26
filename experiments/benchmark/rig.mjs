@@ -27,7 +27,8 @@ export async function createRig(origin, options) {
       bundle,
       extension,
       (readiness?.workerSource ?? '') +
-        '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
+        '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n' +
+        (options.retireNativePort ? 'globalThis.benchRetirePort=()=>retirePort();\n' : ''),
     );
     context = await chromium.launchPersistentContext(profile, {
       env: await fixtureBrowserEnvironment(profile),
