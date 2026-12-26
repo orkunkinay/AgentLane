@@ -26,6 +26,7 @@ const groups = {
     'settings-authority',
     'browser-window-lookup --input',
     'browser-window-lookup --setup',
+    'browser-tab-move',
     'browser-setup-cross-view --require-convergence --stale-actions',
     'browser-setup-async-authority --require-current-authority',
     'browser-setup-refresh-order --require-ordered --parallel-control',

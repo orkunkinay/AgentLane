@@ -135,10 +135,16 @@ not a Chrome-enforced least-privilege sandbox.
 
 ## Failures and recovery
 
-A focused or minimized lane is refused. A moved tab loses ownership and is detached,
-never closed in its new window. A user-cancelled debugger requires session recreation. A target_closed detach can
-reattach only after validating that the exact owned tab still exists in its lane;
-Chrome-prohibited extension URLs are never bypassed.
+A focused or minimized lane is refused. Window lookup failure blocks the
+operation and preserves the other sessions. A positive tab move observed by
+lookup or by a detach event revokes ownership and requests removal of that
+tab's debugger and browser rules. Moving it back cannot restore ownership.
+Even failed-open cleanup checks the original owner again before closing a tab.
+After checkpointing a resume, the worker rechecks the tab and control epoch
+before reporting recovery. A user-cancelled debugger requires session
+recreation. A target_closed detach can reattach only after validating that the
+exact owned tab still exists in its lane. Chrome-prohibited extension URLs
+are never bypassed.
 Each CDP command has a 10-second deadline. Timeout fences its owner and detaches only
 a still-current capability; independent sessions remain usable. The affected owner
 requires explicit cleanup/recreation. The queue is not simply released to

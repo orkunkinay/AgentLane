@@ -117,6 +117,20 @@ set consistently in both native launcher and MCP server for a second profile.
 lane, then retry. The agent must never fix this by focusing/restoring windows itself.
 No private virtual display or Chrome relaunch flag is installed automatically.
 
+**Check window** means Chrome could not confirm the existing agent
+window. Keep it open and choose **Check window again** in setup. This
+reads current state without changing settings or opening another window.
+The emergency stop remains available during an active connection.
+If status reports `surfaceLookupUnavailable`, keep any pending handoff
+receipt and check again. Once the same surface is confirmed, take a fresh
+screenshot before input. Inspect the site before deciding how to proceed
+after an uncertain action.
+
+**Tab moved outside its lane** means the connection lost that tab. It
+remains in the window where you put it. Moving it back does not grant
+access. Check status and resolve any outstanding effects before starting
+new work. Leave other sessions in the shared window running.
+
 **Blank/stale screenshot:** report a rendering failure. Keep the lane restored. Try
 the disposable harness to distinguish Chrome rendering from the target application.
 Other Spaces and full occlusion need explicit validation. Never substitute a DOM
