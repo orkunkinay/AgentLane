@@ -1,0 +1,127 @@
+{
+  "sourceCommit": "a4821ed29fa5bff17e66892acd872c10df44b9c2",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "status": "passed",
+  "results": [
+    {
+      "mode": "normal",
+      "sample": 0,
+      "elapsedMs": 23,
+      "effects": 1,
+      "version": 2,
+      "outcomes": [
+        "VERSION_CONFLICT",
+        "COMMITTED"
+      ],
+      "postCommitRefusal": "VERSION_CONFLICT"
+    },
+    {
+      "mode": "normal",
+      "sample": 1,
+      "elapsedMs": 25,
+      "effects": 1,
+      "version": 3,
+      "outcomes": [
+        "COMMITTED",
+        "VERSION_CONFLICT"
+      ],
+      "postCommitRefusal": "VERSION_CONFLICT"
+    },
+    {
+      "mode": "reserved",
+      "sample": 0,
+      "elapsedMs": 181,
+      "effects": 1,
+      "version": 4,
+      "outcomes": [
+        "VERSION_CONFLICT",
+        "COMMITTED"
+      ],
+      "postCommitRefusal": "VERSION_CONFLICT"
+    },
+    {
+      "mode": "reserved",
+      "sample": 1,
+      "elapsedMs": 84,
+      "effects": 1,
+      "version": 5,
+      "outcomes": [
+        "COMMITTED",
+        "VERSION_CONFLICT"
+      ],
+      "postCommitRefusal": "VERSION_CONFLICT"
+    },
+    {
+      "mode": "exclusive-before",
+      "sample": 0,
+      "elapsedMs": 1,
+      "effects": 0,
+      "version": 5,
+      "outcomes": [
+        "RESOURCE_BUSY",
+        "RESOURCE_BUSY"
+      ]
+    },
+    {
+      "mode": "exclusive-before",
+      "sample": 1,
+      "elapsedMs": 1,
+      "effects": 0,
+      "version": 5,
+      "outcomes": [
+        "RESOURCE_BUSY",
+        "RESOURCE_BUSY"
+      ]
+    },
+    {
+      "mode": "exclusive-after",
+      "sample": 0,
+      "elapsedMs": 55,
+      "effects": 1,
+      "version": 6,
+      "outcomes": [
+        "VERSION_CONFLICT",
+        "COMMITTED"
+      ],
+      "postCommitRefusal": "VERSION_CONFLICT"
+    },
+    {
+      "mode": "exclusive-after",
+      "sample": 1,
+      "elapsedMs": 56,
+      "effects": 1,
+      "version": 7,
+      "outcomes": [
+        "VERSION_CONFLICT",
+        "COMMITTED"
+      ],
+      "postCommitRefusal": "VERSION_CONFLICT"
+    },
+    {
+      "mode": "takeover-after",
+      "sample": 0,
+      "elapsedMs": 68,
+      "effects": 0,
+      "version": 7,
+      "outcomes": [
+        "OPERATION_CANCELLED",
+        "OPERATION_CANCELLED"
+      ]
+    },
+    {
+      "mode": "takeover-after",
+      "sample": 1,
+      "elapsedMs": 122,
+      "effects": 0,
+      "version": 7,
+      "outcomes": [
+        "OPERATION_CANCELLED",
+        "OPERATION_CANCELLED"
+      ]
+    }
+  ],
+  "pairs": 10,
+  "effects": 6,
+  "finalVersion": 7
+}
