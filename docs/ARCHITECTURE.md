@@ -139,6 +139,14 @@ A focused or minimized lane is refused. Window lookup failure blocks the
 operation and preserves the other sessions. A positive tab move observed by
 lookup or by a detach event revokes ownership and requests removal of that
 tab's debugger and browser rules. Moving it back cannot restore ownership.
+When Chrome reports a [replacement](https://developer.chrome.com/docs/extensions/reference/api/tabs#event-onReplaced),
+the worker retires the removed ID and grants nothing to the added one.
+Before attaching, it checks the live window membership of the original
+owner. A late attachment to a retired tab triggers another detach.
+On a rejected cleanup it retries once while no other owner holds the tab.
+Removal re-reads session rules before submitting a new list of IDs.
+This best-effort cleanup cannot guarantee that Chrome releases every
+restriction. Explicit human release retains a separate retry handle.
 Even failed-open cleanup checks the original owner again before closing a tab.
 After checkpointing a resume, the worker rechecks the tab and control epoch
 before reporting recovery. A user-cancelled debugger requires session

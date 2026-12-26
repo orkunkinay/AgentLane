@@ -36,7 +36,14 @@ try {
   const selection = await selected();
   await human2.locator('input').fill('untouched draft');
   const peerId = await worker.evaluate(() => [...globalThis.benchLane.sessions.values()][0].tabId);
-  for (const mode of ['input', 'status', 'opening']) {
+  for (const mode of [
+    'input',
+    'status',
+    'opening',
+    'before-attach',
+    'rule-failure',
+    'debugger-failure',
+  ]) {
     const client = new Client({ name: 'controlled-move', version: '1' });
     const credential = join(rig.bridgeState, mode + '.json');
     await createSessionKey(credential);
@@ -52,26 +59,51 @@ try {
       const call = (op, args = {}) => client.callTool({ name: 'lane_' + op, arguments: args });
       const open = () => call('open', { url: origin + '/' + mode });
       let receipt;
-      if (mode === 'opening') {
-        // The tab really detaches and returns before initialization continues.
-        // Returning to the original window does not recreate ownership.
-        await worker.evaluate((humanWindow) => {
-          const lane = globalThis.benchLane;
-          const install = lane.safety.installRules.bind(lane.safety);
-          lane.safety.installRules = async function (tabId, ...args) {
-            lane.safety.installRules = install;
-            globalThis.moveProbe = { tabId };
-            await install(tabId, ...args);
-            await chrome.tabs.move(tabId, { windowId: humanWindow, index: -1 });
-            const until = performance.now() + 3000;
-            while ([...lane.sessions.values()].some((s) => s.tabId === tabId)) {
-              if (performance.now() > until) throw Error('Detach event did not run');
-              await new Promise((done) => setTimeout(done, 10));
-            }
-            await chrome.tabs.move(tabId, { windowId: lane.windowId, index: -1 });
-            globalThis.moveProbe.returned = true;
-          };
-        }, metadata.humanWindow);
+      if (mode === 'opening' || mode === 'before-attach') {
+        // Move after installation, with and without delivery of the detach
+        // event. Returning to the window must never recreate ownership.
+        await worker.evaluate(
+          ({ humanWindow, mode }) => {
+            const lane = globalThis.benchLane;
+            const install = lane.safety.installRules.bind(lane.safety);
+            lane.safety.installRules = async function (tabId, ...args) {
+              lane.safety.installRules = install;
+              const probe = (globalThis.moveProbe = { tabId });
+              await install(tabId, ...args);
+              if (mode === 'before-attach') {
+                const original = lane.tabDetached;
+                const attach = chrome.debugger.attach;
+                probe.attachAttempts = 0;
+                probe.restore = () => {
+                  chrome.debugger.attach = attach;
+                  lane.tabDetached = original;
+                };
+                chrome.debugger.attach = function (target, ...rest) {
+                  if (target.tabId === tabId) probe.attachAttempts++;
+                  return attach.call(this, target, ...rest);
+                };
+                lane.tabDetached = function (id) {
+                  if (id !== tabId || probe.deferred) return original.call(this, id);
+                  probe.deferred = true;
+                  return true;
+                };
+              }
+              await chrome.tabs.move(tabId, { windowId: humanWindow, index: -1 });
+              const until = performance.now() + 3000;
+              while (
+                !probe.deferred &&
+                [...lane.sessions.values()].some((s) => s.tabId === tabId)
+              ) {
+                if (performance.now() > until) throw Error('Detach event did not run');
+                await new Promise((done) => setTimeout(done, 10));
+              }
+              if (mode === 'before-attach') return;
+              await chrome.tabs.move(tabId, { windowId: lane.windowId, index: -1 });
+              globalThis.moveProbe.returned = true;
+            };
+          },
+          { humanWindow: metadata.humanWindow, mode },
+        );
         receipt = await open();
         assert(receipt.isError);
       } else {
@@ -81,10 +113,42 @@ try {
         assert(!shot.isError);
         const { frame } = JSON.parse(shot.content[1].text);
         await worker.evaluate(
-          async ({ peerId, humanWindow }) => {
+          async ({ peerId, humanWindow, mode }) => {
             const lane = globalThis.benchLane;
             const { tabId } = [...lane.sessions.values()].find((s) => s.tabId !== peerId);
             const probe = (globalThis.moveProbe = { tabId });
+            if (mode === 'rule-failure') {
+              const api = chrome.declarativeNetRequest;
+              const ids = (await api.getSessionRules())
+                .filter((rule) => rule.condition.tabIds?.includes(tabId))
+                .map((rule) => rule.id);
+              if (ids.length !== 3) throw Error('Expected all three rules before movement');
+              const update = api.updateSessionRules;
+              api.updateSessionRules = async function (changes) {
+                if (!changes.removeRuleIds?.some((id) => ids.includes(id)))
+                  return update.call(this, changes);
+                api.updateSessionRules = update;
+                probe.rejected = true;
+                throw Error('Controlled refusal of the first removal');
+              };
+            } else if (mode === 'debugger-failure') {
+              const detach = chrome.debugger.detach;
+              chrome.debugger.detach = async function (target) {
+                if (target.tabId !== tabId) return detach.call(this, target);
+                chrome.debugger.detach = detach;
+                probe.rejected = true;
+                throw Error('Controlled refusal of the first debugger detach');
+              };
+            }
+            if (mode.endsWith('-failure')) {
+              await chrome.tabs.move(tabId, { windowId: humanWindow, index: -1 });
+              const until = performance.now() + 3000;
+              while (!probe.rejected) {
+                if (performance.now() > until) throw Error('Cleanup attempt not observed');
+                await new Promise((done) => setTimeout(done, 10));
+              }
+              return;
+            }
             const original = lane.tabDetached;
             lane.tabDetached = function (id) {
               if (id !== tabId) return original.call(this, id);
@@ -102,7 +166,7 @@ try {
               lane.tabDetached = original;
             }
           },
-          { peerId, humanWindow: metadata.humanWindow },
+          { peerId, humanWindow: metadata.humanWindow, mode },
         );
         receipt =
           mode === 'input'
@@ -121,8 +185,10 @@ try {
       const observation = await worker.evaluate(
         async ({ peerId, humanWindow, mode }) => {
           const lane = globalThis.benchLane;
-          const { tabId, returned, deferred } = globalThis.moveProbe;
-          if (!(mode === 'opening' ? returned : deferred))
+          const { tabId, returned, deferred, rejected, attachAttempts, restore } =
+            globalThis.moveProbe;
+          restore?.();
+          if (!(mode === 'opening' ? returned : mode.endsWith('-failure') ? rejected : deferred))
             throw Error('Move control not established');
           const retained = [...lane.sessions.values()].some((s) => s.tabId === tabId);
           if (deferred) lane.tabDetached(tabId);
@@ -132,6 +198,8 @@ try {
           const count = (id) => rules.filter((r) => r.condition.tabIds?.includes(id)).length;
           return {
             mode,
+            attachAttempts,
+            rejected,
             retained,
             preserved: current?.windowId === (returned ? lane.windowId : humanWindow),
             rules: count(tabId),
@@ -140,6 +208,18 @@ try {
         },
         { peerId, humanWindow: metadata.humanWindow, mode },
       );
+      if (mode.endsWith('-failure')) {
+        // A moved page must remain usable. A forgotten Fetch interceptor
+        // can stall requests even with zero rules and no displayed owner.
+        const moved = rig.context.pages().find((p) => p.url() === origin + '/' + mode);
+        assert(moved);
+        observation.requestCompleted = await moved.evaluate(() =>
+          fetch('/ordinary-read', { signal: AbortSignal.timeout(2500) }).then(
+            (response) => response.ok,
+            () => false,
+          ),
+        );
+      }
       results.push(observation);
       console.log(JSON.stringify(observation));
     } finally {
@@ -162,7 +242,12 @@ try {
   );
   for (const row of results) {
     assert(
-      !row.retained && row.preserved && row.rules === 0 && row.peerRules === 3,
+      !row.retained &&
+        row.preserved &&
+        row.rules === 0 &&
+        row.peerRules === 3 &&
+        (!row.mode.endsWith('-failure') || row.requestCompleted) &&
+        (row.mode !== 'before-attach' || row.attachAttempts === 0),
       JSON.stringify(row),
     );
   }

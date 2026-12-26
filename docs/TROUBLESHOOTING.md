@@ -130,6 +130,13 @@ after an uncertain action.
 remains in the window where you put it. Moving it back does not grant
 access. Check status and resolve any outstanding effects before starting
 new work. Leave other sessions in the shared window running.
+If the moved page stalls or still blocks destinations, preserve unsaved
+text and check for pending submissions. Chrome may have rejected removal
+of the debugger or tab rules. Open a fresh tab yourself for further work
+once you have checked the result. Avoid reloading a form that might submit
+again. If you intend to keep working in an agent tab, take control in
+setup and use **Release tab to me** before moving it so you can see and retry a
+failed release.
 
 **Blank/stale screenshot:** report a rendering failure. Keep the lane restored. Try
 the disposable harness to distinguish Chrome rendering from the target application.
