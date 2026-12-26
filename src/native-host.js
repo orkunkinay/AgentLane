@@ -220,7 +220,8 @@ decoder.on('data', (m) => {
       (['open', 'adopt'].includes(p.op) && !p.priorOpened && m.details?.mayHaveExecuted === false));
   if (closeMarker) p.client.opened = false;
   if (m.result) {
-    if (p.op === 'status') p.client.surfaceId = m.result.surface?.id;
+    if (p.op === 'status' && !m.result.surfaceLookupUnavailable)
+      p.client.surfaceId = m.result.surface?.id;
     else if (['open', 'adopt'].includes(p.op)) p.client.surfaceId = m.result.id;
     else if (p.op === 'close') {
       recentTransientOwners.delete(p.session);

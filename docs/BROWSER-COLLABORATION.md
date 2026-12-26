@@ -112,9 +112,12 @@ The surface reports opaque `id`, `control`, connectivity, access, current
 in-scope `origin` or null, `navigationRevision`, browser block/failure evidence,
 the latest `intervention` and whether fresh observation is required. Status
 also reports the owned tab's `controlEpoch`, which changes on takeover,
-handback and access changes even when the surface ID stays the same. Null
-`surface` means the caller lacks access to a live owned tab in the prepared
-workspace. An offer exposes only `id`, `surfaceId` and `origin`; it exposes no
+handback and access changes even when the surface ID stays the same. A null
+`surface` means no tab could be confirmed. With `surfaceLookupUnavailable: true`,
+an ownership record still exists but Chrome could not confirm the tab or
+window. Keep the receipt. A wait checks again within its polling budget and
+returns `RESOURCE_BUSY` if lookup remains unavailable. This requires matching
+extension and MCP versions. An older pair can report `ended` on a failed lookup. An offer exposes only `id`, `surfaceId` and `origin`; it exposes no
 title, path, query, tab ID or content. Broker metadata supplies the environment
 and connection generation. These fields can explain a missing task surface or a
 changed bridge without guessing the website account or profile.

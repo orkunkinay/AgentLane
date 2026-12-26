@@ -369,7 +369,8 @@ export class BrowserClient {
         if (op === 'close') {
           this.mayOwnTab = false;
           this.surfaceId = undefined;
-        } else if (op === 'status') this.surfaceId = result.surface?.id;
+        } else if (op === 'status' && !result.surfaceLookupUnavailable)
+          this.surfaceId = result.surface?.id;
         else if (['open', 'adopt'].includes(op)) this.surfaceId = result.id;
         return result;
       } catch (error) {

@@ -1177,10 +1177,13 @@ test('recovery status certifies absence only in a known workspace without an own
   };
   const unreachable = await status();
   assert.equal(unreachable.surface, null);
+  assert.equal(unreachable.surfaceLookupUnavailable, true);
   assert.equal(unreachable.recoveryWitnessAbsent, undefined);
   f.tabs.get(1).windowId = 99;
   f.lane.tabDetached(1);
-  assert.equal((await status()).recoveryWitnessAbsent, true);
+  const absent = await status();
+  assert.equal(absent.recoveryWitnessAbsent, true);
+  assert.equal(absent.surfaceLookupUnavailable, undefined);
   assert(f.tabs.has(1));
   f.lane.api.windows.get = async () => {
     throw Error('Fixture window lookup temporarily unavailable');

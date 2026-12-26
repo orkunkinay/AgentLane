@@ -68,6 +68,18 @@ async function dispatch(operation, args, signal, pauseGeneration) {
     }
   }
 }
+function handbackState({ surface, surfaceLookupUnavailable }, surfaceId, interventionId) {
+  if (surfaceLookupUnavailable) return 'unavailable';
+  if (surface?.id !== surfaceId || surface.intervention?.id !== interventionId) return 'ended';
+  if (
+    surface.intervention.state === 'RETURNED' &&
+    ['AGENT_CONTROL', 'DISCONNECTED'].includes(surface.control)
+  )
+    return 'returned';
+  if (surface.intervention.state === 'REQUESTED' && surface.control === 'HUMAN_CONTROL')
+    return 'waiting';
+  return 'ended';
+}
 let handbackWait;
 async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, signal) {
   try {
@@ -93,18 +105,16 @@ async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, 
         });
         signal.throwIfAborted();
         if (status.isError) return status;
-        const { surface, recoveryRequired } = status;
-        const matches = surface?.id === surfaceId && surface.intervention?.id === interventionId;
-        const state = !matches
-          ? 'ended'
-          : surface.intervention.state === 'RETURNED' &&
-              ['AGENT_CONTROL', 'DISCONNECTED'].includes(surface.control)
-            ? 'returned'
-            : surface.intervention.state === 'REQUESTED' && surface.control === 'HUMAN_CONTROL'
-              ? 'waiting'
-              : 'ended';
+        const { recoveryRequired } = status;
+        const state = handbackState(status, surfaceId, interventionId);
         const remaining = deadline - performance.now();
-        if (state !== 'waiting' || remaining <= 0) {
+        if (state === 'unavailable' && remaining <= 0)
+          throw new CoordinationError(
+            'RESOURCE_BUSY',
+            'Chrome could not confirm the handoff status. Keep the tab and wait again with the same receipt.',
+            { retrySafe: true },
+          );
+        if (state !== 'unavailable' && (state !== 'waiting' || remaining <= 0)) {
           const result = { state, surfaceId, interventionId, recoveryRequired };
           return { ...text(result), structuredContent: result };
         }

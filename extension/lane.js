@@ -1248,6 +1248,10 @@ export class Lane {
             : 'READY',
       recoveryRequired: recover || Boolean(owner?.suspended),
       surface,
+      // A failed Chrome lookup cannot certify the end of an existing hold.
+      ...(owner && this.sessions.get(session) === owner && (!window || !tab)
+        ? { surfaceLookupUnavailable: true }
+        : {}),
       offers: offers.filter(Boolean),
       ...(recover && window && !owner && !this.sessions.has(session)
         ? { recoveryWitnessAbsent: true }

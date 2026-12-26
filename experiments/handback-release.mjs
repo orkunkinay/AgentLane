@@ -58,7 +58,31 @@ try {
   assert.equal(status.surface.id, receipt.id);
   assert.equal(status.surface.control, 'HUMAN_CONTROL');
   assert.equal(status.recoveryRequired, true);
+  // A temporary Chrome lookup error is not evidence the request ended.
+  await rig.worker.evaluate(() => {
+    const { api } = globalThis.benchLane;
+    const get = api.tabs.get;
+    api.tabs.get = async () => {
+      api.tabs.get = get;
+      throw Error('Temporary tab lookup failure');
+    };
+  });
+  const afterLookupFailure = await wait();
+  console.log(JSON.stringify({ afterLookupFailure: afterLookupFailure.state }));
+  assert.equal(afterLookupFailure.state, 'waiting');
+  await rig.worker.evaluate(() => {
+    const { api } = globalThis.benchLane;
+    const get = api.windows.get;
+    globalThis.restoreWindowLookup = () => {
+      api.windows.get = get;
+    };
+    api.windows.get = async () => {
+      throw Error('Sustained window lookup failure');
+    };
+  });
+  await assert.rejects(wait(), { name: 'RESOURCE_BUSY' });
   await rig.worker.evaluate(async () => {
+    globalThis.restoreWindowLookup();
     const lane = globalThis.benchLane;
     const [session] = lane.sessions.keys();
     await lane.resume(session);
