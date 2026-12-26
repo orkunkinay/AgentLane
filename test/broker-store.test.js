@@ -416,6 +416,10 @@ test('application reservations share admission, rollback, recovery and retention
       (error) => error.details?.code === 'OPERATION_ALREADY_RECORDED',
     );
     assert.throws(() => reserve('two', first), occupied);
+    // Make the held operation oldest and leave the sibling newer than the
+    // filler rows, so the next two evictions must preserve that sibling.
+    diagnostic.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4092)
+      INSERT INTO operations SELECT 'row-'||i, 'dedupe-'||i, 'neighbor', 'status', 'COMPLETED', i FROM indices`);
     const sibling = reserve('two', second);
     store.finish(sibling, 'COMPLETED');
     assert.throws(() => reserve('three', second), occupied);
@@ -434,9 +438,6 @@ test('application reservations share admission, rollback, recovery and retention
       assert.throws(() => reserve('three', digest), occupied);
     }
     assert.equal(count(), 4);
-    diagnostic.prepare('UPDATE operations SET created=0 WHERE id=?').run(held);
-    diagnostic.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4092)
-      INSERT INTO operations SELECT 'row-'||i, 'dedupe-'||i, 'neighbor', 'status', 'COMPLETED', i FROM indices`);
     assert.throws(() => reserve('three', first), occupied);
     assert.throws(
       () =>
@@ -454,6 +455,70 @@ test('application reservations share admission, rollback, recovery and retention
     store.finish(reserve('three', first), 'COMPLETED');
     assert.equal(count(), 4);
     assert.throws(() => reserve('four', second), occupied);
+  } finally {
+    diagnostic?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('journal rollover preserves recent reservations after wall clock rollback', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-clock-'));
+  let store, diagnostic;
+  try {
+    store = await openBrokerStore(dir);
+    const active = store.start('peer', 'running', 'click');
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    // Older rows have later timestamps after a clock correction.
+    diagnostic
+      .prepare(
+        `WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4094)
+      INSERT INTO operations SELECT 'row-'||i, 'dedupe-'||i, 'neighbor', 'status', 'COMPLETED', ? FROM indices`,
+      )
+      .run(Date.now() + 60000);
+    const intent = 'd'.repeat(64);
+    const recent = store.start('writer', 'mutation', 'semanticAction', false, undefined, intent);
+    store.finish(recent, 'OUTCOME_UNKNOWN');
+    store.finish(store.start('observer', 'poll', 'status'), 'COMPLETED');
+    assert.throws(
+      () => store.start('writer', 'mutation', 'semanticAction'),
+      (error) => error.details?.code === 'OPERATION_ALREADY_RECORDED',
+    );
+    assert.throws(
+      () => store.start('other', 'retry', 'semanticAction', false, undefined, intent),
+      (error) => error.details?.code === 'RECEIPT_CONFLICT',
+    );
+    const rows = store.list();
+    assert.equal(rows.length, 4096);
+    assert.equal(rows.find((row) => row.id === active)?.state, 'RUNNING');
+    assert.equal(rows.find((row) => row.id === recent)?.state, 'OUTCOME_UNKNOWN');
+    assert(!rows.some((row) => row.id === 'row-1'));
+  } finally {
+    diagnostic?.close();
+    store?.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('journal refuses overflow when every entry is still in flight', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'al-active-'));
+  let store, diagnostic;
+  try {
+    store = await openBrokerStore(dir);
+    diagnostic = new DatabaseSync(join(dir, 'operations.sqlite'));
+    diagnostic.exec(`WITH RECURSIVE indices(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM indices WHERE i<4096)
+      INSERT INTO operations SELECT 'row-'||i, 'dedupe-'||i, 'neighbor', 'click', 'RUNNING', i FROM indices`);
+    assert.throws(
+      () => store.start('observer', 'poll', 'status'),
+      (error) => error.details?.code === 'RESOURCE_BUSY' && error.details.mayHaveExecuted === false,
+    );
+    assert.equal(store.list().length, 4096);
+    store.finish('row-2', 'COMPLETED');
+    store.finish(store.start('observer', 'poll', 'status'), 'COMPLETED');
+    const rows = store.list();
+    assert.equal(rows.length, 4096);
+    assert.equal(rows[0].id, 'row-1');
+    assert(!rows.some((row) => row.id === 'row-2'));
   } finally {
     diagnostic?.close();
     store?.close();

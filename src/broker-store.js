@@ -107,6 +107,14 @@ export async function openBrokerStore(directory) {
         throw error;
       }
     }
+    // Admission order is independent of wall-clock adjustments. This table
+    // already uses rowid order to fence verified opens against later closes.
+    const journalSize = db.prepare('SELECT count(*) AS n FROM operations');
+    const retireOldest = db.prepare(`
+      DELETE FROM operations WHERE rowid IN (
+        SELECT rowid FROM operations WHERE state NOT IN ('QUEUED','RUNNING')
+        ORDER BY rowid LIMIT ?
+      )`);
     const markOpenedStatement = db.prepare('UPDATE sessions SET opened=1 WHERE session=?');
     const clearOpened = db.prepare('UPDATE sessions SET opened=0, verified_open=0 WHERE session=?');
     const clearVerification = db.prepare('UPDATE sessions SET verified_open=0 WHERE session=?');
@@ -172,12 +180,13 @@ export async function openBrokerStore(directory) {
               { recovery: 'Check the application receipt. Do not repeat the action.' },
             );
           // Bound retained metadata. Never discard in-flight operations to make room.
-          const active = db
-            .prepare("SELECT COUNT(*) AS count FROM operations WHERE state IN ('QUEUED','RUNNING')")
-            .get().count;
-          db.prepare(
-            "DELETE FROM operations WHERE id IN (SELECT id FROM operations WHERE state NOT IN ('QUEUED','RUNNING') ORDER BY created DESC LIMIT -1 OFFSET ?)",
-          ).run(Math.max(0, 4095 - active));
+          const excess = journalSize.get().n - 4095;
+          if (excess > 0 && retireOldest.run(excess).changes !== excess)
+            throw new CoordinationError(
+              'RESOURCE_BUSY',
+              'Browser journal has no settled entries available for retirement.',
+              { retrySafe: true },
+            );
           const id = randomUUID();
           db.prepare('INSERT INTO operations VALUES (?,?,?,?,?,?)').run(
             id,
@@ -214,7 +223,7 @@ export async function openBrokerStore(directory) {
       },
       list() {
         return db
-          .prepare('SELECT id, session, op, state, created FROM operations ORDER BY created')
+          .prepare('SELECT id, session, op, state, created FROM operations ORDER BY rowid')
           .all();
       },
       close() {

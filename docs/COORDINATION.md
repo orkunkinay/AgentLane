@@ -124,6 +124,13 @@ responses are stored. Schema changes are transactional. Corrupt or unknown schem
 fail closed. Startup converts interrupted dispatches to `OUTCOME_UNKNOWN` (interrupted
 read-only screenshots to `FAILED`). It never replays them.
 
+At capacity a new admission retires the oldest settled record by insertion
+order. Wall-clock timestamps are diagnostic only. In-flight operations stay
+in place, and admission fails if no settled record can be retired. A receipt
+reservation expires with its operation, including after an unknown outcome.
+An application that needs a longer horizon must maintain its own ledger.
+Run `node experiments/broker-retention.mjs` for the full-journal clock test.
+
 ```mermaid
 stateDiagram-v2
   [*] --> RUNNING: durable record before forwarding
