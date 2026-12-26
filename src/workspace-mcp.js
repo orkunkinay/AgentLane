@@ -46,7 +46,7 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
   let unlock;
   let observedEpoch = epoch;
   let registryBusy;
-  let registryRetries = 0;
+  let rollbackRetries = 0;
   try {
     const signal = requestSignal
       ? AbortSignal.any([requestSignal, lifetime.signal])
@@ -56,11 +56,13 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
         firewall.requireAdmissionFence(generation);
         const currentEpoch = workspace.ownershipEpoch();
         observedEpoch ??= currentEpoch;
-        if (observedEpoch !== currentEpoch)
+        if (observedEpoch !== currentEpoch) {
+          workspace.requireAgentControl();
           throw new CoordinationError(
             'OPERATION_CANCELLED',
             'Workspace ownership changed while the staged edit waited.',
           );
+        }
         const edit = workspace.edit(name, version, body, false, observedEpoch);
         // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
         try {
@@ -80,8 +82,8 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
           unlock?.();
           unlock = undefined;
           if (!(error instanceof WorkspaceCommitRolledBack) && error !== registryBusy) return false;
-          if (registryRetries >= 3) return false;
-          registryRetries++;
+          if (rollbackRetries >= 3) return false;
+          rollbackRetries++;
           return true;
         },
       },
