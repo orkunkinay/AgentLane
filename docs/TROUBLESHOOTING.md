@@ -359,3 +359,17 @@ a CI environment fix. Chromium documents
 and the older
 [SUID helper's compatibility requirements](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/suid_sandbox_development.md).
 The report does not authorize changing a developer machine's security policy.
+
+## Reading bridge diagnostics
+
+`npm run doctor` checks the configured state directory and native registrations.
+An accepting local socket establishes only that a process accepts connections.
+It does not verify extension readiness, Chrome profile identity or the MCP client's
+configuration. Use the intended client's `lane_open` status response for the next
+connection check. Separate Chrome profiles can share registration paths while
+running different extension sessions.
+
+Doctor refuses linked, oversized or non-regular manifest and launcher files.
+It bounds the socket probe and leaves stale sockets in place. A stale socket is
+eligible for recovery only after the native host verifies its ownership rules.
+Preserve active sessions and inspect the selected state directory before repair.

@@ -1,8 +1,8 @@
 // Diagnoses the local AgentLane install without changing anything.
-import { readFile, access, stat, lstat } from 'node:fs/promises';
+import { open, access, lstat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, isAbsolute } from 'node:path';
 import net from 'node:net';
 import { HOST_NAME, browsers } from './host-paths.mjs';
 import { browserJournalDiagnostics } from './browser-journal-diagnostics.mjs';
@@ -24,6 +24,20 @@ const exists = (p, mode = constants.F_OK) =>
     () => true,
     () => false,
   );
+
+async function diagnosticText(path) {
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = await handle.stat();
+    if (!info.isFile() || info.size > 64 * 1024) throw Error('Unsupported diagnostic file');
+    const buffer = Buffer.alloc(64 * 1024 + 1);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    if (bytesRead > 64 * 1024) throw Error('Diagnostic file exceeds limit');
+    return buffer.subarray(0, bytesRead).toString('utf8');
+  } finally {
+    await handle.close();
+  }
+}
 
 const state = process.env.AGENTLANE_STATE_DIR || join(homedir(), '.agentlane');
 async function checkBrowserJournal() {
@@ -96,14 +110,17 @@ else bad(`${process.platform} is not supported`, 'AgentLane supports macOS with 
 try {
   const info = await lstat(state);
   if (info.isSymbolicLink() || !info.isDirectory()) bad(`${state} is not a plain directory`);
+  else if (info.uid !== process.getuid()) bad('state directory belongs to another owner');
   else if ((info.mode & 0o077) !== 0)
     bad(
       `${state} is accessible by others (${(info.mode & 0o777).toString(8)})`,
       `chmod 700 ${state}`,
     );
   else ok(`state directory ${state} is owner-only`);
-} catch {
-  warn(`state directory ${state} does not exist yet (created on install or first connect)`);
+} catch (error) {
+  if (error.code === 'ENOENT')
+    warn(`state directory ${state} does not exist yet (created on install or first connect)`);
+  else bad('state directory cannot be inspected');
 }
 
 const locationTargets = [
@@ -117,12 +134,25 @@ for (const [name, dir] of Object.entries(browsers())) {
   manifests++;
   let manifest;
   try {
-    manifest = JSON.parse(await readFile(file, 'utf8'));
+    manifest = JSON.parse(await diagnosticText(file));
   } catch {
-    bad(`${name}: manifest is not valid JSON (${file})`, repair);
+    bad(`${name}: manifest is unreadable, unsafe or not valid JSON (${file})`, repair);
     continue;
   }
-  if (manifest.name !== HOST_NAME) bad(`${name}: unexpected host name ${manifest.name}`);
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    bad(`${name}: manifest must be a JSON object`, repair);
+    continue;
+  }
+  if (manifest.name !== HOST_NAME) bad(`${name}: unexpected host name`);
+  if (manifest.type !== 'stdio') bad(`${name}: native host type must be stdio`, repair);
+  if (
+    typeof manifest.path !== 'string' ||
+    !isAbsolute(manifest.path) ||
+    manifest.path.includes('\0')
+  ) {
+    bad(`${name}: launcher path must be absolute`, repair);
+    continue;
+  }
   const origins = manifest.allowed_origins;
   if (
     Array.isArray(origins) &&
@@ -134,7 +164,13 @@ for (const [name, dir] of Object.entries(browsers())) {
   locationTargets.push({ role: 'launcher', path: manifest.path });
   if (await exists(manifest.path, constants.X_OK)) {
     ok(`${name}: launcher ${manifest.path} is executable`);
-    const launcher = await readFile(manifest.path, 'utf8');
+    let launcher;
+    try {
+      launcher = await diagnosticText(manifest.path);
+    } catch {
+      bad(`${name}: launcher is unreadable or is not a bounded regular file`, repair);
+      continue;
+    }
     const node = launcher.match(/^NODE='(.*)'$/m)?.[1];
     const source = launcher.match(/\[ ! -f '(.*)' \]/)?.[1];
     if (node) locationTargets.push({ role: 'node', path: node });
@@ -151,16 +187,40 @@ if (!manifests)
   bad('no native host manifest found', 'node scripts/install-host.mjs <extension-id>');
 
 const socket = join(state, 'browser.sock');
-if (await exists(socket)) {
-  const live = await new Promise((resolve) => {
-    const probe = net.createConnection(socket);
-    probe.once('connect', () => (probe.destroy(), resolve(true)));
-    probe.once('error', () => resolve(false));
-  });
-  const mode = (await stat(socket)).mode & 0o777;
-  if (mode !== 0o600) bad(`socket mode is ${mode.toString(8)}, expected 600`);
-  else if (live) ok('bridge is running (Chrome has connected the extension)');
-  else warn('stale socket from a crashed host; it is reclaimed on next connect');
+let socketInfo;
+try {
+  socketInfo = await lstat(socket);
+} catch (error) {
+  if (error.code !== 'ENOENT') bad('bridge socket cannot be inspected');
+}
+if (socketInfo) {
+  const mode = socketInfo.mode & 0o777;
+  if (!socketInfo.isSocket() || socketInfo.uid !== process.getuid() || mode !== 0o600)
+    bad('bridge socket has unexpected type, ownership or permissions');
+  else {
+    const live = await new Promise((resolve) => {
+      const probe = net.createConnection(socket);
+      const finish = (value) => {
+        probe.destroy();
+        resolve(value);
+      };
+      probe.setTimeout(1000, () => finish('timeout'));
+      probe.once('connect', () => finish('connected'));
+      probe.once('error', () => finish('unavailable'));
+    });
+    if (live === 'connected')
+      ok(
+        'local bridge socket accepts connections (extension readiness and profile identity are unverified)',
+      );
+    else if (live === 'timeout')
+      warn(
+        'bridge probe timed out; preserve active sessions and inspect the selected state directory',
+      );
+    else
+      warn(
+        'bridge socket is not accepting connections; stale recovery requires native-host ownership checks on the next connect',
+      );
+  }
 } else warn('bridge is not running: open the AgentLane extension in Chrome and press Connect');
 
 const locationAdvisory = await protectedPathAdvisory(locationTargets);
