@@ -242,6 +242,15 @@ The staged workspace worker rechecks after acquiring the database writer lock
 and leaves the revision and job checkpoint intact if the pause generation changed.
 Direct MCP edits and managed AppKit inserts also recheck after acquiring the lock.
 An AppKit insert that was refused after rendering requires a fresh editor frame.
+Direct edits, job submissions, resumes and priority changes retain the workspace
+ownership epoch while waiting. Even a brief takeover and return invalidates a
+pending write. Read the current version or inspect the job before a fresh
+request. An exclusive database lock can prevent the initial ownership check
+and return `RESOURCE_BUSY`. The workspace adapter yields on writer contention
+and retries a blocked commit only after confirmed rollback. Pause and cancel
+stay available during suspension. Queue writes for the same job keep their
+order within a connection. Other connections and a worker may advance a job.
+Cancellation cannot undo an already committed change.
 Workspace comparison and language requests keep their pause generation while
 waiting for resources. After a pause, request a fresh comparison or analysis.
 Browser MCP work checks the generation when it leaves its local queue and at

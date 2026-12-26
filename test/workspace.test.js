@@ -81,6 +81,41 @@ test('workspace writer admission can be cancelled and a busy commit is not repla
   assert.equal(calls, 2);
 });
 
+test('workspace admission snapshots read through reserved writers and fail closed on exclusive locks', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'workspace-epoch-'));
+  const directory = join(root, 'staged');
+  const holder = new Workspace(directory, [{ name: 'note', body: 'initial' }]);
+  const pending = new Workspace(directory);
+  t.after(() => {
+    pending.close();
+    holder.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const timeout = () => pending.db.prepare('PRAGMA busy_timeout').get().timeout;
+  const original = timeout();
+  assert(original > 0);
+  holder.db.exec('BEGIN IMMEDIATE');
+  try {
+    assert.equal(pending.admissionEpoch(), 0);
+    assert.equal(timeout(), original);
+    holder.hold(true);
+    holder.hold(false);
+  } finally {
+    holder.db.exec('COMMIT');
+  }
+  holder.db.exec('BEGIN EXCLUSIVE');
+  try {
+    assert.throws(
+      () => pending.admissionEpoch(),
+      (error) => error.details?.code === 'RESOURCE_BUSY' && error.details.retrySafe,
+    );
+    assert.equal(timeout(), original);
+  } finally {
+    holder.db.exec('ROLLBACK');
+  }
+  assert.equal(pending.admissionEpoch(), 2);
+});
+
 test('reopening a workspace reads through a reserved lock and repairs missing control records', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'lane-reopen-'));
   const directory = join(root, 'stage');
@@ -309,9 +344,9 @@ async function assertBlockedEdit(t, editor, applyControl) {
     workspace.db.exec('COMMIT');
   }
   const refused = await pending;
+  assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
   assert.ok(refused.isError);
   assert.match(refused.content[0].text, control.reason);
-  assert.deepEqual({ ...workspace.read('note') }, { body: 'before', version: 1 });
   control.release();
   const admittedEdit = await edit();
   assert.ok(!admittedEdit.isError, admittedEdit.content[0].text);
@@ -337,6 +372,11 @@ const editControls = {
   'operator takeover': (workspace) => {
     workspace.hold(true);
     return { reason: /Human has taken over/, release: () => workspace.hold(false) };
+  },
+  'rapid takeover and handback': (workspace) => {
+    workspace.hold(true);
+    workspace.hold(false);
+    return { reason: /Workspace ownership changed/, release() {} };
   },
   'required review': (workspace) => {
     workspace.setReview(true);
@@ -514,18 +554,23 @@ test('reader contention retries only a rolled-back staged commit and rechecks th
   assert.deepEqual({ ...reader.read('note') }, { body: 'after', version: 2 });
 });
 
-for (const operation of ['submit', 'resume'])
-  test(`workspace job ${operation} refuses admission interrupted while waiting for its writer`, async (t) => {
+for (const [operation, interruption] of [
+  ['submit', 'pause and resume'],
+  ['resume', 'pause and resume'],
+  ['submit', 'rapid takeover and handback'],
+  ['resume', 'rapid takeover and handback'],
+  ['priority', 'rapid takeover and handback'],
+])
+  test(`workspace job ${operation} respects ${interruption} while waiting for its writer`, async (t) => {
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
     const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
     const root = mkdtempSync(join(tmpdir(), 'workspace-job-admission-'));
     const directory = join(root, 'workspace');
     const workspace = new Workspace(directory, [{ name: 'note', body: 'before' }]);
     const jobs = new WorkspaceJobs(workspace);
-    if (operation === 'resume') {
-      jobs.submit('edit', [{ name: 'note', version: 1, body: 'after' }]);
-      jobs.control('edit', 'pause');
-    }
+    const steps = [{ name: 'note', version: 1, body: 'after' }];
+    if (operation !== 'submit') jobs.submit('edit', steps);
+    if (operation === 'resume') jobs.control('edit', 'pause');
     const marker = join(root, 'admitted'),
       gate = join(root, 'gate'),
       preload = join(root, 'preload.mjs');
@@ -564,14 +609,18 @@ for (const operation of ['submit', 'resume'])
         },
       }),
     );
-    const pending = client.callTool(
+    const request =
       operation === 'submit'
-        ? {
-            name: 'job_submit',
-            arguments: { id: 'edit', steps: [{ name: 'note', version: 1, body: 'after' }] },
-          }
-        : { name: 'job_control', arguments: { id: 'edit', action: 'resume' } },
-    );
+        ? { name: 'job_submit', arguments: { id: 'edit', steps } }
+        : {
+            name: 'job_control',
+            arguments: {
+              id: 'edit',
+              action: operation,
+              ...(operation === 'priority' ? { priority: 4 } : {}),
+            },
+          };
+    const pending = client.callTool(request);
     const deadline = performance.now() + 5000;
     while (!existsSync(marker)) {
       assert(performance.now() < deadline);
@@ -579,29 +628,29 @@ for (const operation of ['submit', 'resume'])
     }
     workspace.db.exec('BEGIN IMMEDIATE');
     try {
-      attentionControl('pause', root);
-      attentionControl('resume', root);
       writeFileSync(gate, '');
+      if (interruption === 'pause and resume') {
+        attentionControl('pause', root);
+        attentionControl('resume', root);
+      } else {
+        workspace.hold(true);
+        workspace.hold(false);
+      }
       await delay(40);
     } finally {
       workspace.db.exec('COMMIT');
     }
     const reply = await pending;
-    assert.equal(reply.isError, true);
-    assert.match(JSON.stringify(reply), /OPERATION_CANCELLED/);
     assert.equal(jobs.list().length, operation === 'submit' ? 0 : 1);
     if (operation === 'resume') assert.equal(jobs.get('edit').state, 'suspended');
+    if (operation === 'priority') assert.equal(jobs.get('edit').priority, 0);
     assert.equal(workspace.read('note').version, 1);
-    const renewed = await client.callTool(
-      operation === 'submit'
-        ? {
-            name: 'job_submit',
-            arguments: { id: 'edit', steps: [{ name: 'note', version: 1, body: 'after' }] },
-          }
-        : { name: 'job_control', arguments: { id: 'edit', action: 'resume' } },
-    );
+    assert.equal(reply.isError, true);
+    assert.match(JSON.stringify(reply), /OPERATION_CANCELLED/);
+    const renewed = await client.callTool(request);
     assert(!renewed.isError);
     assert.equal(jobs.get('edit').state, 'queued');
+    if (operation === 'priority') assert.equal(jobs.get('edit').priority, 4);
   });
 
 for (const interruption of ['none', 'request', 'operator', 'shutdown'])

@@ -35,6 +35,58 @@ const { version } = JSON.parse(await readFile(new URL('../package.json', import.
 const server = new McpServer({ name: 'agentlane-workspace', version });
 const name = z.string().min(1).max(255);
 const lifetime = new AbortController();
+// A handback after admission cannot authorize a pending request. Read the
+// ownership epoch before queuing, then verify it inside every transaction.
+async function commitWhileActive(run, epoch, generation, requestSignal, stopping = false) {
+  const signal = requestSignal
+    ? AbortSignal.any([requestSignal, lifetime.signal])
+    : lifetime.signal;
+  let unlock;
+  let registryBusy;
+  let rollbackRetries = 0;
+  try {
+    return await workspace.transactionWhenAvailable(
+      () => {
+        if (!stopping) {
+          firewall.requireAdmissionFence(generation);
+          if (epoch !== workspace.ownershipEpoch()) {
+            workspace.requireAgentControl();
+            throw new CoordinationError(
+              'OPERATION_CANCELLED',
+              'Workspace ownership changed while the request waited.',
+            );
+          }
+        }
+        lease?.requireActive();
+        const result = run();
+        if (!stopping) {
+          // Hold the operator cancellation record across COMMIT only.
+          try {
+            unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
+          } catch (error) {
+            if (error.details?.code === 'RESOURCE_BUSY') registryBusy = error;
+            throw error;
+          }
+          firewall.requireAdmissionFence(generation);
+        }
+        lease?.requireActive();
+        return result;
+      },
+      signal,
+      {
+        retryAfterRollback(error) {
+          unlock?.();
+          unlock = undefined;
+          if (!(error instanceof WorkspaceCommitRolledBack) && error !== registryBusy) return false;
+          return rollbackRetries++ < 3;
+        },
+      },
+    );
+  } finally {
+    unlock?.();
+  }
+}
+
 let editActive = false;
 async function editWhileActive(name, version, body, epoch, generation, requestSignal) {
   if (editActive)
@@ -43,104 +95,37 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
       recovery: 'Wait for the current edit, then read the current version.',
     });
   editActive = true;
-  let unlock;
-  let observedEpoch = epoch;
-  let registryBusy;
-  let rollbackRetries = 0;
   try {
-    const signal = requestSignal
-      ? AbortSignal.any([requestSignal, lifetime.signal])
-      : lifetime.signal;
-    return await workspace.transactionWhenAvailable(
-      () => {
-        firewall.requireAdmissionFence(generation);
-        const currentEpoch = workspace.ownershipEpoch();
-        observedEpoch ??= currentEpoch;
-        if (observedEpoch !== currentEpoch) {
-          workspace.requireAgentControl();
-          throw new CoordinationError(
-            'OPERATION_CANCELLED',
-            'Workspace ownership changed while the staged edit waited.',
-          );
-        }
-        const edit = workspace.edit(name, version, body, false, observedEpoch);
-        // Lock the operator's cancellation record through COMMIT, after the staged write is ready.
-        try {
-          unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
-        } catch (error) {
-          if (error.details?.code === 'RESOURCE_BUSY') registryBusy = error;
-          throw error;
-        }
-        firewall.requireAdmissionFence(generation);
-        lease?.requireActive();
-        return edit;
-      },
-      signal,
-      {
-        retryAfterRollback(error) {
-          // Release the cancellation fence before yielding after a proven rollback.
-          unlock?.();
-          unlock = undefined;
-          if (!(error instanceof WorkspaceCommitRolledBack) && error !== registryBusy) return false;
-          if (rollbackRetries >= 3) return false;
-          rollbackRetries++;
-          return true;
-        },
-      },
+    const observed = epoch ?? workspace.admissionEpoch();
+    return await commitWhileActive(
+      () => workspace.edit(name, version, body, false, observed),
+      observed,
+      generation,
+      requestSignal,
     );
   } finally {
     editActive = false;
-    unlock?.();
   }
 }
-// Serialize same-connection queue writes while allowing observations and MCP
-// cancellation notifications to run during SQLite contention.
-let jobWrites = Promise.resolve();
-function writeJob(run, generation, requestSignal, stopping = false) {
-  const write = async () => {
-    const signal = requestSignal
-      ? AbortSignal.any([requestSignal, lifetime.signal])
-      : lifetime.signal;
-    let unlock;
-    let registryBusy;
-    let retries = 0;
-    try {
-      return await workspace.transactionWhenAvailable(
-        () => {
-          if (!stopping) firewall.requireAdmissionFence(generation);
-          lease?.requireActive();
-          const result = run({ transaction: (apply) => apply() });
-          if (!stopping) {
-            try {
-              unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
-            } catch (error) {
-              if (error.details?.code === 'RESOURCE_BUSY') registryBusy = error;
-              throw error;
-            }
-            firewall.requireAdmissionFence(generation);
-          }
-          lease?.requireActive();
-          return result;
-        },
-        signal,
-        {
-          retryAfterRollback(error) {
-            unlock?.();
-            unlock = undefined;
-            if (!(error instanceof WorkspaceCommitRolledBack) && error !== registryBusy)
-              return false;
-            return retries++ < 3;
-          },
-        },
-      );
-    } finally {
-      unlock?.();
-    }
-  };
-  const pending = jobWrites.then(write, write);
-  jobWrites = pending.catch(() => {});
-  return pending;
+
+// A later pause or cancellation for the same job cannot overtake its write.
+// Observations and operations on other jobs remain independent.
+const jobWrites = new Map();
+async function writeJob(id, run, generation, requestSignal, stopping = false) {
+  const epoch = stopping ? undefined : workspace.admissionEpoch();
+  const transaction = (apply) =>
+    commitWhileActive(apply, epoch, generation, requestSignal, stopping);
+  const previous = jobWrites.get(id);
+  const write = () => run({ transaction });
+  const pending = previous ? previous.then(write, write) : write();
+  jobWrites.set(id, pending);
+  try {
+    return await pending;
+  } finally {
+    if (jobWrites.get(id) === pending) jobWrites.delete(id);
+  }
 }
+
 let helperActive = false;
 async function withWorkspaceHelper(run) {
   if (helperActive)
@@ -262,6 +247,7 @@ register(
   },
   (args, generation, signal) =>
     writeJob(
+      args.id,
       (options) => jobs.submit(args.id, args.steps, args.priority, options),
       generation,
       signal,
@@ -276,6 +262,7 @@ register(
   { id, action: z.enum(['pause', 'resume', 'cancel', 'priority']), priority: priority.optional() },
   (args, generation, signal) =>
     writeJob(
+      args.id,
       (options) => jobs.control(args.id, args.action, args.priority, options),
       generation,
       signal,

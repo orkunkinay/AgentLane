@@ -199,6 +199,19 @@ export class Workspace {
   ownershipEpoch() {
     return this.ownership().epoch;
   }
+  admissionEpoch() {
+    // Never wait for another transaction before taking the admission snapshot.
+    // A reserved writer still permits this read. An exclusive lock does not.
+    this.db.exec('PRAGMA busy_timeout=0');
+    try {
+      return this.ownershipEpoch();
+    } catch (error) {
+      if (sqliteBusy(error)) throw new WorkspaceWriterBusy();
+      throw error;
+    } finally {
+      this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}`);
+    }
+  }
   hold(held, expectedEpoch = null) {
     const desired = held ? 1 : 0;
     const result = this.db
@@ -223,7 +236,7 @@ export class Workspace {
       if (signal?.aborted)
         throw new CoordinationError(
           'OPERATION_CANCELLED',
-          'The staged edit was cancelled before writing.',
+          'The workspace request was cancelled before writing.',
         );
       if (retryableRefusal && performance.now() >= deadline) throw retryableRefusal;
       try {
