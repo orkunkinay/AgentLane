@@ -299,3 +299,68 @@ test('a slower owner refill does not block another capture after shared credits 
     }
   }
 });
+
+test('refill-only wakeups skip host sampling until a request is eligible for a fresh check', async (t) => {
+  for (const scope of ['shared', 'owner']) {
+    const h = fixture(t);
+    let samples = 0,
+      admission = 0;
+    h.queue.sample = async () => (++samples === 2 ? 0 : 2);
+    h.enroll('waiting', () => {
+      if (++admission === 1) throw refill(scope, 500);
+    });
+    await h.advance();
+    for (let i = 0; i < 9; i++) await h.advance(50);
+    assert.equal(samples, 1);
+    assert.deepEqual(h.events, []);
+    await h.advance(50);
+    assert.equal(samples, 2);
+    assert.equal(admission, 1);
+    assert.deepEqual(h.events, []);
+    await h.advance();
+    assert.equal(samples, 3);
+    assert.equal(admission, 2);
+    assert.deepEqual(h.events, ['waiting']);
+  }
+});
+
+test('cancelling a shared wait immediately rechecks the next owner', async (t) => {
+  const h = fixture(t);
+  let samples = 0;
+  h.queue.sample = async () => {
+    samples++;
+    return 2;
+  };
+  const busy = h.enroll('busy', () => {
+    throw refill('shared', 500);
+  });
+  h.enroll('peer');
+  await h.advance();
+  assert.deepEqual(h.events, []);
+  h.queue.cancel(busy);
+  await tick();
+  assert.deepEqual(h.events, ['peer']);
+  assert.equal(samples, 2);
+});
+
+test('new arrivals can wake a queue of private waits but cannot bypass a shared wait', async (t) => {
+  const h = fixture(t);
+  let samples = 0;
+  h.queue.sample = async () => {
+    samples++;
+    return 2;
+  };
+  h.enroll('private', () => {
+    throw refill('owner', 500);
+  });
+  await h.advance();
+  h.enroll('shared', () => {
+    throw refill('shared', 400);
+  });
+  await tick();
+  assert.equal(samples, 2);
+  h.enroll('peer');
+  await h.advance(100);
+  assert.equal(samples, 2);
+  assert.deepEqual(h.events, []);
+});

@@ -303,9 +303,13 @@ at normal pressure and one sixteenth at warning because active or dirty files
 may be costly to reclaim. The estimate excludes compressed pages, swap and
 the inactive list as separate sources of credit. Other platforms use free memory alone.
 
-Replies, timeouts and disconnects release slots. The queue rechecks on release
-and backs off from 100 to 800 ms during shortages. After 12 seconds a waiting
-request returns `RESOURCE_BUSY` with `resource.waitExpired` before dispatch.
+Replies, timeouts and disconnects release slots. Memory shortages use a
+100–800 ms backoff. If only a rate refill can unblock the queue, the broker
+waits for the next eligible request or deadline before sampling memory again.
+An eligible arrival or cancellation can trigger an earlier check. Every
+dispatch still requires a fresh capacity sample. The total wait is bounded
+at 12 seconds, with at most 1.75 seconds from the first rate deferral.
+Expiry returns `RESOURCE_BUSY` with `resource.waitExpired` before dispatch.
 The MCP adapter does not restart this wait. Input is never replayed.
 
 ## VS Code Control Center

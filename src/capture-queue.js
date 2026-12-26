@@ -94,14 +94,42 @@ export class CaptureQueue {
   }
 
   cancel(socket) {
-    if (this.waiting.delete(socket)) this.counters.cancelled++;
-    if (!this.waiting.size) clearTimeout(this.timer);
+    if (!this.waiting.delete(socket)) return;
+    this.counters.cancelled++;
+    if (!this.waiting.size) {
+      clearTimeout(this.timer);
+      this.backoff = 100;
+    } else this.wake();
   }
 
   wake() {
     if (this.running || !this.waiting.size) return;
     clearTimeout(this.timer);
-    void this.drain();
+    this.#schedule(0);
+  }
+
+  #schedule(capacityWait) {
+    // A release or enqueue can make capacity available immediately. Neither
+    // can advance a rate refill. Wait for the first eligible owner, while
+    // keeping every deadline live even behind a shared allowance shortage.
+    const now = this.clock();
+    let delay = Infinity,
+      sharedWait = false;
+    for (const [socket, entry] of this.waiting) {
+      if (socket.destroyed) {
+        delay = 0;
+        break;
+      }
+      delay = Math.min(delay, entry.deadline - now);
+      if (sharedWait) continue;
+      if (entry.readyAt > now) {
+        delay = Math.min(delay, entry.readyAt - now);
+        sharedWait = entry.rateScope === 'shared';
+      } else delay = Math.min(delay, capacityWait);
+      if (delay <= 0) break;
+    }
+    if (!this.running && delay <= 0) void this.drain();
+    else this.timer = setTimeout(() => this.wake(), Math.max(1, Math.ceil(delay)));
   }
 
   expire(socket, entry) {
@@ -184,15 +212,7 @@ export class CaptureQueue {
           entry.fail(error);
         }
       }
-      if (this.waiting.size) {
-        const now = this.clock();
-        let delay = this.backoff;
-        for (const entry of this.waiting.values()) {
-          delay = Math.min(delay, entry.deadline - now);
-          if (entry.readyAt > now) delay = Math.min(delay, entry.readyAt - now);
-        }
-        this.timer = setTimeout(() => this.wake(), Math.max(1, Math.ceil(delay)));
-      }
+      if (this.waiting.size) this.#schedule(this.backoff);
       this.backoff = this.waiting.size && !capacity ? Math.min(800, this.backoff * 2) : 100;
     } finally {
       this.running = false;
