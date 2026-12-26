@@ -381,6 +381,16 @@ and the older
 [SUID helper's compatibility requirements](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/suid_sandbox_development.md).
 The report does not authorize changing a developer machine's security policy.
 
+On 26 December 2026, [both hosted Linux browser jobs](https://github.com/orkunkinay/AgentLane/actions/runs/51977383454)
+reported restricted user namespaces and a Chromium sandbox startup failure.
+The workflow pins jobs that launch host Chromium to `ubuntu-22.04`, a
+[GitHub runner image](https://github.com/actions/runner-images) supported by
+[Playwright](https://playwright.dev/docs/intro#system-requirements).
+The latest Ubuntu image still runs the Node suite and the Python 3.11+
+cost integration. Browser sandboxing, image checks and process limits remain
+enabled. Before retiring the pin, recheck the site, extension, isolated
+engine and confined Python client on the proposed image.
+
 ## Reading bridge diagnostics
 
 `npm run doctor` checks the configured state directory and native registrations.

@@ -6,12 +6,33 @@ defaults:
   run:
     shell: bash
 jobs:
+  # Keep current Linux coverage and Python 3.11+ for the pinned cost wheels.
+  # The host browser jobs below need an image compatible with Chromium's sandbox.
+  linux-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - name: Exercise the offline cost integration
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cost-env"
+          "$RUNNER_TEMP/cost-env/bin/python" -Im pip install --only-binary=:all: --require-hashes -r integrations/cost/requirements.txt
+          "$RUNNER_TEMP/cost-env/bin/python" -IB integrations/cost/test_meter.py
   policy-and-browser:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-22.04
             node: '24'
           - os: macos-latest
             node: '22.13.0'
@@ -33,12 +54,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:platform
       - run: python3 -IB integrations/python/test_port.py
-      - name: Exercise the offline cost integration
-        if: runner.os == 'Linux'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/cost-env"
-          "$RUNNER_TEMP/cost-env/bin/python" -Im pip install --only-binary=:all: --require-hashes -r integrations/cost/requirements.txt
-          "$RUNNER_TEMP/cost-env/bin/python" -IB integrations/cost/test_meter.py
       - run: npm run build:native
         if: runner.os == 'macOS'
       - run: npm test
@@ -118,7 +133,8 @@ jobs:
           node experiments/chrome-receipts.mjs
           node experiments/receipt-race.mjs
   isolated-images:
-    runs-on: ubuntu-24.04
+    # The final confined-client exercise launches a sandboxed host browser too.
+    runs-on: ubuntu-22.04
     timeout-minutes: 35
     env:
       AGENTLANE_DOCKER_CONTEXT: default
