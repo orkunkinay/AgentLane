@@ -1,0 +1,378 @@
+{
+  "source": "eb8f487c9a8f59cb5dbfbf739a9c1af10fe43113",
+  "node": "24.18.0",
+  "browser": "Chrome/159.0.8154.6",
+  "extensionTree": "2b5d6d31547d133f2710d722147b7e432e19d674d8161ec97e71684a2b5df2f8",
+  "worker": "4c4b0998a71f89d5252d4ae89e08364a39d7406ff5e6fcc9541b32061adc29a5",
+  "system": "darwin 24.5.0",
+  "mode": "headless",
+  "physicalInput": "not measured",
+  "resourceMode": "conserve",
+  "pressureBeforeAndAfterEach": 2,
+  "admissionTrace": true,
+  "clients": 5,
+  "readers": 2,
+  "rounds": 3,
+  "adaptiveBurstWhenPaced": 12,
+  "setup": "Three writers and two readers per scenario. Each row covers idle and active human renderer conditions. Four invocations per treatment on a shared host.",
+  "perScenario": {
+    "success": true,
+    "screenshots": 60,
+    "readerScreenshots": 24,
+    "writerInputs": 27,
+    "completedReaders": 2,
+    "authenticatedRequests": 9,
+    "committedSaves": 9,
+    "rejectedRequests": 0,
+    "inputRefusalGaps": 0
+  },
+  "aggregation": "Medians of four per-scenario statistics rounded to tenths. Observation includes client wait. Workload excludes startup and cleanup. Summed process RSS can double-count shared pages.",
+  "summaries": [
+    {
+      "activity": "idle",
+      "paced": false,
+      "durationMs": 17945.6,
+      "setupMs": 4546.9,
+      "workloadMs": 11757,
+      "screenshotP50Ms": 840.3,
+      "screenshotP95Ms": 1254.9,
+      "observationP50Ms": 840.3,
+      "observationP95Ms": 1254.9,
+      "writerInputP50Ms": 50.2,
+      "writerInputP95Ms": 188.8,
+      "summedRssKiB": 1356160
+    },
+    {
+      "activity": "idle",
+      "paced": true,
+      "durationMs": 17055.5,
+      "setupMs": 4224.8,
+      "workloadMs": 12324.3,
+      "screenshotP50Ms": 374.7,
+      "screenshotP95Ms": 743.1,
+      "observationP50Ms": 850.2,
+      "observationP95Ms": 1274.6,
+      "writerInputP50Ms": 28.3,
+      "writerInputP95Ms": 149.6,
+      "summedRssKiB": 1365224
+    },
+    {
+      "activity": "renderer-active",
+      "paced": false,
+      "durationMs": 19139.6,
+      "setupMs": 7041.6,
+      "workloadMs": 11781.9,
+      "screenshotP50Ms": 886.3,
+      "screenshotP95Ms": 1300.9,
+      "observationP50Ms": 886.4,
+      "observationP95Ms": 1300.9,
+      "writerInputP50Ms": 47.6,
+      "writerInputP95Ms": 189.3,
+      "summedRssKiB": 1399656
+    },
+    {
+      "activity": "renderer-active",
+      "paced": true,
+      "durationMs": 17596.5,
+      "setupMs": 4778.9,
+      "workloadMs": 12199.6,
+      "screenshotP50Ms": 420.8,
+      "screenshotP95Ms": 878.2,
+      "observationP50Ms": 881.4,
+      "observationP95Ms": 1176.7,
+      "writerInputP50Ms": 37.4,
+      "writerInputP95Ms": 183.6,
+      "summedRssKiB": 1379416
+    }
+  ],
+  "rows": [
+    {
+      "key": "raw1",
+      "paced": false,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 18065.5,
+          "setupMs": 4686.6,
+          "workloadMs": 11610.7,
+          "screenshotP50Ms": 821.7,
+          "screenshotP95Ms": 1240.3,
+          "observationP50Ms": 821.7,
+          "observationP95Ms": 1240.3,
+          "writerInputP50Ms": 32.7,
+          "writerInputP95Ms": 150.4,
+          "summedRssKiB": 1328544
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 18656.3,
+          "setupMs": 7057,
+          "workloadMs": 11007.7,
+          "screenshotP50Ms": 795.4,
+          "screenshotP95Ms": 1150,
+          "observationP50Ms": 795.4,
+          "observationP95Ms": 1150,
+          "writerInputP50Ms": 46.9,
+          "writerInputP95Ms": 171.7,
+          "summedRssKiB": 1405296
+        }
+      ]
+    },
+    {
+      "key": "paced1",
+      "paced": true,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 16470.5,
+          "setupMs": 3742.5,
+          "workloadMs": 12181.2,
+          "screenshotP50Ms": 396.6,
+          "screenshotP95Ms": 697.6,
+          "observationP50Ms": 855.3,
+          "observationP95Ms": 1247.6,
+          "writerInputP50Ms": 32.9,
+          "writerInputP95Ms": 167.5,
+          "summedRssKiB": 1368112,
+          "pacedWaits": 59,
+          "pacedMs": 10559,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 17379.5,
+          "setupMs": 4264.8,
+          "workloadMs": 12646,
+          "screenshotP50Ms": 398.7,
+          "screenshotP95Ms": 835.2,
+          "observationP50Ms": 869.7,
+          "observationP95Ms": 1173.6,
+          "writerInputP50Ms": 44.4,
+          "writerInputP95Ms": 199.7,
+          "summedRssKiB": 1368144,
+          "pacedWaits": 58,
+          "pacedMs": 10447,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      ]
+    },
+    {
+      "key": "paced2",
+      "paced": true,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 16692.9,
+          "setupMs": 3553.4,
+          "workloadMs": 12460,
+          "screenshotP50Ms": 524.3,
+          "screenshotP95Ms": 1019.7,
+          "observationP50Ms": 842.2,
+          "observationP95Ms": 1313.3,
+          "writerInputP50Ms": 20.1,
+          "writerInputP95Ms": 145.2,
+          "summedRssKiB": 1379072,
+          "pacedWaits": 52,
+          "pacedMs": 8358,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 17813.4,
+          "setupMs": 5311.3,
+          "workloadMs": 12027.2,
+          "screenshotP50Ms": 442.8,
+          "screenshotP95Ms": 905.1,
+          "observationP50Ms": 896.6,
+          "observationP95Ms": 1179.8,
+          "writerInputP50Ms": 30.3,
+          "writerInputP95Ms": 167.5,
+          "summedRssKiB": 1414848,
+          "pacedWaits": 55,
+          "pacedMs": 8873,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      ]
+    },
+    {
+      "key": "raw2",
+      "paced": false,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 14085,
+          "setupMs": 3288,
+          "workloadMs": 10476.5,
+          "screenshotP50Ms": 760.6,
+          "screenshotP95Ms": 1150.5,
+          "observationP50Ms": 760.6,
+          "observationP95Ms": 1150.5,
+          "writerInputP50Ms": 24.5,
+          "writerInputP95Ms": 179.4,
+          "summedRssKiB": 1425312
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 16910.4,
+          "setupMs": 4721.2,
+          "workloadMs": 11201.6,
+          "screenshotP50Ms": 827.1,
+          "screenshotP95Ms": 1249.8,
+          "observationP50Ms": 827.4,
+          "observationP95Ms": 1249.8,
+          "writerInputP50Ms": 48.3,
+          "writerInputP95Ms": 203.3,
+          "summedRssKiB": 1394016
+        }
+      ]
+    },
+    {
+      "key": "paced3",
+      "paced": true,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 17731.1,
+          "setupMs": 5119.7,
+          "workloadMs": 12443,
+          "screenshotP50Ms": 338.9,
+          "screenshotP95Ms": 627.6,
+          "observationP50Ms": 845,
+          "observationP95Ms": 1209.9,
+          "writerInputP50Ms": 23.6,
+          "writerInputP95Ms": 103.2,
+          "summedRssKiB": 1328032,
+          "pacedWaits": 60,
+          "pacedMs": 10869,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 15403.3,
+          "setupMs": 2989.2,
+          "workloadMs": 12092.6,
+          "screenshotP50Ms": 346.4,
+          "screenshotP95Ms": 851.2,
+          "observationP50Ms": 893.1,
+          "observationP95Ms": 1196,
+          "writerInputP50Ms": 19.3,
+          "writerInputP95Ms": 116.4,
+          "summedRssKiB": 1390688,
+          "pacedWaits": 58,
+          "pacedMs": 10032,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      ]
+    },
+    {
+      "key": "raw3",
+      "paced": false,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 18474.2,
+          "setupMs": 4407.1,
+          "workloadMs": 13539.2,
+          "screenshotP50Ms": 920.8,
+          "screenshotP95Ms": 1726.2,
+          "observationP50Ms": 920.8,
+          "observationP95Ms": 1726.2,
+          "writerInputP50Ms": 84.6,
+          "writerInputP95Ms": 285.1,
+          "summedRssKiB": 1383776
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 19622.9,
+          "setupMs": 7026.2,
+          "workloadMs": 12362.1,
+          "screenshotP50Ms": 945.4,
+          "screenshotP95Ms": 1351.9,
+          "observationP50Ms": 945.4,
+          "observationP95Ms": 1351.9,
+          "writerInputP50Ms": 39.3,
+          "writerInputP95Ms": 175.2,
+          "summedRssKiB": 1420288
+        }
+      ]
+    },
+    {
+      "key": "raw4",
+      "paced": false,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 17825.6,
+          "setupMs": 5223.2,
+          "workloadMs": 11903.2,
+          "screenshotP50Ms": 858.9,
+          "screenshotP95Ms": 1269.5,
+          "observationP50Ms": 858.9,
+          "observationP95Ms": 1269.5,
+          "writerInputP50Ms": 67.6,
+          "writerInputP95Ms": 198.2,
+          "summedRssKiB": 1327872
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 23110.5,
+          "setupMs": 7409.8,
+          "workloadMs": 14991.1,
+          "screenshotP50Ms": 1054.9,
+          "screenshotP95Ms": 1701.8,
+          "observationP50Ms": 1055,
+          "observationP95Ms": 1701.8,
+          "writerInputP50Ms": 108.4,
+          "writerInputP95Ms": 657.5,
+          "summedRssKiB": 1373472
+        }
+      ]
+    },
+    {
+      "key": "paced4",
+      "paced": true,
+      "results": [
+        {
+          "activity": "idle",
+          "durationMs": 17418,
+          "setupMs": 4707,
+          "workloadMs": 12205.5,
+          "screenshotP50Ms": 352.8,
+          "screenshotP95Ms": 788.5,
+          "observationP50Ms": 866.8,
+          "observationP95Ms": 1301.6,
+          "writerInputP50Ms": 41.1,
+          "writerInputP95Ms": 154,
+          "summedRssKiB": 1362336,
+          "pacedWaits": 57,
+          "pacedMs": 9550,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        },
+        {
+          "activity": "renderer-active",
+          "durationMs": 18289.7,
+          "setupMs": 5293,
+          "workloadMs": 12306.5,
+          "screenshotP50Ms": 463.9,
+          "screenshotP95Ms": 995.6,
+          "observationP50Ms": 858.5,
+          "observationP95Ms": 1137.3,
+          "writerInputP50Ms": 78.4,
+          "writerInputP95Ms": 199.6,
+          "summedRssKiB": 1353728,
+          "pacedWaits": 52,
+          "pacedMs": 7691,
+          "observationRefusals": 0,
+          "observationRetries": 0
+        }
+      ]
+    }
+  ]
+}
