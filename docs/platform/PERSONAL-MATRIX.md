@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 19 | Stop, stale settings and handback, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 21 | Stop, stale settings and handback, window lookup failures, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 14 | Admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -33,6 +33,15 @@ for two measured queue insertions in order, then checks the exact client abort
 and the following owner's admission. Only queue lengths enter a temporary
 marker. The broker deadlines are unchanged. For unchanged packaged behavior use
 the standalone setup and browser checks alongside this suite.
+
+Run `node experiments/browser-window-lookup.mjs --input` and
+`node experiments/browser-window-lookup.mjs --setup` for a single failed
+window check during input or popup startup. Each case uses two stdio
+clients, an active tab and a tab paused for manual review. A controlled
+rejection in the disposable worker must preserve the exact tab mapping,
+workspace and pending review. The fixture checks both drafts, a fresh
+handback receipt and a single intended save. This measures behavior under
+an injected error. It cannot estimate how often Chrome returns one.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops

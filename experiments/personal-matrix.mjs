@@ -24,6 +24,8 @@ const groups = {
   authority: [
     'emergency-stop',
     'settings-authority',
+    'browser-window-lookup --input',
+    'browser-window-lookup --setup',
     'browser-setup-cross-view --require-convergence --stale-actions',
     'browser-setup-async-authority --require-current-authority',
     'browser-setup-refresh-order --require-ordered --parallel-control',
