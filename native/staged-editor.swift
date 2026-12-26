@@ -76,19 +76,24 @@ func runEditor() throws {
       NSAttributedString.Key(kCTForegroundColorAttributeName as String): black,
     ])
   let setter = CTFramesetterCreateWithAttributedString(attributed)
-  let suggested = CTFramesetterSuggestFrameSizeWithConstraints(
-    setter, CFRange(location: 0, length: 0), nil,
-    CGSize(width: textWidth, height: CGFloat(maximumHeight)), nil)
-  let layoutHeight = max(CGFloat(height) - 2 * inset, ceil(suggested.height) + 1)
-  let documentHeight = max(CGFloat(height), layoutHeight + 2 * inset)
-  let top = min(CGFloat(request.top), documentHeight - CGFloat(height))
-  let path = CGPath(
-    rect: CGRect(x: 0, y: 0, width: textWidth, height: layoutHeight), transform: nil)
+  // Lay out the bounded document once. The bottom line's descent supplies
+  // the used frame height, avoiding a second full layout for size estimation.
+  let frameHeight = CGFloat(maximumHeight)
+  let path = CGPath(rect: CGRect(x: 0, y: 0, width: textWidth, height: frameHeight), transform: nil)
   let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), path, nil)
   let lines = CTFrameGetLines(frame) as! [CTLine]
   guard !lines.isEmpty, lines.count <= 65537 else { throw EditorError.layout }
   var origins = Array(repeating: CGPoint.zero, count: lines.count)
   CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 0), &origins)
+  var lastDescent: CGFloat = 0
+  CTLineGetTypographicBounds(lines[lines.count - 1], nil, &lastDescent, nil)
+  let usedHeight = ceil(frameHeight - origins[origins.count - 1].y + lastDescent)
+  let layoutHeight = max(CGFloat(height) - 2 * inset, usedHeight + 1)
+  let documentHeight = max(CGFloat(height), layoutHeight + 2 * inset)
+  let top = min(CGFloat(request.top), documentHeight - CGFloat(height))
+  let shift = layoutHeight - frameHeight
+  for index in origins.indices { origins[index].y += shift }
+
   if request.action == "hit", let x = request.x, let y = request.y, (0..<width).contains(x),
     (0..<height).contains(y)
   {

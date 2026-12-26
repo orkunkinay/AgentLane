@@ -109,19 +109,35 @@ test(
     assert.equal(await hit(wrapped, 0, 39), softBreak);
   },
 );
-test(
-  'the final viewport of a 64 KiB staged document is reachable',
-  { skip: !enabled },
-  async () => {
-    const body = '\n'.repeat(65535) + 'Z';
-    const observed = await invoke({ action: 'observe', body, top: 10000000 });
-    bitmap(observed);
-    assert.equal(observed.top, observed.height - 760);
-    const last = await invoke({ action: 'hit', body, top: observed.top, x: 990, y: 748 });
-    assert.equal(last.offset, body.length);
-    assert.equal(last.top, observed.top);
-  },
-);
+const mixedLine = 'line 😀 e\u0301 אבג\tlong text\r\n';
+const mixedCount = Math.floor(65536 / Buffer.byteLength(mixedLine));
+const viewportBodies = {
+  linefeeds: '\n'.repeat(65535) + 'Z',
+  ascii: 'A'.repeat(65536),
+  mixed: mixedLine.repeat(mixedCount) + 'Z'.repeat(65536 % Buffer.byteLength(mixedLine)),
+};
+for (const [shape, body] of Object.entries(viewportBodies))
+  test(
+    `the final viewport of a 64 KiB ${shape} staged document is reachable`,
+    { skip: !enabled },
+    async (t) => {
+      assert.equal(Buffer.byteLength(body), 65536);
+      const started = performance.now();
+      const observed = await invoke({ action: 'observe', body, top: 10000000 });
+      bitmap(observed);
+      assert.equal(observed.top, observed.height - 760);
+      const last = await invoke({ action: 'hit', body, top: observed.top, x: 990, y: 748 });
+      assert.equal(last.offset, body.length);
+      assert.equal(last.top, observed.top);
+      t.diagnostic(
+        JSON.stringify({
+          shape,
+          elapsedMs: Math.round(performance.now() - started),
+          height: observed.height,
+        }),
+      );
+    },
+  );
 test(
   'repeated offscreen native requests finish inside the unchanged helper deadline',
   { skip: !enabled },
