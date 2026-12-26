@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport, coordinationFailure } from './stdio-transport.js';
+import { ProcessStdioTransport, coordinationFailure, exactFields } from './stdio-transport.js';
 import { z } from 'zod';
 import { BrowserClient, browserPauseGeneration } from './client.js';
 import { CoordinationError, describeFailure, interventionReasons } from '../extension/errors.js';
@@ -169,16 +169,6 @@ async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, 
       structuredContent: describeFailure(failure),
     };
   }
-}
-function exactFields(shape) {
-  // Dropping misspelled fields can turn an intended hover into a click, or
-  // an attachment into typing. Keep unknown field names out of diagnostics.
-  return z.strictObject(shape, {
-    error: (issue) =>
-      issue.code === 'unrecognized_keys'
-        ? 'Unexpected argument. Use only the fields in the tool schema. Request not dispatched.'
-        : undefined,
-  });
 }
 const openFields = {
   open: ['url'],

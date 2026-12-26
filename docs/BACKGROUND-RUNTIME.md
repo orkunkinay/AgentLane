@@ -875,6 +875,24 @@ relationships or a fresh passkey ceremony still require human handoff.
 
 ## Companion Chrome tabs
 
+Use `runtime_execute` with the companion handle in `target`, alongside
+`adapter`, `intent` and `arguments`. An omitted target selects the primary.
+For example, use the following shape to inspect a companion.
+
+```json
+{
+  "adapter": "browser",
+  "target": "<id from runtime_browser_targets>",
+  "intent": "observe",
+  "arguments": { "format": "structure" }
+}
+```
+
+`runtime_observe` reads the primary browser. The current runtime rejects
+unexpected fields before selecting a tab. Older versions could drop
+`targetId` and route the command to the primary. Verify the field names
+in the connected runtime's tool list before issuing commands.
+
 For the runtime's primary browser connection, use `runtime_execute` with
 adapter `browser`, intent `open` and `arguments: {"action":"release"}` to
 release its browser slot while preserving the tab and keeping other adapters

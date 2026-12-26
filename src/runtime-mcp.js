@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, exactFields, ProcessStdioTransport } from './stdio-transport.js';
 import { z } from 'zod';
 
 import { CoordinationError } from '../extension/errors.js';
@@ -459,7 +459,7 @@ try {
     {
       description:
         'List available actions, target types and their argument schemas for this connection.',
-      inputSchema: {},
+      inputSchema: exactFields({}),
     },
     () => ({
       content: [
@@ -613,11 +613,11 @@ try {
       {
         description:
           'Suspend new dispatch to one adapter and request operator assistance. No window is activated. Resume only after explicit handback and fresh observation.',
-        inputSchema: {
+        inputSchema: exactFields({
           adapter: z.enum(['browser', 'workspace', 'terminal', 'display', 'native']),
           id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
           reason: z.enum(['authentication', 'native_dialog', 'manual_review']),
-        },
+        }),
       },
       ({ adapter, id, reason }, context) =>
         controlReply(async () => {
@@ -683,7 +683,7 @@ try {
       'runtime_assistance_status',
       {
         description: 'Read your assistance request state.',
-        inputSchema: { id: z.string().max(64) },
+        inputSchema: exactFields({ id: z.string().max(64) }),
       },
       ({ id }) =>
         controlReply(() =>
@@ -696,7 +696,7 @@ try {
     {
       description:
         'Report configured adapter availability without exposing resource paths. Reconnect explicitly to retry unavailable adapters.',
-      inputSchema: {},
+      inputSchema: exactFields({}),
     },
     () => {
       const status = Object.fromEntries(adapterStatus);
@@ -752,7 +752,7 @@ try {
       'runtime_browser_targets',
       {
         description: 'List handles for companion tabs created by this connection.',
-        inputSchema: {},
+        inputSchema: exactFields({}),
       },
       () => ({ content: [{ type: 'text', text: JSON.stringify(browserTargets.list()) }] }),
     );
@@ -761,7 +761,10 @@ try {
       {
         description:
           'Open a companion tab or adopt an exact operator-offered tab by offer ID without navigating it. Supply the approved destination or offer origin. Requires a connected primary tab with agent control and interaction access.',
-        inputSchema: { url: z.string().url().max(2048), offerId: z.string().uuid().optional() },
+        inputSchema: exactFields({
+          url: z.string().url().max(2048),
+          offerId: z.string().uuid().optional(),
+        }),
       },
       ({ url, offerId }, context) =>
         admitted('browser', 'companion', context.signal, async () => {
@@ -806,13 +809,13 @@ try {
     'runtime_execute',
     {
       description:
-        'Perform one available intent on an authorized adapter. Observe uses structured document text, window metadata or owned browser pixels as supported. Inspect capabilities for argument schemas.',
-      inputSchema: {
+        'Perform one available intent on an authorized adapter. For a browser companion pass its handle as target alongside adapter, intent and arguments. Omitting target addresses the primary. Inspect capabilities for argument schemas.',
+      inputSchema: exactFields({
         adapter: z.enum(['browser', 'workspace', 'terminal', 'native', 'display']),
         intent: z.string().max(32),
         target: z.string().uuid().optional(),
         arguments: z.record(z.string(), z.unknown()),
-      },
+      }),
     },
     ({ adapter, intent, arguments: args, target }, context) =>
       executeIntent(adapter, intent, args, context, target),
@@ -885,15 +888,22 @@ try {
     'runtime_observe',
     {
       description:
-        'Choose a structured or visual observation on one authorized target. State and layout prefer structured results. Appearance or interaction requests pixels where appropriate. Explicit pixel fallback never consumes a native window capture grant.',
-      inputSchema: {
+        'Observe the primary browser or another authorized adapter. For a companion use runtime_execute with intent observe and its target handle. State and layout prefer structured results. Appearance or interaction requests pixels where appropriate. Explicit pixel fallback never consumes a native window capture grant.',
+      inputSchema: exactFields({
         adapter: z.enum(['browser', 'workspace', 'native', 'terminal', 'display']),
         need: z.enum(['state', 'layout', 'interaction', 'appearance']).default('state'),
         name: z.string().min(1).max(255).optional(),
         allowPixels: z.boolean().default(false),
-      },
+      }),
     },
     async ({ adapter, need, name, allowPixels }, context) => {
+      if (adapter === 'browser' && name !== undefined)
+        return coordinationFailure(
+          new CoordinationError(
+            'INVALID_REQUEST',
+            'A name cannot select a browser tab. Use runtime_execute with intent observe and the companion target. Request not dispatched.',
+          ),
+        );
       const routes = observationRoutes(adapter, need, name, allowPixels);
       let attempts = 0,
         last;
@@ -925,10 +935,10 @@ try {
         {
           description:
             'Request document symbols or proposed formatting edits from the isolated Red Hat YAML extension server for one staged YAML revision.',
-          inputSchema: {
+          inputSchema: exactFields({
             name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,90}\.ya?ml$/i),
             action: z.enum(['symbols', 'format']),
-          },
+          }),
         },
         ({ name, action }, context) =>
           admitted('workspace', 'yaml', context.signal, async () => {
@@ -969,7 +979,7 @@ try {
           description: live
             ? 'Start an independent live Node debugger on the staged snapshot. Use terminal observe, input and close for its private inspector prompt.'
             : 'Run a staged JavaScript test and selected support files in the authorized offline Node image. Returns the tested versions, exit code and output.',
-          inputSchema: {
+          inputSchema: exactFields({
             names: z.array(z.string().min(1).max(100)).min(1).max(16),
             entry: z.string().max(100),
             ...(live
@@ -983,7 +993,7 @@ try {
                     .strict()
                     .optional(),
                 }),
-          },
+          }),
         },
         async ({ names, entry, breakpoint }, context) =>
           admitted('workspace', live ? 'debug' : 'test', context.signal, async () => {

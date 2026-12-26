@@ -1,5 +1,17 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
 import { CoordinationError } from '../extension/errors.js';
+
+export function exactFields(shape) {
+  // Dropping misspelled fields can turn an intended hover into a click, or
+  // an attachment into typing. Keep unknown field names out of diagnostics.
+  return z.strictObject(shape, {
+    error: (issue) =>
+      issue.code === 'unrecognized_keys'
+        ? 'Unexpected argument. Use only the fields in the tool schema. Request not dispatched.'
+        : undefined,
+  });
+}
 
 export function coordinationFailure(error) {
   if (!(error instanceof CoordinationError)) throw error;

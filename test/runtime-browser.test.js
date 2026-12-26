@@ -46,6 +46,7 @@ async function fixture(t) {
         });
       if (op === '__resume') return ack({ sessionId: randomUUID(), browserEnvironmentId });
       requests.push(op);
+      if (['navigate', 'structure'].includes(op)) return ack({ ok: true });
       if (op === 'status')
         return ack(
           state.status ?? { surface, companionOpenFence: true, companionAdoptFence: true },
@@ -87,6 +88,41 @@ async function fixture(t) {
     call('runtime_browser_open_companion', { url: 'https://example.com/', ...args });
   return { call, companion, registry, state, requests, operationId };
 }
+
+test(
+  'invalid routing hints cannot send a companion command to the primary browser',
+  { timeout: 15000 },
+  async (t) => {
+    const { call, companion, requests } = await fixture(t);
+    const command = {
+      adapter: 'browser',
+      intent: 'navigate',
+      arguments: { url: 'https://example.test/' },
+    };
+    const target = randomUUID();
+    const results = [
+      await call('runtime_execute', { ...command, targetId: target }),
+      await call('runtime_observe', { adapter: 'browser', target }),
+      await call('runtime_observe', { adapter: 'browser', name: target }),
+      await companion({ offerID: randomUUID() }),
+      await call('runtime_request_assistance', {
+        adapter: 'browser',
+        id: 'companion-review',
+        reason: 'manual_review',
+        target,
+      }),
+    ];
+    assert.deepEqual(requests, []);
+    for (const result of results) {
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, /not dispatched/i);
+      assert(!JSON.stringify(result).includes(target));
+    }
+    const primary = await call('runtime_execute', command);
+    assert.ok(!primary.isError);
+    assert.deepEqual(requests, ['navigate']);
+  },
+);
 
 test(
   'a failed Chrome lookup leaves persistent assistance unpublished until the primary is held',
