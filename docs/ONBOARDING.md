@@ -62,10 +62,19 @@ The store extension can update independently of the local source. Use the
 
 ## Status, retries and removal
 
-Add `--json` for a single versioned report with stage state, a stable problem code,
+Run `node scripts/setup.mjs --help` for commands and options. Add `--json`
+for a single versioned report with stage state, a stable problem code,
 the affected destinations and a recovery instruction. Exit 0 means a successful
 check, completed removal or successful plan. Exit 2 means work remains. Invalid
 arguments exit 64. The first blocked prerequisite stops the run.
+
+A successful personal dry run lists missing registrations and skills in
+`result.changes` and marks their stages `planned`. An empty list means the
+local components match. Run status to check the live connection. A focused
+or minimized workspace needs your usual window active and the workspace
+restored. If the broker is full, let a task finish or release its connection.
+An upgrade message means the running bridge cannot confirm the required
+protocol. Finish tasks before reconnecting the matching components.
 
 | Stage | Prerequisite and evidence | Recovery |
 | --- | --- | --- |

@@ -1,13 +1,25 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { acquireSource } from '../scripts/acquire-source.mjs';
-import { options } from '../scripts/setup.mjs';
+import { options, mcpVerify } from '../scripts/setup.mjs';
+import { createServer } from 'node:net';
+import { createInterface } from 'node:readline';
 
 const exec = promisify(execFile);
 const node = process.execPath;
@@ -161,7 +173,14 @@ test('personal setup resumes after missing bridge, prevents competing runs and r
   await mkdir(lock);
   assert.equal((await f.run('setup', ...ext)).problem.code, 'SETUP_LOCKED');
   await rm(lock, { recursive: true });
-  assert.equal((await f.run('setup', ...ext, '--dry-run')).state, 'planned');
+  const preview = await f.run('setup', ...ext, '--dry-run');
+  assert.equal(preview.state, 'planned');
+  for (const stage of ['nativeBridge', 'mcp', 'skills'])
+    assert.equal(preview.statuses[stage].state, 'planned');
+  assert.deepEqual(preview.result.changes, ['nativeBridge', 'mcp', 'skills']);
+  const incomplete = await f.run('status', ...ext);
+  assert.equal(incomplete.statuses.nativeBridge.code, 'SETUP_REQUIRED');
+  assert.equal(incomplete.statuses.skills.state, 'pending');
   await assert.rejects(readFile(join(f.fakeHome, '.fixture-mcp.json')), { code: 'ENOENT' });
   await writeFile(
     join(f.fakeHome, '.fixture-mcp.json'),
@@ -177,6 +196,7 @@ test('personal setup resumes after missing bridge, prevents competing runs and r
   const runtime = join(f.fakeHome, '.agentlane');
   assert.equal((await f.run('setup', ...ext)).problem.code, 'CHROME_ACTION_REQUIRED');
   const before = await readFile(host);
+  assert.deepEqual((await f.run('setup', ...ext, '--dry-run')).result.changes, []);
   assert.deepEqual(JSON.parse(before).allowed_origins, ['chrome-extension://' + id + '/']);
   assert.equal((await f.run('repair', ...ext)).problem.code, 'CHROME_ACTION_REQUIRED');
   assert.deepEqual(await readFile(host), before);
@@ -245,4 +265,52 @@ test('offline artifact acquisition checks digest and selected revision before re
   const original = await readFile(join(dest, 'package.json'));
   await assert.rejects(acquireSource(zip, sum, revision, dest), { code: 'EEXIST' });
   assert.deepEqual(await readFile(join(dest, 'package.json')), original);
+});
+
+test('setup distinguishes broker refusal and workspace state without leaking status data', async (t) => {
+  const dir = await temp(t);
+  const socketPath = join(dir, 'browser.sock');
+  let mode;
+  const observed = [];
+  const server = createServer((socket) => {
+    createInterface({ input: socket }).on('line', (line) => {
+      const { id, op } = JSON.parse(line);
+      observed.push(op);
+      const reply =
+        op === '__hello'
+          ? { result: { protocol: mode === 'legacy' ? 1 : 2, collaboration: true } }
+          : mode === 'busy'
+            ? {
+                error: 'private sentinel',
+                details: { code: 'BROWSER_BROKER_CAPACITY', message: 'private sentinel' },
+              }
+            : { result: { workspaceState: mode, offers: [{ origin: 'private sentinel' }] } };
+      socket.write(JSON.stringify({ id, ...reply }) + '\n');
+    });
+  });
+  await new Promise((resolve, reject) => server.once('error', reject).listen(socketPath, resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await chmod(socketPath, 0o600);
+  for (const [state, expected] of [
+    ['busy', { bridge: false, code: 'BROWSER_BROKER_CAPACITY' }],
+    ['legacy', { bridge: false, code: 'BROWSER_BRIDGE_UPGRADE_REQUIRED' }],
+    ['FOCUSED', { bridge: true, workspace: 'FOCUSED', tools: 8 }],
+    ['MINIMIZED', { bridge: true, workspace: 'MINIMIZED', tools: 8 }],
+    ['READY', { bridge: true, workspace: 'READY', tools: 8 }],
+  ]) {
+    mode = state;
+    assert.deepEqual(await mcpVerify(true, dir), expected);
+  }
+  assert(observed.every((op) => ['__hello', 'status'].includes(op)));
+});
+
+test('setup help does not run the requested installation', async (t) => {
+  const home = await temp(t);
+  const result = await exec(node, ['scripts/setup.mjs', 'setup', '--help'], {
+    env: { HOME: home },
+  });
+  assert.match(result.stdout, /--dry-run/);
+  assert.match(result.stdout, /--extension-version/);
+  assert.match(result.stdout, /docs\/ONBOARDING.md/);
+  await assert.rejects(readFile(join(home, '.agentlane', 'native-host')), { code: 'ENOENT' });
 });

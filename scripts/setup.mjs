@@ -272,6 +272,34 @@ async function sdkVerify(opts) {
     await browser.close();
   }
 }
+// Only publish known protocol categories. Never copy an arbitrary bridge
+// error, offered origin or surface into an installation receipt.
+const bridgeProblems = new Map([
+  [
+    'BROWSER_BROKER_CAPACITY',
+    'All browser connections are busy. Wait for an existing task to finish or release its connection, then run status again.',
+  ],
+  [
+    'BROWSER_BRIDGE_UPGRADE_REQUIRED',
+    'Finish existing tasks and reconnect the matching extension and native host. Check the installed version against docs/ONBOARDING.md.',
+  ],
+  [
+    'BROWSER_JOURNAL_UNAVAILABLE',
+    'Run npm run doctor -- --browser-journal. Preserve the journal and inspect storage before reconnecting.',
+  ],
+]);
+const workspaceProblems = new Map([
+  [
+    'FOCUSED',
+    'Switch back to your usual window. Keep the existing AgentLane workspace open and restored.',
+  ],
+  ['MINIMIZED', 'Restore the existing AgentLane workspace, then switch back to your usual window.'],
+  [
+    'UNAVAILABLE',
+    'Use Create agent window in the AgentLane popup, then leave the workspace restored and unfocused.',
+  ],
+]);
+
 export async function mcpVerify(allowStatus, statePath = join(homedir(), '.agentlane')) {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
@@ -306,7 +334,10 @@ export async function mcpVerify(allowStatus, statePath = join(homedir(), '.agent
       if (error.code === -32001) return { bridge: false };
       throw error;
     }
-    if (reply.isError) return { bridge: false };
+    if (reply.isError) {
+      const code = reply.structuredContent?.code;
+      return bridgeProblems.has(code) ? { bridge: false, code } : { bridge: false };
+    }
     const status = reply.structuredContent || JSON.parse(reply.content[0].text);
     return { bridge: true, workspace: status.workspaceState, tools: tools.length };
   } finally {
@@ -483,8 +514,26 @@ async function personal(opts, stage, preview, mutate, installDeps) {
         );
       return { registered };
     }
-    const host = await stage('nativeBridge', hostState);
-    const mcp = await stage('mcp', async () => {
+    const changes = [];
+    async function component(name, check) {
+      return stage(name, async () => {
+        const value = await check();
+        if (!value && opts.command !== 'uninstall') {
+          if (!mutate && !opts['dry-run'])
+            stop(
+              'SETUP_REQUIRED',
+              'Review the preview, then run setup to install the missing ' +
+                { nativeBridge: 'native bridge', mcp: 'MCP entry', skills: 'browser skill' }[name] +
+                '.',
+              'pending',
+            );
+          changes.push(name);
+        }
+        return value;
+      });
+    }
+    const host = await component('nativeBridge', async () => (await hostState()).registered);
+    const mcp = await component('mcp', async () => {
       const entry = await clientEntry(opts.client);
       if (entry && !matches(entry, opts.client))
         stop(
@@ -494,7 +543,7 @@ async function personal(opts, stage, preview, mutate, installDeps) {
       return entry;
     });
     const expectedSkill = await snapshot(skillSource);
-    const existingSkill = await stage('skills', async () => {
+    const existingSkill = await component('skills', async () => {
       const current = await snapshot(skill);
       if (current && current !== expectedSkill && current !== receipt.owned.skill)
         stop(
@@ -548,58 +597,59 @@ async function personal(opts, stage, preview, mutate, installDeps) {
       await removeOwned(
         'host',
         target,
-        host.registered,
-        host.registered && !bridgeInUse && receipt.owned.host === hash(await file(target)),
+        host,
+        host && !bridgeInUse && receipt.owned.host === hash(await file(target)),
         () => rm(target),
       );
       receipt.bridgeInUse = Boolean(mcp && !removed.includes(opts.client + ' MCP entry'));
       await save();
       return { removed: true, entriesRemoved: removed, retained };
     }
-    if (opts['dry-run']) return { planned: true };
-    if (!mutate && (!host.registered || !mcp || !existingSkill))
-      stop(
-        'SETUP_REQUIRED',
-        'Run setup to register missing components. Review the paths in preview.',
-        'pending',
-      );
-    if (mutate && !host.registered) {
-      await run(process.execPath, ['scripts/install-host.mjs', selected.id, '--preserve-launcher']);
-      await hostState();
-      receipt.owned.host = hash(await file(target));
-      await save();
-    }
-    if (mutate && !mcp) {
-      await run(opts.client, [
-        'mcp',
-        'add',
-        ...(opts.client === 'claude' ? ['--scope', 'user'] : []),
-        'agentlane',
-        '--',
-        process.execPath,
-        source,
-      ]);
-      const added = await clientEntry(opts.client);
-      if (!matches(added, opts.client))
-        stop(
-          'MCP_UNVERIFIED',
-          'Inspect the new MCP entry with your client. Rerun after correcting its launch command.',
-        );
-      receipt.owned.mcp = hash(JSON.stringify(added));
-      await save();
-    }
-    if (mutate && !existingSkill) {
-      await run(process.execPath, ['scripts/install-skill.mjs', '--target', opts.client]);
-      if ((await snapshot(skill)) !== expectedSkill)
-        stop('SKILL_UNVERIFIED', 'Review the new skill directory and retry.');
-      receipt.owned.skill = expectedSkill;
-      await save();
-    }
     if (existingSkill && existingSkill !== expectedSkill)
       stop(
         'SKILL_UPDATE_REQUIRED',
         'Back up the earlier skill before installing the matching copy.',
       );
+    if (opts['dry-run']) return { planned: true, changes };
+    if (mutate && !host)
+      await stage('nativeBridge', async () => {
+        await run(process.execPath, [
+          'scripts/install-host.mjs',
+          selected.id,
+          '--preserve-launcher',
+        ]);
+        await hostState();
+        receipt.owned.host = hash(await file(target));
+        await save();
+      });
+    if (mutate && !mcp)
+      await stage('mcp', async () => {
+        await run(opts.client, [
+          'mcp',
+          'add',
+          ...(opts.client === 'claude' ? ['--scope', 'user'] : []),
+          'agentlane',
+          '--',
+          process.execPath,
+          source,
+        ]);
+        const added = await clientEntry(opts.client);
+        if (!matches(added, opts.client))
+          stop(
+            'MCP_UNVERIFIED',
+            'Inspect the new MCP entry with your client. Rerun after correcting its launch command.',
+          );
+        receipt.owned.mcp = hash(JSON.stringify(added));
+        await save();
+      });
+    if (mutate && !existingSkill)
+      await stage('skills', async () => {
+        await run(process.execPath, ['scripts/install-skill.mjs', '--target', opts.client]);
+        if ((await snapshot(skill)) !== expectedSkill)
+          stop('SKILL_UNVERIFIED', 'Review the new skill directory and retry.');
+        receipt.owned.skill = expectedSkill;
+        await save();
+      });
     if (mutate && !receipt.bridgeInUse) {
       receipt.bridgeInUse = true;
       await save();
@@ -623,8 +673,14 @@ async function personal(opts, stage, preview, mutate, installDeps) {
           );
         }
         if (check.bridge && check.workspace === 'READY') return check;
+        if (check.code === 'BROWSER_BRIDGE_UPGRADE_REQUIRED')
+          stop(check.code, bridgeProblems.get(check.code));
         if (Date.now() < deadline) await new Promise((done) => setTimeout(done, 1000));
       } while (Date.now() < deadline);
+      if (bridgeProblems.has(check.code))
+        stop(check.code, bridgeProblems.get(check.code), 'waiting');
+      if (workspaceProblems.has(check.workspace))
+        stop('WORKSPACE_' + check.workspace, workspaceProblems.get(check.workspace), 'waiting');
       stop(
         'CHROME_ACTION_REQUIRED',
         'In the intended profile open AgentLane, review the screenshot/input disclosure and choose Prepare or Connect. Leave its workspace restored and unfocused, then rerun. For bridge errors run npm run doctor.',
@@ -675,6 +731,8 @@ export async function setup(opts) {
         ? { planned: true }
         : await stage('verification', () => sdkVerify(opts));
     }
+    if (result.planned && result.changes)
+      for (const name of result.changes) statuses[name] = { state: 'planned' };
     if (!result.planned && !result.removed) statuses.ready = { state: 'passed' };
     return {
       schemaVersion: 1,
@@ -696,23 +754,43 @@ export async function setup(opts) {
   }
 }
 if (isEntrypoint(import.meta)) {
-  try {
-    const opts = options(process.argv.slice(2));
-    const report = await setup(opts);
-    if (opts.json) console.log(JSON.stringify(report));
-    else {
-      console.log('AgentLane ' + report.mode + ' setup is ' + report.state + '.');
-      for (const [name, entry] of Object.entries(report.statuses))
-        console.log('  ' + name.padEnd(14) + entry.state);
-      if (report.preview.length)
-        console.log('Paths and entries in scope\n  ' + report.preview.join('\n  '));
-      if (report.problem) console.log(report.problem.action);
-      if (report.result?.freshClientSessionRequired)
-        console.log('Start a fresh client session, then check lane_open with action status.');
+  if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
+    console.log(`Usage: node scripts/setup.mjs [status|doctor|setup|repair|uninstall] [options]
+
+Start with a preview on macOS with Chrome 134+ and Node.js 22.13+
+  node scripts/setup.mjs setup --client codex --dry-run --json
+
+  --client codex|claude       Select the local client (default codex)
+  --extension-id ID           Copy the ID from chrome://extensions
+  --extension-version VERSION Use the version on that same card
+  --wait 0..300               Seconds to wait for Chrome readiness
+  --dry-run                   Inspect prerequisites without installing
+  --json                      Print a machine-readable stage report
+  --offline                   Use the local npm cache
+  --mode sdk                  Verify a disposable browser on macOS or Linux
+  --browser-path PATH         Use an absolute trusted executable for SDK setup
+  --revert                    Remove unchanged setup-owned entries with uninstall
+
+Status is the default. Setup and repair can install missing components.
+Read docs/ONBOARDING.md before changing an existing installation.`);
+  } else
+    try {
+      const opts = options(process.argv.slice(2));
+      const report = await setup(opts);
+      if (opts.json) console.log(JSON.stringify(report));
+      else {
+        console.log('AgentLane ' + report.mode + ' setup is ' + report.state + '.');
+        for (const [name, entry] of Object.entries(report.statuses))
+          console.log('  ' + name.padEnd(14) + entry.state);
+        if (report.preview.length)
+          console.log('Paths and entries in scope\n  ' + report.preview.join('\n  '));
+        if (report.problem) console.log(report.problem.code + '  ' + report.problem.action);
+        if (report.result?.freshClientSessionRequired)
+          console.log('Start a fresh client session, then check lane_open with action status.');
+      }
+      if (!['ready', 'planned', 'removed'].includes(report.state)) process.exitCode = 2;
+    } catch {
+      console.error('Invalid setup arguments. See docs/ONBOARDING.md.');
+      process.exitCode = 64;
     }
-    if (!['ready', 'planned', 'removed'].includes(report.state)) process.exitCode = 2;
-  } catch {
-    console.error('Invalid setup arguments. See docs/ONBOARDING.md.');
-    process.exitCode = 64;
-  }
 }
