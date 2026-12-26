@@ -265,13 +265,19 @@ codex mcp get agentlane
 The last command should report an enabled **stdio** server named `agentlane` whose
 arguments point to `src/mcp.js`.
 
-For **Claude Code** (verified on 2.1.326), register the same server and check it reports
-`Connected`:
+For **Claude Code**, register the server in user scope so it is available outside
+this checkout. Run from the checkout root, then check the entry:
 
 ```sh
-claude mcp add agentlane -- "$AGENTLANE_NODE" "$AGENTLANE_PROJECT/src/mcp.js"
+AGENTLANE_NODE="$(node -p 'process.execPath')"
+AGENTLANE_PROJECT="$(pwd)"
+claude mcp add --scope user agentlane -- "$AGENTLANE_NODE" "$AGENTLANE_PROJECT/src/mcp.js"
 claude mcp get agentlane
 ```
+
+A configured or connected MCP process does not establish browser readiness. In a
+fresh client conversation, check `lane_open` with `action: "status"`, then verify
+the requested page through a fresh screenshot.
 
 For another MCP client, configure an equivalent
 stdio server with your absolute Node and script paths:

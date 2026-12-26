@@ -21,6 +21,11 @@ silently switch to native Chrome input, a fresh unauthenticated browser, cookie
 export, or a copied profile. If AgentLane was just configured, use a fresh agent session
 with the server enabled. The skill itself does not install or enable MCP tools.
 
+Discover the actual tool schemas before using optional actions or fields. The
+current source schema can be newer than the installed extension. Check its
+version before relying on source-only recovery, handoff or document actions;
+use the store setup guide for 0.1.1.
+
 The human prepares the extension and its dedicated lane once. During execution,
 leave the lane window open, restored and unfocused. A minimized or human-focused
 lane is refused. Do not focus/raise/restore it, switch Spaces, send OS shortcuts or
@@ -138,8 +143,11 @@ can return control once the verified document settles and the operator switches
 back. For other sites follow the popup's handback instructions. Direct the user to the AgentLane toolbar badge and the exact action
 shown in the popup. Keep the turn active when the host allows it and call
 `lane_open` with `action: "wait"`, `surfaceId: <handoff.id>`, and
-`interventionId: <handoff.intervention.id>`. While it returns `waiting`, continue
-independent work or wait again on the same receipt without another notification.
+`interventionId: <handoff.intervention.id>`. A `waiting` result means the last confirmed poll saw that pending request.
+`RESOURCE_BUSY` means its status could not be confirmed within the wait budget.
+Keep the tab and original receipt in both cases, then continue independent work
+or wait again on the same receipt without another notification. Elapsed time
+does not establish handback.
 On `returned`, use `resume` if `recoveryRequired` is true, then observe and verify
 the original task state. On `ended`, check status before deciding what happened.
 A Chrome click returns browser control to a running client. Restarting an exited
@@ -185,7 +193,7 @@ Screenshots may contain private data and reach the configured model provider.
   never replay interrupted input.
 - **Human intervention in 0.2.0:** request a contextual handoff and let the user
   open the exact tab from AgentLane's popup. Verify control and observe afresh after handback.
-  Do not try to automate CAPTCHA/MFA or resume because the page changed. The human
+  Do not try to automate CAPTCHA/MFA or resume because the page changed. Unless the handoff supplied a verified automatic return, the human
   must choose **Hand back to agent** after returning to their usual window; then
   take a fresh screenshot. **Release tab to me** ends agent ownership without closing it.
 - **CAPABILITY_DENIED / observation only:** input and navigation are denied by the
