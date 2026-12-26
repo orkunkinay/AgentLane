@@ -79,7 +79,10 @@ A process sharing the operator's OS identity remains inside the local trust boun
    It refuses a live socket and only reclaims a proven stale socket under a kernel-held lock, preserving another profile's connection. Chrome's host manifest allows only the installed extension ID.
 3. Each socket gets a host-assigned random session ID. Persistent sessions prove a
    private capability bound to a browser environment; one live socket lease is allowed.
-   Caller-supplied session/tab IDs are ignored. Updated source exposes explicit, exact-origin offers for extension-prepared tabs. Other tabs are outside the MCP interface.
+   The eight MCP tools reject unknown fields, including `sessionId` and
+   `tabId`. Callers cannot assign ownership. To adopt an extension-prepared
+   tab, use the explicit offer and its exact origin. Other tabs are outside
+   the MCP interface.
 4. `open` creates an inactive blank tab in the lane, attaches the debugger, enables
    Page, file-chooser interception, a fixed DPR=1 viewport and focus emulation. It
    navigates and captures the inactive tab without selecting it by default.

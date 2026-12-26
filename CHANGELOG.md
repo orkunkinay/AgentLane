@@ -2,6 +2,27 @@
 
 ## 0.2.0 — unreleased source
 
+- **Client compatibility.** The eight visual tools reject unexpected
+  fields and conflicting options before dispatch. Use `gesture: "hover"`
+  for hover. An ordinary click still defaults to `gesture: "click"`.
+  Refresh tool discovery after upgrading. See the
+  [input regression results](docs/rsi/2026-12-26.md#browser-input-intent).
+- An initial navigation waiting for a server lets other owners proceed
+  after the guarded dispatch. Taking control during that wait preserves
+  the tab for release and reports an uncertain outcome. Review the site
+  before repeating any interrupted operation.
+- [Session recovery](docs/SESSION-CONTINUITY.md) distinguishes an
+  unavailable window check from a confirmed removal. Moving a tab
+  withdraws its ownership even if the tab returns. When Chrome cannot
+  save a withdrawal, stop access and review the affected tabs.
+- [Stop browser access](docs/platform/STOP.md) revokes the bridge for the
+  personal profile, even while settings load or startup fails. Retry a
+  failed save before restarting Chrome. Renew consent only after reviewing
+  and releasing old tabs. See [upgrade and rollback](docs/MIGRATION.md).
+- [Installation and migration](docs/ONBOARDING.md) now check for missing
+  dependencies, preserve customized client registrations and verify
+  removal before discarding setup records.
+
 - [Agent-led onboarding](docs/ONBOARDING.md) configures Codex or Claude Code from
   a trusted checkout with resumable stage checks, read-only MCP verification,
   verified ZIP acquisition and a separate offline SDK smoke.
@@ -49,9 +70,6 @@
 - The [stopped queue snapshot utility](docs/platform/BACKUPS.md) consolidates
   committed WAL data and restores with an independent manifest digest.
   The restored queue stays paused for operator review.
-- [Stop browser access](docs/platform/STOP.md) revokes the personal profile's
-  bridge. Old tabs remain for human release. A fresh connection requires
-  renewed consent. Review [upgrade and rollback](docs/MIGRATION.md).
 - Explicit [bounded transfers](docs/platform/FILES.md), role summaries and
   guarded clicks in the existing eight visual MCP tools. The optional SDK
   can group visible fields by article under an explicit grant.
