@@ -64,7 +64,8 @@ submission with a new ID after review.
 `status(id)` excludes private data by default. `status(id,{includePrivate:true})`
 returns payload and result to the trusted local caller. The flag must be a
 boolean supplied directly in the options object. `stats()` returns only
-aggregate states and control flags. `timeline(id)` returns bounded state history.
+aggregate states and control flags. `timeline(id)` returns the latest 256 retained state events in chronological order.
+Older events may have been removed by the queue-wide event limit or explicit retention.
 `cleanup({before})` removes terminal history whose terminal transition predates the supplied Unix-millisecond timestamp when no job
 references it. Unknown outcomes are preserved. Removal also ends idempotency
 protection for that ID. SQLite secure deletion is enabled, but storage snapshots,

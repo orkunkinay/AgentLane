@@ -60,3 +60,14 @@ The updated SIGKILL fixture passed three consecutive targeted invocations, inclu
 one while the bounded browser soak was running. The complete fleet test file passed
 its first invocation after the timing change. Full repository integration is a
 separate check and must be reported by its own completed run.
+
+## Repeated lease recovery timeline regression, December 26
+
+A deterministic synthetic queue test advances a clock through 140 expired
+predispatch leases, then dispatches and completes the next attempt. Before the
+fix, the 256-event timeline ended at `running` and omitted the final dispatch and
+success because it selected the oldest events. It now selects the latest retained
+256 events and returns them in chronological order. Run
+`node --test --test-name-pattern='bounded timeline' test/fleet.test.js` to reproduce.
+This validates diagnostic history under repeated recovery. It does not establish
+browser reliability or physical input isolation.

@@ -562,7 +562,9 @@ export class Fleet {
   }
   timeline(id) {
     return this.db
-      .prepare('SELECT state,time FROM events WHERE id=? ORDER BY seq LIMIT 256')
+      .prepare(
+        'SELECT state,time FROM (SELECT seq,state,time FROM events WHERE id=? ORDER BY seq DESC LIMIT 256) ORDER BY seq',
+      )
       .all(id);
   }
   dispose(options) {

@@ -295,3 +295,24 @@ test('a mistyped or extended review cannot settle an unknown attempt', (t) => {
   f.control('reconcile', review);
   assert.equal(f.status('job').state, 'failed');
 });
+
+test('bounded timeline retains the latest recovery and terminal evidence in chronological order', (t) => {
+  const { fleet } = fixture(t, { leaseMs: 100 });
+  let now = 1800000000000;
+  t.mock.method(Date, 'now', () => now);
+  fleet.submit({ id: 'repeated', payload: {}, timeoutMs: 60000 });
+  for (let round = 0; round < 140; round++) {
+    assert.ok(fleet.claim({ workerId: 'worker' }));
+    now += 101;
+  }
+  const lease = fleet.claim({ workerId: 'final' });
+  fleet.dispatched(lease);
+  fleet.finish(lease, 'succeeded');
+  const timeline = fleet.timeline('repeated');
+  assert.equal(timeline.length, 256);
+  assert.equal(timeline.at(-1).state, 'succeeded');
+  assert.equal(timeline.at(-2).state, 'dispatched');
+  assert.ok(
+    timeline.every((event, index) => index === 0 || event.time >= timeline[index - 1].time),
+  );
+});
