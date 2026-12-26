@@ -1,6 +1,7 @@
 // Explicit legacy names below are migration inputs, never runtime aliases.
 import { cp, lstat, mkdir, readFile, readdir, rename, writeFile, chmod } from 'node:fs/promises';
 import { join, isAbsolute, resolve } from 'node:path';
+import { nativeLauncher } from './native-launcher.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
@@ -136,7 +137,14 @@ export async function planMigration({ home, codeHome, hostDir, repo, nodePath, o
     newLauncherText = await regular(newLauncher);
   if (oldHost && ![plain, pinned(oldState)].includes(oldLauncherText))
     throw Error('Legacy launcher is customized; it will not be changed automatically.');
-  if (newLauncherText && ![plain, pinned(newState)].includes(newLauncherText))
+  if (
+    newLauncherText &&
+    ![
+      plain,
+      pinned(newState),
+      nativeLauncher(newState, executable, join(repo, 'src/native-host.js')),
+    ].includes(newLauncherText)
+  )
     throw Error('AgentLane launcher is customized; it will not be replaced.');
   const launcherBackup = oldLauncher + '.pre-agentlane';
   const backupText = await regular(launcherBackup);
@@ -175,7 +183,7 @@ export async function planMigration({ home, codeHome, hostDir, repo, nodePath, o
     oldSkillDigest,
     sourceDigest,
     pinnedOld: pinned(oldState),
-    pinnedNew: pinned(newState),
+    pinnedNew: nativeLauncher(newState, executable, join(repo, 'src/native-host.js')),
   };
 }
 async function secureDirectory(path) {
@@ -251,21 +259,26 @@ export async function applyMigration(plan, mcp) {
     throw Error('New skill copy could not be verified.');
   // Register and verify the replacement before removing the legacy discovery name.
   await requireUnchangedReplacement();
-  await mcp.add('agentlane', plan.executable, [join(plan.repo, 'src/mcp.js')], {
-    AGENTLANE_STATE_DIR: plan.newState,
-  });
+  if (!plan.newMcp)
+    await mcp.add('agentlane', plan.executable, [join(plan.repo, 'src/mcp.js')], {
+      AGENTLANE_STATE_DIR: plan.newState,
+    });
   const current = await mcp.get('agentlane');
   checkMcp(current, plan.repo, plan.newState, false);
   if (
     !current ||
     current.transport.command !== plan.executable ||
-    current.transport.env?.AGENTLANE_STATE_DIR !== plan.newState
+    (plan.newMcp
+      ? JSON.stringify(current) !== JSON.stringify(plan.newMcp)
+      : current.transport.env?.AGENTLANE_STATE_DIR !== plan.newState)
   )
     throw Error('New MCP registration was not verified; legacy registration is preserved.');
   if (plan.oldMcp) {
     if (JSON.stringify(await mcp.get('still')) !== JSON.stringify(plan.oldMcp))
       throw Error('Legacy MCP configuration changed; it will not be removed.');
     await mcp.remove('still');
+    if (await mcp.get('still'))
+      throw Error('Legacy MCP removal was not verified; legacy skill is preserved.');
   }
   let skillBackup = null;
   if (plan.oldSkillDigest) {

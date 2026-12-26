@@ -165,7 +165,13 @@ function matches(entry, client) {
     t.type !== 'stdio' ||
     t.command !== process.execPath ||
     !equal(t.args, [source]) ||
-    Object.keys(t.env || {}).length ||
+    (t.env != null &&
+      (typeof t.env !== 'object' ||
+        Array.isArray(t.env) ||
+        Object.entries(t.env).some(
+          ([key, value]) =>
+            key !== 'AGENTLANE_STATE_DIR' || value !== join(homedir(), '.agentlane'),
+        ))) ||
     t.env_vars?.length ||
     t.cwd
   )

@@ -18,6 +18,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { acquireSource } from '../scripts/acquire-source.mjs';
+import { planMigration, applyMigration } from '../scripts/migration.mjs';
 import { options, mcpVerify } from '../scripts/setup.mjs';
 import { createServer } from 'node:net';
 import { createInterface } from 'node:readline';
@@ -328,4 +329,91 @@ test('setup help does not run the requested installation', async (t) => {
   assert.match(result.stdout, /--extension-version/);
   assert.match(result.stdout, /docs\/ONBOARDING.md/);
   await assert.rejects(readFile(join(home, '.agentlane', 'native-host')), { code: 'ENOENT' });
+});
+
+test('guided setup recognizes migrated default state without owning preexisting entries', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t);
+  const hostDir = join(
+    f.fakeHome,
+    'Library/Application Support/Google/Chrome/NativeMessagingHosts',
+  );
+  const legacy = join(f.fakeHome, '.still');
+  const codeHome = join(f.fakeHome, '.codex');
+  await mkdir(hostDir, { recursive: true });
+  await mkdir(legacy, { mode: 0o700 });
+  await mkdir(codeHome);
+  const launcher = join(legacy, 'native-host');
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  await writeFile(
+    launcher,
+    '#!/bin/sh\nexec ' +
+      quote(node) +
+      ' ' +
+      quote(join(f.checkout, 'src/native-host.js')) +
+      ' "$@"\n',
+    { mode: 0o700 },
+  );
+  await writeFile(
+    join(hostDir, 'org.still.browser.json'),
+    JSON.stringify({
+      name: 'org.still.browser',
+      type: 'stdio',
+      path: launcher,
+      allowed_origins: ['chrome-extension://' + id + '/'],
+    }),
+    { mode: 0o600 },
+  );
+  const configs = {
+    still: {
+      name: 'still',
+      enabled: true,
+      transport: { type: 'stdio', command: node, args: [join(f.checkout, 'src/mcp.js')] },
+    },
+  };
+  const mcp = {
+    get: async (name) => configs[name] ?? null,
+    add: async (name, command, args, env) => {
+      configs[name] = { name, enabled: true, transport: { type: 'stdio', command, args, env } };
+    },
+    remove: async (name) => {
+      delete configs[name];
+    },
+  };
+  const plan = () =>
+    planMigration({
+      home: f.fakeHome,
+      codeHome,
+      hostDir,
+      repo: f.checkout,
+      nodePath: node,
+      oldMcp: configs.still ?? null,
+      newMcp: configs.agentlane ?? null,
+    });
+  await applyMigration(await plan(), mcp);
+  await applyMigration(await plan(), mcp);
+  await writeFile(join(f.fakeHome, '.fixture-mcp.json'), JSON.stringify(configs.agentlane), {
+    mode: 0o600,
+  });
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  for (const command of ['setup', 'repair'])
+    assert.equal((await f.run(command, ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const host = await readFile(join(hostDir, 'org.agentlane.browser.json'));
+  const config = await readFile(join(f.fakeHome, '.fixture-mcp.json'));
+  assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+  assert.deepEqual(await readFile(join(hostDir, 'org.agentlane.browser.json')), host);
+  assert.deepEqual(await readFile(join(f.fakeHome, '.fixture-mcp.json')), config);
+  assert(await readFile(join(codeHome, 'skills/agentlane-browser/SKILL.md')));
+  for (const env of [
+    { AGENTLANE_STATE_DIR: join(f.fakeHome, '.agentlane'), EXTRA: 'refused' },
+    { AGENTLANE_STATE_DIR: join(f.fakeHome, 'other-state') },
+    [],
+    'invalid',
+  ]) {
+    configs.agentlane.transport.env = env;
+    await writeFile(join(f.fakeHome, '.fixture-mcp.json'), JSON.stringify(configs.agentlane), {
+      mode: 0o600,
+    });
+    assert.equal((await f.run('setup', ...args)).problem.code, 'MCP_CONFLICT');
+  }
 });

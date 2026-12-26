@@ -268,3 +268,48 @@ test('migration rechecks replacement registration after preparing files before w
     await f.cleanup();
   }
 });
+
+test('migration upgrades its exact historical pinned launcher and reruns without replacing matching MCP', async () => {
+  const f = await fixture();
+  try {
+    await applyMigration(await f.plan(), f.mcp);
+    const state = join(f.home, '.agentlane'),
+      path = join(state, 'native-host');
+    await writeFile(
+      path,
+      '#!/bin/sh\nAGENTLANE_STATE_DIR=' +
+        quote(state) +
+        ' exec ' +
+        quote(process.execPath) +
+        ' ' +
+        quote(join(f.repo, 'src/native-host.js')) +
+        ' "$@"\n',
+    );
+    const before = structuredClone(f.configurations.agentlane);
+    f.mcp.add = async () => assert.fail('Matching replacement must not be registered again');
+    await applyMigration(await f.plan(), f.mcp);
+    assert.match(await readFile(path, 'utf8'), /^#!\/bin\/sh\nexport AGENTLANE_STATE_DIR=/);
+    assert.deepEqual(f.configurations.agentlane, before);
+    await applyMigration(await f.plan(), f.mcp);
+    await writeFile(path, (await readFile(path, 'utf8')) + '# custom\n');
+    await assert.rejects(f.plan(), /customized/);
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test('unverified legacy MCP removal preserves its discoverable skill', async () => {
+  const f = await fixture();
+  try {
+    f.mcp.remove = async () => {};
+    await assert.rejects(applyMigration(await f.plan(), f.mcp), /removal was not verified/);
+    assert(f.configurations.still);
+    assert.equal(
+      await readFile(join(f.codeHome, 'skills/still-browser/SKILL.md'), 'utf8'),
+      'custom legacy instructions',
+    );
+    await assert.rejects(lstat(join(f.codeHome, 'skill-backups')), { code: 'ENOENT' });
+  } finally {
+    await f.cleanup();
+  }
+});
