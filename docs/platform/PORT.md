@@ -130,6 +130,13 @@ oversize replies and mismatched request numbers. A lost or malformed reply
 retires the connection with uncertainty. The parent still enforces all limits
 against a child that ignores these conventions.
 
+For a local protocol check without a browser or container, run
+`python3 -IB integrations/python/test_port.py` and
+`node --test test/platform-python-port.test.js`. The latter launches real Python
+children with synthetic session methods. It checks Unicode results, denial
+continuation, interrupted effects, late responses and client retirement. It skips
+when `python3` is unavailable. These checks do not establish OS confinement.
+
 ## Run the confined example
 
 Use a stable source directory and Node installation outside macOS Desktop,
