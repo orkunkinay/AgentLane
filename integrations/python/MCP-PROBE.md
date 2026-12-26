@@ -43,3 +43,26 @@ uncertainty and must be inspected before repeating a task.
 A distribution metadata entry alone does not establish that the SDK can import.
 For example, an installed `mcp` package missing `pydantic-settings` cannot start the
 client. The probe reports incomplete optional dependencies before starting Node.
+
+## Check two live clients with disposable Chrome
+
+From a checkout with Node dependencies and Playwright Chromium installed,
+use a separate environment for the optional Python dependency. For example,
+on macOS or Linux run
+
+```sh
+probe_env="$(mktemp -d)"
+python3 -m venv "$probe_env/venv"
+"$probe_env/venv/bin/python" -m pip install --only-binary=:all: 'mcp==1.27.0'
+node experiments/python-mcp.mjs "$probe_env/venv/bin/python"
+```
+
+The runner checks the standalone bridge first. It then launches a
+sandboxed Chromium profile and holds the first page response until a
+second Python client reaches the server or a 3.5-second limit expires.
+Both clients must reach the local site with its synthetic login, validate
+screenshots and close their own tabs. The original JavaScript client must
+still own its tab and make the only save. The results distinguish these
+browser observations from the simulated transport failures. A missing
+or incomplete SDK, disabled assertions or failure to overlap fails the
+experiment. Keep the environment available for repeats.

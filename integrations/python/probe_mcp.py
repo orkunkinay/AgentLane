@@ -55,6 +55,7 @@ async def probe(args):
         home.mkdir(mode=0o700)
         observed, connections = [], set()
         delayed = asyncio.Event()
+        delayed_entered = asyncio.Event()
         cancellation_entered = asyncio.Event()
         cancellation_departed = asyncio.Event()
         image = png()
@@ -81,6 +82,7 @@ async def probe(args):
                         cancellation_departed.set()
                         return
                     elif op == 'click' and request['args']['x'] == 11:
+                        delayed_entered.set()
                         await delayed.wait()
                         result = {'clicked': True}
                     elif op == 'click':
@@ -133,8 +135,9 @@ async def probe(args):
                         assert observed == []
                     opened = await session.call_tool('lane_open', {'url': args.url or 'https://fixture.invalid'})
                     assert not opened.isError
-                    assert opened.structuredContent == json.loads(opened.content[0].text)
+                    close_sent = False
                     try:
+                        assert opened.structuredContent == json.loads(opened.content[0].text)
                         shot = await session.call_tool('lane_screenshot', {})
                         assert not shot.isError
                         images = [item for item in shot.content if item.type == 'image']
@@ -146,8 +149,8 @@ async def probe(args):
                         assert hashlib.sha256(pixels).hexdigest() == metadata['sha256']
                         assert struct.unpack('!II', pixels[16:24]) == (metadata['width'], metadata['height'])
                         assert metadata['frame']
-                        unknown = False
-                        timeout_uncertain = False
+                        unknown = None
+                        timeout_uncertain = None
                         if server:
                             try:
                                 await session.call_tool('lane_click',
@@ -157,6 +160,7 @@ async def probe(args):
                             except McpError as error:
                                 assert error.error.code == 408
                                 timeout_uncertain = True
+                            await asyncio.wait_for(delayed_entered.wait(), timeout=3)
                             assert observed.count('click') == 1
                             # The SDK timeout alone does not cancel the server action.
                             # Release the fixture response and reobserve, without replay.
@@ -194,21 +198,24 @@ async def probe(args):
                             status = await session.call_tool('lane_open', {'action': 'status'})
                             assert not status.isError
                             assert observed.count('click') == 3
+                        close_sent = True
                         closed = await session.call_tool('lane_close', {})
                         assert not closed.isError
                     except BaseException:
-                        # Preserve the original failure if best-effort cleanup also fails.
-                        try:
-                            await asyncio.wait_for(session.call_tool('lane_close', {}), timeout=3)
-                        except BaseException:
-                            pass
+                        # Closing has an effect too. Never repeat a close with an
+                        # uncertain result, even while handling the original error.
+                        if not close_sent:
+                            try:
+                                await asyncio.wait_for(session.call_tool('lane_close', {}), timeout=3)
+                            except BaseException:
+                                pass
                         raise
                     print(json.dumps({'python': sys.version.split()[0], 'mcp': importlib.metadata.version('mcp'),
                         'server': initialization.serverInfo.model_dump(), 'tools': len(tools),
                         'strictSchemas': True, 'structuredOpen': True, 'imageHash': True,
                         'schemaRefusal': True, 'unknownNotReplayed': unknown,
                         'localTimeoutUncertain': timeout_uncertain,
-                        'explicitCancellationUncertain': bool(server),
+                        'explicitCancellationUncertain': True if server else None,
                         'mode': 'fixture' if server else 'disposable-browser'}))
         finally:
             if server:
@@ -219,6 +226,8 @@ async def probe(args):
 
 
 def main():
+    if not __debug__:
+        raise SystemExit('Run the probe with assertions enabled (omit -O and -OO).')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--node', default='node')
     parser.add_argument('--state-dir', help='Explicit disposable browser bridge directory')

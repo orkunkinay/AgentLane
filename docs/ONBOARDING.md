@@ -189,3 +189,9 @@ previews migration, applies it twice, checks that the custom skill was
 archived once and verifies the replacement registration with Codex.
 Guided setup must then propose zero changes for Codex. Reverting setup
 must leave the migrated MCP entry, host manifest and skill in place.
+
+For Python applications, the [optional MCP probe](../integrations/python/MCP-PROBE.md)
+checks the official Python SDK against the Node server and can run two
+clients in a disposable browser alongside a JavaScript peer. The
+[standard-library Python port](platform/PORT.md#use-the-python-client)
+uses the separate supervised workspace interface.
