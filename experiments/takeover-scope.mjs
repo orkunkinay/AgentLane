@@ -171,7 +171,6 @@ export async function runTakeoverScope(virtualRig, checkSelectedReads = false) {
         command: process.execPath,
         args: [resolve('src/mcp.js')],
         env: {
-          ...process.env,
           AGENTLANE_STATE_DIR: rig.bridgeState,
           AGENTLANE_RESOURCE_MODE: 'conserve',
         },

@@ -55,7 +55,7 @@ try {
       new StdioClientTransport({
         command: process.execPath,
         args: [resolve('src/mcp.js')],
-        env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState, AGENTLANE_SESSION_FILE: key },
+        env: { AGENTLANE_STATE_DIR: rig.bridgeState, AGENTLANE_SESSION_FILE: key },
       }),
     );
     return c;

@@ -69,7 +69,7 @@ try {
     new StdioClientTransport({
       command: process.execPath,
       args: ['src/mcp.js'],
-      env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
+      env: { AGENTLANE_STATE_DIR: rig.bridgeState },
     }),
   );
   await peerCall('open', { url: origin + '/peer' });

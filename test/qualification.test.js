@@ -88,6 +88,7 @@ test('qualification environment drops authority, Node injection and arbitrary te
     HOME: '/human',
     AGENTLANE_HEADLESS: '0',
     AGENTLANE_TEST_EXTENSION: '/human',
+    AGENTLANE_SESSION_FILE: '/human/private-session.json',
     NODE_OPTIONS: '--import=private',
     SECRET: 'private',
   };
@@ -101,6 +102,10 @@ test('qualification environment drops authority, Node injection and arbitrary te
     assert.equal(env.AGENTLANE_HEADLESS, undefined);
     assert.equal(env.AGENTLANE_MCP, item.name === 'browser' ? '1' : undefined);
     assert.equal(env.AGENTLANE_COUNTS, item.name === 'reliability' ? '1,2,5' : undefined);
+    assert.equal(
+      env.AGENTLANE_SESSION_FILE,
+      item.name === 'reliability' ? '/private-home/absent-caller-session.json' : undefined,
+    );
   }
 });
 

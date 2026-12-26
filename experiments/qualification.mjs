@@ -157,6 +157,9 @@ export function environment(stage, home, item, inherited = process.env) {
   if (item.name === 'reliability')
     Object.assign(env, {
       AGENTLANE_COUNTS: '1,2,5',
+      // A stand-alone fixture may be launched from another session. A
+      // nonexistent credential in the disposable home must never be used.
+      AGENTLANE_SESSION_FILE: join(home, 'absent-caller-session.json'),
       AGENTLANE_RELIABILITY_REPORT: join(stage, 'artifacts', 'reliability.json'),
     });
   return env;

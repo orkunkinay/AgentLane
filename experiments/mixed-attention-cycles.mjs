@@ -71,7 +71,7 @@ async function connect(adapter, index) {
     new StdioClientTransport({
       command: process.execPath,
       args: [join(source, 'src/runtime-mcp.js'), file],
-      env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
+      env: { AGENTLANE_STATE_DIR: rig.bridgeState },
       stderr: 'pipe',
     }),
   );

@@ -152,7 +152,7 @@ try {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [join(root, 'src/mcp.js')],
-    env: { ...process.env, AGENTLANE_STATE_DIR: state },
+    env: { AGENTLANE_STATE_DIR: state },
     stderr: 'pipe',
   });
   await protocol.connect(transport);

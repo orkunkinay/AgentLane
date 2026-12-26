@@ -5,8 +5,37 @@ import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export async function fixtureBrowserEnvironment(profile) {
-  if (process.platform !== 'linux') return { ...process.env };
+// Chrome launches the native helper with its own environment. Forward the
+// desktop and locale settings it needs, without copying the caller's MCP
+// credentials, profile selection, companion bindings or Node preloads.
+const browserKeys = new Set([
+  'HOME',
+  'PATH',
+  'USER',
+  'LOGNAME',
+  'SHELL',
+  'TMP',
+  'TEMP',
+  'TMPDIR',
+  'LANG',
+  'LANGUAGE',
+  'TZ',
+  'DISPLAY',
+  'WAYLAND_DISPLAY',
+  'XAUTHORITY',
+  'DBUS_SESSION_BUS_ADDRESS',
+  'XDG_RUNTIME_DIR',
+  'XDG_SESSION_TYPE',
+  'CHROME_DEVEL_SANDBOX',
+  'AGENTLANE_RESOURCE_MODE',
+]);
+export async function fixtureBrowserEnvironment(profile, inherited = process.env) {
+  const environment = Object.fromEntries(
+    Object.entries(inherited).filter(
+      ([name]) => browserKeys.has(name) || /^LC_[A-Z_]+$/.test(name),
+    ),
+  );
+  if (process.platform !== 'linux') return environment;
   const info = await lstat(profile);
   if (
     !isAbsolute(profile) ||
@@ -19,7 +48,7 @@ export async function fixtureBrowserEnvironment(profile) {
   const home = join(profile, 'fixture-home');
   await mkdir(home, { recursive: true, mode: 0o700 });
   return {
-    ...process.env,
+    ...environment,
     HOME: home,
     XDG_CONFIG_HOME: join(home, '.config'),
     XDG_CACHE_HOME: join(home, '.cache'),

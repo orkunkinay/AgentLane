@@ -58,7 +58,11 @@ try {
     el.value = 'approved fixture';
   });
   const after = await digest();
-  const env = { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState };
+  const env = {
+    HOME: process.env.HOME,
+    PATH: process.env.PATH,
+    AGENTLANE_STATE_DIR: rig.bridgeState,
+  };
   const args = (mode) => ['scripts/browser-worker.mjs', mode, dir];
   await promisify(execFile)(process.execPath, args('init'), { env });
   queue = ExecutionQueue.openForOperator(dir);

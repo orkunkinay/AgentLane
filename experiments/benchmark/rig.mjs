@@ -119,7 +119,7 @@ export async function createRig(origin, options) {
       transport = new StdioClientTransport({
         command: process.execPath,
         args: [join(sourceRoot, 'src/mcp.js')],
-        env: { ...process.env, AGENTLANE_STATE_DIR: state },
+        env: { AGENTLANE_STATE_DIR: state },
         stderr: 'pipe',
       });
       await protocol.connect(transport);

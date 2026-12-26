@@ -320,8 +320,7 @@ try {
 
   const connect = async (key) => {
     const client = new Client({ name: 'session-collaboration-fixture', version: '1' });
-    const env = { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState };
-    delete env.AGENTLANE_SESSION_FILE;
+    const env = { AGENTLANE_STATE_DIR: rig.bridgeState };
     if (key) env.AGENTLANE_SESSION_FILE = key;
     await client.connect(
       new StdioClientTransport({

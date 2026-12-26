@@ -148,7 +148,7 @@ await (async () => {
           new StdioClientTransport({
             command: process.execPath,
             args: [resolve('src/mcp.js')],
-            env: { ...process.env, AGENTLANE_STATE_DIR: state },
+            env: { AGENTLANE_STATE_DIR: state },
           }),
         );
         bridge = {
@@ -167,7 +167,7 @@ await (async () => {
         };
       } else {
         const { BrowserClient } = await import('../src/client.js');
-        bridge = new BrowserClient();
+        bridge = new BrowserClient({ ephemeral: true });
         await bridge.connect();
       }
     }

@@ -49,7 +49,7 @@ async function connect(key) {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [join(source, 'src/runtime-mcp.js'), config],
-    env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState, AGENTLANE_SESSION_FILE: key },
+    env: { AGENTLANE_STATE_DIR: rig.bridgeState, AGENTLANE_SESSION_FILE: key },
     stderr: 'pipe',
   });
   await client.connect(transport);

@@ -93,7 +93,12 @@ process.stdout.write = function (chunk, ...args) {
       registry.start(['workspace']),
     ];
   child = spawn(process.execPath, ['--import', preload, ...adapterArgs], {
-    env: { ...process.env, AGENTLANE_STATE_DIR: root, TMPDIR: root },
+    env: {
+      HOME: process.env.HOME,
+      PATH: process.env.PATH,
+      AGENTLANE_STATE_DIR: root,
+      TMPDIR: root,
+    },
     stdio: ['pipe', 'pipe', 'pipe'],
   });
   exited = once(child, 'close');

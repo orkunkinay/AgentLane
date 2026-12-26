@@ -268,7 +268,7 @@ try {
         const t = new StdioClientTransport({
           command: process.execPath,
           args: [resolve(sourceRoot ?? '.', 'src/mcp.js')],
-          env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
+          env: { AGENTLANE_STATE_DIR: rig.bridgeState },
         });
         await c.connect(t);
         c.benchmarkPid = t.pid;

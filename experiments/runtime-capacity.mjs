@@ -33,7 +33,7 @@ async function connect(client, defer = []) {
     new StdioClientTransport({
       command: process.execPath,
       args: [...defer, join(source, 'src/runtime-mcp.js'), config],
-      env: { ...process.env, AGENTLANE_STATE_DIR: root },
+      env: { AGENTLANE_STATE_DIR: root },
       stderr: 'pipe',
     }),
   );

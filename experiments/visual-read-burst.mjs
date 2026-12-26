@@ -107,7 +107,6 @@ export async function runVisualReadBurst() {
         args: [resolve('src/mcp.js')],
         stderr: 'pipe',
         env: {
-          ...process.env,
           AGENTLANE_STATE_DIR: rig.bridgeState,
           AGENTLANE_RESOURCE_MODE: 'conserve',
         },

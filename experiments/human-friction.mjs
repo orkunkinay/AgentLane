@@ -142,7 +142,7 @@ try {
     new StdioClientTransport({
       command: process.execPath,
       args: [resolve(process.env.AGENTLANE_BENCH_SOURCE ?? '.', 'src/mcp.js')],
-      env: { ...process.env, AGENTLANE_STATE_DIR: rig.bridgeState },
+      env: { AGENTLANE_STATE_DIR: rig.bridgeState },
       stderr: 'pipe',
     }),
   );

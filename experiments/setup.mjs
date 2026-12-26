@@ -149,7 +149,7 @@ try {
   await page.locator('body').screenshot({ path: 'artifacts/setup-journal-error.png' });
   await assert.rejects(
     promisify(execFile)(process.execPath, [resolve('scripts/doctor.mjs'), '--browser-journal'], {
-      env: { ...process.env, AGENTLANE_STATE_DIR: stateDir },
+      env: { AGENTLANE_STATE_DIR: stateDir },
       timeout: 4000,
     }),
     { code: 1, stdout: /operations journal: damaged SQLite contents/ },
@@ -246,7 +246,7 @@ try {
     new StdioClientTransport({
       command: process.execPath,
       args: [resolve('src/mcp.js')],
-      env: { ...process.env, AGENTLANE_STATE_DIR: stateDir },
+      env: { AGENTLANE_STATE_DIR: stateDir },
     }),
   );
   client = {

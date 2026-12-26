@@ -29,7 +29,6 @@ async function mcp(tokenFile) {
       command: process.execPath,
       args: [join(process.env.AGENTLANE_TEST_SOURCE ?? '.', 'src/mcp.js')],
       env: {
-        ...process.env,
         AGENTLANE_STATE_DIR: rig.bridgeState,
         AGENTLANE_SESSION_FILE: tokenFile,
       },

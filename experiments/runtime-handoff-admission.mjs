@@ -29,7 +29,7 @@ function connect(client, extra = []) {
     new StdioClientTransport({
       command: process.execPath,
       args: [...extra, join(source, 'src/runtime-mcp.js'), config],
-      env: { ...process.env, AGENTLANE_STATE_DIR: root },
+      env: { AGENTLANE_STATE_DIR: root },
       stderr: 'pipe',
     }),
   );
