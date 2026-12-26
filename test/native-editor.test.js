@@ -109,11 +109,30 @@ test(
     assert.equal(await hit(wrapped, 0, 39), softBreak);
   },
 );
+test(
+  'wrapping a single identifier preserves hits and leaves ordinary word boundaries intact',
+  { skip: !enabled },
+  async () => {
+    for (const [body, boundary] of [
+      ['pQ3A6'.repeat(34), 100],
+      ['Z'.repeat(70) + ' ' + 'AB6'.repeat(42), 71],
+      ['a'.repeat(60) + '-' + 'b'.repeat(64), 61],
+    ]) {
+      for (const [x, y] of [
+        [999, 20],
+        [0, 39],
+      ]) {
+        assert.equal((await invoke({ action: 'hit', body, x, y })).offset, boundary);
+      }
+    }
+  },
+);
 const mixedLine = 'line 😀 e\u0301 אבג\tlong text\r\n';
 const mixedCount = Math.floor(65536 / Buffer.byteLength(mixedLine));
 const viewportBodies = {
   linefeeds: '\n'.repeat(65535) + 'Z',
   ascii: 'A'.repeat(65536),
+  identifier: 'uPr2AzBc99ZZabc77Y9'.repeat(3450).slice(0, 65536),
   mixed: mixedLine.repeat(mixedCount) + 'Z'.repeat(65536 % Buffer.byteLength(mixedLine)),
 };
 for (const [shape, body] of Object.entries(viewportBodies))

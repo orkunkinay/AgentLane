@@ -207,6 +207,7 @@ directory before rebuilding, then run
 
 ```sh
 nice -n 10 node experiments/staged-editor-comparison.mjs /absolute/path/to/prior-staged-editor
+node experiments/staged-editor-comparison.mjs /absolute/path/to/prior-staged-editor --words
 ```
 
 Each of 20 synthetic documents gets five requests. The experiment
@@ -214,3 +215,8 @@ alternates binary order, compares PNG digests and every other reply
 field, and reports nearest-rank times for matched pairs. Differences
 and failures are counted separately and make the command fail. The
 private report includes both binary hashes and individual timings.
+The second command uses 13 more documents with long alphanumeric
+identifiers, wrap boundaries, punctuation, spaces and a script change.
+It includes a 65,536-byte word, which can time out on an older helper.
+Check the failed side and request in the report. A timeout leaves that
+pair unverified even if the other helper returned successfully.

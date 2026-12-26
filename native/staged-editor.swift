@@ -69,12 +69,25 @@ func runEditor() throws {
   let black = CGColor(gray: 0, alpha: 1)
   // A trailing empty line supplies a stable insertion position even for empty text.
   let layoutText = request.body + "\u{200B}"
-  let attributed = NSAttributedString(
-    string: layoutText,
-    attributes: [
-      NSAttributedString.Key(kCTFontAttributeName as String): font,
-      NSAttributedString.Key(kCTForegroundColorAttributeName as String): black,
-    ])
+  var attributes: [NSAttributedString.Key: Any] = [
+    NSAttributedString.Key(kCTFontAttributeName as String): font,
+    NSAttributedString.Key(kCTForegroundColorAttributeName as String): black,
+  ]
+  // A single ASCII alphanumeric word has no interior word breaks. Avoid
+  // searching it again on every wrapped line. Keep CoreText's normal
+  // word boundaries for all punctuation, whitespace and other scripts.
+  if count > 0 && request.body.utf8.allSatisfy({
+    (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+  }) {
+    var mode = CTLineBreakMode.byCharWrapping
+    attributes[NSAttributedString.Key(kCTParagraphStyleAttributeName as String)] =
+      withUnsafePointer(to: &mode) { pointer in
+        var setting = CTParagraphStyleSetting(
+          spec: .lineBreakMode, valueSize: MemoryLayout<CTLineBreakMode>.size, value: pointer)
+        return CTParagraphStyleCreate(&setting, 1)
+      }
+  }
+  let attributed = NSAttributedString(string: layoutText, attributes: attributes)
   let setter = CTFramesetterCreateWithAttributedString(attributed)
   // Lay out the bounded document once. The bottom line's descent supplies
   // the used frame height, avoiding a second full layout for size estimation.
