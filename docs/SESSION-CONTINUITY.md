@@ -42,8 +42,17 @@ unobservable human interaction while the worker was absent.
 During startup the worker remembers removals, replacements and moves
 until it has checked the saved targets. A reported move disqualifies that
 tab even if it returns to the old window. The temporary sets can hold 256
-tab IDs and 256 window IDs. Overflow stops restoration. These IDs only
-exclude targets and are discarded after the startup check.
+tab IDs and 256 window IDs. Overflow stops restoration. A successful
+check discards the sets. A failed worker continues to track losses.
+
+If startup fails after a move, the next worker must still exclude
+the target. The failed worker records only affected target identifiers
+from its existing witness in Chrome session memory. If it cannot read
+the witness, a single flag disqualifies all saved owners. No unrelated
+tab IDs enter this record. A subsequent successful checkpoint clears it.
+Tabs missing the evidence needed for restoration are also removed from
+the saved ownership record. If Chrome repeatedly refuses the recovery
+write, stop browser access and review the tabs before restarting.
 
 Cold restoration makes at most two attempts per unavailable metadata
 read. A live tab with its exact target, matching window ID and existing

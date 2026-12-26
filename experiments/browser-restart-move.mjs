@@ -9,8 +9,11 @@ import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 
 const lookupFailure = process.argv[2] === '--lookup-failure';
-if (process.argv.length !== (lookupFailure ? 3 : 2))
-  throw Error('Usage: node experiments/browser-restart-move.mjs [--lookup-failure]');
+const interrupted = process.argv[2] === '--interrupted-recovery';
+if (process.argv.length !== (lookupFailure || interrupted ? 3 : 2))
+  throw Error(
+    'Usage: node experiments/browser-restart-move.mjs [--lookup-failure|--interrupted-recovery]',
+  );
 const effects = [];
 const names = ['returned', 'outside', 'partial', 'peer'];
 const visits = [];
@@ -91,19 +94,28 @@ try {
     .locator('.serviceworker-registration')
     .filter({ hasText: new URL(rig.worker.url()).host })
     .getByRole('button', { name: 'Stop', exact: true });
-  await stop.click();
-  await Promise.all(clients.splice(0).map((client) => client.close()));
-  await setup.reload();
-  const worker = context.serviceWorkers().find((current) => current.url() === rig.worker.url());
-  assert(worker);
-  const report = await worker.evaluate(
-    async ({ before, humanWindow, lookupFailure }) => {
+  async function restart() {
+    await stop.click();
+    await Promise.all(clients.splice(0).map((client) => client.close()));
+    await setup.reload();
+    const worker = context.serviceWorkers().find((current) => current.url() === rig.worker.url());
+    assert(worker);
+    await worker.evaluate(async () => {
       if (globalThis.benchOldWorker) throw Error('Worker did not restart');
+      globalThis.benchOldWorker = true;
       const until = performance.now() + 12000;
       while (!globalThis.benchFinishRestore) {
         if (performance.now() > until) throw Error('Worker did not reach the witness read');
         await new Promise((done) => setTimeout(done, 10));
       }
+      if (globalThis.benchLane.sessions.size) throw Error('Hold did not precede reconciliation');
+    });
+    return worker;
+  }
+  let worker = await restart();
+  const held = await worker.evaluate(
+    async ({ before, humanWindow, lookupFailure, interrupted }) => {
+      const until = performance.now() + 12000;
       const lane = globalThis.benchLane;
       const selected = async () =>
         (await chrome.tabs.query({ windowId: humanWindow, active: true }))[0]?.id;
@@ -130,6 +142,12 @@ try {
       // remains unavailable. Fail three independent metadata reads once.
       const faults = {};
       const restore = [];
+      if (interrupted) {
+        chrome.debugger.getTargets = async () => {
+          faults.targets = (faults.targets ?? 0) + 1;
+          throw Error('Synthetic target outage');
+        };
+      }
       if (lookupFailure) {
         const refuse = (name, api, method, shouldFail) => {
           const get = api[method];
@@ -155,11 +173,45 @@ try {
           refuse('rules', chrome.declarativeNetRequest, 'getSessionRules', () => true),
         );
       }
+      let failed = false;
       try {
         await globalThis.benchFinishRestore();
+      } catch (error) {
+        if (!interrupted || !String(error.message).includes('saved browser targets')) throw error;
+        failed = true;
       } finally {
         for (const reset of restore) reset();
       }
+      return {
+        first,
+        faults,
+        failed,
+        owners: lane.sessions.size,
+        unchanged: first === (await selected()),
+      };
+    },
+    { before, humanWindow: metadata.humanWindow, lookupFailure, interrupted },
+  );
+  if (interrupted) {
+    assert(held.failed);
+    assert.equal(held.faults.targets, 2);
+    assert.equal(held.owners, 0);
+    assert(held.unchanged);
+    assert.equal(effects.length, 0);
+    console.log(
+      JSON.stringify({
+        failedRecovery: true,
+        failedReads: held.faults.targets,
+        owners: held.owners,
+        saves: effects.length,
+      }),
+    );
+    worker = await restart();
+    await worker.evaluate(() => globalThis.benchFinishRestore());
+  }
+  const report = await worker.evaluate(
+    async ({ before, humanWindow, first }) => {
+      const lane = globalThis.benchLane;
       await lane.safety.rulesTail;
       const rules = await chrome.declarativeNetRequest.getSessionRules();
       const { continuity } = await chrome.storage.session.get('continuity');
@@ -178,13 +230,16 @@ try {
       }
       return {
         workerRestarted: true,
-        ...(lookupFailure ? { faults } : {}),
-        selectionUnchanged: first !== undefined && first === (await selected()),
+        selectionUnchanged:
+          first !== undefined &&
+          first === (await chrome.tabs.query({ windowId: humanWindow, active: true }))[0]?.id,
         rows,
       };
     },
-    { before, humanWindow: metadata.humanWindow, lookupFailure },
+    { before, humanWindow: metadata.humanWindow, first: held.first },
   );
+  if (lookupFailure) report.faults = held.faults;
+  if (interrupted) report.restarts = 2;
   console.log(JSON.stringify(report));
   if (lookupFailure) {
     assert(report.faults.window >= 2);
@@ -228,8 +283,8 @@ try {
   console.log(JSON.stringify({ returnedHandback, partialHandback, releasedRules, reads }));
   await worker.evaluate(() => globalThis.benchConnect());
   const peer = await connect(keys.peer);
-  const held = await peer('open', { action: 'resume' });
-  assert.equal(held.structuredContent?.code, 'HUMAN_CONTROL');
+  const refused = await peer('open', { action: 'resume' });
+  assert.equal(refused.structuredContent?.code, 'HUMAN_CONTROL');
   await handback.click();
   await row('peer')
     .getByRole('button', { name: 'Hand back to agent', exact: true })

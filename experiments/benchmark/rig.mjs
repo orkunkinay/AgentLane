@@ -17,7 +17,7 @@ function holdWitnessRead() {
   const get = store.get.bind(store);
   store.get = async (...keys) => {
     const result = await get(...keys);
-    if (keys[0] === 'continuity') {
+    if (keys[0] === 'continuity' || (Array.isArray(keys[0]) && keys[0].includes('continuity'))) {
       store.get = get;
       if (!result.continuity) return result;
       await new Promise((resolve, reject) => {
