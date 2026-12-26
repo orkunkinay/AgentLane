@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 25 | Stop, stale settings and handback, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 28 | Stop, stale settings and handback, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -79,6 +79,16 @@ second hold expires. The two clients alternate roles over three rounds.
 Every round checks the independent server effect, synthetic login, tab
 ownership, selected human tab and draft. The hold is a test condition.
 The reported timings include the wait in builds that stall other clients.
+
+`node experiments/browser-open-takeover.mjs` leaves setup open before
+the client opens the first tab. Hold the response headers until setup
+confirms human control and releases the tab. The popup must update
+without a manual refresh, warn about the pending operation and withhold
+handback. The client must report an unknown outcome and no safe retry.
+The exact tab must finish loading with one request and no residual
+ownership records or rules. Repeat with `--stop` for emergency stop
+or `--restart` for worker termination after takeover of a tab opened
+by a client without a saved session key.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops
