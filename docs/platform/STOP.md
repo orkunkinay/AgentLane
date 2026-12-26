@@ -6,6 +6,8 @@ Use it when the whole profile should stop accepting work. Other profiles,
 isolated Chromium workers, external providers and websites run independently.
 
 1. Click **Stop browser access**. Leave the popup open to check the result.
+   The control is available even while settings load or if startup fails.
+   It disappears after setup confirms that access is already off.
    Actions already sent to Chrome or a site can finish. A press can be
    interrupted before release. Check the actual site before repeating work.
 2. If Chrome could not save the stop, choose **Retry saving stop**. If

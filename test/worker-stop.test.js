@@ -1070,3 +1070,28 @@ test('cold consent diagnostics never expose local settings read or write errors'
   assert.equal(chrome.storage.local.get, get);
   assert.equal(f.connections, 0);
 });
+
+test('a confirmed local stop is visible while the first settings read is still pending', async (t) => {
+  const f = fixture(t);
+  f.allowSave();
+  const release = f.blockStartup();
+  const lane = await f.boot();
+  const stop = f.send('stopAccess');
+  let state;
+  try {
+    state = await Promise.race([stop, new Promise((resolve) => setImmediate(() => resolve(null)))]);
+  } finally {
+    release();
+    await stop;
+  }
+  assert(
+    state?.accessStopped && state.stopping && !state.stopSaveFailed,
+    'stop response waited on the old startup read',
+  );
+  assert.equal(f.local.accessConsentVersion, 0);
+  assert(!lane.documentConsent && !lane.semanticConsent);
+  const settled = await f.settled();
+  assert(settled.accessStopped && !settled.stopSaveFailed);
+  assert.equal(f.session.continuity.stopped, true);
+  assert.equal(f.connections, 0);
+});

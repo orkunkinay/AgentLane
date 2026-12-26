@@ -60,11 +60,18 @@ function edited(snapshot = state) {
   }
 }
 function render() {
-  if (!state) return;
+  const stopping = state?.stopping || activeActions.has('stopAccess');
+  stopAccess.disabled = stopping;
+  if (!state) {
+    if (stopping) {
+      button.disabled = true;
+      document.querySelector('#connection-label').textContent = 'Stopping…';
+    }
+    return;
+  }
   const connected = state.windowOpen && state.bridge === 'connected' && !state.needsReload;
   const connecting = preparing || state.bridge === 'connecting';
   const paused = connected && (state.focused || state.minimized);
-  const stopping = state.stopping || activeActions.has('stopAccess');
   const held = state.accessStopped && state.activeSessions > 0;
   const unavailable = state.windowLookupUnavailable && !stopping;
   const blocked = stopping || held || state.stopSaveFailed || unavailable;
@@ -99,7 +106,6 @@ function render() {
                 : 'Setup needed';
   document.querySelector('#access-controls').hidden =
     state.consentRequired && !state.stopSaveFailed;
-  stopAccess.disabled = stopping;
   stopAccess.textContent = state.stopSaveFailed ? 'Retry saving stop' : 'Stop browser access';
   document.querySelector('#stop-error').hidden = !state.stopSaveFailed;
   const stopStatus = document.querySelector('#stop-status');
@@ -156,8 +162,9 @@ function render() {
     (connected && !edited());
   button.setAttribute('aria-busy', String(connecting));
   if (state.needsReload) {
-    error.textContent =
-      'Close the agent window and create it again, or reload AgentLane, to reset the failed lane.';
+    error.textContent = state.accessStopped
+      ? 'Review your tabs and save any drafts before reloading AgentLane.'
+      : 'Chrome could not confirm the saved session. Stop browser access and review your tabs before reloading AgentLane.';
     error.hidden = false;
   }
   if (state.bridgeStartupError && !connecting && error.hidden) {
@@ -320,6 +327,9 @@ input.addEventListener('input', changed);
 consent.addEventListener('change', changed);
 semanticConsent.addEventListener('change', changed);
 stopAccess.addEventListener('click', () => runAction({ op: 'stopAccess' }));
+// A failed or pending first read cannot prove that access is already off.
+// The first confirmed status hides this control on a fresh installation.
+document.querySelector('#access-controls').hidden = false;
 document.querySelector('#recheck-window').addEventListener('click', refresh);
 for (const radio of modes) radio.addEventListener('change', changed);
 form.addEventListener('submit', async (event) => {

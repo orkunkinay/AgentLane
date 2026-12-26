@@ -69,17 +69,20 @@ try {
     assert(!(await sdk(a).isChecked()));
   };
   await locked();
+  assert(await a.locator('#stop-access').isVisible());
   assert(await a.locator('#prepare').isDisabled());
   await a.evaluate(() => globalThis.failFirstRead());
   const retry = a.getByRole('button', { name: 'Retry loading settings', exact: true });
   await retry.waitFor();
   await locked();
+  assert(await a.locator('#stop-access').isVisible());
   assert.equal(await a.locator('#form-error').textContent(), 'Synthetic startup failure');
   await a.evaluate(() => {
     globalThis.retryReady = true;
   });
   await retry.click();
   await a.waitForFunction(() => !document.querySelector('#origins').disabled);
+  assert(await a.locator('#stop-access').isHidden());
   assert(await a.locator('#form-error').isHidden());
   assert(!(await sdk(a).isChecked()));
   assert(!(await a.locator('#consent').isChecked()));

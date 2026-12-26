@@ -507,7 +507,9 @@ function stopBrowserAccess() {
       notifySetup();
     });
   notifySetup();
-  return persisted.then(() => (stopSaveFailed ? undefined : stopTask));
+  // An earlier startup read can still be pending. Show the latched stop
+  // now. The stop task keeps reconnection blocked until recovery settles.
+  return persisted.then(() => (stopSaveFailed || startupLosses ? undefined : stopTask));
 }
 async function setupState() {
   // A stopped worker may be waiting on a failed or delayed startup read.
@@ -706,9 +708,7 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         if (current.windowLookupUnavailable)
           throw Error('Chrome could not check the agent window. Check again before saving.');
         if (lane.failed)
-          throw Error(
-            'Close and recreate the agent window, or reload AgentLane, to reset the failed lane.',
-          );
+          throw Error('Review your tabs and save any drafts before reloading AgentLane.');
         const semanticConsent =
           m.semanticConsent === undefined
             ? lane.semanticConsent === true
