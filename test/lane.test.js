@@ -2398,3 +2398,162 @@ test('late failure of an old window check cannot revoke a replacement with the s
   assert.equal(f.lane.windowId, 7);
   assert.equal(f.tabs.size, 0);
 });
+
+function observeRuleTargets(f) {
+  const api = f.lane.api.declarativeNetRequest;
+  let rules = [];
+  api.getSessionRules = async () => [...rules];
+  api.updateSessionRules = async ({ addRules = [], removeRuleIds = [] }) => {
+    rules = rules.filter((rule) => !removeRuleIds.includes(rule.id)).concat(addRules);
+  };
+  return async () => {
+    await f.lane.safety.rulesTail;
+    return rules.map((rule) => rule.condition.tabIds[0]).sort();
+  };
+}
+
+for (const during of ['input', 'command', 'status'])
+  test(
+    'a move seen by ' + during + ' before detach revokes the owner and only its browser rules',
+    async () => {
+      const f = fixture();
+      const targets = observeRuleTargets(f);
+      const first = await f.run('a', 'open', { url: 'https://example.com/one' });
+      const second = await f.run('b', 'open', { url: 'https://example.com/two' });
+      const owner = f.lane.sessions.get('a');
+      const shot = await f.run('a', 'screenshot');
+      assert.deepEqual(await targets(), [1, 1, 1, 2, 2, 2]);
+      f.tabs.get(1).windowId = 99;
+      let checkpoint;
+      f.lane.checkpoint = async () => {
+        checkpoint = [...f.lane.sessions.values()].map((s) => s.surfaceId);
+      };
+      if (during === 'status') assert.equal((await f.run('a', 'status')).surface, null);
+      else
+        await assert.rejects(
+          during === 'command'
+            ? f.lane.command(owner, 'Page.enable')
+            : f.run('a', 'click', { frame: shot.frame, x: 2, y: 2 }),
+          /moved outside/,
+        );
+      assert(!f.lane.sessions.has('a'));
+      assert.equal(owner.frame, null);
+      assert(!f.calls.some(([op]) => op.startsWith('Input.')));
+      // The delayed event cannot find the old owner. Its rules must already be retired.
+      f.lane.tabDetached(1);
+      assert.deepEqual(await targets(), [2, 2, 2]);
+      assert.deepEqual(checkpoint, [second.id]);
+      assert.equal((await f.run('b', 'status')).surface.id, second.id);
+      assert.notEqual(first.id, second.id);
+      assert.equal(f.tabs.get(1).windowId, 99);
+    },
+  );
+
+test('a tab lookup failure invalidates the attempted frame without leaking Chrome diagnostics or revoking ownership', async () => {
+  const f = fixture();
+  const opened = await f.run('a', 'open', { url: 'https://example.com/' });
+  const shot = await f.run('a', 'screenshot');
+  const get = f.lane.api.tabs.get;
+  f.lane.api.tabs.get = async () => {
+    throw Error('No tab with id: 109238.');
+  };
+  const click = () => f.run('a', 'click', { frame: shot.frame, x: 2, y: 2 });
+  const error = await click().then(
+    () => null,
+    (e) => e,
+  );
+  assert.doesNotMatch(error.message, /109238/);
+  assert.equal(error.details.code, 'SESSION_RECOVERY_REQUIRED');
+  assert.equal(error.details.mayHaveExecuted, false);
+  assert.equal((await f.run('a', 'status')).surfaceLookupUnavailable, true);
+  f.lane.api.tabs.get = get;
+  assert.equal((await f.run('a', 'status')).surface.id, opened.id);
+  await assert.rejects(click(), /Stale/);
+  assert(!f.calls.some(([op]) => op.startsWith('Input.')));
+});
+
+test('failed opening cannot close a tab after detachment even if it returns to the same window', async () => {
+  const f = fixture();
+  const started = Promise.withResolvers(),
+    release = Promise.withResolvers();
+  f.lane.safety.installRules = async () => {
+    started.resolve();
+    await release.promise;
+  };
+  const pending = f.run('a', 'open', { url: 'https://example.com/' });
+  await started.promise;
+  const tab = f.tabs.get(1);
+  tab.windowId = 99;
+  assert(f.lane.tabDetached(1));
+  tab.windowId = 7;
+  release.resolve();
+  await assert.rejects(pending);
+  assert.equal(f.tabs.get(1), tab);
+  assert.equal(f.lane.sessions.size, 0);
+  assert(!f.calls.some(([op]) => op === 'Page.navigate'));
+});
+
+test('failed opening keeps ownership checks active while debugger cleanup waits', async () => {
+  const f = fixture();
+  const started = Promise.withResolvers(),
+    release = Promise.withResolvers();
+  f.lane.prepareTarget = async () => {
+    throw Error('Synthetic setup failure');
+  };
+  f.lane.api.debugger.detach = async () => {
+    started.resolve();
+    await release.promise;
+  };
+  const pending = f.run('a', 'open', { url: 'https://example.com/' });
+  await started.promise;
+  const tab = f.tabs.get(1);
+  tab.windowId = 99;
+  assert(f.lane.tabDetached(1));
+  tab.windowId = 7;
+  release.resolve();
+  await assert.rejects(pending, /Synthetic setup failure/);
+  assert.equal(f.tabs.get(1), tab);
+  assert.equal(f.lane.sessions.size, 0);
+});
+
+for (const change of ['movement', 'takeover', 'lookup failure']) {
+  test('resume cannot confirm a surface after ' + change + ' during checkpoint', async () => {
+    const f = fixture();
+    const targets = observeRuleTargets(f);
+    const opened = await f.run('a', 'open', { url: 'https://example.com/' });
+    f.lane.suspend('a');
+    const original = f.lane.api.tabs.get;
+    let pause;
+    f.lane.checkpoint = async () => {
+      f.lane.checkpoint = async () => {};
+      if (change === 'movement') f.tabs.get(1).windowId = 99;
+      if (change === 'takeover') pause = f.lane.pause('a');
+      if (change === 'lookup failure')
+        f.lane.api.tabs.get = async () => {
+          throw Error('Synthetic missing tab');
+        };
+    };
+    const resumed = await f.run('a', 'open', { resumeOnly: true }).then(
+      (r) => r,
+      (e) => e.details,
+    );
+    await pause;
+    assert.notEqual(resumed.recovered, true);
+    assert.equal(resumed.code, 'OPERATION_OUTCOME_UNKNOWN');
+    assert.equal(resumed.mayHaveExecuted, true);
+    assert.equal(resumed.retrySafe, false);
+    f.lane.api.tabs.get = original;
+    const { surface } = await f.run('a', 'status');
+    if (change === 'movement') {
+      assert.equal(surface, null);
+      assert.deepEqual(await targets(), []);
+    } else {
+      assert.equal(surface.id, opened.id);
+      assert.equal(surface.control, change === 'takeover' ? 'HUMAN_CONTROL' : 'AGENT_CONTROL');
+      assert.deepEqual(await targets(), [1, 1, 1]);
+    }
+    assert(f.tabs.has(1));
+    assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+    assert(!f.calls.some(([method]) => method.startsWith('Input.')));
+  });
+}

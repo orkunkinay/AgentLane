@@ -59,9 +59,9 @@ export class WorkspaceSelection {
   async target() {
     this.check();
     const { lane, windowId, tabId } = this;
-    const [tab] = await Promise.all([lane.api.tabs.get(tabId), lane.assertLane()]);
+    const [tab] = await Promise.all([lane.lookupTab(this.owner), lane.assertLane()]);
     this.check();
-    if (tab.id !== tabId || tab.windowId !== windowId || typeof tab.active !== 'boolean')
+    if (!tab || tab.id !== tabId || tab.windowId !== windowId || typeof tab.active !== 'boolean')
       throw backgroundRequired();
     return tab;
   }

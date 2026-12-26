@@ -378,6 +378,38 @@ export class Lane {
     if (w.state === 'minimized')
       throw Error('Lane is minimized; restore it manually. No focus fallback.');
   }
+  async lookupTab(owner, { required = false } = {}) {
+    const { session, generation, tabId } = owner;
+    const tab = await this.api.tabs.get(tabId).catch(() => null);
+    if (
+      this.sessions.get(session) !== owner ||
+      generation !== this.generation ||
+      owner.session !== session
+    ) {
+      if (!required) return null;
+      if (this.accessStopped || owner.releaseOnly) throw stopped();
+      throw new CoordinationError(
+        'SESSION_RECOVERY_REQUIRED',
+        'Lane was recreated; call lane_open for a fresh owned tab.',
+      );
+    }
+    if (!tab || tab.id !== tabId || !Number.isSafeInteger(tab.windowId) || tab.windowId < 0) {
+      if (!required) return null;
+      clearObservation(owner);
+      throw new CoordinationError(
+        'SESSION_RECOVERY_REQUIRED',
+        'Chrome could not check the owned tab. The operation was stopped.',
+        { recovery: 'Check lane_open status, then take a fresh screenshot before input.' },
+      );
+    }
+    if (tab.windowId === this.windowId) return tab;
+    // A lookup can beat onDetached. Retire the exact owner, rules and
+    // continuity witness now. The later event must be harmless.
+    this.tabDetached(tabId);
+    await this.checkpoint().catch(() => {});
+    if (!required) return null;
+    throw Error('Tab moved outside its lane; ownership revoked');
+  }
   async owned(
     session,
     allowDetached = false,
@@ -388,15 +420,9 @@ export class Lane {
       throw Error(
         'No owned tab. If the lane was reopened or the bridge reconnected, call lane_open to create a fresh owned tab.',
       );
-    const tab = await this.api.tabs.get(s.tabId);
+    const tab = await this.lookupTab(s, { required: true });
     if (this.sessions.get(session) !== s || s.generation !== this.generation)
       throw Error('Lane was recreated; call lane_open for a fresh owned tab.');
-    if (tab.windowId !== this.windowId) {
-      clearObservation(s);
-      this.sessions.delete(session);
-      await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
-      throw Error('Tab moved outside its lane; ownership revoked');
-    }
     if ((frameReady || (s.reconciled && settled)) && s.control !== 'HUMAN_CONTROL')
       this.assertDocumentSettled(tab);
     if (frameReady && s.scope) checkDocument(s.scope, tab.url);
@@ -655,14 +681,8 @@ export class Lane {
         );
     }
     await this.assertLane(owner);
-    const tab = await this.api.tabs.get(s.tabId);
+    const tab = await this.lookupTab(owner, { required: true });
     this.assertOwner(s);
-    if (tab.windowId !== this.windowId) {
-      clearObservation(owner);
-      this.sessions.delete(owner.session);
-      await this.api.debugger.detach({ tabId: s.tabId }).catch(() => {});
-      throw Error('Tab moved outside its lane; ownership revoked');
-    }
     if (generation !== this.generation)
       throw Error(
         'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
@@ -1166,7 +1186,7 @@ export class Lane {
     );
   }
   async shareable(s, origin = s.stagedOrigin) {
-    const tab = await this.api.tabs.get(s.tabId).catch(() => null);
+    const tab = await this.lookupTab(s);
     return tab?.active === false && this.readyToOffer(s, tab, origin);
   }
   offer(session, expectedOrigin, expectedControl) {
@@ -1229,7 +1249,7 @@ export class Lane {
     const generation = this.generation;
     const owner = this.sessions.get(session);
     const window = await this.lookupWindow();
-    const tab = owner && (await this.api.tabs.get(owner.tabId).catch(() => null));
+    const tab = owner && (await this.lookupTab(owner));
     const candidates = [...this.sessions.values()].filter((s) => s.staged && s.offered);
     const offers = await Promise.all(
       candidates.map(async (s) =>
@@ -1441,16 +1461,27 @@ export class Lane {
             { humanActionRequired: true, recovery: chromeHandbackRecovery },
           );
         if (surviving.failed) throw Error(surviving.failed);
-        surviving.controlEpoch++;
+        const resumedEpoch = ++surviving.controlEpoch;
         surviving.control = 'AGENT_CONTROL';
         surviving.suspended = false;
         clearObservation(surviving);
         context.dispatched = true;
         await this.checkpoint();
+        const current = await this.lookupTab(surviving, { required: true });
+        if (
+          this.sessions.get(session) !== surviving ||
+          surviving.controlEpoch !== resumedEpoch ||
+          surviving.control !== 'AGENT_CONTROL' ||
+          surviving.suspended
+        )
+          throw new CoordinationError(
+            'SESSION_RECOVERY_REQUIRED',
+            'Control changed while resuming the tab. Check current status.',
+          );
         return {
           opened: false,
           recovered: true,
-          ...this.surface(surviving, await this.api.tabs.get(surviving.tabId).catch(() => null)),
+          ...this.surface(surviving, current),
           width: 1100,
           height: 760,
         };
@@ -1534,19 +1565,25 @@ export class Lane {
         }
         return { opened: true, ...this.surface(s), width: 1100, height: 760 };
       } catch (e) {
-        if (
-          this.sessions.get(session) === s &&
-          ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control)
-        ) {
+        // A tab can leave the lane and even return during a failed open.
+        // Window membership alone cannot restore the retired owner.
+        const stillOwned = () => generation === this.generation && this.sessions.get(session) === s;
+        const held = () => ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control);
+        if (!stillOwned()) throw e;
+        let current;
+        if (!held()) {
+          await this.api.debugger.detach({ tabId: tab.id }).catch(() => {});
+          if (!stillOwned()) throw e;
+          current = await this.lookupTab(s);
+          if (!stillOwned()) throw e;
+        }
+        if (held()) {
           s.failed = 'This tab was interrupted during setup. Release it from the AgentLane popup.';
           await this.checkpoint();
           throw e;
         }
-        if (this.sessions.get(session) === s) this.sessions.delete(session);
-        await this.api.debugger.detach({ tabId: tab.id }).catch(() => {});
-        const current = await this.api.tabs.get(tab.id).catch(() => null);
-        if (generation === this.generation && current?.windowId === this.windowId)
-          await this.api.tabs.remove(tab.id).catch(() => {});
+        this.sessions.delete(session);
+        if (current) await this.api.tabs.remove(tab.id).catch(() => {});
         await this.safety.removeRules(tab.id).catch(() => {});
         await this.checkpoint();
         throw e;

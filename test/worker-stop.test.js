@@ -276,3 +276,33 @@ for (const outcome of ['late failure', 'stale success']) {
     assert(fresh.windowOpen && !fresh.focused);
   });
 }
+
+test('setup must not show a moved tab title or offer its controls before detach delivery', async (t) => {
+  const f = fixture(t);
+  const lane = await f.boot();
+  await f.settled();
+  lane.configure(7, ['https://fixture.test']);
+  lane.sessions.set('held', {
+    session: 'held',
+    generation: lane.generation,
+    control: 'HUMAN_CONTROL',
+    tabId: 9,
+    surfaceId: randomUUID(),
+    controlEpoch: 3,
+  });
+  chrome.windows.get = async () => ({ id: 7, focused: false, state: 'normal' });
+  chrome.tabs.get = async () => ({
+    id: 9,
+    windowId: 8,
+    url: 'https://fixture.test/',
+    title: 'MOVED_TITLE',
+    active: false,
+  });
+  chrome.debugger.detach = async () => {};
+  const state = await f.send('status');
+  assert(!JSON.stringify(state).includes('MOVED_TITLE'));
+  assert.deepEqual(state.sessions, []);
+  assert.equal(state.activeSessions, 0);
+  assert.equal(lane.sessions.size, 0);
+  assert.deepEqual(f.session.continuity.owners, []);
+});

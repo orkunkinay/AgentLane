@@ -304,6 +304,7 @@ function connect() {
       if (m.op === 'open' || m.op === 'adopt') opening.add(m.session);
       try {
         const priorReview = lane.sessions.get(m.session)?.review?.id;
+        const priorCount = lane.sessions.size;
         const result = await lane.run(m);
         if (port !== connection || lane.accessStopped) return;
         if (m.op === 'semanticReview') {
@@ -326,6 +327,7 @@ function connect() {
         });
         if (
           !['status', 'semantic'].includes(m.op) ||
+          priorCount !== lane.sessions.size ||
           (priorReview && lane.sessions.get(m.session)?.review?.id !== priorReview)
         )
           notifySetup();
@@ -390,7 +392,7 @@ async function openSignIn(m) {
     throw Error('Take control of this tab first.');
   const epoch = session.controlEpoch;
   const [tab, window] = await Promise.all([
-    chrome.tabs.get(session.tabId),
+    lane.lookupTab(session),
     chrome.windows.get(m.windowId),
   ]);
   if (
@@ -515,7 +517,8 @@ async function setupState() {
     needsReload: Boolean(lane.failed),
     sessions: await Promise.all(
       (stopping ? [] : [...lane.sessions]).map(async ([id, s]) => {
-        const tab = await chrome.tabs.get(s.tabId).catch(() => null);
+        const tab = await lane.lookupTab(s);
+        if (lane.sessions.get(id) !== s) return null;
         const reofferOrigin = s.suspended && !s.staged ? lane.surface(s, tab).origin : null;
         const pending = activeReview(s);
         const review =
@@ -563,6 +566,10 @@ async function setupState() {
   };
   if (generation !== lane.generation)
     throw Error('The agent window changed during lookup. Check the current setup again.');
+  state.sessions = state.sessions.filter(
+    (row) => row && lane.sessions.get(row.id)?.surfaceId === row.surfaceId,
+  );
+  state.activeSessions = lane.sessions.size;
   return state;
 }
 function requireSetupControl(message) {
