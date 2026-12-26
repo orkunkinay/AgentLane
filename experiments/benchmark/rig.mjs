@@ -139,9 +139,12 @@ export async function createRig(origin, options) {
                     ? 'Focus guard refused'
                     : 'AgentLane tool failure',
           );
-          // Preserve only broker-issued classifications; benchmark logs never contain page text.
+          // Preserve broker codes and distinguish local MCP schema refusals
+          // without recording arguments, validation messages or page text.
           const code = r.structuredContent?.code;
           if (typeof code === 'string' && /^[A-Z][A-Z_]{1,63}$/.test(code)) error.name = code;
+          else if (text.startsWith('MCP error -32602: Input validation error:'))
+            error.name = 'MCP_INVALID_PARAMS';
           error.assistanceRequested = r.structuredContent?.humanActionRequired === true;
           throw error;
         }

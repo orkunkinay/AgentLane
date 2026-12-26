@@ -204,9 +204,14 @@ try {
   check('binary upload canonical exact bytes');
   const local = join(profile, 'private-local.txt');
   await writeFile(local, markers.local, { mode: 0o600 });
-  await upload('literal', { path: local });
+  const pathRefusal = await denied('type', { text: 'literal', file: { ...file, path: local } });
+  assert.match(pathRefusal.content[0].text, /not dispatched/i);
+  assert(!JSON.stringify(pathRefusal).includes(local));
+  assert(!JSON.stringify(pathRefusal).includes(markers.local));
+  assert.equal(uploads.length, 2);
+  await upload('literal');
   assert.equal(uploads[2].toString(), 'literal');
-  check('unknown local path is not read');
+  check('local path refused without upload, explicit literal accepted');
   await upload('', { name: 'limit.bin', base64: Buffer.alloc(65536, 7).toString('base64') });
   assert.equal(uploads[3].length, 65536);
   check('64 KiB upload boundary');

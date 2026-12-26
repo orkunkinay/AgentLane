@@ -370,6 +370,14 @@ AgentLane supplies `lane_open`, `lane_screenshot`, `lane_click`, `lane_type`, `l
 `lane_scroll`, `lane_navigate` and `lane_close`. Each logical owner controls at most one tab. Updated source adds status, explicit adoption,
 contextual handoff and same-tab resume under `lane_open`. See
 [Browser session collaboration](docs/BROWSER-COLLABORATION.md).
+Pass only the fields advertised for the chosen action. For example,
+`lane_click` uses `gesture: "hover"` and requires a fresh frame and coordinates.
+Unknown fields and conflicting action options are refused before browser
+dispatch. Older MCP servers could silently turn a misspelled hover into a click
+or upload literal text alongside an ignored path. Refresh the MCP process
+and its tool list after updating. See [file transfers](docs/platform/FILES.md)
+for the accepted fields and limits.
+
 The full viewport is 1100 × 760 pixels at scale 1. Input consumes a fresh
 single-use screenshot token. Observation-only screenshots and accessibility
 role summaries grant no input token. `Tab` is deliberately unavailable after a headed test

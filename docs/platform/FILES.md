@@ -38,8 +38,11 @@ scheduling and the surrounding command deadline. A request can reach the server
 before a later refusal. Even GET requests can have application side effects.
 Refusal does not establish that no server effect occurred.
 
-No filesystem destination is accepted. Unknown `file.path` metadata is ignored by
-the MCP schema, and a controlled test confirms the path's contents are not read.
+No filesystem destination is accepted. The MCP schema rejects unknown fields
+including `file.path` before dispatch. Older builds could silently drop a path
+and upload the accompanying text. Supply only the intended text or bytes.
+The controlled test checks that a path causes no upload and a separate
+literal-only request delivers the supplied text exactly.
 A filename containing path separators or a leading dot is refused. Unsafe download
 names fall back to `download.txt` or `download.bin`. Returned data is intentionally
 available to the MCP client, which can retain or forward it under its own authority.

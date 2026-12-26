@@ -86,3 +86,75 @@ test('the eight MCP schemas reject unknown fields instead of choosing default ac
   }
   assert.deepEqual(sent, ['__hello', 'click', 'hover']);
 });
+
+test('incomplete or conflicting MCP options are refused before lease or frame use', async (t) => {
+  const { call, sent } = await fixture(t);
+  const offerId = randomUUID();
+  const cases = [
+    ['click', { ...coordinates, endX: 80, endY: 70 }],
+    ['click', { ...coordinates, origin }],
+    ['click', { ...coordinates, gesture: 'hover', origin }],
+    ['click', { ...coordinates, gesture: 'drag', origin, endY: 20 }],
+    ['click', { ...coordinates, gesture: 'drag', endX: 10, endY: 20 }],
+    ['click', { ...coordinates, gesture: 'followHere' }],
+    ['click', { ...coordinates, gesture: 'downloadText', origin: origin + '/' }],
+    ['click', { ...coordinates, gesture: 'downloadBytes', origin, endX: 10 }],
+    ['type', { frame, text: secret, file: { ...file, base64: 'QQ==' } }],
+    ['type', { frame, text: '', file: { ...file, base64: 'QQ' } }],
+    [
+      'type',
+      { frame, text: '', file: { ...file, base64: Buffer.alloc(65537).toString('base64') } },
+    ],
+    ['type', { frame, text: secret, file: { ...file, origin: origin + '/path' } }],
+    ['type', { frame, text: secret, file: { ...file, name: '../private' } }],
+    ['open', { url: origin, offerId }],
+    ['open', { action: 'open', url: origin, reason: 'manual_review' }],
+    ['open', { action: 'resume', url: origin }],
+    ['open', { action: 'release', offerId }],
+    ['open', { action: 'status', reason: 'manual_review' }],
+    ['open', { action: 'handoff', reason: 'manual_review', surfaceId: randomUUID() }],
+    [
+      'open',
+      { action: 'wait', surfaceId: randomUUID(), interventionId: randomUUID(), url: origin },
+    ],
+  ];
+  for (const [op, args] of cases) {
+    const refusal = await call(op, args);
+    assert.equal(refusal.isError, true, op);
+    assert.equal(refusal.structuredContent.code, 'INVALID_REQUEST');
+    assert.equal(refusal.structuredContent.mayHaveExecuted, false);
+    assert(!JSON.stringify(refusal).includes(secret));
+  }
+  assert.deepEqual(sent, []);
+  for (const [op, args, expected] of [
+    ['open', { url: origin }, 'open'],
+    ['open', { action: 'adopt', url: origin, offerId }, 'adopt'],
+    ['click', { ...coordinates, gesture: 'drag', origin, endX: 0, endY: 0 }, 'drag'],
+    ['click', { ...coordinates, gesture: 'downloadBytes', origin }, 'downloadBytes'],
+    ['click', { ...coordinates, gesture: 'downloadText', origin }, 'downloadText'],
+    ['click', { ...coordinates, gesture: 'followHere', origin }, 'followHere'],
+    ['type', { frame, text: 'test' }, 'type'],
+    ['type', { frame, text: 'test', file }, 'attachText'],
+    [
+      'type',
+      { frame, text: '', file: { ...file, base64: Buffer.alloc(65536).toString('base64') } },
+      'attachBytes',
+    ],
+  ]) {
+    const result = await call(op, args);
+    assert.ok(!result.isError, op);
+    assert.equal(sent.at(-1), expected);
+  }
+  assert.deepEqual(sent, [
+    '__hello',
+    'open',
+    'adopt',
+    'drag',
+    'downloadBytes',
+    'downloadText',
+    'followHere',
+    'type',
+    'attachText',
+    'attachBytes',
+  ]);
+});

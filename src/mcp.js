@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ProcessStdioTransport } from './stdio-transport.js';
+import { ProcessStdioTransport, coordinationFailure } from './stdio-transport.js';
 import { z } from 'zod';
 import { BrowserClient, browserPauseGeneration } from './client.js';
 import { CoordinationError, describeFailure, interventionReasons } from '../extension/errors.js';
@@ -180,9 +180,72 @@ function exactFields(shape) {
         : undefined,
   });
 }
+const openFields = {
+  open: ['url'],
+  adopt: ['url', 'offerId'],
+  handoff: ['reason', 'returnOnSignIn'],
+  wait: ['surfaceId', 'interventionId', 'waitSeconds'],
+  status: [],
+  resume: [],
+  release: [],
+};
+function exactOrigin(value) {
+  if (typeof value !== 'string' || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return ['http:', 'https:'].includes(url.protocol) && url.origin === value;
+}
+// Refuse conflicting options before the release fast path or browser queue.
+// The extension still decides policy, ownership and document authority.
+function inputConflict(op, args) {
+  if (op === 'open') {
+    const action = args.action ?? 'open';
+    const allowed = openFields[action];
+    if (Object.keys(args).some((key) => key !== 'action' && !allowed.includes(key))) {
+      if (args.offerId && action !== 'adopt')
+        return 'Use action adopt with the exact offerId and task URL.';
+      return allowed.length
+        ? `For action ${action}, supply only ${allowed.join(', ')} alongside action.`
+        : `Action ${action} takes no other arguments.`;
+    }
+  }
+  if (op === 'click') {
+    const gesture = args.gesture ?? 'click';
+    if (gesture !== 'drag' && (args.endX !== undefined || args.endY !== undefined))
+      return 'Use gesture drag with origin, endX and endY for a drag destination.';
+    if (gesture === 'click' || gesture === 'hover') {
+      if (args.origin !== undefined)
+        return 'Plain clicks and hover do not check origin. Choose the intended document gesture or omit origin.';
+    } else {
+      if (!exactOrigin(args.origin))
+        return 'Supply the exact HTTP(S) document origin without a path or trailing slash.';
+      if (gesture === 'drag' && (args.endX === undefined || args.endY === undefined))
+        return 'Supply both endX and endY for the drag destination.';
+    }
+  }
+  if (op === 'type' && args.file) {
+    const { origin, name, base64 } = args.file;
+    if (!exactOrigin(origin))
+      return 'Supply the exact HTTP(S) recipient origin without a path or trailing slash.';
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._ -]{0,99}$/.test(name))
+      return 'Use a plain filename starting with a letter or digit, without a directory path.';
+    if (base64 !== undefined) {
+      if (args.text !== '') return 'Set text to the empty string when supplying file.base64.';
+      const bytes = Buffer.from(base64, 'base64');
+      if (bytes.length > 65536 || bytes.toString('base64') !== base64)
+        return 'Supply canonical base64 for at most 64 KiB of binary data.';
+    }
+  }
+}
 function tool(name, description, schema, op) {
   server.registerTool(name, { description, inputSchema: exactFields(schema) }, handle);
   function handle(args, extra) {
+    const conflict = inputConflict(op, args);
+    if (conflict)
+      return coordinationFailure(
+        new CoordinationError('INVALID_REQUEST', conflict + ' Request not dispatched.', {
+          recovery: 'Check the intended action and tool schema before issuing a new request.',
+        }),
+      );
     if (op === 'open' && args.action === 'wait') return waitForHandback(args, extra.signal);
     // Only fence the wait that preceded this release. An explicit later wait
     // is a new request and may reconnect once the queue reaches it.
