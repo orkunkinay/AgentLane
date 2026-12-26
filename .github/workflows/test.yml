@@ -89,6 +89,9 @@ jobs:
           unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
           echo "AGENTLANE_TEST_EXTENSION=$RUNNER_TEMP/agentlane-extension" >> "$GITHUB_ENV"
       - run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Record Linux host sandbox prerequisites without launching a browser
+        if: runner.os == 'Linux'
+        run: node scripts/linux-sandbox-diagnostics.mjs
       - run: npm run test:site
       - run: node scripts/prepare-isolated.mjs
       - run: node deploy/worker/sandbox-smoke.mjs
@@ -163,6 +166,7 @@ jobs:
             --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 "$image"
           npm ci --ignore-scripts
           node node_modules/playwright/cli.js install --with-deps chromium
+          node scripts/linux-sandbox-diagnostics.mjs
           npm run package:extension
           unzip -q artifacts/chrome-store/agentlane-*.zip -d "$RUNNER_TEMP/agentlane-extension"
           AGENTLANE_TEST_EXTENSION="$RUNNER_TEMP/agentlane-extension" npm run example:port

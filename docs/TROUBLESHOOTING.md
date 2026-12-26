@@ -336,3 +336,26 @@ further input. If removal is uncertain or the session still reports failure,
 stop and release it. Do not bypass a picker guard or retry a possible write.
 Developers can run `node experiments/transient-frames.mjs` with and without
 `--overlap` in a disposable profile. See the 2026-12-23 evidence entry.
+
+## Linux CI browser sandbox failures
+
+The CI jobs print a read-only host report from
+`node scripts/linux-sandbox-diagnostics.mjs` after installing Playwright Chromium.
+The report contains selected namespace settings and file metadata, without browser
+launches or policy changes. Missing or unreadable facts appear as `unavailable`.
+A present AppArmor profile does not prove that it applies to the selected browser.
+A sandbox helper's mode and ownership do not prove compatibility or usability.
+Browser launch failures remain fatal.
+
+Distinguish the full Playwright Chromium used by extension fixtures from the
+verified pinned headless engine used by isolated workers. A successful container
+sandbox check does not qualify a host browser. The isolated engine filters its
+environment, so a host fixture environment workaround cannot be assumed to reach it.
+
+Ubuntu's AppArmor restrictions are one possible cause of `No usable sandbox`.
+Compare the host report with the actual browser launch failure before selecting
+a CI environment fix. Chromium documents
+[AppArmor namespace restrictions](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
+and the older
+[SUID helper's compatibility requirements](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/suid_sandbox_development.md).
+The report does not authorize changing a developer machine's security policy.
