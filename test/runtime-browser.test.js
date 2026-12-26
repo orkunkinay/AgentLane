@@ -10,9 +10,11 @@ import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { ControlRegistry } from '../src/control-registry.js';
+import { attentionControl } from '../src/attention-control.js';
+import { ExecutionQueue } from '../src/execution-queue.js';
 import { createSessionKey } from '../src/session-key.js';
 
-async function fixture(t) {
+async function fixture(t, { jobs = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'al-receipt-'));
   const control = join(root, 'control');
   const config = join(root, 'runtime.json');
@@ -20,6 +22,9 @@ async function fixture(t) {
   const registry = new ControlRegistry(control, true);
   const client = new Client({ name: 'runtime-browser', version: '1' });
   const browserEnvironmentId = randomUUID();
+  const queue = jobs
+    ? new ExecutionQueue(join(root, 'jobs'), root, browserEnvironmentId, true, 'browser')
+    : undefined;
   const surface = {
     id: randomUUID(),
     controlEpoch: 0,
@@ -35,7 +40,8 @@ async function fixture(t) {
     input.on('line', (line) => {
       const { id, op } = JSON.parse(line);
       const ack = (result) => socket.write(JSON.stringify({ id, result }) + '\n');
-      if (op === '__hello')
+      if (op === '__hello') {
+        state.beforeHello?.();
         return ack({
           protocol: 2,
           journal: true,
@@ -44,6 +50,7 @@ async function fixture(t) {
           companionAdoptFence: true,
           browserEnvironmentId,
         });
+      }
       if (op === '__resume') return ack({ sessionId: randomUUID(), browserEnvironmentId });
       requests.push(op);
       if (['navigate', 'structure'].includes(op)) return ack({ ok: true });
@@ -66,13 +73,18 @@ async function fixture(t) {
   t.after(async () => {
     await client.close();
     await new Promise((done) => server.close(done));
+    queue?.close();
     registry.close();
     await rm(root, { recursive: true, force: true });
   });
   await createSessionKey(key);
-  await writeFile(config, JSON.stringify({ control, browser: { companions: true } }), {
-    mode: 0o600,
-  });
+  await writeFile(
+    config,
+    JSON.stringify({ control, browser: { companions: true, queue: queue?.directory } }),
+    {
+      mode: 0o600,
+    },
+  );
   server.listen(join(root, 'browser.sock'));
   await once(server, 'listening');
   await client.connect(
@@ -86,8 +98,45 @@ async function fixture(t) {
   const call = (name, args = {}) => client.callTool({ name, arguments: args });
   const companion = (args) =>
     call('runtime_browser_open_companion', { url: 'https://example.com/', ...args });
-  return { call, companion, registry, state, requests, operationId };
+  return { root, call, companion, registry, state, requests, operationId, queue };
 }
+
+test(
+  'a pause and resume during browser negotiation fence the pending durable job',
+  { timeout: 15000 },
+  async (t) => {
+    const { root, call, registry, state, queue } = await fixture(t, { jobs: true });
+    const id = randomUUID();
+    const submit = () =>
+      call('runtime_browser_submit', {
+        id,
+        workflow: { url: 'https://example.test/', steps: [{ action: 'observe' }] },
+      });
+    let paused = false;
+    state.beforeHello = () => {
+      state.beforeHello = undefined;
+      attentionControl('pause', root);
+      attentionControl('resume', root);
+      paused = true;
+    };
+    const response = await submit();
+    assert.equal(paused, true);
+    assert.deepEqual(queue.counts(), {});
+    assert.equal(response.structuredContent?.code, 'OPERATION_CANCELLED');
+    assert.equal(response.structuredContent.mayHaveExecuted, false);
+    assert.equal(response.structuredContent.pauseReason, 'generation_changed');
+    assert.equal(registry.history(registry.list()[0].id)[0].outcome, 'global pause');
+    const fresh = await submit();
+    assert(!fresh.isError, fresh.content[0].text);
+    assert.deepEqual(queue.counts(), { queued: 1 });
+    attentionControl('pause', root);
+    const status = await call('runtime_browser_status', { id });
+    assert(!status.isError);
+    const cancel = await call('runtime_browser_control', { id, action: 'cancel' });
+    assert(!cancel.isError, cancel.content[0].text);
+    assert.equal(queue.status(id).state, 'cancelled');
+  },
+);
 
 test(
   'invalid routing hints cannot send a companion command to the primary browser',

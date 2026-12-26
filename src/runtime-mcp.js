@@ -423,7 +423,7 @@ try {
       let result, actionFailure;
       try {
         signal.throwIfAborted();
-        result = await act();
+        result = await act(signal);
       } catch (error) {
         if (error instanceof CoordinationError) result = coordinationFailure(error);
         else actionFailure = { error };

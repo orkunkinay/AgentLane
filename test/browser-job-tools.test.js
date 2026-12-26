@@ -21,7 +21,7 @@ test('cancellation during bridge negotiation cannot enqueue a durable browser wo
     directory,
     async (_, __, signal, act) => {
       signal.throwIfAborted();
-      return act();
+      return act(signal);
     },
   );
   t.after(() => queue.close());
