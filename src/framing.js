@@ -1,4 +1,6 @@
 import { Transform } from 'node:stream';
+// Includes the terminating newline. Overflow negotiations have a smaller private budget.
+export const browserRequestBytes = 128 * 1024;
 const empty = Buffer.alloc(0);
 
 class BufferedMessage {

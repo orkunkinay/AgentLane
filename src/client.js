@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { socketPath } from './paths.js';
 import { readSessionKey } from './session-key.js';
-import { ReplyLineDecoder } from './framing.js';
+import { browserRequestBytes, ReplyLineDecoder } from './framing.js';
 import { captureCost, captureWaitMs } from './capture-queue.js';
 import { AttentionFirewall, browserPauseRequired } from './attention-firewall.js';
 import { CoordinationError } from '../extension/errors.js';
@@ -28,6 +28,28 @@ function bridgeUnavailable(retrySafe = false) {
 function requireUncancelled(signal) {
   if (signal?.aborted)
     throw new CoordinationError('OPERATION_CANCELLED', 'Operation cancelled before dispatch.');
+}
+
+// Complete validation before creating a pending operation, starting its
+// timeout or claiming a tab. A local refusal must leave the lease usable.
+function requestLine(request) {
+  let line;
+  try {
+    line = JSON.stringify(request) + '\n';
+  } catch {
+    throw new CoordinationError(
+      'INVALID_REQUEST',
+      'Browser request must be JSON serializable. No operation was dispatched.',
+      { recovery: 'Use JSON-compatible request values.' },
+    );
+  }
+  if (Buffer.byteLength(line) > browserRequestBytes)
+    throw new CoordinationError(
+      'INVALID_REQUEST',
+      'Browser request exceeds the 128 KiB transport limit. No operation was dispatched.',
+      { recovery: 'Reduce the size of the request, including JSON encoding and metadata.' },
+    );
+  return line;
 }
 
 export class BrowserClient {
@@ -68,6 +90,23 @@ export class BrowserClient {
     this.expectedEnvironment = environment;
     this.ephemeral = ephemeral;
     if (transient) this.transientKey = randomBytes(32).toString('hex');
+  }
+  #negotiate(socket, request) {
+    const id = randomUUID();
+    const line = requestLine({ id, ...request });
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => socket.destroy(), 5000);
+      this.pending = {
+        id,
+        resolve,
+        reject,
+        timer,
+        socket,
+        control: true,
+        hello: request.op === '__hello',
+      };
+      socket.write(line);
+    });
   }
   async connect(signal) {
     requireUncancelled(signal);
@@ -163,13 +202,10 @@ export class BrowserClient {
     })
       .then(async () => {
         requireNegotiatingSocket();
-        const greeting = await new Promise((resolve, reject) => {
-          const id = randomUUID();
-          const timer = setTimeout(() => socket.destroy(), 5000);
-          this.pending = { id, resolve, reject, timer, socket, control: true, hello: true };
-          const waitForRecovery =
-            !this.ephemeral && Boolean(process.env.AGENTLANE_SESSION_FILE || this.transientKey);
-          socket.write(JSON.stringify({ id, op: '__hello', waitForRecovery }) + '\n');
+        const greeting = await this.#negotiate(socket, {
+          op: '__hello',
+          waitForRecovery:
+            !this.ephemeral && Boolean(process.env.AGENTLANE_SESSION_FILE || this.transientKey),
         });
         requireNegotiatingSocket();
         if (greeting?.protocol !== 2)
@@ -219,17 +255,9 @@ export class BrowserClient {
               'BROWSER_BRIDGE_UPGRADE_REQUIRED',
               'Use a source build with article collection support.',
             );
-          const bound = await new Promise((resolve, reject) => {
-            const id = randomUUID();
-            const timer = setTimeout(() => socket.destroy(), 5000);
-            this.pending = { id, resolve, reject, timer, socket, control: true };
-            socket.write(
-              JSON.stringify({
-                id,
-                op: '__grant',
-                args: { token, policy, bindingVersion },
-              }) + '\n',
-            );
+          const bound = await this.#negotiate(socket, {
+            op: '__grant',
+            args: { token, policy, bindingVersion },
           });
           requireNegotiatingSocket();
           if (bound?.bound !== true)
@@ -253,17 +281,9 @@ export class BrowserClient {
           );
         }
         requireNegotiatingSocket();
-        this.sessionInfo = await new Promise((resolve, reject) => {
-          const id = randomUUID();
-          const timer = setTimeout(() => socket.destroy(), 5000);
-          this.pending = { id, resolve, reject, timer, socket, control: true };
-          socket.write(
-            JSON.stringify({
-              id,
-              op: '__resume',
-              args: { token, transient, recover: this.mayOwnTab === true },
-            }) + '\n',
-          );
+        this.sessionInfo = await this.#negotiate(socket, {
+          op: '__resume',
+          args: { token, transient, recover: this.mayOwnTab === true },
         });
         requireNegotiatingSocket();
         if (transient) this.transientEnvironment = this.environment;
@@ -318,22 +338,29 @@ export class BrowserClient {
       : undefined;
     this.callInProgress = true;
     try {
+      const id = randomUUID();
+      const line = requestLine({ id, op, args, protocol: 2, pauseGeneration, expectedSurface });
+      // Keep dispatch guards and lease tracking aligned with the serialized
+      // request even if a caller reuses its options during negotiation.
+      const resumeOnly = args.resumeOnly;
+      const companionOpen = op === 'open' && args.companionParent?.requireBrokerFence;
+      const companionAdopt = op === 'adopt' && args.companionParent;
       if (op === 'open' || op === 'status' || op === 'adopt') await this.connectForOpen(signal);
       else await this.connect(signal);
       requireUncancelled(signal);
       const socket = this.socket;
       if (socket.destroyed || socket.readyState !== 'open') throw bridgeUnavailable(true);
-      if ((['status', 'adopt', 'handoff'].includes(op) || args.resumeOnly) && !this.collaboration)
+      if ((['status', 'adopt', 'handoff'].includes(op) || resumeOnly) && !this.collaboration)
         throw new CoordinationError(
           'BROWSER_BRIDGE_UPGRADE_REQUIRED',
           'Workspace collaboration requires the updated extension and native bridge.',
         );
-      if (op === 'open' && args.companionParent?.requireBrokerFence && !this.companionOpenFence)
+      if (companionOpen && !this.companionOpenFence)
         throw new CoordinationError(
           'BROWSER_BRIDGE_UPGRADE_REQUIRED',
           'This browser connection did not confirm the companion startup guard.',
         );
-      if (op === 'adopt' && args.companionParent && !this.companionAdoptFence)
+      if (companionAdopt && !this.companionAdoptFence)
         throw new CoordinationError(
           'BROWSER_BRIDGE_UPGRADE_REQUIRED',
           'This browser connection did not confirm the companion adoption guard.',
@@ -341,7 +368,7 @@ export class BrowserClient {
       if (guarded) attention.requireAdmissionFence(pauseGeneration);
       const abort = () => socket.destroy();
       signal?.addEventListener('abort', abort, { once: true });
-      const claimsTab = op === 'adopt' || (op === 'open' && !args.resumeOnly);
+      const claimsTab = op === 'adopt' || (op === 'open' && !resumeOnly);
       const previous = this.mayOwnTab;
       if (claimsTab) this.mayOwnTab = true;
       try {
@@ -350,7 +377,6 @@ export class BrowserClient {
             () => socket.destroy(),
             35000 + (captureCost(op) ? captureWaitMs : 0),
           );
-          const id = randomUUID();
           this.pending = {
             resolve,
             reject,
@@ -362,9 +388,7 @@ export class BrowserClient {
               op,
             ),
           };
-          socket.write(
-            JSON.stringify({ id, op, args, protocol: 2, pauseGeneration, expectedSurface }) + '\n',
-          );
+          socket.write(line);
         });
         if (op === 'close') {
           this.mayOwnTab = false;

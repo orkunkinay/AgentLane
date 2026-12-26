@@ -158,8 +158,11 @@ test('a guarded companion requires support on its own broker connection', async 
   const client = new BrowserClient({ ephemeral: true });
   try {
     await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+    const args = { companionParent: { requireBrokerFence: true } };
+    const guarded = client.call('open', args);
+    args.companionParent.requireBrokerFence = false;
     await assert.rejects(
-      client.call('open', { companionParent: { requireBrokerFence: true } }),
+      guarded,
       (error) =>
         error.details.code === 'BROWSER_BRIDGE_UPGRADE_REQUIRED' && !error.details.mayHaveExecuted,
     );
@@ -451,6 +454,69 @@ test('scoped admission totals ignore stale, duplicated, unbounded or unrelated e
     });
     client.captureAdmission().admitted = 0;
     assert.equal(client.captureAdmission().admitted, 3);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('invalid or oversized envelopes fail before connecting or claiming ownership', async () => {
+  const client = new BrowserClient({ ephemeral: true });
+  const circular = { privateField: 'synthetic value' };
+  circular.self = circular;
+  for (const args of [circular, { text: '\0'.repeat(22000) }, { text: 1n }]) {
+    await assert.rejects(client.call('open', args), (error) => {
+      assert.equal(error.details?.code, 'INVALID_REQUEST');
+      assert.equal(error.details.mayHaveExecuted, false);
+      assert.equal(JSON.stringify(error.details).includes('synthetic value'), false);
+      return true;
+    });
+    assert.equal(client.socket, undefined);
+    assert.equal(client.pending, undefined);
+    assert.equal(client.mayOwnTab, undefined);
+    assert.equal(client.callInProgress, false);
+  }
+});
+
+test('an oversized grant is refused locally after hello without sending the ticket', async () => {
+  await mkdir(dir, { mode: 0o700, recursive: true });
+  const environment = 'fixture-environment';
+  const deliveries = [];
+  const disconnected = Promise.withResolvers();
+  const server = net.createServer((socket) => {
+    socket.once('close', disconnected.resolve);
+    socket.on('data', (chunk) => {
+      deliveries.push(chunk.length);
+      if (deliveries.length > 1) return socket.destroy();
+      const { id, op } = JSON.parse(chunk.toString());
+      assert.equal(op, '__hello');
+      const result = {
+        protocol: 2,
+        journal: true,
+        browserEnvironmentId: environment,
+        scopedBrowser: 2,
+        grantBinding: {},
+      };
+      socket.write(JSON.stringify({ id, result }) + '\n');
+    });
+  });
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  const client = new BrowserClient({
+    ephemeral: true,
+    environment,
+    grant: { bindingVersion: 1, token: 'private-ticket', policy: { contents: 'a'.repeat(131072) } },
+  });
+  try {
+    await assert.rejects(client.connect(), (error) => {
+      assert.equal(error.details?.code, 'INVALID_REQUEST');
+      assert.equal(error.details.mayHaveExecuted, false);
+      assert(!error.message.includes('private-ticket'));
+      return true;
+    });
+    await disconnected.promise;
+    assert.equal(deliveries.length, 1);
+    assert.equal(client.pending, null);
   } finally {
     client.close();
     await new Promise((resolve) => server.close(resolve));

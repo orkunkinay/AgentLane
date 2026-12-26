@@ -4,7 +4,7 @@ import { CaptureQueue, captureCost } from './capture-queue.js';
 import net from 'node:net';
 import { mkdir, lstat, chmod, unlink } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
-import { NativeDecoder, nativeFrame } from './framing.js';
+import { NativeDecoder, nativeFrame, browserRequestBytes } from './framing.js';
 import { stateDir, socketPath } from './paths.js';
 import { BrokerAlreadyRunningError, openBrokerStore } from './broker-store.js';
 import { CoordinationError } from '../extension/errors.js';
@@ -475,7 +475,7 @@ const server = net.createServer((socket) => {
     if (refusing) return;
     if (waiting) return socket.destroy();
     buffer += chunk.toString();
-    if (Buffer.byteLength(buffer) > (recoveryOnly && provisional ? 4096 : 128 * 1024)) {
+    if (Buffer.byteLength(buffer) > (recoveryOnly && provisional ? 4096 : browserRequestBytes)) {
       socket.destroy();
       return;
     }

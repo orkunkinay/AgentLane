@@ -149,8 +149,11 @@ continue mutating after an uncertain in-flight command. Only a transient inactiv
    The updated worker records a single-use marker against the owner and its
    control epoch before admission. A takeover and handback invalidate it even
    if no pixels have been requested yet. Older workers lack this extra fence.
-Malformed/oversized messages are bounded; outbound native messages are under 1 MiB,
-inbound native responses under 16 MiB, socket requests under 64 KiB.
+Native messages are bounded at 1 MiB outbound and 16 MiB inbound. Normal
+socket requests have a 128 KiB limit including the UTF-8 JSON envelope and
+newline. Provisional overflow connections have a 4096-byte handshake limit.
+The client serializes before claiming a tab or starting an operation timer.
+A request that cannot fit returns `INVALID_REQUEST` without dispatch.
 
 The local `startingPolicy` stores `{ mode: 'selected' | 'any', websites: [...] }`.
 A truly absent configuration prefills selected Google. Legacy `websites`/`origins`

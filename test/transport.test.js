@@ -256,11 +256,25 @@ test(
         arguments: { url: 'https://example.com/' },
       });
       assert(!open.isError);
+      // The serialized UTF-8 envelope exceeds the broker limit even though
+      // this is fewer than 50,000 JavaScript characters.
+      const oversized = await client.callTool({
+        name: 'lane_navigate',
+        arguments: { url: 'https://example.com/?q=' + '東'.repeat(44000) },
+      });
+      assert.equal(oversized.isError, true);
+      assert.equal(oversized.structuredContent.code, 'INVALID_REQUEST');
+      assert.equal(oversized.structuredContent.mayHaveExecuted, false);
+      assert.equal(oversized.structuredContent.retrySafe, false);
+      assert.match(oversized.structuredContent.message, /128 KiB/);
+      assert(!JSON.stringify(oversized).includes('東'));
+      assert(!observed.some((m) => m.op === 'navigate'));
       const shot = await client.callTool({ name: 'lane_screenshot', arguments: {} });
       assert.equal(shot.content[0].type, 'image');
       assert.equal(shot.content[1].type, 'text');
       const sessions = observed.filter((m) => m.op === 'open').map((m) => m.session);
       assert.notEqual(sessions[0], sessions[1]);
+      assert.equal(observed.find((m) => m.op === 'screenshot').session, sessions[1]);
       const noisy = net.createConnection(path);
       try {
         await once(noisy, 'connect');
@@ -632,5 +646,46 @@ test(
     assert.equal(resumed.structuredContent.state, 'returned');
     assert.equal(resumed.structuredContent.recoveryRequired, true);
     assert.deepEqual(observed, ['__hello', '__resume', 'status', '__hello', '__resume', 'status']);
+  },
+);
+
+test(
+  'the native host preserves an input character split across client socket reads',
+  { timeout: 10000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'al-input-'));
+    const host = spawn(process.execPath, ['src/native-host.js'], {
+      env: { ...process.env, AGENTLANE_STATE_DIR: dir },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const exited = once(host, 'exit');
+    const decoder = new NativeDecoder();
+    host.stdout.pipe(decoder);
+    const messages = on(decoder, 'data', { close: ['end'] });
+    let owner;
+    t.after(async () => {
+      owner?.destroy();
+      host.stdin.end();
+      await exited;
+      await rm(dir, { recursive: true, force: true });
+    });
+    assert.equal((await messages.next()).value?.[0].event, 'ready');
+    owner = net.createConnection(join(dir, 'browser.sock'));
+    await once(owner, 'connect');
+    const replies = createInterface({ input: owner })[Symbol.asyncIterator]();
+    const text = 'İzmir 🧪 東京';
+    const request = Buffer.from(JSON.stringify({ id: 'utf8', op: 'type', args: { text } }) + '\n');
+    const split = request.indexOf('🧪') + 2;
+    // A greeting before the partial request provides a read barrier without a timer.
+    owner.write(
+      Buffer.concat([Buffer.from('{"id":"hi","op":"__hello"}\n'), request.subarray(0, split)]),
+    );
+    assert.equal(JSON.parse((await replies.next()).value).id, 'hi');
+    owner.write(request.subarray(split));
+    const [message] = (await messages.next()).value;
+    assert.equal(message.op, 'type');
+    assert.equal(message.args.text, text);
+    host.stdin.write(nativeFrame({ id: message.id, result: { performed: 'type' } }));
+    assert.equal(JSON.parse((await replies.next()).value).result.performed, 'type');
   },
 );
