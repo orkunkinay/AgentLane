@@ -202,12 +202,15 @@ export class AttentionFirewall {
     const sharedMissing = Math.max(0, sharedThreshold - this.budget);
     const ownerMissing = competing && allowance ? Math.max(0, threshold - allowance.units) : 0;
     if (sharedMissing || ownerMissing) {
-      resource.scope = sharedMissing ? 'shared' : 'owner';
-      // Estimate the earliest refill at the current rate. Other arrivals can spend it first.
-      resource.retryAfterMs = Math.ceil(
-        (1000 * Math.max(sharedMissing, ownerMissing * 2)) / policy.unitsPerSecond,
-      );
-      return { decision: sharedMissing ? 'rate limited' : 'owner rate limited', resource };
+      // The longer refill determines eligibility. Treating any shared deficit
+      // as a shared wait would block ready peers for this owner's private
+      // refill too. Preserve FIFO on a tie and recheck both on every wake.
+      const sharedMs = Math.ceil((1000 * sharedMissing) / policy.unitsPerSecond);
+      const ownerMs = Math.ceil((2000 * ownerMissing) / policy.unitsPerSecond);
+      const sharedLimited = sharedMs >= ownerMs;
+      resource.scope = sharedLimited ? 'shared' : 'owner';
+      resource.retryAfterMs = Math.max(sharedMs, ownerMs);
+      return { decision: sharedLimited ? 'rate limited' : 'owner rate limited', resource };
     }
     this.budget -= cost;
     if (allowance) allowance.units = Math.max(0, allowance.units - cost);

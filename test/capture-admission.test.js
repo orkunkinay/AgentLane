@@ -3,6 +3,10 @@ import { setImmediate as tick } from 'node:timers/promises';
 import test from 'node:test';
 import { CoordinationError } from '../extension/errors.js';
 import { CaptureQueue } from '../src/capture-queue.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { AttentionFirewall } from '../src/attention-firewall.js';
 
 function refill(scope = 'owner', retryAfterMs = 150) {
   const error = new CoordinationError('RESOURCE_BUSY', 'test allowance', { retrySafe: true });
@@ -26,6 +30,7 @@ function fixture(t, deadline) {
   });
   return {
     queue,
+    clock: () => now,
     events,
     errors,
     capacity(n) {
@@ -248,4 +253,49 @@ test('a final policy read that finishes after the deadline cannot reach dispatch
   assert.equal(refusal.details.resource.waitExpired, true);
   assert.equal(refusal.details.mayHaveExecuted, false);
   assert.equal(queue.stats().admitted, 0);
+});
+
+test('a slower owner refill does not block another capture after shared credits return', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-dual-refill-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const unitsPerSecond of [12, 40]) {
+    for (const visualFrame of [false, true]) {
+      const h = fixture(t);
+      const gate = new AttentionFirewall('browser', {
+        directory,
+        clock: h.clock,
+        free: () => 1e9,
+        policy: () => ({ unitsPerSecond, allowExpensive: true }),
+      });
+      const busy = {},
+        peer = {};
+      // A standalone owner can spend the entire shared burst. Once a peer
+      // joins it must refill its own allowance at half the aggregate rate.
+      for (let i = 0; i < 24; i++) gate.require('structure', { owner: busy });
+      const op = visualFrame ? 'screenshot' : 'structure';
+      const admit = (owner) => () =>
+        gate.require(op, { owner, visualFrame, captureReserved: true, competing: true });
+      h.enroll('busy', admit(busy));
+      h.enroll('peer', admit(peer));
+      await h.advance();
+      const sharedMs = Math.ceil((1000 * (visualFrame ? 3 : 2)) / unitsPerSecond);
+      const ownerMs = Math.ceil((2000 * (visualFrame ? 3 : 2)) / unitsPerSecond);
+      await h.advance(sharedMs - 1);
+      assert.deepEqual(h.events, []);
+      await h.advance(1);
+      assert.deepEqual(h.events, ['peer']);
+      await h.advance(ownerMs - sharedMs - 1);
+      assert.deepEqual(h.events, ['peer']);
+      await h.advance(1);
+      assert.deepEqual(h.events, ['peer', 'busy']);
+      assert.deepEqual(h.errors, []);
+      assert.equal(h.queue.stats().admitted, 2);
+      assert.equal(h.queue.stats().waiting, 0);
+      if (!visualFrame)
+        assert.throws(
+          () => gate.require('click', { owner: peer, competing: true }),
+          (error) => error.details?.resource?.scope === 'shared',
+        );
+    }
+  }
 });

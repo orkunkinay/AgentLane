@@ -264,7 +264,10 @@ recoverable transient owner keeps its allowance across reconnects to the
 same broker. Other clients have a per-connection allowance. A single
 connected browser client can use the full shared budget. Resource refusals
 report the effective mode and whether the shared or owner allowance limited
-the operation.
+the operation. If both are depleted, the longer estimated refill determines
+the reported scope. A waiter delayed by its private allowance keeps its
+position while eligible peers can proceed. An equally long or longer shared
+wait preserves arrival order. Each admission rechecks both allowances.
 Rate-limit refusals include `resource.retryAfterMs`, an estimate of the earliest
 refill at the current rate. Other clients can consume the available budget, and
 the rate can change. Refresh the observation before browser input if resuming a

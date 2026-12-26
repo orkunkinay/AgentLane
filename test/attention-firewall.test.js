@@ -509,3 +509,23 @@ test('an extra shared margin cannot increase the required owner budget or gate o
     (e) => e.details.code === 'RESOURCE_BUSY',
   );
 });
+
+test('a tie between owner and shared refill time preserves shared FIFO admission', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'al-refill-tie-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const gate = new AttentionFirewall('browser', {
+    directory,
+    clock: () => 0,
+    policy: () => ({ unitsPerSecond: 12, allowExpensive: true }),
+    free: () => 1e9,
+  });
+  const owner = { owner: {}, competing: true, captureReserved: true };
+  for (let i = 0; i < 23; i++) gate.require('click', owner);
+  for (let i = 0; i < 25; i++) gate.require('click');
+  // One private credit at half speed and two shared credits take the same time.
+  assert.throws(
+    () => gate.require('structure', owner),
+    (error) =>
+      error.details.resource.scope === 'shared' && error.details.resource.retryAfterMs === 167,
+  );
+});
