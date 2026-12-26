@@ -30,6 +30,7 @@ const groups = {
     'browser-restart-move',
     'browser-restart-move --lookup-failure',
     'browser-restart-move --interrupted-recovery',
+    'browser-restart-move --checkpoint-failure',
     'browser-setup-cross-view --require-convergence --stale-actions',
     'browser-setup-async-authority --require-current-authority',
     'browser-setup-refresh-order --require-ordered --parallel-control',

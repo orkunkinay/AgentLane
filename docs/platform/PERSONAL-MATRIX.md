@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 28 | Stop, stale settings and handback, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 29 | Stop, stale settings and handback, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -71,6 +71,12 @@ for Chrome's debugger targets. It must expose zero owners. The next
 worker can read the targets. It must still exclude the moved tabs,
 retain a release handle for the partially protected tab and offer only
 the intact peer for handback.
+
+Use `--checkpoint-failure` to interrupt the replacement save after Chrome
+returns the target list. Also refuse guard removal during that recovery.
+The next worker must exclude the moved tabs and the tab whose narrower
+access could not be saved. Only the intact peer can return to its owner.
+The other three pages must remain open and usable after cleanup.
 
 `node experiments/browser-open-order.mjs` holds the response headers of
 one initial navigation. An existing neighbor must capture its own tab

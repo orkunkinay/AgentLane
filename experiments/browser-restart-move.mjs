@@ -10,9 +10,10 @@ import { createRig } from './benchmark/rig.mjs';
 
 const lookupFailure = process.argv[2] === '--lookup-failure';
 const interrupted = process.argv[2] === '--interrupted-recovery';
-if (process.argv.length !== (lookupFailure || interrupted ? 3 : 2))
+const checkpointFailure = process.argv[2] === '--checkpoint-failure';
+if (process.argv.length !== (lookupFailure || interrupted || checkpointFailure ? 3 : 2))
   throw Error(
-    'Usage: node experiments/browser-restart-move.mjs [--lookup-failure|--interrupted-recovery]',
+    'Usage: node experiments/browser-restart-move.mjs [--lookup-failure|--interrupted-recovery|--checkpoint-failure]',
   );
 const effects = [];
 const names = ['returned', 'outside', 'partial', 'peer'];
@@ -114,7 +115,7 @@ try {
   }
   let worker = await restart();
   const held = await worker.evaluate(
-    async ({ before, humanWindow, lookupFailure, interrupted }) => {
+    async ({ before, humanWindow, lookupFailure, interrupted, checkpointFailure }) => {
       const until = performance.now() + 12000;
       const lane = globalThis.benchLane;
       const selected = async () =>
@@ -148,6 +149,20 @@ try {
           throw Error('Synthetic target outage');
         };
       }
+      if (checkpointFailure) {
+        // Chrome retained the full policy on the moved tabs. A failed
+        // cleanup must not make their previous ownership valid again.
+        chrome.declarativeNetRequest.updateSessionRules = async () => {
+          faults.ruleWrites = (faults.ruleWrites ?? 0) + 1;
+          throw Error('Synthetic guard removal failure');
+        };
+        const set = chrome.storage.session.set.bind(chrome.storage.session);
+        chrome.storage.session.set = async (data) => {
+          if (!data.continuity) return set(data);
+          faults.checkpoints = (faults.checkpoints ?? 0) + 1;
+          throw Error('Synthetic checkpoint failure');
+        };
+      }
       if (lookupFailure) {
         const refuse = (name, api, method, shouldFail) => {
           const get = api[method];
@@ -177,11 +192,16 @@ try {
       try {
         await globalThis.benchFinishRestore();
       } catch (error) {
-        if (!interrupted || !String(error.message).includes('saved browser targets')) throw error;
+        if (checkpointFailure) {
+          if (!faults.checkpoints || !/checkpoint failure|could not save/i.test(error.message))
+            throw error;
+        } else if (!interrupted || !String(error.message).includes('saved browser targets'))
+          throw error;
         failed = true;
       } finally {
         for (const reset of restore) reset();
       }
+      await lane.safety.rulesTail;
       return {
         first,
         faults,
@@ -190,18 +210,25 @@ try {
         unchanged: first === (await selected()),
       };
     },
-    { before, humanWindow: metadata.humanWindow, lookupFailure, interrupted },
+    { before, humanWindow: metadata.humanWindow, lookupFailure, interrupted, checkpointFailure },
   );
-  if (interrupted) {
+  if (interrupted || checkpointFailure) {
     assert(held.failed);
-    assert.equal(held.faults.targets, 2);
-    assert.equal(held.owners, 0);
+    if (interrupted) {
+      assert.equal(held.faults.targets, 2);
+      assert.equal(held.owners, 0);
+    } else {
+      assert(held.faults.checkpoints >= 1 && held.faults.ruleWrites >= 2);
+      assert.equal(held.owners, 2);
+    }
     assert(held.unchanged);
     assert.equal(effects.length, 0);
     console.log(
       JSON.stringify({
         failedRecovery: true,
         failedReads: held.faults.targets,
+        failedCheckpoints: held.faults.checkpoints,
+        failedRuleWrites: held.faults.ruleWrites,
         owners: held.owners,
         saves: effects.length,
       }),
@@ -239,7 +266,7 @@ try {
     { before, humanWindow: metadata.humanWindow, first: held.first },
   );
   if (lookupFailure) report.faults = held.faults;
-  if (interrupted) report.restarts = 2;
+  if (interrupted || checkpointFailure) report.restarts = 2;
   console.log(JSON.stringify(report));
   if (lookupFailure) {
     assert(report.faults.window >= 2);
@@ -262,7 +289,8 @@ try {
     (await row(name).getByRole('button', { name: 'Hand back to agent', exact: true }).count()) > 0;
   const returnedHandback = await canHandBack('returned');
   const partialHandback = await canHandBack('partial');
-  await row('partial').getByRole('button', { name: 'Release tab to me', exact: true }).click();
+  if (!checkpointFailure || report.rows.partial.control)
+    await row('partial').getByRole('button', { name: 'Release tab to me', exact: true }).click();
   await row('partial').waitFor({ state: 'hidden' });
   const releasedRules = await worker.evaluate(async (id) => {
     const rules = await chrome.declarativeNetRequest.getSessionRules();
@@ -325,9 +353,15 @@ try {
     assert.equal(entry.rules, 0);
   }
   const { partial, peer: peerState } = report.rows;
-  assert.equal(partial.control, 'HUMAN_CONTROL');
-  assert(partial.releaseOnly);
-  assert.equal(partial.rules, 2);
+  if (checkpointFailure) {
+    assert.equal(partial.control, null);
+    assert(!partial.saved);
+    assert.equal(partial.rules, 0);
+  } else {
+    assert.equal(partial.control, 'HUMAN_CONTROL');
+    assert(partial.releaseOnly);
+    assert.equal(partial.rules, 2);
+  }
   assert.equal(peerState.control, 'HUMAN_CONTROL');
   assert(peerState.saved && !peerState.releaseOnly);
   assert.equal(peerState.rules, 3);
