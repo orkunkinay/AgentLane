@@ -89,6 +89,8 @@ function checkHost(host, name, launcher) {
 }
 export async function planMigration({ home, codeHome, hostDir, repo, nodePath, oldMcp, newMcp }) {
   repo = resolve(repo);
+  oldMcp = structuredClone(oldMcp);
+  newMcp = structuredClone(newMcp);
   const oldState = join(home, '.still'),
     newState = join(home, '.agentlane');
   const oldManifest = join(hostDir, 'org.still.browser.json'),
@@ -188,6 +190,15 @@ async function writeAtomic(path, text, mode) {
   await chmod(path, mode);
 }
 export async function applyMigration(plan, mcp) {
+  const requireUnchangedReplacement = async () => {
+    if (
+      JSON.stringify((await mcp.get('agentlane')) ?? null) !== JSON.stringify(plan.newMcp ?? null)
+    )
+      throw Error(
+        'AgentLane MCP configuration changed after inspection; run a fresh migration preview.',
+      );
+  };
+  await requireUnchangedReplacement();
   // Recheck the files/registrations that might have been edited since the preview.
   if (
     (await regular(plan.oldManifest)) !== plan.oldText ||
@@ -239,6 +250,7 @@ export async function applyMigration(plan, mcp) {
   if ((await treeDigest(plan.newSkill)) !== plan.sourceDigest)
     throw Error('New skill copy could not be verified.');
   // Register and verify the replacement before removing the legacy discovery name.
+  await requireUnchangedReplacement();
   await mcp.add('agentlane', plan.executable, [join(plan.repo, 'src/mcp.js')], {
     AGENTLANE_STATE_DIR: plan.newState,
   });

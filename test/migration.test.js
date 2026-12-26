@@ -195,3 +195,76 @@ test('migration rejects nested origin arrays before planning any changes', async
     await rm(f.home, { recursive: true, force: true });
   }
 });
+
+test('migration preserves replacement MCP registration changed after preview without filesystem mutation', async () => {
+  const f = await fixture();
+  try {
+    const preview = await f.plan();
+    f.configurations.agentlane = {
+      name: 'agentlane',
+      enabled: true,
+      transport: { type: 'stdio', command: '/different/runtime', args: ['private-client.js'] },
+    };
+    const changed = structuredClone(f.configurations.agentlane);
+    await assert.rejects(applyMigration(preview, f.mcp), /AgentLane MCP configuration changed/);
+    assert.deepEqual(f.configurations.agentlane, changed);
+    assert(f.configurations.still);
+    assert.equal(await readFile(f.launcher, 'utf8'), f.original);
+    await assert.rejects(lstat(join(f.home, '.agentlane')), { code: 'ENOENT' });
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test('migration preview snapshots existing replacement policy and rechecks before registration write', async () => {
+  const f = await fixture();
+  try {
+    f.configurations.agentlane = {
+      name: 'agentlane',
+      enabled: true,
+      transport: {
+        type: 'stdio',
+        command: process.execPath,
+        args: [join(f.repo, 'src/mcp.js')],
+        env: { AGENTLANE_STATE_DIR: join(f.home, '.agentlane') },
+        cwd: null,
+      },
+    };
+    const preview = await f.plan();
+    f.configurations.agentlane.enabled = false;
+    await assert.rejects(applyMigration(preview, f.mcp), /AgentLane MCP configuration changed/);
+    assert.equal(f.configurations.agentlane.enabled, false);
+    assert.equal(preview.newMcp.enabled, true);
+    assert.equal(await readFile(f.launcher, 'utf8'), f.original);
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test('migration rechecks replacement registration after preparing files before writing MCP config', async () => {
+  const f = await fixture();
+  try {
+    const preview = await f.plan();
+    const get = f.mcp.get;
+    let reads = 0;
+    f.mcp.get = async (name) => {
+      if (name === 'agentlane' && ++reads === 2)
+        f.configurations.agentlane = {
+          name: 'agentlane',
+          enabled: false,
+          transport: { type: 'stdio', command: '/other/runtime', args: ['keep'] },
+        };
+      return get(name);
+    };
+    await assert.rejects(applyMigration(preview, f.mcp), /AgentLane MCP configuration changed/);
+    assert.equal(f.configurations.agentlane.enabled, false);
+    assert.equal(f.configurations.agentlane.transport.command, '/other/runtime');
+    assert(f.configurations.still);
+    assert.equal(
+      await readFile(join(f.codeHome, 'skills/still-browser/SKILL.md'), 'utf8'),
+      'custom legacy instructions',
+    );
+  } finally {
+    await f.cleanup();
+  }
+});
