@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport, exactFields } from './stdio-transport.js';
 import { AttentionFirewall } from './attention-firewall.js';
 import { consumeCapture } from './native-grant.js';
 const args = process.argv.slice(2, 5);
@@ -33,13 +33,17 @@ const observe = () =>
 observe();
 const server = new McpServer({ name: 'agentlane-native-window', version: '0.1.0' });
 function register(name, definition, run) {
-  server.registerTool(name, definition, () => {
-    try {
-      return run();
-    } catch (error) {
-      return coordinationFailure(error);
-    }
-  });
+  server.registerTool(
+    name,
+    { ...definition, inputSchema: exactFields(definition.inputSchema) },
+    () => {
+      try {
+        return run();
+      } catch (error) {
+        return coordinationFailure(error);
+      }
+    },
+  );
 }
 register(
   'native_permissions',

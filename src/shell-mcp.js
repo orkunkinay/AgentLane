@@ -1,5 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
+import { coordinationFailure, ProcessStdioTransport, exactFields } from './stdio-transport.js';
 import { z } from 'zod';
 import { ShellProcess } from './shell-process.js';
 import { ContainerPty } from './container-pty.js';
@@ -20,13 +20,17 @@ const shellOptions = {
 };
 const processes = new ShellProcess(execute, shutdown.signal);
 function commandTool(name, definition, run) {
-  server.registerTool(name, definition, async (args, context) => {
-    try {
-      return await run(args, context);
-    } catch (error) {
-      return coordinationFailure(error);
-    }
-  });
+  server.registerTool(
+    name,
+    { ...definition, inputSchema: exactFields(definition.inputSchema) },
+    async (args, context) => {
+      try {
+        return await run(args, context);
+      } catch (error) {
+        return coordinationFailure(error);
+      }
+    },
+  );
 }
 commandTool(
   'shell_start',
@@ -100,14 +104,14 @@ commandTool(
       'Run an explicit JavaScript test entry and support files in a fresh offline Node container.',
     inputSchema: {
       files: z
-        .array(z.object({ name: z.string().max(100), body: z.string().max(65536) }))
+        .array(exactFields({ name: z.string().max(100), body: z.string().max(65536) }))
         .min(1)
         .max(16),
       entry: z.string().max(100),
-      breakpoint: z
-        .object({ name: z.string().max(100), line: z.number().int().positive().max(65536) })
-        .strict()
-        .optional(),
+      breakpoint: exactFields({
+        name: z.string().max(100),
+        line: z.number().int().positive().max(65536),
+      }).optional(),
     },
   },
   async (args, context) => {
@@ -177,20 +181,24 @@ if (queue) {
 const pty = new ContainerPty(await openEngine(socket, image), socket, image);
 let pending, ptyLock;
 function terminalTool(name, description, inputSchema, run) {
-  server.registerTool(name, { description, inputSchema }, async (args) => {
-    if (shutdown.signal.aborted) throw Error('Shell adapter disconnected.');
-    if (pending) throw Error('PTY operation in progress.');
-    try {
-      const generation = name === 'pty_close' ? undefined : firewall.pauseGeneration();
-      firewall.require(name);
-      pending = Promise.resolve().then(() => run(args, generation));
-      return { content: [{ type: 'text', text: JSON.stringify(await pending) }] };
-    } catch (error) {
-      return coordinationFailure(error);
-    } finally {
-      pending = undefined;
-    }
-  });
+  server.registerTool(
+    name,
+    { description, inputSchema: exactFields(inputSchema) },
+    async (args) => {
+      if (shutdown.signal.aborted) throw Error('Shell adapter disconnected.');
+      if (pending) throw Error('PTY operation in progress.');
+      try {
+        const generation = name === 'pty_close' ? undefined : firewall.pauseGeneration();
+        firewall.require(name);
+        pending = Promise.resolve().then(() => run(args, generation));
+        return { content: [{ type: 'text', text: JSON.stringify(await pending) }] };
+      } catch (error) {
+        return coordinationFailure(error);
+      } finally {
+        pending = undefined;
+      }
+    },
+  );
 }
 if (!ptyLease)
   terminalTool(
@@ -198,7 +206,7 @@ if (!ptyLease)
     'Start the Node inspector for a staged JavaScript entry inside a new offline PTY.',
     {
       files: z
-        .array(z.object({ name: z.string().max(100), body: z.string().max(65536) }))
+        .array(exactFields({ name: z.string().max(100), body: z.string().max(65536) }))
         .min(1)
         .max(16),
       entry: z.string().max(100),

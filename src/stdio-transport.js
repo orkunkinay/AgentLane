@@ -13,6 +13,21 @@ export function exactFields(shape) {
   });
 }
 
+// These tools publish one flat MCP schema. Accept exactly the fields for
+// the chosen frame action before the adapter can consume the observation.
+export function frameInputFields(shape, byAction, message) {
+  return exactFields(shape).refine(
+    ({ action, frame, ...fields }) => {
+      const required = byAction[action];
+      return (
+        required.length === Object.keys(fields).length &&
+        required.every((key) => fields[key] !== undefined)
+      );
+    },
+    { message },
+  );
+}
+
 export function coordinationFailure(error) {
   if (!(error instanceof CoordinationError)) throw error;
   return {

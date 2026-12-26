@@ -1,5 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { coordinationFailure, ProcessStdioTransport } from './stdio-transport.js';
+import {
+  coordinationFailure,
+  ProcessStdioTransport,
+  exactFields,
+  frameInputFields,
+} from './stdio-transport.js';
 import { z } from 'zod';
 import { VirtualDisplay } from './virtual-display.js';
 import { openEngine } from './isolated-shell.js';
@@ -13,29 +18,43 @@ const server = new McpServer({ name: 'agentlane-display', version: '0.1.0' });
 let pending,
   stopped = false;
 function register(name, description, inputSchema, run) {
-  server.registerTool(name, { description, inputSchema }, async (args) => {
-    if (stopped || pending) throw Error('Display is busy or disconnected.');
-    try {
-      const fenced = name !== 'display_pause' && name !== 'display_close';
-      const generation = fenced ? firewall.pauseGeneration() : undefined;
-      if (fenced) display.confirmAdmission(generation);
-      firewall.require(name);
-      pending = Promise.resolve().then(() => run(args, generation));
-      const r = await pending;
-      if (name === 'display_observe')
-        return {
-          content: [
-            { type: 'image', mimeType: 'image/png', data: r.data },
-            { type: 'text', text: JSON.stringify({ width: 1000, height: 760, frame: r.frame }) },
-          ],
-        };
-      return { content: [{ type: 'text', text: JSON.stringify(r) }] };
-    } catch (error) {
-      return coordinationFailure(error);
-    } finally {
-      pending = null;
-    }
-  });
+  server.registerTool(
+    name,
+    {
+      description,
+      inputSchema:
+        name === 'display_input'
+          ? frameInputFields(
+              inputSchema,
+              { click: ['x', 'y'], key: ['key'], type: ['text'] },
+              'Supply x and y for click, key for key, or text for type. Request not dispatched.',
+            )
+          : exactFields(inputSchema),
+    },
+    async (args) => {
+      if (stopped || pending) throw Error('Display is busy or disconnected.');
+      try {
+        const fenced = name !== 'display_pause' && name !== 'display_close';
+        const generation = fenced ? firewall.pauseGeneration() : undefined;
+        if (fenced) display.confirmAdmission(generation);
+        firewall.require(name);
+        pending = Promise.resolve().then(() => run(args, generation));
+        const r = await pending;
+        if (name === 'display_observe')
+          return {
+            content: [
+              { type: 'image', mimeType: 'image/png', data: r.data },
+              { type: 'text', text: JSON.stringify({ width: 1000, height: 760, frame: r.frame }) },
+            ],
+          };
+        return { content: [{ type: 'text', text: JSON.stringify(r) }] };
+      } catch (error) {
+        return coordinationFailure(error);
+      } finally {
+        pending = null;
+      }
+    },
+  );
 }
 register('display_open', 'Start an isolated offline X11 workspace.', {}, async (_, generation) => {
   if (!lease) return display.open({ generation });
@@ -61,8 +80,8 @@ register(
     frame: z.string().uuid(),
     action: z.enum(['type', 'click', 'key']),
     text: z.string().max(2048).optional(),
-    x: z.number().int().optional(),
-    y: z.number().int().optional(),
+    x: z.number().int().min(0).max(999).optional(),
+    y: z.number().int().min(0).max(759).optional(),
     key: z.string().max(16).optional(),
   },
   (args, generation) => display.input(args, generation),

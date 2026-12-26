@@ -1,5 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { coordinationFailure, ProcessStdioTransport, exactFields } from './stdio-transport.js';
+import {
+  coordinationFailure,
+  ProcessStdioTransport,
+  exactFields,
+  frameInputFields,
+} from './stdio-transport.js';
 import { z } from 'zod';
 import { compiler, queryLanguage } from './staged-language.js';
 import { workspaceDiff } from './workspace-diff.js';
@@ -147,15 +152,10 @@ function register(tool, description, inputSchema, run) {
       description,
       inputSchema:
         tool === 'workspace_editor_input'
-          ? exactFields(inputSchema).refine(
-              (args) =>
-                args.action === 'insert'
-                  ? args.text !== undefined && args.x === undefined && args.y === undefined
-                  : args.text === undefined && args.x !== undefined && args.y !== undefined,
-              {
-                message:
-                  'Use text for insert and both x and y for click or extend. Request not dispatched.',
-              },
+          ? frameInputFields(
+              inputSchema,
+              { insert: ['text'], click: ['x', 'y'], extend: ['x', 'y'] },
+              'Use text for insert and both x and y for click or extend. Request not dispatched.',
             )
           : exactFields(inputSchema),
     },
