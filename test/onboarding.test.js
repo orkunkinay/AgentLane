@@ -417,3 +417,33 @@ test('guided setup recognizes migrated default state without owning preexisting 
     assert.equal((await f.run('setup', ...args)).problem.code, 'MCP_CONFLICT');
   }
 });
+
+test('uninstall verifies client removal before retiring ownership or shared components', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t);
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const receipt = join(f.fakeHome, '.agentlane/setup-codex.json');
+  const host = join(
+    f.fakeHome,
+    'Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json',
+  );
+  const config = join(f.fakeHome, '.fixture-mcp.json');
+  const skill = join(f.fakeHome, '.codex/skills/agentlane-browser/SKILL.md');
+  const before = await Promise.all([receipt, host, config, skill].map((path) => readFile(path)));
+  await writeFile(join(f.bin, 'codex'), stubs.replace('fs.unlinkSync(p)', 'undefined'), {
+    mode: 0o700,
+  });
+  const failed = await f.run('uninstall', ...args, '--revert');
+  assert.equal(failed.state, 'blocked', JSON.stringify(failed));
+  assert.equal(failed.problem.code, 'MCP_REMOVE_UNVERIFIED');
+  assert.equal(failed.statuses.mcp.state, 'blocked');
+  for (const [index, path] of [receipt, host, config, skill].entries())
+    assert.deepEqual(await readFile(path), before[index]);
+  await writeFile(join(f.bin, 'codex'), stubs, { mode: 0o700 });
+  const removed = await f.run('uninstall', ...args, '--revert');
+  assert.equal(removed.state, 'removed');
+  await assert.rejects(readFile(config), { code: 'ENOENT' });
+  await assert.rejects(readFile(skill), { code: 'ENOENT' });
+  await assert.rejects(readFile(host), { code: 'ENOENT' });
+});

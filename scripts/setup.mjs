@@ -588,12 +588,19 @@ async function personal(opts, stage, preview, mutate, installDeps) {
         mcp,
         mcp && receipt.owned.mcp === hash(JSON.stringify(mcp)),
         () =>
-          run(opts.client, [
-            'mcp',
-            'remove',
-            ...(opts.client === 'claude' ? ['--scope', 'user'] : []),
-            'agentlane',
-          ]),
+          stage('mcp', async () => {
+            await run(opts.client, [
+              'mcp',
+              'remove',
+              ...(opts.client === 'claude' ? ['--scope', 'user'] : []),
+              'agentlane',
+            ]);
+            if (await clientEntry(opts.client))
+              stop(
+                'MCP_REMOVE_UNVERIFIED',
+                'The client still reports an AgentLane MCP entry. Inspect it before retrying removal; the setup receipt and remaining components are preserved.',
+              );
+          }),
       );
       await removeOwned('skill', skill, existingSkill, existingSkill === receipt.owned.skill, () =>
         rm(skill, { recursive: true }),
