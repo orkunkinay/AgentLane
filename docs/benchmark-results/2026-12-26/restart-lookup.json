@@ -1,0 +1,121 @@
+{
+  "fixture": "experiments/browser-restart-move.mjs",
+  "flags": [
+    "--lookup-failure"
+  ],
+  "fixtureCommit": "07c331dc9f79bfc33960cc23c026460f3fc916aa",
+  "node": "v24.18.0",
+  "mode": "sandboxed disposable Chrome with worker instrumentation",
+  "before": {
+    "sourceCommit": "9d4e2a7a0cea743ca6f4d6729439ceca6d7d064d",
+    "extensionSha256": "9fd6f407c2b915b81373cfe9cf1e0b004e5cb231453d225056be202d33b98a6d",
+    "observations": [
+      {
+        "workerRestarted": true,
+        "faults": {
+          "window": 1
+        },
+        "selectionUnchanged": true,
+        "rows": {
+          "returned": {
+            "preserved": true,
+            "rules": 3,
+            "control": null,
+            "releaseOnly": false,
+            "saved": true
+          },
+          "outside": {
+            "preserved": true,
+            "rules": 3,
+            "control": null,
+            "releaseOnly": false,
+            "saved": true
+          },
+          "partial": {
+            "preserved": true,
+            "rules": 2,
+            "control": null,
+            "releaseOnly": false,
+            "saved": true
+          },
+          "peer": {
+            "preserved": true,
+            "rules": 3,
+            "control": null,
+            "releaseOnly": false,
+            "saved": true
+          }
+        }
+      }
+    ],
+    "exitCode": 1
+  },
+  "after": {
+    "sourceCommit": "486bd1baf9c2d3ee776b1ba3cfa3ffabcc2af4c2",
+    "extension": "checkout",
+    "observations": [
+      {
+        "workerRestarted": true,
+        "faults": {
+          "window": 4,
+          "tab": 1,
+          "targets": 1,
+          "rules": 1
+        },
+        "selectionUnchanged": true,
+        "rows": {
+          "returned": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "outside": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "partial": {
+            "preserved": true,
+            "rules": 2,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": true,
+            "saved": true
+          },
+          "peer": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          }
+        }
+      },
+      {
+        "recheckedWindow": true,
+        "savesBeforeHandback": 0
+      },
+      {
+        "returnedHandback": false,
+        "partialHandback": false,
+        "releasedRules": 0,
+        "reads": {
+          "returned": true,
+          "outside": true,
+          "partial": true
+        }
+      },
+      {
+        "peerHandback": true,
+        "saves": 1,
+        "extraVisits": 0,
+        "draftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ],
+    "exitCode": 0
+  }
+}

@@ -45,6 +45,13 @@ tab even if it returns to the old window. The temporary sets can hold 256
 tab IDs and 256 window IDs. Overflow stops restoration. These IDs only
 exclude targets and are discarded after the startup check.
 
+Cold restoration makes at most two attempts per unavailable metadata
+read. A live tab with its exact target, matching window ID and existing
+guards can still identify the workspace when Chrome cannot report the
+window state. Setup keeps the tab held and offers **Check window again**.
+Saving settings, handing back the tab and dispatching input still need
+fresh window evidence. This recheck never repeats a navigation or input.
+
 For handback, the retained block, allow and header rules must match the
 current website policy and apply to that tab alone. A matching live
 target with its own header rule but an incomplete policy can still be
