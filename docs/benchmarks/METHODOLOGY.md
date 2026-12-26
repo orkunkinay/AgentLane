@@ -173,7 +173,18 @@ compare `sideEffects`, `sideEffectsAtClientClose` and the last cohort's
 `sideEffectsAtServerClose`. The final check waits for accepted saves after
 browser shutdown. The report contains counts of mismatched values. Successful
 screenshot and writer input samples include replies through client close on
-a failed cohort. Durations run from MCP invocation through result decoding
-and exclude simulated thinking, deliberate client pacing and final server
-drain. Keep the refusal and sample counts with the percentiles. The synthetic
-fixture only accounts for effects it receives.
+a failed cohort. Keep the refusal and sample counts with the percentiles.
+The synthetic fixture only accounts for effects it receives.
+
+Compare four timing boundaries. All times are milliseconds.
+
+- `screenshotSamples` and `writerInputSamples` measure successful MCP calls
+  from invocation through result decoding.
+- `observationSamples` measures the full time to obtain each successful
+  screenshot, including client pacing and any safe observation retries.
+- `workloadMs` starts after client setup, just before any client staggering.
+  It includes subsequent navigation, thinking, pacing and the last observation
+  by every client. It remains null if the group fails to finish that work.
+- `durationMs` includes setup, verification and closing the owned tabs on
+  success. On failure it stops when recording the failure. It excludes client
+  transport cleanup and the final server drain.

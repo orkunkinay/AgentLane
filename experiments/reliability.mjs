@@ -230,6 +230,8 @@ try {
     const readerLatencies = [];
     const writerInputLatencies = [];
     const latencies = [];
+    const observationLatencies = [];
+    let workloadStart, workloadMs;
     let unheldCaptures = 0;
     let unheldWaits = 0;
     const progress = Array.from({ length: count }, (_, client) => ({
@@ -263,6 +265,11 @@ try {
         : {};
     const fallbackMetrics = () => (selective ? { unheldCaptures, unheldWaits } : {});
     const latencyMetrics = () => ({
+      setupMs: workloadStart === undefined ? null : workloadStart - start,
+      workloadMs: workloadMs ?? null,
+      observationSamples: [...observationLatencies].sort((a, b) => a - b),
+      observationP50Ms: quantile(observationLatencies, 0.5),
+      observationP95Ms: quantile(observationLatencies, 0.95),
       screenshotSamples: [...latencies].sort((a, b) => a - b),
       screenshotP50Ms: quantile(latencies, 0.5),
       screenshotP95Ms: quantile(latencies, 0.95),
@@ -340,10 +347,15 @@ try {
           : Promise.resolve({ cycles: 0, value: 'human-preserved' });
       // The writers click, type and submit distinct values. Readers collect the
       // same number of screenshots without touching the record.
-      const shot = (c, willUseInput = true) => {
+      const shot = async (c, willUseInput = true) => {
+        // Start before reserving credits so pacing and safe read retries
+        // remain visible even if they shorten the final MCP call.
+        const requested = performance.now();
         const hint = selective && willUseInput && thinkMs < reservationLifetimeMs;
         const capture = () => call(c, 'screenshot', hint ? { benchmarkReserveInput: true } : {});
-        return pacer ? pacer.observe(capture, willUseInput ? 3 : 2) : capture();
+        const result = await (pacer ? pacer.observe(capture, willUseInput ? 3 : 2) : capture());
+        observationLatencies.push(performance.now() - requested);
+        return result;
       };
       const frameForInput = async (c) => {
         const { frame, benchmarkInputHeld } = await shot(c);
@@ -378,6 +390,7 @@ try {
           readerScreenshots++;
         }
       };
+      workloadStart = performance.now();
       await Promise.all(
         clients.map(async (c, i) => {
           if (i && staggerMs) await delay(i * staggerMs, undefined, { signal: scheduled.signal });
@@ -397,6 +410,10 @@ try {
           if (i < readers) completedReaders++;
         }),
       );
+      workloadMs = performance.now() - workloadStart;
+      assert.equal(observationLatencies.length, count * rounds * 4);
+      assert.equal(latencies.length, observationLatencies.length);
+      assert.equal(writerInputLatencies.length, expected.length * 3);
       if (activity === 'renderer-active')
         await rig.human2.evaluate(() => {
           window.benchmarkStop = true;
