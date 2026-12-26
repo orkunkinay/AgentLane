@@ -1,7 +1,17 @@
 // Run on macOS with both supported client CLIs and the Playwright Chromium fixture.
 // Use an independent working tree and installation home. Never import operator config.
 import assert from 'node:assert/strict';
-import { cp, copyFile, mkdir, mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import {
+  cp,
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
@@ -12,12 +22,17 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { HOST_NAME } from '../scripts/host-paths.mjs';
 
 assert.equal(process.platform, 'darwin');
+const migrate = process.argv[2] === '--migrate';
+if (process.argv.length !== (migrate ? 3 : 2))
+  throw Error('Usage: node experiments/onboarding-journey.mjs [--migrate]');
 const exec = promisify(execFile);
 const base = await mkdtemp('/private/tmp/al-journey-');
 const home = join(base, 'home');
 const checkout = join(base, 'source');
 const profile = join(base, 'chrome');
 const state = join(home, '.agentlane');
+const hostDir = join(home, 'Library/Application Support/Google/Chrome/NativeMessagingHosts');
+const target = join(hostDir, HOST_NAME + '.json');
 const env = {
   HOME: home,
   TMPDIR: base,
@@ -60,28 +75,96 @@ async function setup(client, command, args, expected) {
   assert.equal(report.problem?.code ?? report.state, expected);
   return report;
 }
+async function codexEntry(name) {
+  const { stdout } = await exec('codex', ['mcp', 'get', '--json', name], {
+    cwd: checkout,
+    env,
+    timeout: 15000,
+  });
+  return JSON.parse(stdout);
+}
+async function migrateLegacy(id) {
+  const legacy = join(home, '.still');
+  const launcher = join(legacy, 'native-host');
+  const oldSkill = join(home, '.codex/skills/still-browser');
+  const backup = join(home, '.codex/skill-backups');
+  const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+  for (const dir of [hostDir, legacy, oldSkill]) await mkdir(dir, { recursive: true, mode: 0o700 });
+  const plain =
+    '#!/bin/sh\nexec ' +
+    quote(process.execPath) +
+    ' ' +
+    quote(join(checkout, 'src/native-host.js')) +
+    ' "$@"\n';
+  await writeFile(launcher, plain, { mode: 0o700, flag: 'wx' });
+  await writeFile(join(oldSkill, 'SKILL.md'), 'local legacy instructions', {
+    mode: 0o600,
+    flag: 'wx',
+  });
+  await writeFile(
+    join(hostDir, 'org.still.browser.json'),
+    JSON.stringify({
+      name: 'org.still.browser',
+      path: launcher,
+      type: 'stdio',
+      allowed_origins: ['chrome-extension://' + id + '/'],
+      description: 'Disposable legacy bridge',
+    }),
+    { mode: 0o600, flag: 'wx' },
+  );
+  const opts = { cwd: checkout, env, timeout: 30000 };
+  await exec(
+    'codex',
+    ['mcp', 'add', 'still', '--', process.execPath, join(checkout, 'src/mcp.js')],
+    opts,
+  );
+  const prior = await codexEntry('still');
+  const preview = await exec(process.execPath, ['scripts/migrate-installation.mjs'], opts);
+  assert.match(preview.stdout, /No changes made/);
+  assert.deepEqual(await codexEntry('still'), prior);
+  assert.equal(await readFile(launcher, 'utf8'), plain);
+  await assert.rejects(stat(target), { code: 'ENOENT' });
+  log('migration preview', { unchanged: true });
+  let replacement;
+  for (let pass = 1; pass <= 2; pass++) {
+    await exec(process.execPath, ['scripts/migrate-installation.mjs', '--apply'], opts);
+    const entry = await codexEntry('agentlane');
+    assert.deepEqual(entry.transport.env, { AGENTLANE_STATE_DIR: state });
+    if (replacement) assert.deepEqual(entry, replacement);
+    replacement = entry;
+    await assert.rejects(
+      codexEntry('still'),
+      (e) => e.code === 1 && /No MCP server named 'still' found/.test(e.stderr),
+    );
+    assert.equal(await readFile(launcher + '.pre-agentlane', 'utf8'), plain);
+    const archives = await readdir(backup);
+    assert.equal(archives.length, 1);
+    assert.equal(
+      await readFile(join(backup, archives[0], 'still-browser/SKILL.md'), 'utf8'),
+      'local legacy instructions',
+    );
+    log('migration apply', { pass, verified: true, archives: archives.length });
+  }
+  return replacement;
+}
 async function useRegistration(client, origin) {
   const transport =
     client === 'codex'
-      ? JSON.parse(
-          (
-            await exec('codex', ['mcp', 'get', '--json', 'agentlane'], {
-              cwd: checkout,
-              env,
-              timeout: 15000,
-            })
-          ).stdout,
-        ).transport
+      ? (await codexEntry('agentlane')).transport
       : JSON.parse(await readFile(join(home, '.claude.json'), 'utf8')).mcpServers.agentlane;
   assert.equal(transport.command, process.execPath);
   assert.deepEqual(transport.args, [join(checkout, 'src/mcp.js')]);
+  assert.deepEqual(
+    transport.env ?? {},
+    migrate && client === 'codex' ? { AGENTLANE_STATE_DIR: state } : {},
+  );
   const peer = new Client({ name: 'first-read-' + client, version: '1' });
   try {
     await peer.connect(
       new StdioClientTransport({
         command: transport.command,
         args: transport.args,
-        env,
+        env: { ...env, ...transport.env },
         stderr: 'pipe',
       }),
     );
@@ -135,13 +218,10 @@ try {
   const id = new URL(worker.url()).host;
   const version = await worker.evaluate(() => chrome.runtime.getManifest().version);
   const args = ['--extension-id', id, '--extension-version', version];
-  await setup('codex', 'setup', [...args, '--dry-run'], 'planned');
+  const migrated = migrate ? await migrateLegacy(id) : null;
+  const preview = await setup('codex', 'setup', [...args, '--dry-run'], 'planned');
+  assert.deepEqual(preview.result.changes, migrate ? [] : ['nativeBridge', 'mcp', 'skills']);
   await setup('codex', 'setup', args, 'CHROME_ACTION_REQUIRED');
-  const target = join(
-    home,
-    'Library/Application Support/Google/Chrome/NativeMessagingHosts',
-    HOST_NAME + '.json',
-  );
   const registration = JSON.parse(await readFile(target, 'utf8'));
   assert.equal(registration.path, join(state, 'native-host'));
   assert.deepEqual(registration.allowed_origins, ['chrome-extension://' + id + '/']);
@@ -168,16 +248,28 @@ try {
   for (const client of ['codex', 'claude', 'codex']) {
     await setup(client, 'uninstall', [...args, '--revert'], 'removed');
   }
-  await assert.rejects(stat(target), { code: 'ENOENT' });
+  if (migrate) {
+    assert.deepEqual(await codexEntry('agentlane'), migrated);
+    assert.deepEqual(JSON.parse(await readFile(target, 'utf8')), registration);
+  } else await assert.rejects(stat(target), { code: 'ENOENT' });
   for (const client of ['codex', 'claude']) {
     const receipt = JSON.parse(await readFile(join(state, 'setup-' + client + '.json'), 'utf8'));
     assert.deepEqual(receipt.owned, {});
-    await assert.rejects(stat(join(home, '.' + client, 'skills', 'agentlane-browser')), {
-      code: 'ENOENT',
-    });
+    const skill = join(home, '.' + client, 'skills/agentlane-browser');
+    if (migrate && client === 'codex')
+      assert.deepEqual(
+        await readFile(join(skill, 'SKILL.md')),
+        await readFile(join(checkout, 'skills/agentlane-browser/SKILL.md')),
+      );
+    else await assert.rejects(stat(skill), { code: 'ENOENT' });
   }
   assert.equal(effects, 2);
-  log('complete', { effects, profile: 'disposable', physicalInput: 'unmeasured' });
+  log('complete', {
+    effects,
+    profile: 'disposable',
+    physicalInput: 'unmeasured',
+    ...(migrate ? { migratedInstallationPreserved: true } : {}),
+  });
 } finally {
   await context?.close();
   server.close();

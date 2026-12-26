@@ -183,3 +183,9 @@ only there. It launches the commands read from both client registrations through
 the MCP SDK, verifies two independent synthetic saves and checks removal after
 browser shutdown. This exercises client configuration and the transport without
 a model conversation, live credentials or personal Chrome permissions.
+
+Add `--migrate` to start from a synthetic Still installation. The test
+previews migration, applies it twice, checks that the custom skill was
+archived once and verifies the replacement registration with Codex.
+Guided setup must then propose zero changes for Codex. Reverting setup
+must leave the migrated MCP entry, host manifest and skill in place.

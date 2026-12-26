@@ -168,11 +168,21 @@ It performs these scoped changes:
    (`~/.codex/skill-backups/…` by default), outside the discoverable skills directory.
    The path is printed locally. Nothing is discarded or committed from that archive.
 
-If registering/verifying the new MCP entry fails, the old MCP registration and old
-skill remain discoverable. Files already installed are retained for a safe rerun.
-This is resumable migration, not a transaction that claims to undo every filesystem
-change on failure. Inspect an error before proceeding; do not force overwrite custom
-policies, delete state trees or broaden an allowlist to make the script succeed.
+An unchanged replacement MCP entry is verified in place. Each apply
+checks its own inspected registration again before writing it. Avoid
+concurrent edits while applying because the CLI check and write are
+separate operations. If registration or verification fails, the old
+entry and skill remain discoverable. If removal of the old entry cannot
+be confirmed, the old skill stays in place. Files already installed
+remain available for a reviewed rerun.
+
+Guided setup recognizes the current launcher and an MCP entry pinned to
+the exact default state directory. If an earlier migration created a
+single-line pinned launcher, preview migration again before applying
+the update. The tool recognizes the old template for this checkout
+and runtime. Inspect any conflict before continuing. Preserve custom
+policies, state directories and the exact extension allowlist. See the
+[disposable migration rehearsal](ONBOARDING.md#rehearse-both-registrations-on-macos).
 
 ## Historical manual Chrome step for the unpacked rename
 
