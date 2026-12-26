@@ -187,7 +187,7 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
-let rig, sourceRoot, resourceSamplerSha256;
+let rig, sourceRoot, resourceSamplerSha256, runFailure;
 try {
   if (reserveInput)
     sourceRoot = await reservationOverlay(process.cwd(), { selective, maxHeldCredits, queueInput });
@@ -508,17 +508,27 @@ try {
       if (!observation) await stopObserver?.();
     }
   }
+} catch (error) {
+  // A missing or invalid bundle can fail before any browser metadata exists.
+  // Keep setup failures in the denominator without recording private paths.
+  const code = error.code ?? error.name;
+  runFailure = {
+    phase: results.some((row) => !row.ok) ? 'scenario' : 'setup',
+    code: typeof code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(code) ? code : 'UNCLASSIFIED',
+  };
+  throw error;
 } finally {
   try {
-    if (rig) {
-      const admissionTrace = traceAdmission
+    const admissionTrace =
+      rig && traceAdmission
         ? (await readFile(rig.admissionTrace, 'utf8'))
             .trim()
             .split('\n')
             .filter(Boolean)
             .map(JSON.parse)
         : undefined;
-      const reservationEvents = reserveInput
+    const reservationEvents =
+      rig && reserveInput
         ? (
             await readFile(join(rig.bridgeState, 'reservations.jsonl'), 'utf8').catch((error) => {
               if (error.code === 'ENOENT') return '';
@@ -530,57 +540,58 @@ try {
             .filter(Boolean)
             .map(JSON.parse)
         : undefined;
-      await mkdir(dirname(reportPath), { recursive: true });
-      await writeFile(
-        reportPath,
-        JSON.stringify(
-          {
-            schema: 4,
-            sourceRevision,
-            sourceDirty,
-            sourceHashes,
-            nodeVersion: process.versions.node,
-            sdkVersion,
-            packageVersion: version,
-            extensionVersion: rig.metadata.extension.version,
-            testedExtension: rig.metadata.extension,
-            resourceSamplerSha256,
-            requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
-            clientStaggerMs: staggerMs,
-            adaptivePacing: adaptive,
-            ...(adaptive ? { adaptiveBurst } : {}),
-            ...(reserveInput ? { reservationMode } : {}),
-            ...(queueInput ? { queueInput } : {}),
-            ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
-            ...(unheldWaitMs ? { unheldWaitMs } : {}),
-            ...(thinkMs ? { thinkMs } : {}),
-            ...(rounds > 1 ? { rounds } : {}),
-            admissionTrace,
-            reservationEvents,
-            ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
-            trialsPerScenario: 1,
-            authenticatedCommits,
-            resourceCaveat:
-              'Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.',
-            statisticalCaveat:
-              'Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.',
-            os: platform(),
-            release: release(),
-            cpu: cpus()[0].model,
-            browser: rig.metadata.browserVersion,
-            mode: process.env.AGENTLANE_HEADED ? 'headed' : 'headless',
-            physicalInput: 'not measured',
-            baselineComparisons: 'not measured',
-            results,
-            unattempted: scenarios.slice(results.length),
-          },
-          null,
-          2,
-        ) + '\n',
-        { flag: 'wx' },
-      );
-      console.error('Reliability report: ' + reportPath);
-    }
+    await mkdir(dirname(reportPath), { recursive: true, mode: 0o700 });
+    await writeFile(
+      reportPath,
+      JSON.stringify(
+        {
+          schema: 4,
+          status: runFailure ? 'failed' : 'passed',
+          failure: runFailure,
+          sourceRevision,
+          sourceDirty,
+          sourceHashes,
+          nodeVersion: process.versions.node,
+          sdkVersion,
+          packageVersion: version,
+          extensionVersion: rig?.metadata.extension.version ?? null,
+          testedExtension: rig?.metadata.extension ?? null,
+          resourceSamplerSha256,
+          requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
+          clientStaggerMs: staggerMs,
+          adaptivePacing: adaptive,
+          ...(adaptive ? { adaptiveBurst } : {}),
+          ...(reserveInput ? { reservationMode } : {}),
+          ...(queueInput ? { queueInput } : {}),
+          ...(Number.isFinite(maxHeldCredits) ? { maxHeldCredits } : {}),
+          ...(unheldWaitMs ? { unheldWaitMs } : {}),
+          ...(thinkMs ? { thinkMs } : {}),
+          ...(rounds > 1 ? { rounds } : {}),
+          admissionTrace,
+          reservationEvents,
+          ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
+          trialsPerScenario: 1,
+          authenticatedCommits,
+          resourceCaveat:
+            'Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.',
+          statisticalCaveat:
+            'Descriptive smoke matrix; screenshots within a scenario are correlated, not independent trials.',
+          os: platform(),
+          release: release(),
+          cpu: cpus()[0].model,
+          browser: rig?.metadata.browserVersion ?? null,
+          mode: process.env.AGENTLANE_HEADED ? 'headed' : 'headless',
+          physicalInput: 'not measured',
+          baselineComparisons: 'not measured',
+          results,
+          unattempted: scenarios.slice(results.length),
+        },
+        null,
+        2,
+      ) + '\n',
+      { flag: 'wx', mode: 0o600 },
+    );
+    console.error('Reliability report: ' + reportPath);
   } finally {
     await rig?.close();
     if (sourceRoot) await rm(sourceRoot, { recursive: true, force: true });
