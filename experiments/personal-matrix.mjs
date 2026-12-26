@@ -136,7 +136,7 @@ export async function extractExtension(root, stage, revision) {
   return info.sha256;
 }
 
-async function stageSources(root, stage) {
+export async function stageSources(root, stage) {
   const git = existsSync(join(root, '.git'));
   const head = () =>
     execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
@@ -150,7 +150,10 @@ async function stageSources(root, stage) {
   if (proof.sourceDirty !== false) throw Error('Use a clean source release');
   const sha256 = await extractExtension(root, stage, proof.sourceCommit);
   for (const { path, sha256: digest } of proof.files) {
-    if (!/^(?:src\/|experiments\/|integrations\/browser\/|package(?:-lock)?\.json$)/.test(path))
+    if (
+      path !== 'scripts/extension-files.mjs' &&
+      !/^(?:src\/|experiments\/|integrations\/browser\/|package(?:-lock)?\.json$)/.test(path)
+    )
       continue;
     const bytes = await local(root, path);
     if (!git && hash(bytes) !== digest) throw Error('Modified source release');

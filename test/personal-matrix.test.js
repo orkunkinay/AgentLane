@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import {
   plan,
   extractExtension,
+  stageSources,
   scenario,
   fixtureEnvironment,
 } from '../experiments/personal-matrix.mjs';
@@ -122,6 +123,24 @@ test(
       await readFile(join(dest, 'extension/worker.js')),
       await readFile(join(ext, 'worker.js')),
     );
+    // Import from a staged source release, where the checkout's scripts/
+    // directory cannot mask a missing dependency of the browser fixtures.
+    const files = [];
+    for (const path of ['experiments/stage-fixture.mjs', 'scripts/extension-files.mjs']) {
+      const bytes = await readFile(path);
+      await mkdir(dirname(join(root, path)), { recursive: true });
+      await writeFile(join(root, path), bytes);
+      files.push({ path, sha256: digest(bytes) });
+    }
+    await mkdir(join(root, 'node_modules'));
+    await writeFile(
+      join(root, 'source-provenance.json'),
+      JSON.stringify({ sourceCommit: revision, sourceDirty: false, files }),
+    );
+    const release = await stage();
+    await stageSources(root, release);
+    const fixture = await import(pathToFileURL(join(release, 'experiments/stage-fixture.mjs')));
+    assert.equal(typeof fixture.stageExtension, 'function');
     for (const change of [
       { sourceDirty: true },
       { sourceCommit: 'd'.repeat(40) },
