@@ -5,6 +5,7 @@ import { editorBinary } from '../src/appkit-editor.js';
 import { runWorkspaceHelper } from '../src/workspace-helper.js';
 const enabled = process.platform === 'darwin' && existsSync(editorBinary);
 async function invoke(request) {
+  const started = performance.now();
   const result = await runWorkspaceHelper(editorBinary, [], {
     input: JSON.stringify({
       body: 'abcdef\nsecond line',
@@ -22,7 +23,12 @@ async function invoke(request) {
   assert.equal(
     result.status,
     0,
-    JSON.stringify({ failure: result.failure, status: result.status }),
+    JSON.stringify({
+      action: request.action,
+      elapsedMs: Math.round(performance.now() - started),
+      failure: result.failure,
+      status: result.status,
+    }),
   );
   return JSON.parse(result.stdout);
 }
