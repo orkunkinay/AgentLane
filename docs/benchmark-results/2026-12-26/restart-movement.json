@@ -1,0 +1,119 @@
+{
+  "fixture": "experiments/browser-restart-move.mjs",
+  "fixtureCommit": "9d4e2a7a0cea743ca6f4d6729439ceca6d7d064d",
+  "node": "v24.18.0",
+  "mode": "sandboxed disposable Chrome with worker instrumentation",
+  "before": {
+    "sourceCommit": "b2cfc1e50b327622a6f02092ebbce4a4509ebaa9",
+    "extensionSha256": "ca4ee37221633a935e052a676d10dbc5532a2e4abdb5884f38451067c18e1651",
+    "observations": [
+      {
+        "workerRestarted": true,
+        "selectionUnchanged": true,
+        "rows": {
+          "returned": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          },
+          "outside": {
+            "preserved": true,
+            "rules": 3,
+            "control": null,
+            "releaseOnly": false,
+            "saved": true
+          },
+          "partial": {
+            "preserved": true,
+            "rules": 2,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          },
+          "peer": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          }
+        }
+      },
+      {
+        "returnedHandback": true,
+        "partialHandback": true,
+        "releasedRules": 0,
+        "reads": {
+          "returned": true,
+          "outside": false,
+          "partial": true
+        }
+      },
+      {
+        "peerHandback": true,
+        "saves": 1,
+        "extraVisits": 0,
+        "draftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ]
+  },
+  "after": {
+    "extensionSource": "8fc6ea4e2522ac079df265b49b46c34b258b2711",
+    "observations": [
+      {
+        "workerRestarted": true,
+        "selectionUnchanged": true,
+        "rows": {
+          "returned": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "outside": {
+            "preserved": true,
+            "rules": 0,
+            "control": null,
+            "releaseOnly": false,
+            "saved": false
+          },
+          "partial": {
+            "preserved": true,
+            "rules": 2,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": true,
+            "saved": true
+          },
+          "peer": {
+            "preserved": true,
+            "rules": 3,
+            "control": "HUMAN_CONTROL",
+            "releaseOnly": false,
+            "saved": true
+          }
+        }
+      },
+      {
+        "returnedHandback": false,
+        "partialHandback": false,
+        "releasedRules": 0,
+        "reads": {
+          "returned": true,
+          "outside": true,
+          "partial": true
+        }
+      },
+      {
+        "peerHandback": true,
+        "saves": 1,
+        "extraVisits": 0,
+        "draftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ]
+  }
+}
