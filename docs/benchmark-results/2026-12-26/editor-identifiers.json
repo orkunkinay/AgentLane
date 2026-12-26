@@ -1,0 +1,182 @@
+{
+  "experiment": "experiments/staged-editor-comparison.mjs",
+  "before": "c18c1d7ddd0c790713dbf21773dfdd7c38d8d831",
+  "after": "152eb3d1740d63d83e6488f53f02bf44461bb39c",
+  "timeoutMs": 3000,
+  "node": "v24.18.0",
+  "arch": "arm64",
+  "binarySha256": {
+    "before": "760b266a0a8abcf7806cdc6a1cf4776bffa0841dafa40dc43e536938795b0847",
+    "after": "b4a16254e797c12f2cdf3f0764423e2770d3f5cac98ab417a10a2dbcdc18e13d"
+  },
+  "diagnostic": {
+    "recordedTinyExecutions": 150,
+    "failedTinyExecutions": 0,
+    "pressureLevels": [
+      2
+    ],
+    "ranges": {
+      "observe-baseline": {
+        "minMs": 39,
+        "maxMs": 351,
+        "count": 25
+      },
+      "observe-trace": {
+        "minMs": 59,
+        "maxMs": 891,
+        "count": 25
+      },
+      "hit-baseline": {
+        "minMs": 16,
+        "maxMs": 130,
+        "count": 25
+      },
+      "hit-trace": {
+        "minMs": 16,
+        "maxMs": 106,
+        "count": 25
+      },
+      "insert-baseline": {
+        "minMs": 9,
+        "maxMs": 347,
+        "count": 25
+      },
+      "insert-trace": {
+        "minMs": 9,
+        "maxMs": 167,
+        "count": 25
+      }
+    },
+    "maxSpawnMs": 398,
+    "maxLoopLagMs": 256,
+    "asciiTimeoutMs": 3076,
+    "lastCompletedStage": "framesetter creation",
+    "lastStageMsAfterEntry": 32
+  },
+  "cases": [
+    {
+      "corpus": "mixed",
+      "shapes": 20,
+      "trials": 100,
+      "different": 0,
+      "priorTimeouts": 0,
+      "candidateTimeouts": 0,
+      "matchedMs": {
+        "before": {
+          "pairs": 100,
+          "p50": 69,
+          "p95": 380
+        },
+        "after": {
+          "pairs": 100,
+          "p50": 57,
+          "p95": 408
+        }
+      }
+    },
+    {
+      "corpus": "words",
+      "shapes": 13,
+      "trials": 65,
+      "different": 0,
+      "priorTimeouts": 1,
+      "candidateTimeouts": 0,
+      "matchedMs": {
+        "before": {
+          "pairs": 64,
+          "p50": 63,
+          "p95": 1636
+        },
+        "after": {
+          "pairs": 64,
+          "p50": 51,
+          "p95": 191
+        }
+      },
+      "identifier65536": [
+        {
+          "request": 0,
+          "beforeMs": 2136,
+          "afterMs": 84,
+          "equal": true
+        },
+        {
+          "request": 1,
+          "beforeMs": 3059,
+          "afterMs": 1000,
+          "equal": null
+        },
+        {
+          "request": 2,
+          "beforeMs": 1636,
+          "afterMs": 50,
+          "equal": true
+        },
+        {
+          "request": 3,
+          "beforeMs": 2498,
+          "afterMs": 67,
+          "equal": true
+        },
+        {
+          "request": 4,
+          "beforeMs": 2021,
+          "afterMs": 121,
+          "equal": true
+        }
+      ]
+    },
+    {
+      "corpus": "words",
+      "shapes": 13,
+      "trials": 65,
+      "different": 0,
+      "priorTimeouts": 3,
+      "candidateTimeouts": 0,
+      "matchedMs": {
+        "before": {
+          "pairs": 62,
+          "p50": 63,
+          "p95": 208
+        },
+        "after": {
+          "pairs": 62,
+          "p50": 42,
+          "p95": 191
+        }
+      },
+      "identifier65536": [
+        {
+          "request": 0,
+          "beforeMs": 2041,
+          "afterMs": 261,
+          "equal": true
+        },
+        {
+          "request": 1,
+          "beforeMs": 3027,
+          "afterMs": 933,
+          "equal": null
+        },
+        {
+          "request": 2,
+          "beforeMs": 3006,
+          "afterMs": 299,
+          "equal": null
+        },
+        {
+          "request": 3,
+          "beforeMs": 3008,
+          "afterMs": 49,
+          "equal": null
+        },
+        {
+          "request": 4,
+          "beforeMs": 2695,
+          "afterMs": 34,
+          "equal": true
+        }
+      ]
+    }
+  ]
+}
