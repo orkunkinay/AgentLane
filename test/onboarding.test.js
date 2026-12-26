@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  appendFile,
   chmod,
   cp,
   mkdir,
@@ -194,11 +195,25 @@ test('personal setup resumes after missing bridge, prevents competing runs and r
     'Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json',
   );
   const runtime = join(f.fakeHome, '.agentlane');
+  // Count MCP process starts without changing its protocol or calls.
+  const starts = join(f.fakeHome, 'mcp-starts');
+  await appendFile(
+    join(f.checkout, 'src/mcp.js'),
+    '\nimport { appendFileSync } from "node:fs"; appendFileSync(' +
+      JSON.stringify(starts) +
+      ', "1");\n',
+  );
+
   assert.equal((await f.run('setup', ...ext)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal(await readFile(starts, 'utf8'), '1');
   const before = await readFile(host);
   assert.deepEqual((await f.run('setup', ...ext, '--dry-run')).result.changes, []);
   assert.deepEqual(JSON.parse(before).allowed_origins, ['chrome-extension://' + id + '/']);
-  assert.equal((await f.run('repair', ...ext)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal(
+    (await f.run('repair', ...ext, '--wait', '2')).problem.code,
+    'CHROME_ACTION_REQUIRED',
+  );
+  assert.equal(await readFile(starts, 'utf8'), '11');
   assert.deepEqual(await readFile(host), before);
   const owned = JSON.parse(await readFile(join(runtime, 'setup-codex.json')));
   assert.equal(owned.owned.host, sha(before));

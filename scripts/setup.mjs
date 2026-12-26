@@ -654,29 +654,35 @@ async function personal(opts, stage, preview, mutate, installDeps) {
       receipt.bridgeInUse = true;
       await save();
     }
-    await stage('verification', () =>
-      mcpVerify(false).catch(() =>
-        stop('MCP_START_FAILED', 'Run npm run doctor and inspect the configured Node executable.'),
-      ),
-    );
+    async function verifyBridge() {
+      try {
+        return await mcpVerify(true);
+      } catch (error) {
+        if (error.setup) throw error;
+        stop(
+          'MCP_START_FAILED',
+          'Run npm run doctor and check the Node executable and native host registration.',
+        );
+      }
+    }
+    // The status probe already checks discovery. Do not start another MCP
+    // process for that same check or while Chrome has no socket to answer.
+    const first = await stage('verification', verifyBridge);
     const result = await stage('permissions', async () => {
-      const deadline = Date.now() + Number(opts.wait) * 1000;
-      let check;
-      do {
-        try {
-          check = await mcpVerify(true);
-        } catch (error) {
-          if (error.setup) throw error;
-          stop(
-            'MCP_START_FAILED',
-            'Run npm run doctor and check the Node executable and native host registration.',
-          );
-        }
+      const deadline = performance.now() + Number(opts.wait) * 1000;
+      let check = first;
+      for (;;) {
         if (check.bridge && check.workspace === 'READY') return check;
         if (check.code === 'BROWSER_BRIDGE_UPGRADE_REQUIRED')
           stop(check.code, bridgeProblems.get(check.code));
-        if (Date.now() < deadline) await new Promise((done) => setTimeout(done, 1000));
-      } while (Date.now() < deadline);
+        const remaining = deadline - performance.now();
+        if (remaining <= 0) break;
+        await new Promise((done) => setTimeout(done, Math.min(1000, remaining)));
+        if (performance.now() >= deadline) break;
+        check = (await info(join(runtime, 'browser.sock')))
+          ? await verifyBridge()
+          : { bridge: false };
+      }
       if (bridgeProblems.has(check.code))
         stop(check.code, bridgeProblems.get(check.code), 'waiting');
       if (workspaceProblems.has(check.workspace))
