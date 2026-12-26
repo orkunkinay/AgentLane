@@ -23,6 +23,7 @@ import { regularReleaseFile, reviewedReleasePaths } from '../scripts/release-art
 const groups = {
   authority: [
     'emergency-stop',
+    'browser-stop-restart',
     'settings-authority',
     'browser-window-lookup --input',
     'browser-window-lookup --setup',
