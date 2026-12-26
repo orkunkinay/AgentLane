@@ -1,6 +1,7 @@
 # AgentLane improvement loop
 
-Start from the [current checkpoint](2026-12-26-recovery.md) and the
+Start from the [current checkpoint](2026-12-26-integration.md), the
+[recovery trials](2026-12-26-recovery.md) and the
 [baseline and first investigations](2026-12-26.md). Read the
 [previous iteration log](2026-12-10.md) for comparison commands and results.
 The [evidence log](../EVIDENCE.md)

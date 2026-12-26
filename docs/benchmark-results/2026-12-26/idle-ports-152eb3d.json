@@ -1,0 +1,42 @@
+{
+  "commit": "152eb3d1740d63d83e6488f53f02bf44461bb39c",
+  "extensionSha256": "c9f166824962b1b3f1c5cd30e37996dd5f164d7481609768cb77a183f32c1c4e",
+  "experiment": "experiments/browser-idle-recovery.mjs",
+  "mode": "headless",
+  "browser": "Chrome/159.0.8154.6",
+  "cycles": 15,
+  "idleMs": 60000,
+  "portEvery": 5,
+  "completed": true,
+  "verifiedRounds": 15,
+  "verifiedEffects": 30,
+  "physicalInput": "unmeasured",
+  "columns": [
+    "round",
+    "clientRestart",
+    "bridgeMs",
+    "recoveryMs",
+    "activeMs",
+    "elapsedMs",
+    "effects",
+    "processes",
+    "rssKiB"
+  ],
+  "rounds": [
+    [1, false, null, 134, 551, 72137, 2, 15, 1019088],
+    [2, false, null, 108, 698, 133047, 4, 15, 993056],
+    [3, true, null, 721, 1352, 194824, 6, 15, 1015296],
+    [4, false, null, 45, 630, 255647, 8, 15, 975072],
+    [5, false, 1484, 1717, 2420, 318298, 10, 15, 992896],
+    [6, true, null, 1164, 1841, 380610, 12, 15, 992112],
+    [7, false, null, 365, 1108, 441815, 14, 15, 981280],
+    [8, false, null, 259, 793, 502817, 16, 15, 966112],
+    [9, true, null, 1356, 2248, 565288, 18, 15, 990752],
+    [10, false, 1374, 1678, 2325, 627878, 20, 15, 986128],
+    [11, false, null, 170, 792, 688897, 22, 15, 970464],
+    [12, true, null, 775, 1278, 750327, 24, 15, 944544],
+    [13, false, null, 82, 528, 811143, 26, 15, 926768],
+    [14, false, null, 251, 616, 872020, 28, 15, 882256],
+    [15, true, 715, 975, 1342, 933539, 30, 15, 972096]
+  ]
+}

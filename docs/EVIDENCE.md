@@ -803,3 +803,11 @@ that disappeared on the next worker. With the corrected popup and session
 marker, the operator could stop, retry saving, release the old tab and
 reconnect only with fresh consent. Persistent refusal of all storage writes
 still requires manual review. See the [reproduction and paired results](rsi/2026-12-26-recovery.md#replacement-checkpoint-failure).
+
+## 2026-12-26 matched workloads and idle recovery
+
+Across 64 matched scenarios both builds preserved all 288 expected saves
+and the simulated user's draft. Five active clients took longer on the
+candidate in both series. A separate idle trial verified 120 rounds
+before cancellation. A shorter run finished all 15 rounds and final
+closes. See the [ordered measurements and limits](rsi/2026-12-26-integration.md).
