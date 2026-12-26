@@ -95,6 +95,30 @@ test('offline dry-run reports absent dependencies without invoking npm', async (
   });
 });
 
+test('dry-run detects a missing transitive runtime dependency', async (t) => {
+  const f = await fixture(t);
+  await rm(join(f.checkout, 'node_modules'));
+  const lock = JSON.parse(await readFile(join(f.checkout, 'package-lock.json')));
+  const direct = new Set(
+    Object.keys(lock.packages[''].dependencies).map((name) => 'node_modules/' + name),
+  );
+  const missing = Object.keys(lock.packages).find(
+    (path) =>
+      path && !direct.has(path) && !lock.packages[path].dev && !lock.packages[path].optional,
+  );
+  assert(missing);
+  for (const [path, entry] of Object.entries(lock.packages)) {
+    if (!path || path === missing) continue;
+    await mkdir(join(f.checkout, path), { recursive: true });
+    await writeFile(
+      join(f.checkout, path, 'package.json'),
+      JSON.stringify({ version: entry.version }),
+    );
+  }
+  const result = await f.run('setup', '--mode', 'sdk', '--offline', '--dry-run');
+  assert.equal(result.problem.code, 'DEPENDENCIES_MISSING');
+});
+
 test('dependency certificate and registry failures are classified with no raw diagnostics', async (t) => {
   const f = await fixture(t);
   await rm(join(f.checkout, 'node_modules'));

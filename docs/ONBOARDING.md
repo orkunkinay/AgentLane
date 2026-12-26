@@ -133,6 +133,11 @@ and production worker deployment are separate. Follow the
 [isolated engine](platform/ENGINE.md) and [deployment](platform/DEPLOYMENT.md)
 guides for production workers.
 
+Setup checks the installed versions of every required runtime package in the lockfile,
+including transitive dependencies. A partial installation reports missing dependencies
+during a dry run and is reinstalled by setup. Optional and development packages
+are outside this runtime check.
+
 A fresh checkout can install npm packages with lifecycle scripts disabled.
 `--offline` requires the complete lockfile's artifacts in the configured npm
 cache. Browser provisioning is separate and the installer makes no implicit

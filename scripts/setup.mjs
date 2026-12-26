@@ -180,10 +180,10 @@ function matches(entry, client) {
 async function dependencies(opts, mutate) {
   const lock = await json(join(root, 'package-lock.json'));
   async function installed() {
-    for (const name of Object.keys(lock.packages[''].dependencies || {})) {
-      const path = 'node_modules/' + name;
+    for (const [path, expected] of Object.entries(lock.packages)) {
+      if (!path || expected.dev || expected.optional) continue;
       const current = await json(join(root, path, 'package.json'));
-      if (current?.version !== lock.packages[path].version) return false;
+      if (current?.version !== expected.version) return false;
     }
     return true;
   }
