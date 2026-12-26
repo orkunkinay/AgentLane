@@ -12,12 +12,15 @@ import { Workspace } from '../src/workspace.js';
 
 const source = resolve(process.env.AGENTLANE_TEST_SOURCE ?? '.');
 const requirePriority = process.argv.includes('--require-priority');
+const synchronize = process.argv.includes('--synchronize');
+assert(!synchronize || requirePriority);
 const root = await mkdtemp(join(tmpdir(), 'al-handoff-admission-'));
 const directory = join(root, 'workspace');
 const control = join(root, 'control');
 const config = join(root, 'runtime.json');
 const preload = join(root, 'handoff-probe.mjs');
 const witness = join(root, 'request-attempt');
+const probeDone = join(root, 'probe-done');
 const registry = new ControlRegistry(control, true);
 const workspace = new Workspace(directory, [{ name: 'note', body: 'original' }]);
 const agent = new Client({ name: 'handoff-admission', version: '1' });
@@ -73,12 +76,46 @@ try {
   await writeFile(
     preload,
     `
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
+import timers from 'node:timers/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import { ControlRegistry } from ${JSON.stringify(pathToFileURL(join(source, 'src/control-registry.js')).href)};
 const request = ControlRegistry.prototype.requestHandoff;
+// Only the regression run parks the first pending retry. Charge all of the
+// wait to the real deadline. Leave the independent timeout case untouched.
+let nextRetry;
+const seen = new Set();
+const original = timers.setTimeout;
+if (${synchronize}) {
+  timers.setTimeout = async (...args) => {
+    if (!nextRetry || !args[2]?.signal || args[0] > 10) return original(...args);
+    const id = nextRetry;
+    nextRetry = undefined;
+    writeFileSync(${JSON.stringify(witness)}, id);
+    await original(...args);
+    const end = performance.now() + 3000;
+    while (id === 'aborted' || !existsSync(${JSON.stringify(probeDone)})) {
+      if (performance.now() >= end) throw Error('Assistance fixture did not release the retry.');
+      await original(5, undefined, args[2]);
+    }
+  };
+  syncBuiltinESMExports();
+}
 ControlRegistry.prototype.requestHandoff = function (...args) {
-  writeFileSync(${JSON.stringify(witness)}, args[2]);
-  return request.apply(this, args);
+  const id = args[2];
+  if (!${synchronize}) writeFileSync(${JSON.stringify(witness)}, id);
+  try {
+    return request.apply(this, args);
+  } catch (error) {
+    if (${synchronize} && (id === 'help' || id === 'aborted') &&
+        !seen.has(id) && error.details?.code === 'HANDOFF_OPERATIONS_PENDING') {
+      seen.add(id);
+      nextRetry = id;
+      // A deadline reached in requestHandoff can skip the retry entirely.
+      queueMicrotask(() => { nextRetry = undefined; });
+    }
+    throw error;
+  }
 };
 `,
   );
@@ -104,6 +141,7 @@ ControlRegistry.prototype.requestHandoff = function (...args) {
   assert.equal(workspace.read('note').version, 1);
   workspace.db.exec('ROLLBACK');
   locked = false;
+  if (synchronize) await writeFile(probeDone, '');
   const result = await handoff;
   const handoffMs = performance.now() - started;
   const activeResult = await active;
@@ -178,6 +216,7 @@ ControlRegistry.prototype.requestHandoff = function (...args) {
   }
   console.log(
     JSON.stringify({
+      synchronizedRetry: synchronize,
       handoffMs,
       publishedOnFirstRequest: !result.isError,
       publishedAfterSettlement: !published.isError,

@@ -30,9 +30,19 @@ test('a staged edit retries brief commit-fence contention within its original au
 });
 
 test('a saturated runtime returns a capacity receipt and releases slots after results settle', () => {
-  execFileSync(process.execPath, ['experiments/runtime-capacity.mjs', '--require-receipt'], {
-    timeout: 14000,
-  });
+  const output = execFileSync(
+    process.execPath,
+    ['experiments/runtime-capacity.mjs', '--require-receipt'],
+    {
+      encoding: 'utf8',
+      timeout: 14000,
+    },
+  );
+  const probe = JSON.parse(output);
+  assert.equal(probe.code, 'RUNTIME_CAPACITY');
+  assert.equal(probe.runningDuringProbe, 8);
+  assert.equal(probe.refusedEffectsBeforeRetry, 0);
+  assert.equal(probe.effectsAfterRecovery, 9);
 });
 
 test('assistance advances known history writes and waits on an uncertain or active action', () => {
@@ -48,13 +58,18 @@ test('assistance advances known history writes and waits on an uncertain or acti
 });
 
 test('assistance reserves an adapter briefly and releases it on timeout or cancellation', () => {
-  execFileSync(
+  const output = execFileSync(
     process.execPath,
-    ['experiments/runtime-handoff-admission.mjs', '--require-priority'],
+    ['experiments/runtime-handoff-admission.mjs', '--require-priority', '--synchronize'],
     {
+      encoding: 'utf8',
       timeout: 14000,
     },
   );
+  const probe = JSON.parse(output);
+  assert.equal(probe.synchronizedRetry, true);
+  assert.equal(probe.competingRefused, 6);
+  assert(probe.publishedAfterSettlement && probe.gateReleasedOnTimeoutAndAbort);
 });
 
 test('runtime reports failed control registration without advertising adapter access', async (t) => {

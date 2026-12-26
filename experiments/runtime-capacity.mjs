@@ -83,10 +83,7 @@ Client.prototype.callTool = async function (request, ...args) {
 };
 `,
   );
-  await connect(agent, ['--import', preload]);
-  await waitFor(() => registry.list().length === 1);
-  const [{ id }] = registry.list();
-  await connect(peer);
+  await Promise.all([connect(agent, ['--import', preload]), connect(peer)]);
   await waitFor(() => registry.list().length === 2);
 
   for (const name of names.slice(0, 8)) {
@@ -101,7 +98,15 @@ Client.prototype.callTool = async function (request, ...args) {
   }
   const drained = Promise.all(edits);
   drained.catch(() => {});
-  await waitFor(() => registry.history(id).filter((row) => row.outcome === 'running').length === 8);
+  // Registration order is arbitrary. Only the edited connection can hold
+  // eight admitted operations while their workspace receipts are withheld.
+  const saturatedConnections = registry
+    .list()
+    .filter(
+      ({ id }) => registry.history(id).filter((row) => row.outcome === 'running').length === 8,
+    );
+  assert.equal(saturatedConnections.length, 1);
+  const [{ id }] = saturatedConnections;
   assert(names.slice(0, 8).every((name) => workspace.read(name).version === 2));
 
   const started = performance.now();
