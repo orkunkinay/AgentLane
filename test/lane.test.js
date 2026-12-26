@@ -2412,6 +2412,133 @@ function observeRuleTargets(f) {
   };
 }
 
+test('a reconciled tab moved during the target check rejects debugger attachment', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const owner = f.lane.sessions.get('a');
+  Object.assign(owner, { detached: true, reconciled: true, detachReason: 'target_closed' });
+  const api = f.lane.api.debugger;
+  api.sendCommand = async ({ tabId }, method) => {
+    assert.equal(method, 'Page.enable');
+    f.tabs.get(tabId).windowId = 99;
+    throw Error('Not attached');
+  };
+  let attempts = 0;
+  api.attach = async () => attempts++;
+  await assert.rejects(f.run('a', 'screenshot'), /moved outside/);
+  assert.equal(attempts, 0);
+  assert.equal(f.tabs.get(1).windowId, 99);
+  assert.equal(f.lane.sessions.size, 0);
+});
+
+test('opening cannot attach a debugger to a tab moved while its rules were installing', async () => {
+  const f = fixture();
+  const targets = observeRuleTargets(f);
+  const install = f.lane.safety.installRules.bind(f.lane.safety);
+  f.lane.safety.installRules = async (tabId, ...args) => {
+    await install(tabId, ...args);
+    f.tabs.get(tabId).windowId = 99;
+  };
+  let attempts = 0;
+  f.lane.api.debugger.attach = async () => attempts++;
+  await assert.rejects(f.run('a', 'open', { url: 'https://example.com/' }), /moved outside/);
+  assert.equal(attempts, 0);
+  assert.equal(f.tabs.get(1).windowId, 99);
+  assert.equal(f.lane.sessions.size, 0);
+  assert.deepEqual(await targets(), []);
+  assert(!f.calls.length);
+});
+
+test('a debugger attachment that finishes after movement cannot outlive its owner', async () => {
+  const f = fixture();
+  let attached = false;
+  f.lane.api.debugger.attach = async ({ tabId }) => {
+    f.tabs.get(tabId).windowId = 99;
+    assert(f.lane.tabDetached(tabId));
+    attached = true;
+  };
+  f.lane.api.debugger.detach = async () => {
+    if (!attached) throw Error('No attachment yet');
+    attached = false;
+  };
+  await assert.rejects(f.run('a', 'open', { url: 'https://example.com/' }));
+  assert(!attached);
+  assert.equal(f.tabs.get(1).windowId, 99);
+  assert.equal(f.lane.sessions.size, 0);
+  assert(!f.calls.length);
+});
+
+for (const outcome of ['transient', 'persistent', 'new owner']) {
+  test('retired debugger cleanup is bounded after a failure with ' + outcome, async () => {
+    const f = fixture();
+    await f.run('a', 'open', { url: 'https://example.com/' });
+    await f.run('b', 'open', { url: 'https://example.com/' });
+    const attempts = [];
+    f.lane.api.debugger.detach = async ({ tabId }) => {
+      attempts.push(tabId);
+      if (outcome === 'new owner') f.lane.sessions.set('other', { tabId });
+      if (attempts.length === 1 || outcome === 'persistent') throw Error('Detach failed');
+    };
+    f.tabs.get(1).windowId = 99;
+    assert(f.lane.tabDetached(1));
+    assert(!f.lane.sessions.has('a'));
+    await new Promise((done) => setImmediate(done));
+    assert.deepEqual(attempts, outcome === 'new owner' ? [1] : [1, 1]);
+    assert.equal(f.tabs.get(1).windowId, 99);
+    assert(f.lane.sessions.has('b'));
+  });
+}
+
+test('a pending rule retirement cannot strip guards from a current owner', async () => {
+  const f = fixture();
+  const targets = observeRuleTargets(f);
+  await f.run('a', 'open', { url: 'https://example.com/' });
+  const api = f.lane.api.declarativeNetRequest;
+  const get = api.getSessionRules;
+  api.getSessionRules = async () => {
+    const rules = await get();
+    f.lane.sessions.set('different', { tabId: 1 });
+    return rules;
+  };
+  assert(f.lane.tabDetached(1));
+  assert.deepEqual(await targets(), [1, 1, 1]);
+  assert(f.lane.sessions.has('different'));
+});
+
+for (const stage of ['query', 'remove', 'lost response']) {
+  test('retiring an owner retries only its rule cleanup after a failed ' + stage, async () => {
+    const f = fixture();
+    const targets = observeRuleTargets(f);
+    await f.run('a', 'open', { url: 'https://example.com/' });
+    await f.run('b', 'open', { url: 'https://example.com/' });
+    const api = f.lane.api.declarativeNetRequest;
+    const get = api.getSessionRules;
+    const update = api.updateSessionRules;
+    let queries = 0,
+      removals = 0;
+    api.getSessionRules = async () => {
+      queries++;
+      if (stage === 'query' && queries === 1) throw Error('Query unavailable');
+      return get();
+    };
+    api.updateSessionRules = async (changes) => {
+      removals++;
+      if (stage === 'remove' && removals === 1) throw Error('Update unavailable');
+      await update(changes);
+      if (stage === 'lost response' && removals === 1) throw Error('Receipt unavailable');
+    };
+    f.tabs.get(1).windowId = 99;
+    assert(f.lane.tabDetached(1));
+    assert.deepEqual(await targets(), [2, 2, 2]);
+    assert.equal(queries, 2);
+    assert.equal(removals, stage === 'remove' ? 2 : 1);
+    assert.equal(f.tabs.get(1).windowId, 99);
+    assert.equal(f.lane.sessions.size, 1);
+    assert(!f.lane.tabDetached(1));
+    assert(f.lane.sessions.has('b'));
+  });
+}
+
 for (const during of ['input', 'command', 'status'])
   test(
     'a move seen by ' + during + ' before detach revokes the owner and only its browser rules',

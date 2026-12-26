@@ -845,13 +845,17 @@ chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
   lane.tabActivated(tabId, windowId);
   if (windowId === lane.windowId) notifySetup();
 });
-chrome.tabs.onDetached.addListener((tabId) => {
-  lane.tabDetached(tabId);
+function retireTab(tabId) {
+  if (!lane.tabDetached(tabId)) return;
   lane.checkpoint().catch(() => {});
   notifySetup();
-});
+}
+chrome.tabs.onDetached.addListener(retireTab);
+// A Chrome replacement has its own identity. It never inherits the old
+// debugger, observation, setup offer or browser-session witness.
+chrome.tabs.onReplaced.addListener((_added, removed) => retireTab(removed));
 chrome.tabs.onRemoved.addListener((tabId) => {
-  if (!lane.tabDetached(tabId)) lane.safety.removeRules(tabId).catch(() => {});
+  if (!lane.tabDetached(tabId)) lane.safety.retireRules(tabId).catch(() => {});
   lane.checkpoint().catch(() => {});
   notifySetup();
 });

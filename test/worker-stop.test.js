@@ -56,7 +56,17 @@ function fixture(t) {
       },
     },
     debugger: { onEvent: ignore, onDetach: ignore },
-    tabs: { onActivated: ignore, onDetached: ignore, onRemoved: ignore, onUpdated: ignore },
+    tabs: {
+      onActivated: ignore,
+      onDetached: ignore,
+      onRemoved: ignore,
+      onUpdated: ignore,
+      onReplaced: {
+        addListener(handler) {
+          this.emit = handler;
+        },
+      },
+    },
     windows: { onRemoved: ignore, onFocusChanged: ignore, onBoundsChanged: ignore },
   };
   t.after(() => {
@@ -305,4 +315,67 @@ test('setup must not show a moved tab title or offer its controls before detach 
   assert.equal(state.activeSessions, 0);
   assert.equal(lane.sessions.size, 0);
   assert.deepEqual(f.session.continuity.owners, []);
+});
+
+test('a replaced tab loses its witness without granting authority over the replacement', async (t) => {
+  const f = fixture(t);
+  const lane = await f.boot();
+  await f.settled();
+  lane.configure(7, ['https://fixture.test']);
+  for (const [session, tabId] of [
+    ['old', 9],
+    ['peer', 10],
+  ]) {
+    lane.sessions.set(session, {
+      session,
+      generation: lane.generation,
+      control: 'AGENT_CONTROL',
+      access: 'interact',
+      persistent: true,
+      tabId,
+      surfaceId: randomUUID(),
+      controlEpoch: 3,
+      frame: 'usable',
+    });
+  }
+  const old = lane.sessions.get('old');
+  const peer = lane.sessions.get('peer');
+  const detached = [],
+    removed = [];
+  chrome.debugger.getTargets = async () =>
+    [9, 10, 11].map((tabId) => ({
+      tabId,
+      type: 'page',
+      id: 'target-' + tabId,
+    }));
+  chrome.debugger.detach = async ({ tabId }) => detached.push(tabId);
+  chrome.declarativeNetRequest = {
+    async getSessionRules() {
+      return [9, 10, 11].map((id) => ({ id, condition: { tabIds: [id] } }));
+    },
+    async updateSessionRules({ removeRuleIds }) {
+      removed.push(...removeRuleIds);
+    },
+  };
+  await lane.checkpoint();
+  assert.equal(f.session.continuity.owners.length, 2);
+  const saved = Promise.withResolvers();
+  const set = chrome.storage.session.set;
+  chrome.storage.session.set = async (data) => {
+    await set(data);
+    saved.resolve();
+  };
+  chrome.tabs.onReplaced.emit?.(11, 9);
+  assert(!lane.sessions.has('old'));
+  assert.equal(old.frame, null);
+  assert.deepEqual([...lane.sessions.values()], [peer]);
+  assert.equal(peer.frame, 'usable');
+  await saved.promise;
+  await lane.safety.rulesTail;
+  assert.deepEqual(
+    f.session.continuity.owners.map((s) => s.tabId),
+    [10],
+  );
+  assert.deepEqual(removed, [9]);
+  assert.deepEqual(detached, [9]);
 });

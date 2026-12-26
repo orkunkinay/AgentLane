@@ -442,10 +442,9 @@ export class Lane {
           await this.command(s, 'Page.enable');
         } catch (error) {
           if (!/not attached/i.test(error.message)) throw error;
-          this.assertOwner(s);
-          await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
+          await this.attachDebugger(s);
         }
-      } else await this.api.debugger.attach({ tabId: s.tabId }, '1.3');
+      } else await this.attachDebugger(s);
       s.detached = false;
       s.reconciled = false;
       this.invalidate(s.tabId, 'Debugger target reattached');
@@ -480,6 +479,34 @@ export class Lane {
         // Retry only that documented refusal, never uncertain page input.
         if (attempt === 19 || !/Tabs cannot be edited right now/.test(e.message)) throw e;
         await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+    }
+  }
+  async attachDebugger(s) {
+    this.assertOwner(s);
+    await this.lookupTab(s, { required: true });
+    this.assertOwner(s);
+    const target = { tabId: s.tabId };
+    await this.api.debugger.attach(target, '1.3');
+    // A move can retire the owner before Chrome finishes attaching. Its
+    // first detach could then have found no debugger. Do not detach a new
+    // owner if control of this exact tab changed in the meantime.
+    if (this.sessions.get(s.session) !== s) await this.retireDebugger(s.tabId);
+    this.assertOwner(s);
+  }
+  ownsTab(tabId) {
+    return [...this.sessions.values()].some((owner) => owner.tabId === tabId);
+  }
+  async retireDebugger(tabId) {
+    // Fetch interception can stall a moved page if Chrome rejects detach.
+    // Retry only this cleanup, once, while the tab has no owner.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (this.ownsTab(tabId)) return;
+      try {
+        await this.api.debugger.detach({ tabId });
+        return;
+      } catch {
+        // The target can also have already closed or detached.
       }
     }
   }
@@ -1112,8 +1139,8 @@ export class Lane {
       s.controlEpoch++;
       clearObservation(s);
       this.sessions.delete(session);
-      this.api.debugger.detach({ tabId }).catch(() => {});
-      this.safety.removeRules(tabId).catch(() => {});
+      void this.retireDebugger(tabId);
+      this.safety.retireRules(tabId).catch(() => {});
       return true;
     }
     return false;
@@ -1546,8 +1573,7 @@ export class Lane {
       try {
         this.assertOwner(s);
         await this.safety.installRules(tab.id, scope?.origin, scope?.urls);
-        this.assertOwner(s);
-        await this.api.debugger.attach({ tabId: tab.id }, '1.3');
+        await this.attachDebugger(s);
         await this.prepareTarget(s);
         await this.tabEdit(
           () => this.api.tabs.update(tab.id, { autoDiscardable: false }),
@@ -1584,7 +1610,7 @@ export class Lane {
         }
         this.sessions.delete(session);
         if (current) await this.api.tabs.remove(tab.id).catch(() => {});
-        await this.safety.removeRules(tab.id).catch(() => {});
+        await this.safety.retireRules(tab.id).catch(() => {});
         await this.checkpoint();
         throw e;
       }

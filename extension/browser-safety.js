@@ -48,6 +48,18 @@ export class BrowserSafety {
   removeRules(tabId) {
     return this.rules(() => this.remove(tabId));
   }
+  retireRules(tabId) {
+    // The owner is gone, so there is no release handle for a human retry.
+    // Acknowledge a lost reply by listing again. Never replay a saved set of
+    // rule IDs, which can be reused by a later installation.
+    return this.rules(async () => {
+      try {
+        await this.remove(tabId, { retired: true });
+      } catch {
+        await this.remove(tabId, { retired: true });
+      }
+    });
+  }
   async install(tabId, origin, urls) {
     const mode = origin ? 'selected' : this.lane.mode,
       origins = origin ? [origin] : this.lane.origins;
@@ -100,12 +112,12 @@ export class BrowserSafety {
       ],
     });
   }
-  async remove(tabId) {
+  async remove(tabId, { retired = false } = {}) {
     const api = this.lane.api.declarativeNetRequest;
     const rules = await api.getSessionRules();
-    await api.updateSessionRules({
-      removeRuleIds: rules.filter((r) => r.condition.tabIds?.includes(tabId)).map((r) => r.id),
-    });
+    if (retired && this.lane.ownsTab(tabId)) return;
+    const removeRuleIds = rules.filter((r) => r.condition.tabIds?.includes(tabId)).map((r) => r.id);
+    if (removeRuleIds.length) await api.updateSessionRules({ removeRuleIds });
   }
   async prepare(s) {
     if (!s.childSessionId) this.children.delete(s);
