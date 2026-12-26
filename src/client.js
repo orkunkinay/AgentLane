@@ -54,6 +54,7 @@ function requestLine(request) {
 
 export class BrowserClient {
   #queue;
+  #lifetime = new AbortController();
 
   captureAdmission() {
     return this.#queue && { ...this.#queue };
@@ -109,6 +110,7 @@ export class BrowserClient {
     });
   }
   async connect(signal) {
+    signal = signal ? AbortSignal.any([signal, this.#lifetime.signal]) : this.#lifetime.signal;
     requireUncancelled(signal);
     if (this.connectionAttempt) return this.connectionAttempt;
     if (this.socket && !this.socket.destroyed && this.socket.readyState === 'open') return;
@@ -301,6 +303,7 @@ export class BrowserClient {
     return this.connectionAttempt;
   }
   async connectForOpen(signal) {
+    signal = signal ? AbortSignal.any([signal, this.#lifetime.signal]) : this.#lifetime.signal;
     const deadline = performance.now() + bridgeRecoveryMs;
     let interval = 100;
     while (!signal?.aborted) {
@@ -322,9 +325,12 @@ export class BrowserClient {
       }
       interval = Math.min(interval * 2, 1000);
     }
+    requireUncancelled(signal);
   }
   async call(op, args = {}, options = {}) {
-    const { signal } = options;
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, this.#lifetime.signal])
+      : this.#lifetime.signal;
     requireUncancelled(signal);
     if (this.callInProgress) throw Error('Concurrent actions are not supported on one session');
     const guarded = browserPauseRequired(op);
@@ -464,6 +470,11 @@ export class BrowserClient {
     }
   }
   close() {
+    // Cancel work admitted before this close, including recovery sleeps. A
+    // subsequent explicit call can still establish a fresh connection.
+    const lifetime = this.#lifetime;
+    this.#lifetime = new AbortController();
+    lifetime.abort();
     this.socket?.destroy();
   }
 }

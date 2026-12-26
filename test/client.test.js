@@ -523,3 +523,32 @@ test('an oversized grant is refused locally after hello without sending the tick
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('closing a dispatched action preserves its unknown outcome without replay', async () => {
+  await mkdir(dir, { mode: 0o700 });
+  const client = new BrowserClient();
+  const seen = [];
+  const server = net.createServer((socket) =>
+    socket.on('data', (chunk) => {
+      const request = JSON.parse(chunk.toString());
+      seen.push(request.op);
+      if (request.op === '__hello') {
+        socket.write(JSON.stringify({ id: request.id, result: { protocol: 2 } }) + '\n');
+      } else client.close();
+    }),
+  );
+  await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+  try {
+    await assert.rejects(
+      client.call('click'),
+      (error) =>
+        error.details.code === 'OPERATION_OUTCOME_UNKNOWN' &&
+        error.details.mayHaveExecuted === true,
+    );
+    assert.deepEqual(seen, ['__hello', 'click']);
+  } finally {
+    client.close();
+    await new Promise((resolve) => server.close(resolve));
+    await rm(dir, { recursive: true, force: true });
+  }
+});
