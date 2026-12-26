@@ -14,6 +14,20 @@ async function readRecoveryEvidence(read) {
   return null;
 }
 
+// A failed checkpoint cannot grant any new authority. The much smaller
+// exclusion record refers only to targets in the existing witness.
+async function persistVeto(store, veto) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await store.set({ continuityVeto: veto });
+      return true;
+    } catch {
+      // Replacing the same deny-only record is idempotent.
+    }
+  }
+  return false;
+}
+
 // A failed startup can still receive move events until Chrome terminates
 // the worker. Keep only vetoes against existing witnesses. If the witness
 // itself was unreadable, a single bit excludes the whole uncertain set.
@@ -48,17 +62,8 @@ export class StartupLosses {
     // Serialize growing sets. Never replace the saved stop flag or publish
     // a fresh owner when startup couldn't finish checking browser state.
     this.writes = this.writes.then(async () => {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          await this.store.set({ continuityVeto: veto });
-          this.writeFailed = false;
-          return;
-        } catch {
-          // Replacing the same deny-only record is idempotent.
-        }
-      }
-      this.writeFailed = true;
-      if (this.pendingCount === count) this.pendingCount = 0;
+      this.writeFailed = !(await persistVeto(this.store, veto));
+      if (this.writeFailed && this.pendingCount === count) this.pendingCount = 0;
     });
     return this.writes;
   }
@@ -73,6 +78,30 @@ export class Continuity {
     this.environment = environment;
     this.policy = policy;
     this.tail = Promise.resolve();
+  }
+  async excludeChangedOwners(snapshot) {
+    // Keep prior exclusions through repeated failures. Only a successful
+    // full replacement can clear them. Never infer a new owner from a tab ID.
+    if (this.veto !== true) {
+      const excluded = new Set(this.veto);
+      for (const saved of this.witness?.owners ?? []) {
+        const current = snapshot.owners.find((s) => s.session === saved.session);
+        if (
+          !current ||
+          current.tabId !== saved.tabId ||
+          current.surfaceId !== saved.surfaceId ||
+          (current.target && current.target !== saved.target) ||
+          (current.failed && !saved.failed) ||
+          (current.releaseOnly && !saved.releaseOnly) ||
+          (current.releasePending && !saved.releasePending) ||
+          (current.access === 'observe' && saved.access !== 'observe')
+        )
+          excluded.add(saved.target);
+      }
+      if (!excluded.size) return true;
+      this.veto = [...excluded];
+    }
+    return persistVeto(this.api.storage.session, this.veto);
   }
   save() {
     const lane = this.lane;
@@ -102,19 +131,27 @@ export class Continuity {
         })),
     };
     const next = this.tail.then(async () => {
-      const targets = snapshot.owners.length ? await this.api.debugger.getTargets() : [];
-      snapshot.owners = snapshot.owners
-        .map((s) => ({
-          ...s,
-          target: targets.find((t) => t.tabId === s.tabId && t.type === 'page')?.id,
-        }))
-        .filter((s) => s.target);
-      await this.api.storage.session.set({ continuity: snapshot, continuityVeto: null });
+      try {
+        const targets = snapshot.owners.length ? await this.api.debugger.getTargets() : [];
+        snapshot.owners = snapshot.owners
+          .map((s) => ({
+            ...s,
+            target: targets.find((t) => t.tabId === s.tabId && t.type === 'page')?.id,
+          }))
+          .filter((s) => s.target);
+        await this.api.storage.session.set({ continuity: snapshot, continuityVeto: null });
+        this.witness = snapshot;
+        this.veto = undefined;
+      } catch {
+        lane.failed =
+          'Chrome could not save the browser session. Review the held tabs before reconnecting.';
+        if (!(await this.excludeChangedOwners(snapshot)))
+          lane.failed =
+            'Chrome could not save the recovery record. Stop access and review the tabs before restarting.';
+        throw Error(lane.failed);
+      }
     });
-    this.tail = next.catch(() => {
-      lane.failed =
-        'Could not persist browser-session ownership witness; release/review owned tabs.';
-    });
+    this.tail = next.catch(() => {});
     return next;
   }
   async restore(losses) {
@@ -139,8 +176,10 @@ export class Continuity {
       this.policy &&
       (snapshot.mode !== this.policy.mode ||
         JSON.stringify(snapshot.origins) !== JSON.stringify(this.policy.websites))
-    )
+    ) {
+      this.veto = true;
       return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
+    }
     const sessions = new Set(),
       tabs = new Set();
     for (const owner of snapshot.owners) {
@@ -169,11 +208,14 @@ export class Continuity {
     }
     if (!Number.isInteger(snapshot.windowId) || snapshot.windowId < 0)
       return { level: 'SAFE_FAILURE', restored: 0 };
+    this.witness = snapshot;
     if (losses) losses.witness = snapshot;
     const veto = stored.continuityVeto;
     if (veto != null) {
+      this.veto = [];
       for (const owner of snapshot.owners) {
         if (!Array.isArray(veto) || veto.includes(owner.target)) {
+          this.veto.push(owner.target);
           losses ??= { tabs: new Set(), windows: new Set() };
           losses.tabs.add(owner.tabId);
         }

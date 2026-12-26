@@ -49,10 +49,14 @@ If startup fails after a move, the next worker must still exclude
 the target. The failed worker records only affected target identifiers
 from its existing witness in Chrome session memory. If it cannot read
 the witness, a single flag disqualifies all saved owners. No unrelated
-tab IDs enter this record. A subsequent successful checkpoint clears it.
-Tabs missing the evidence needed for restoration are also removed from
-the saved ownership record. If Chrome repeatedly refuses the recovery
-write, stop browser access and review the tabs before restarting.
+tab IDs enter this record. If a replacement checkpoint fails during
+startup or normal use, the worker also excludes older records for
+missing, changed or newly restricted owners. Each failure preserves
+earlier exclusions until a successful full checkpoint replaces the
+witness. This can cost a release handle when the browser cannot save
+its restricted state. The tab stays open. If Chrome repeatedly refuses
+the recovery write, stop browser access and review the tabs before
+restarting. A worker restart cannot enforce an unsaved exclusion.
 
 Cold restoration makes at most two attempts per unavailable metadata
 read. A live tab with its exact target, matching window ID and existing

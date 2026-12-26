@@ -841,3 +841,144 @@ for (const source of ['tab', 'target', 'guard', 'window ID']) {
     },
   );
 }
+
+for (const source of ['targets', 'session', 'partial policy', 'window identity']) {
+  test(
+    'failed replacement checkpoint at ' + source + ' cannot restore a previous handback',
+    async (t) => {
+      const { f } = await savedPair(t);
+      const begin = f.blockStartup();
+      const worker = await f.boot();
+      const getTab = chrome.tabs.get,
+        getTargets = chrome.debugger.getTargets,
+        set = chrome.storage.session.set,
+        getRules = chrome.declarativeNetRequest.getSessionRules,
+        getWindow = chrome.windows.get;
+      let failures = 0,
+        reads = 0;
+      if (source === 'window identity') chrome.windows.get = async () => ({ id: 17 });
+      else if (source === 'partial policy') {
+        chrome.declarativeNetRequest.getSessionRules = async () =>
+          (await getRules()).filter(
+            (rule) => !(rule.condition.tabIds.includes(9) && rule.action.type === 'block'),
+          );
+      } else chrome.tabs.get = async (id) => (id === 9 ? undefined : getTab(id));
+      const fail = () => {
+        failures++;
+        throw Error('PRIVATE_CHECKPOINT_DETAILS');
+      };
+      if (source === 'targets') {
+        chrome.debugger.getTargets = async () => (++reads === 1 ? getTargets() : fail());
+      } else chrome.storage.session.set = async (data) => (data.continuity ? fail() : set(data));
+      begin();
+      const status = await f.settled();
+      assert(failures > 0);
+      assert.equal(worker.documentConsent, false);
+      assert(!worker.sessions.has('old') || worker.sessions.get('old').releaseOnly);
+      // A lost owner no longer receives this event. Its tab and original
+      // debugger target are back in the same window by the following boot.
+      if (source === 'targets' || source === 'session')
+        chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+      chrome.tabs.get = getTab;
+      chrome.debugger.getTargets = getTargets;
+      chrome.storage.session.set = set;
+      chrome.declarativeNetRequest.getSessionRules = getRules;
+      chrome.windows.get = getWindow;
+      const retry = await f.boot();
+      await f.settled();
+      assert(
+        !retry.sessions.has('old') || retry.sessions.get('old').releaseOnly,
+        'previous handback revived',
+      );
+      assert.equal(retry.sessions.has('peer'), source !== 'window identity');
+      assert(!JSON.stringify(status).includes('PRIVATE_CHECKPOINT_DETAILS'));
+      assert.match(status.error, /could not save|persist/i);
+      assert.equal(f.session.continuityVeto, null);
+      assert.equal(f.connections, 0);
+    },
+  );
+}
+
+for (const attempt of [1, 2]) {
+  test(
+    'live move remains retired when veto write ' + attempt + ' succeeds after a failed checkpoint',
+    async (t) => {
+      const { f } = await savedPair(t);
+      const active = await f.boot();
+      await f.settled();
+      const set = chrome.storage.session.set;
+      const update = chrome.declarativeNetRequest.updateSessionRules;
+      let writes = 0;
+      chrome.storage.session.set = async (data) => {
+        if (data.continuity) throw Error('PRIVATE_CHECKPOINT_DETAILS');
+        assert.deepEqual(data, { continuityVeto: ['target-9'] });
+        if (++writes < attempt) throw Error('PRIVATE_RETRY_DETAILS');
+        return set(data);
+      };
+      // A simultaneous guard removal failure means the prior rules still
+      // look valid at restart. Recovery must rely on the recorded veto.
+      chrome.declarativeNetRequest.updateSessionRules = async () => {
+        throw Error('fixture');
+      };
+      chrome.tabs.onDetached.emit(9, { oldWindowId: 7 });
+      await active.safety.rulesTail;
+      await new Promise((resolve) => setImmediate(resolve));
+      assert(!active.sessions.has('old'));
+      assert(active.failed);
+      chrome.storage.session.set = set;
+      chrome.declarativeNetRequest.updateSessionRules = update;
+      const retry = await f.boot();
+      await f.settled();
+      assert.deepEqual([...retry.sessions.keys()], ['peer']);
+      assert.equal(writes, attempt);
+      assert.equal(f.session.continuityVeto, null);
+    },
+  );
+}
+
+test('multiple failed checkpoints keep earlier exclusions until the next complete save', async (t) => {
+  const { f } = await savedPair(t);
+  const held = await f.boot();
+  await f.settled();
+  const set = chrome.storage.session.set;
+  const written = [];
+  chrome.storage.session.set = async (data) => {
+    if (data.continuity) throw Error('PRIVATE_STATE');
+    written.push(structuredClone(data));
+    return set(data);
+  };
+  const old = held.sessions.get('old');
+  old.access = 'observe';
+  await assert.rejects(held.checkpoint(), /could not save/);
+  old.access = 'interact';
+  held.sessions.delete('peer');
+  await assert.rejects(held.checkpoint(), /could not save/);
+  assert.deepEqual(written, [
+    { continuityVeto: ['target-9'] },
+    { continuityVeto: ['target-9', 'target-10'] },
+  ]);
+  chrome.storage.session.set = set;
+  const restored = await f.boot();
+  await f.settled();
+  assert.equal(restored.sessions.size, 0);
+  assert.equal(f.session.continuityVeto, null);
+  assert.equal(f.connections, 0);
+});
+
+test('uncertain recovery after two denied fallback writes reports the need for manual review', async (t) => {
+  const { f } = await savedPair(t);
+  const worker = await f.boot();
+  await f.settled();
+  worker.sessions.delete('old');
+  let refusals = 0;
+  chrome.storage.session.set = async () => {
+    refusals++;
+    throw Error('PRIVATE_STORAGE_FAILURE');
+  };
+  await assert.rejects(worker.checkpoint(), /Stop access and review/);
+  assert.equal(refusals, 3);
+  assert(!worker.failed.includes('PRIVATE_'));
+  assert.equal(f.session.continuityVeto, null);
+  assert.equal((await f.settled()).needsReload, true);
+  // No receipt was saved. This result cannot establish restart safety.
+});
