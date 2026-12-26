@@ -354,7 +354,7 @@ const x = z.number().min(0).max(1099);
 const y = z.number().min(0).max(759);
 tool(
   'lane_open',
-  'Open with a URL to create a tab. Status shows your current surface, control state and tabs explicitly offered by the human. Adopt with offerId and a task URL on the same origin; adoption keeps the exact page without navigating. Handoff with a reason pauses your tab. For a documented relying-party completion page, returnOnSignIn enables verified automatic return after the operator completes sign-in and leaves the lane. Wait with surfaceId and interventionId from the handoff receipt to detect explicit Chrome handback (20 seconds by default). Release disconnects a recoverable browser session while leaving its tab and MCP process open. Resume reconciles only the surviving tab. After handback or recovery, take a fresh screenshot and verify the website before input. Never replay interrupted actions.',
+  'Supply url to create a tab. Use action status to inspect your surface, control and explicit offers. Use action adopt with offerId and a same-origin task URL to keep the offered page without navigating. Use handoff with reason to pause for a human. Only set returnOnSignIn for a documented sign-in completion page. Use wait with the exact surfaceId and interventionId to detect handback (1–25 seconds, default 20). Keep the receipt on waiting or RESOURCE_BUSY. Release disconnects a recoverable session but keeps the tab and MCP process. Resume reconciles only the surviving tab. Verify a fresh screenshot before input. Never replay interrupted actions.',
   {
     action: z.enum(['open', 'status', 'adopt', 'handoff', 'wait', 'resume', 'release']).optional(),
     url: z.string().url().optional(),
@@ -379,7 +379,7 @@ tool(
 );
 tool(
   'lane_click',
-  'Click a coordinate observed in your latest screenshot. Choose hover to move the renderer pointer without pressing a button. For HTML drag and drop supply drag, origin, endX and endY. For a visible same-origin text download link supply downloadText and origin. For binary data choose downloadBytes (up to 64 KiB). Use followHere and origin to open a visible link in the existing owned tab, including links normally targeting another window.',
+  'Use coordinates from a fresh screenshot. Omitting gesture means click. Set gesture to hover to move without pressing. For drag, supply origin, endX and endY. For downloadText or downloadBytes, supply origin and point to a visible same-origin download link (64 KiB maximum). For followHere, supply origin to follow a visible link in this tab. Use the exact source origin without a path for those document gestures. Omit origin for plain clicks and hover.',
   {
     frame,
     x,
@@ -395,7 +395,7 @@ tool(
 );
 tool(
   'lane_type',
-  'Insert text into the focused field. For a user-authorized text file upload, supply file with a visible top-level file input coordinate, filename and exact recipient origin. For up to 64 KiB of binary data supply canonical file.base64 and empty text. The site can immediately consume the supplied file.',
+  'Insert text in the focused field. For an authorized upload supply file with name, exact recipient origin without a path, and the x and y of a visible top-level file input. Supply the file contents in text or use canonical file.base64 (up to 64 KiB) with empty text. Local paths are refused. The site can receive the file immediately.',
   {
     frame,
     text: z.string().max(10000),
@@ -411,7 +411,7 @@ tool(
 );
 tool(
   'lane_key',
-  'Send a renderer key; browser and OS shortcuts are deliberately unavailable.',
+  'Send one listed renderer key. Browser shortcuts, OS shortcuts and modifier fields are unavailable.',
   {
     frame,
     key: z.enum([
@@ -434,7 +434,7 @@ tool(
 );
 tool(
   'lane_navigate',
-  'Navigate your owned target to an HTTP(S) URL permitted by setup: Selected websites checks exact origins; Any website permits HTTP(S). Links and redirects can lead elsewhere.',
+  'Navigate your owned tab to an HTTP(S) URL without embedded credentials. Selected websites checks exact origins. Source 0.2.0 also restricts main and embedded document destinations. Subresources are outside that policy. On 0.1.1 links and redirects can leave the list. Any website permits direct HTTP(S) navigation.',
   { url: z.string().url() },
   'navigate',
 );
