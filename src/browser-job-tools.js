@@ -22,7 +22,9 @@ export function registerBrowserJobs(server, directory, admitted) {
         admitted('browser', name, context.signal, async () => {
           if (name === 'browser_control') firewall.requireJobControl(name, args.action);
           else firewall.require(name);
-          return { content: [{ type: 'text', text: JSON.stringify(await run(args)) }] };
+          return {
+            content: [{ type: 'text', text: JSON.stringify(await run(args, context.signal)) }],
+          };
         }),
     );
   }
@@ -30,13 +32,15 @@ export function registerBrowserJobs(server, directory, admitted) {
     'browser_submit',
     'Submit a bounded workflow to the independent Chrome worker. Inputs require an exact observed screenshot SHA-256 and recipient origin. A mismatched image stops the task. Optional finalSha256 verifies final screenshot equality. Completed dispatch and result.verification are distinct. budgetMs bounds execution.',
     { id, workflow: workflowSchema, priority },
-    async (a) => {
+    async (a, signal) => {
+      signal.throwIfAborted();
       const bridge = new BrowserClient({ environment, ephemeral: true });
       try {
-        await bridge.connect();
+        await bridge.connect(signal);
       } finally {
         bridge.close();
       }
+      signal.throwIfAborted();
       firewall.require('browser_submit');
       return queue.submit(a.id, JSON.stringify(a.workflow), a.priority);
     },
