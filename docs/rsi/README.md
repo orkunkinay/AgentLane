@@ -1,7 +1,7 @@
 # AgentLane improvement loop
 
 Start from the [current campaign](2026-12-26.md) and its
-[next experiments](2026-12-26.md#priorities-after-the-handback-fixes). Read the
+[next experiments](2026-12-26.md#priorities-at-1346-utc). Read the
 [previous iteration log](2026-12-10.md) for comparison commands and results.
 The [evidence log](../EVIDENCE.md)
 describes verified browser behavior, the [runtime report](../RUNTIME-VALIDATION.md)
