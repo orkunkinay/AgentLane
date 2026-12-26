@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Workspace, WorkspaceCommitRolledBack } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { attentionControl } from '../src/attention-control.js';
+import { ControlRegistry } from '../src/control-registry.js';
 import { editorBinary } from '../src/appkit-editor.js';
 
 const sampler = fileURLToPath(new URL('./fixtures/workspace-resources.mjs', import.meta.url));
@@ -532,10 +533,10 @@ for (const operation of ['submit', 'resume'])
       preload,
       `
       import { existsSync, writeFileSync } from 'node:fs';
-      import { WorkspaceJobs } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace-jobs.js')).href)};
-      const method = ${JSON.stringify(operation === 'submit' ? 'submit' : 'control')};
-      const original = WorkspaceJobs.prototype[method];
-      WorkspaceJobs.prototype[method] = function (...args) {
+      import { Workspace } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace.js')).href)};
+      const method = 'transactionWhenAvailable';
+      const original = Workspace.prototype[method];
+      Workspace.prototype[method] = function (...args) {
         writeFileSync(${JSON.stringify(marker)}, '');
         const deadline = performance.now() + 5000;
         const sleep = new Int32Array(new SharedArrayBuffer(4));
@@ -601,4 +602,128 @@ for (const operation of ['submit', 'resume'])
     );
     assert(!renewed.isError);
     assert.equal(jobs.get('edit').state, 'queued');
+  });
+
+for (const interruption of ['none', 'request', 'operator', 'shutdown'])
+  test(`workspace queue reader contention ${interruption !== 'none' ? 'honors ' + interruption + ' cancellation' : 'preserves later same-connection cancellation order'}`, async (t) => {
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+    const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+    const root = mkdtempSync(join(tmpdir(), 'workspace-job-reader-'));
+    const directory = join(root, 'workspace');
+    const workspace = new Workspace(directory, [{ name: 'note', body: 'before' }]);
+    const jobs = new WorkspaceJobs(workspace);
+    const control =
+      interruption === 'operator' ? new ControlRegistry(join(root, 'control'), true) : undefined;
+    const identity = control?.start(['workspace']);
+    const reader = new Workspace(directory);
+    const marker = join(root, 'admitted'),
+      gate = join(root, 'gate'),
+      preload = join(root, 'preload.mjs');
+    writeFileSync(
+      preload,
+      `
+      import { existsSync, writeFileSync } from 'node:fs';
+      import { WorkspaceJobs } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace-jobs.js')).href)};
+      const get = WorkspaceJobs.prototype.get;
+      let first = true;
+      WorkspaceJobs.prototype.get = function (...args) {
+        if (first) {
+          first = false;
+          if (this.db.prepare('SELECT count(*) AS n FROM job').get().n !== 1) throw Error('Expected provisional insertion');
+          writeFileSync(${JSON.stringify(marker)}, '');
+          const deadline = performance.now() + 5000;
+          const sleep = new Int32Array(new SharedArrayBuffer(4));
+          while (!existsSync(${JSON.stringify(gate)})) {
+            if (performance.now() > deadline) throw Error('Reader gate timeout');
+            Atomics.wait(sleep, 0, 0, 5);
+          }
+        }
+        return get.apply(this, args);
+      };
+    `,
+    );
+    const client = new Client({ name: 'reader-fixture', version: '1' });
+    t.after(async () => {
+      await client.close();
+      reader.close();
+      workspace.close();
+      control?.close();
+      rmSync(root, { recursive: true, force: true });
+    });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [
+          '--import',
+          sampler,
+          '--import',
+          preload,
+          'src/workspace-mcp.js',
+          directory,
+          ...(control ? [join(root, 'control'), identity] : []),
+        ],
+        env: {
+          AGENTLANE_STATE_DIR: root,
+          AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'samples'),
+        },
+      }),
+    );
+    const controller = new AbortController();
+    const pending = client
+      .callTool(
+        {
+          name: 'job_submit',
+          arguments: {
+            id: 'edit',
+            steps: [{ name: 'note', version: 1, body: 'after' }],
+          },
+        },
+        undefined,
+        { signal: controller.signal },
+      )
+      .catch((error) => ({ cancelled: true, error }));
+    const deadline = performance.now() + 5000;
+    while (!existsSync(marker)) {
+      assert(performance.now() < deadline);
+      await delay(10);
+    }
+    reader.db.exec('BEGIN');
+    reader.read('note');
+    assert.equal(reader.db.prepare('SELECT count(*) AS n FROM job').get().n, 0);
+    let cancellation;
+    try {
+      writeFileSync(gate, '');
+      await delay(40);
+      if (interruption === 'request') controller.abort();
+      else if (interruption === 'operator') control.set(identity, 'cancelled');
+      else if (interruption === 'shutdown') cancellation = client.close();
+      else {
+        const observed = await client.callTool(
+          { name: 'workspace_read', arguments: { name: 'note' } },
+          undefined,
+          { timeout: 1000 },
+        );
+        assert(!observed.isError);
+        assert.equal(JSON.parse(observed.content[0].text).version, 1);
+        cancellation = client.callTool({
+          name: 'job_control',
+          arguments: { id: 'edit', action: 'cancel' },
+        });
+      }
+      await delay(interruption === 'none' ? 30 : 100);
+    } finally {
+      reader.db.exec('COMMIT');
+    }
+    const reply = await pending;
+    if (interruption === 'shutdown') await cancellation;
+    await delay(100);
+    if (interruption !== 'none') {
+      assert(reply.cancelled || reply.isError);
+      assert.equal(jobs.list().length, 0);
+    } else {
+      assert(!reply.isError);
+      assert(!(await cancellation).isError);
+      assert.equal(jobs.get('edit').state, 'cancelled');
+    }
+    assert.equal(workspace.read('note').version, 1);
   });

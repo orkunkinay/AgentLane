@@ -93,6 +93,54 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
     unlock?.();
   }
 }
+// Serialize same-connection queue writes while allowing observations and MCP
+// cancellation notifications to run during SQLite contention.
+let jobWrites = Promise.resolve();
+function writeJob(run, generation, requestSignal, stopping = false) {
+  const write = async () => {
+    const signal = requestSignal
+      ? AbortSignal.any([requestSignal, lifetime.signal])
+      : lifetime.signal;
+    let unlock;
+    let registryBusy;
+    let retries = 0;
+    try {
+      return await workspace.transactionWhenAvailable(
+        () => {
+          if (!stopping) firewall.requireAdmissionFence(generation);
+          lease?.requireActive();
+          const result = run({ transaction: (apply) => apply() });
+          if (!stopping) {
+            try {
+              unlock = openControlRegistry()?.lockActiveConnection(identity, { wait: false });
+            } catch (error) {
+              if (error.details?.code === 'RESOURCE_BUSY') registryBusy = error;
+              throw error;
+            }
+            firewall.requireAdmissionFence(generation);
+          }
+          lease?.requireActive();
+          return result;
+        },
+        signal,
+        {
+          retryAfterRollback(error) {
+            unlock?.();
+            unlock = undefined;
+            if (!(error instanceof WorkspaceCommitRolledBack) && error !== registryBusy)
+              return false;
+            return retries++ < 3;
+          },
+        },
+      );
+    } finally {
+      unlock?.();
+    }
+  };
+  const pending = jobWrites.then(write, write);
+  jobWrites = pending.catch(() => {});
+  return pending;
+}
 let helperActive = false;
 async function withWorkspaceHelper(run) {
   if (helperActive)
@@ -212,9 +260,11 @@ register(
       .min(1)
       .max(16),
   },
-  (args, generation) =>
-    jobs.submit(args.id, args.steps, args.priority, () =>
-      firewall.requireAdmissionFence(generation),
+  (args, generation, signal) =>
+    writeJob(
+      (options) => jobs.submit(args.id, args.steps, args.priority, options),
+      generation,
+      signal,
     ),
 );
 register('job_inspect', 'Inspect durable job state and committed step count.', { id }, (args) =>
@@ -224,12 +274,13 @@ register(
   'job_control',
   'Pause, resume, cancel or reprioritize a workspace job.',
   { id, action: z.enum(['pause', 'resume', 'cancel', 'priority']), priority: priority.optional() },
-  (args, generation) =>
-    jobs.control(args.id, args.action, args.priority, {
-      admit: ['pause', 'cancel'].includes(args.action)
-        ? undefined
-        : () => firewall.requireAdmissionFence(generation),
-    }),
+  (args, generation, signal) =>
+    writeJob(
+      (options) => jobs.control(args.id, args.action, args.priority, options),
+      generation,
+      signal,
+      ['pause', 'cancel'].includes(args.action),
+    ),
 );
 if (process.platform === 'darwin' && existsSync(editorBinary)) {
   const editor = new AppKitEditor(workspace, editWhileActive, firewall);

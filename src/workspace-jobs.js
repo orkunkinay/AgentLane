@@ -9,7 +9,12 @@ export class WorkspaceJobs {
     ensureWorkspaceJobTables(this.db);
   }
 
-  submit(id, steps, priority = 0, admit) {
+  submit(
+    id,
+    steps,
+    priority = 0,
+    { admit, transaction = (run) => this.workspace.transaction(run) } = {},
+  ) {
     if (
       !/^[a-zA-Z0-9_-]{1,64}$/.test(id) ||
       !Number.isInteger(priority) ||
@@ -30,7 +35,7 @@ export class WorkspaceJobs {
     const digest = createHash('sha256')
       .update(JSON.stringify([priority, payload]))
       .digest('hex');
-    return this.workspace.transaction(() => {
+    return transaction(() => {
       // Admission may have been interrupted while BEGIN waited for the writer.
       admit?.();
       const existing = this.db.prepare('SELECT digest FROM job WHERE id=?').get(id);
@@ -68,8 +73,13 @@ export class WorkspaceJobs {
       )
       .all();
   }
-  control(id, action, value, { expected, admit } = {}) {
-    return this.workspace.transaction(() => {
+  control(
+    id,
+    action,
+    value,
+    { expected, admit, transaction = (run) => this.workspace.transaction(run) } = {},
+  ) {
+    return transaction(() => {
       // Admission may have been interrupted while BEGIN waited for the writer.
       admit?.();
       const row = this.get(id);
