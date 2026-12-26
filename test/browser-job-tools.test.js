@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createServer } from 'node:net';
+import { createInterface } from 'node:readline';
 import { randomUUID } from 'node:crypto';
 const root = await mkdtemp(join(tmpdir(), 'al-browser-submit-'));
 process.env.AGENTLANE_STATE_DIR = root;
@@ -12,17 +14,18 @@ const { AttentionFirewall } = await import('../src/attention-firewall.js');
 const { registerBrowserJobs } = await import('../src/browser-job-tools.js');
 after(() => rm(root, { recursive: true, force: true }));
 
-function fixture(t) {
+function fixture(t, admitted) {
   const directory = join(root, randomUUID());
   new ExecutionQueue(directory, root, 'fixture', true, 'browser').close();
   const tools = new Map();
   const queue = registerBrowserJobs(
     { registerTool: (name, _, callback) => tools.set(name, callback) },
     directory,
-    async (_, __, signal, act) => {
-      signal.throwIfAborted();
-      return act(signal);
-    },
+    admitted ??
+      (async (_, __, signal, act) => {
+        signal.throwIfAborted();
+        return act(signal);
+      }),
   );
   t.after(() => queue.close());
   t.mock.method(AttentionFirewall.prototype, 'require', () => {});
@@ -183,4 +186,162 @@ test('a later pause for the same job cannot overtake a waiting resume', async (t
     results.map((r) => r.status),
     ['fulfilled', 'fulfilled'],
   );
+});
+
+for (const action of ['cancel', 'pause'])
+  test(`a later ${action} cannot overtake submit during browser negotiation`, async (t) => {
+    const { queue, submit, tools } = fixture(t);
+    const entered = Promise.withResolvers(),
+      finish = Promise.withResolvers();
+    const connect = t.mock.method(BrowserClient.prototype, 'connect', async () => {
+      entered.resolve();
+      await finish.promise;
+    });
+    const id = randomUUID(),
+      signal = new AbortController().signal;
+    const submitting = submit(id, signal);
+    await entered.promise;
+    const stopping = tools.get('runtime_browser_control')({ id, action }, { signal });
+    const results = Promise.allSettled([submitting, stopping]);
+    finish.resolve();
+    const outcomes = await results;
+    assert.equal(queue.status(id).state, action === 'cancel' ? 'cancelled' : 'suspended');
+    assert.deepEqual(
+      outcomes.map((result) => result.status),
+      ['fulfilled', 'fulfilled'],
+    );
+    assert.equal(connect.mock.callCount(), 1);
+  });
+
+test('ordering is reserved before asynchronous runtime admission', async (t) => {
+  const entered = Promise.withResolvers(),
+    gate = Promise.withResolvers();
+  const { queue, submit, tools } = fixture(t, async (_, name, signal, act) => {
+    if (name === 'browser_submit') {
+      entered.resolve();
+      await gate.promise;
+    }
+    return act(signal);
+  });
+  t.mock.method(BrowserClient.prototype, 'connect', async () => {});
+  const id = randomUUID(),
+    signal = new AbortController().signal;
+  const first = submit(id, signal);
+  await entered.promise;
+  const cancel = tools.get('runtime_browser_control')({ id, action: 'cancel' }, { signal });
+  const settled = Promise.allSettled([first, cancel]);
+  gate.resolve();
+  assert.deepEqual(
+    (await settled).map((result) => result.status),
+    ['fulfilled', 'fulfilled'],
+  );
+  assert.equal(queue.status(id).state, 'cancelled');
+});
+
+test('a cancelled waiter retains predecessor order and leaves status and other jobs responsive', async (t) => {
+  const { queue, submit, tools } = fixture(t);
+  const entered = Promise.withResolvers(),
+    gate = Promise.withResolvers();
+  t.mock.method(BrowserClient.prototype, 'connect', async () => {
+    entered.resolve();
+    await gate.promise;
+  });
+  const id = randomUUID(),
+    other = randomUUID(),
+    signal = new AbortController().signal;
+  queue.submit(other, 'fixture');
+  const first = submit(id, signal);
+  await entered.promise;
+  const controller = new AbortController();
+  const pause = tools.get('runtime_browser_control')(
+    { id, action: 'pause' },
+    { signal: controller.signal },
+  );
+  const stopped = assert.rejects(pause, (error) => error.details?.code === 'OPERATION_CANCELLED');
+  controller.abort();
+  await stopped;
+  const cancel = tools.get('runtime_browser_control')({ id, action: 'cancel' }, { signal });
+  const settled = Promise.allSettled([first, cancel]);
+  const read = await tools.get('runtime_browser_status')({ id: other }, { signal });
+  assert.equal(JSON.parse(read.content[0].text).state, 'queued');
+  await tools.get('runtime_browser_control')({ id: other, action: 'pause' }, { signal });
+  assert.equal(queue.status(other).state, 'suspended');
+  gate.resolve();
+  assert.deepEqual(
+    (await settled).map((result) => result.status),
+    ['fulfilled', 'fulfilled'],
+  );
+  assert.equal(queue.status(id).state, 'cancelled');
+});
+
+test('real local bridge negotiation preserves a later same-job cancel', async (t) => {
+  const { queue, submit, tools } = fixture(t);
+  const entered = Promise.withResolvers(),
+    gate = Promise.withResolvers();
+  const sockets = new Set();
+  let greetings = 0;
+  const server = createServer((socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+    createInterface({ input: socket }).on('line', async (line) => {
+      const message = JSON.parse(line);
+      assert.equal(message.op, '__hello');
+      greetings++;
+      entered.resolve();
+      await gate.promise;
+      if (!socket.destroyed)
+        socket.write(
+          JSON.stringify({
+            id: message.id,
+            result: {
+              protocol: 2,
+              journal: true,
+              browserEnvironmentId: 'fixture',
+            },
+          }) + '\n',
+        );
+    });
+  });
+  await new Promise((resolve) => server.listen(join(root, 'browser.sock'), resolve));
+  t.after(async () => {
+    for (const socket of sockets) socket.destroy();
+    await new Promise((resolve) => server.close(resolve));
+  });
+  const id = randomUUID(),
+    signal = new AbortController().signal;
+  const first = submit(id, signal);
+  await entered.promise;
+  const cancel = tools.get('runtime_browser_control')({ id, action: 'cancel' }, { signal });
+  const settled = Promise.allSettled([first, cancel]);
+  gate.resolve();
+  assert.deepEqual(
+    (await settled).map((result) => result.status),
+    ['fulfilled', 'fulfilled'],
+  );
+  assert.equal(queue.status(id).state, 'cancelled');
+  assert.equal(greetings, 1);
+});
+
+test('runtime shutdown cancels negotiation and its queued same-job controls without a durable write', async (t) => {
+  const shutdown = new AbortController();
+  const { queue, submit, tools } = fixture(t, async (_, __, signal, act) =>
+    act(AbortSignal.any([signal, shutdown.signal])),
+  );
+  const entered = Promise.withResolvers();
+  t.mock.method(BrowserClient.prototype, 'connect', async (signal) => {
+    entered.resolve();
+    await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
+  });
+  const id = randomUUID(),
+    signal = new AbortController().signal;
+  const first = submit(id, signal);
+  await entered.promise;
+  const cancel = tools.get('runtime_browser_control')({ id, action: 'cancel' }, { signal });
+  const settled = Promise.allSettled([first, cancel]);
+  shutdown.abort();
+  assert.deepEqual(
+    (await settled).map((result) => result.status),
+    ['rejected', 'rejected'],
+  );
+  assert.deepEqual(queue.counts(), {});
 });

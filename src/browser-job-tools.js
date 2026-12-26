@@ -9,14 +9,33 @@ import { stateDir } from './paths.js';
 import { workflowSchema } from './browser-workflow.js';
 import { AttentionFirewall } from './attention-firewall.js';
 
+async function waitForWrite(previous, signal) {
+  signal.throwIfAborted();
+  if (!previous) return;
+  let abort;
+  const interrupted = new Promise((_, reject) => {
+    abort = () =>
+      reject(
+        new CoordinationError(
+          'OPERATION_CANCELLED',
+          'Browser job request cancelled before queue admission.',
+        ),
+      );
+    signal.addEventListener('abort', abort, { once: true });
+  });
+  try {
+    await Promise.race([previous, interrupted]);
+    signal.throwIfAborted();
+  } finally {
+    signal.removeEventListener('abort', abort);
+  }
+}
+
 // Keep the same two-second lock budget without sleeping inside SQLite.
 // Only synchronous local queue work is eligible. Never repeat the bridge
 // handshake, admission charge or an operation with an uncertain outcome.
-async function queueRequest(run, check, signal, readOnly, previous) {
+async function queueRequest(run, check, signal, readOnly) {
   const deadline = performance.now() + 2000;
-  // Wait for settlement, regardless of the preceding command's result.
-  // Its caller still receives the original failure. Do not rerun it.
-  if (previous) await previous.catch(() => {});
   let refusal;
   for (let backoff = 10; ; backoff = Math.min(100, backoff * 2)) {
     if (signal.aborted)
@@ -84,7 +103,11 @@ export function registerBrowserJobs(server, directory, admitted) {
         const check = () => {
           if (guarded) firewall.requireAdmissionFence(generation);
         };
-        return admitted('browser', name, context.signal, async (signal) => {
+        const readOnly = name === 'browser_status';
+        const previous = !readOnly && writes.get(args.id);
+        // Reserve order before asynchronous admission or bridge negotiation.
+        const request = admitted('browser', name, context.signal, async (signal) => {
+          await waitForWrite(previous, signal);
           check();
           if (name === 'browser_control') firewall.requireJobControl(name, args.action);
           else firewall.require(name);
@@ -99,23 +122,19 @@ export function registerBrowserJobs(server, directory, admitted) {
             check();
             firewall.require(name);
           }
-          // A later pause for the same job must not overtake a blocked
-          // resume. Other jobs and read-only status stay independent.
-          const readOnly = name === 'browser_status';
-          const request = queueRequest(
-            () => run(args),
-            check,
-            signal,
-            readOnly,
-            !readOnly && writes.get(args.id),
-          );
-          if (!readOnly) writes.set(args.id, request);
-          try {
-            return { content: [{ type: 'text', text: JSON.stringify(await request) }] };
-          } finally {
-            if (writes.get(args.id) === request) writes.delete(args.id);
-          }
+          const result = await queueRequest(() => run(args), check, signal, readOnly);
+          return { content: [{ type: 'text', text: JSON.stringify(result) }] };
         });
+        if (!readOnly) {
+          // A cancelled waiter can return promptly while its predecessor still
+          // runs. Preserve that predecessor in the ordering chain for successors.
+          // Resolve to void so long chains do not retain prior job replies.
+          const settled = Promise.allSettled([previous, request]).then(() => {
+            if (writes.get(args.id) === settled) writes.delete(args.id);
+          });
+          writes.set(args.id, settled);
+        }
+        return request;
       },
     );
   }
