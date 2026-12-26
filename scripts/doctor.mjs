@@ -2,7 +2,7 @@
 import { open, access, lstat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, isAbsolute } from 'node:path';
+import { join, isAbsolute, resolve } from 'node:path';
 import net from 'node:net';
 import { HOST_NAME, browsers } from './host-paths.mjs';
 import { browserJournalDiagnostics } from './browser-journal-diagnostics.mjs';
@@ -37,6 +37,13 @@ async function diagnosticText(path) {
   } finally {
     await handle.close();
   }
+}
+
+// Decode only the literal single-quote encoding emitted by nativeLauncher.
+// Never evaluate shell text or execute the registered launcher.
+function launcherLiteral(value) {
+  if (!value || !/^'(?:[^']|'\\'')*'$/.test(value)) return undefined;
+  return value.slice(1, -1).replaceAll("'\\''", "'");
 }
 
 const state = process.env.AGENTLANE_STATE_DIR || join(homedir(), '.agentlane');
@@ -171,8 +178,19 @@ for (const [name, dir] of Object.entries(browsers())) {
       bad(`${name}: launcher is unreadable or is not a bounded regular file`, repair);
       continue;
     }
-    const node = launcher.match(/^NODE='(.*)'$/m)?.[1];
-    const source = launcher.match(/\[ ! -f '(.*)' \]/)?.[1];
+    const node = launcherLiteral(launcher.match(/^NODE=(.*)$/m)?.[1]);
+    const source = launcherLiteral(launcher.match(/^if \[ ! -f (.*) \]; then$/m)?.[1]);
+    const registeredState = launcherLiteral(
+      launcher.match(/^export AGENTLANE_STATE_DIR=(.*)$/m)?.[1],
+    );
+    if (!registeredState || !isAbsolute(registeredState))
+      warn(
+        `${name}: launcher state directory could not be verified; inspect the registration before recovery`,
+      );
+    else if (resolve(registeredState) !== resolve(state))
+      warn(
+        `${name}: launcher uses a different state directory from this diagnostic/client environment; its bridge readiness is not checked here. Select the matching AGENTLANE_STATE_DIR and preserve other profiles and active sessions`,
+      );
     if (node) locationTargets.push({ role: 'node', path: node });
     if (source) locationTargets.push({ role: 'source', path: source });
     if (node && !(await exists(node, constants.X_OK)))

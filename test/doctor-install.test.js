@@ -6,6 +6,7 @@ import { mkdtemp, mkdir, writeFile, rm, chmod, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import net from 'node:net';
+import { nativeLauncher } from '../scripts/native-launcher.mjs';
 const exec = promisify(execFile);
 async function fixture(t) {
   const home = await mkdtemp(join(tmpdir(), 'al-doctor-install-'));
@@ -83,4 +84,50 @@ test('doctor rejects a regular file or symlink at the bridge socket without modi
   const report = (await f.doctor()).stdout;
   assert.match(report, /bridge socket has unexpected type, ownership or permissions/);
   assert.doesNotMatch(report, /PRIVATE_SOCKET_MARKER|bridge is running/);
+});
+
+test('doctor decodes generated launcher paths with apostrophes without executing shell text', async (t) => {
+  const f = await fixture(t);
+  const source = join(f.home, "source's file.js");
+  const launcher = join(f.home, 'launcher');
+  await writeFile(source, 'synthetic');
+  await writeFile(launcher, nativeLauncher(f.state, process.execPath, source), { mode: 0o700 });
+  await writeFile(
+    f.manifest,
+    JSON.stringify({
+      name: 'org.agentlane.browser',
+      type: 'stdio',
+      path: launcher,
+      allowed_origins: ['chrome-extension://' + 'a'.repeat(32) + '/'],
+    }),
+  );
+  const result = await f.doctor();
+  assert.doesNotMatch(
+    result.stdout,
+    /is missing|recorded Node.*is gone|state directory could not be verified/,
+  );
+  assert.match(result.stdout, /launcher .* is executable/);
+});
+
+test('doctor identifies a different pinned bridge without treating another profile as broken', async (t) => {
+  const f = await fixture(t);
+  const source = join(f.home, 'source.js');
+  const launcher = join(f.home, 'launcher');
+  await writeFile(source, 'synthetic');
+  await writeFile(launcher, nativeLauncher(join(f.home, 'other-state'), process.execPath, source), {
+    mode: 0o700,
+  });
+  await writeFile(
+    f.manifest,
+    JSON.stringify({
+      name: 'org.agentlane.browser',
+      type: 'stdio',
+      path: launcher,
+      allowed_origins: ['chrome-extension://' + 'a'.repeat(32) + '/'],
+    }),
+  );
+  assert.match(
+    (await f.doctor()).stdout,
+    /different state directory.*readiness is not checked here/,
+  );
 });
