@@ -423,3 +423,40 @@ test('array getters holes extra properties null inputs and inherited limit names
     }),
   );
 });
+
+test('an unavailable delegated executable closes its port without crashing the supervisor', async () => {
+  const source = `
+    import { spawn } from 'node:child_process';
+    import { createPort } from ${JSON.stringify(new URL('../src/platform/port.js', import.meta.url).href)};
+    const calls = [];
+    const child = spawn('/agentlane-fixture-missing-executable', [], { stdio: ['pipe', 'pipe', 'ignore'] });
+    const port = createPort({
+      child,
+      session: {
+        stats: () => ({}),
+        revoke: async () => { calls.push('revoke'); },
+        close: async () => { calls.push('close'); },
+      },
+      capabilities: { stats: { method: 'stats', uses: 1 } },
+      limits: { lifetimeMs: 2000 },
+    });
+    const report = await port.closed;
+    console.log(JSON.stringify({ report, calls }));
+  `;
+  const supervisor = spawn(process.execPath, ['--input-type=module', '-e', source], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  supervisor.stdout.setEncoding('utf8').on('data', (chunk) => {
+    output += chunk;
+  });
+  supervisor.stderr.resume();
+  const [code] = await once(supervisor, 'exit');
+  assert.equal(code, 0, 'a child spawn failure must not crash the supervisor');
+  const { report, calls } = JSON.parse(output);
+  assert.equal(report.reason, 'peer-error');
+  assert.equal(report.requests, 0);
+  assert.equal(report.mayHaveExecuted, false);
+  assert.equal(report.cleanupComplete, true);
+  assert.deepEqual(calls.sort(), ['close', 'revoke']);
+});

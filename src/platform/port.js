@@ -367,6 +367,10 @@ export function createPort({ session, child, capabilities, limits = {}, signal }
   child.stdout.once('error', () => void stop('pipe-loss'));
   child.stdin.once('error', () => void stop('pipe-loss'));
   child.stdin.once('close', () => void stop('pipe-loss'));
+  // Spawn and process-control errors are emitted on ChildProcess itself,
+  // independently of its pipe errors. Keep a listener through cleanup so
+  // a failed delegated executable cannot crash the supervisor.
+  child.on('error', () => void stop('peer-error'));
   child.once('exit', exit);
   lifetime = setTimeout(() => void stop('deadline'), bound.lifetimeMs);
   if (signal?.aborted) abort();

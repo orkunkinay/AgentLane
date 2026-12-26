@@ -34,7 +34,9 @@ allow bypass of a pipe protocol. This module creates no OS sandbox and does not
 kill process groups. Give the child only the two inherited pipes within the
 chosen sandbox. Stderr must be ignored or routed by the parent to a private
 redacting sink. A piped stderr stream or extra IPC/descriptors is rejected.
-Use a dedicated session because disconnect revokes and closes it.
+Use a dedicated session because disconnect revokes and closes it. A child process
+error, including an unavailable executable, closes the port with `peer-error`
+and withdraws the session without invoking a delegated operation.
 
 Templates support open, inspect, collect, collectRecords, waitFor, observe, execute, act, agent,
 extract and stats. Named inputs match the capability catalog schemas. Execute
