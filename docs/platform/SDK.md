@@ -178,6 +178,9 @@ Each session processes one call at a time. Concurrent calls fail with
 Pass `signal` for cancellation, `onEvent` for redacted lifecycle data and
 `onUsage` for model accounting. A disconnect cannot recall a submitted input.
 On cancellation or expiry, `session.closed` marks the end of authority.
+Pending observations settle even when a backend ignores cancellation. A late
+observation cannot return page data or authorize further input. Backend cleanup
+is separate and must still be awaited.
 `session.cleanup.complete` or `session.cleanup.failed` follows when backend
 close settles. The latter includes a safe error code. An event sink can miss
 events. Always await `close()` and follow [shutdown guidance](TEARDOWN.md)

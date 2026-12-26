@@ -1482,3 +1482,34 @@ test('no additional read after missing or uncertain evidence, policy or human re
     }
   }
 });
+
+test(
+  'cancellation settles blocked observations without waiting for the backend',
+  { timeout: 1000 },
+  async (t) => {
+    for (const mode of ['cancel', 'revoke']) {
+      for (const operation of ['read', 'capture']) {
+        const controller = new AbortController();
+        const h = harness(t, { signal: controller.signal, policy: { pixels: true } });
+        await h.session.open(url);
+        let began;
+        const started = new Promise((resolve) => {
+          began = resolve;
+        });
+        h.backend[operation] = async () => {
+          began();
+          return new Promise(() => {});
+        };
+        const pending = operation === 'read' ? h.session.observe() : h.session.screenshot();
+        await started;
+        if (mode === 'cancel') controller.abort();
+        else await h.session.revoke();
+        await assert.rejects(
+          pending,
+          cause(mode === 'cancel' ? 'OPERATION_CANCELLED' : 'GRANT_REVOKED'),
+        );
+        assert.equal(h.actions.length, 0);
+      }
+    }
+  },
+);

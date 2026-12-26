@@ -113,6 +113,16 @@ export function executionSession({
       throw denied('BUDGET_EXHAUSTED');
   };
   const ctx = Object.freeze({ signal, check });
+  // Read-only calls may outlive their adapter cancellation. End the caller wait
+  // with authority while preserving the terminal reason and observing late errors.
+  async function observationResult(promise) {
+    try {
+      return await guarded(promise, signal);
+    } catch (error) {
+      if (signal.aborted) check();
+      throw error;
+    }
+  }
   const charge = () => {
     check();
     if (operations >= policy.budgets.operations) throw denied('BUDGET_EXHAUSTED');
@@ -209,7 +219,7 @@ export function executionSession({
     for (let attempt = 0; ; attempt++) {
       charge();
       try {
-        raw = await backend.read(request);
+        raw = await observationResult(backend.read(request));
         break;
       } catch (error) {
         if (!settling || attempt >= 2 || !refusedRead(error)) throw error;
@@ -235,7 +245,9 @@ export function executionSession({
   async function capture(frameOnly = false) {
     requireOpen();
     charge();
-    const shot = await backend.capture(frameOnly ? { ...ctx, frameOnly: true } : ctx);
+    const shot = await observationResult(
+      backend.capture(frameOnly ? { ...ctx, frameOnly: true } : ctx),
+    );
     check();
     if (
       !shot ||
