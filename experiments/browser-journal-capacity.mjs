@@ -1,6 +1,7 @@
+import { copyFixtureSources } from './stage-fixture.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -63,11 +64,7 @@ async function connect() {
 }
 
 try {
-  await Promise.all(
-    ['extension', 'src', 'package.json'].map((name) =>
-      cp(name, join(root, name), { recursive: true }),
-    ),
-  );
+  await copyFixtureSources(process.cwd(), root);
   await symlink(resolve('node_modules'), join(root, 'node_modules'), 'dir');
   const storePath = join(root, 'src/broker-store.js');
   const source = await readFile(storePath, 'utf8');

@@ -1,7 +1,8 @@
+import { stageExtension } from './stage-fixture.mjs';
 import { fixtureBrowserEnvironment } from './native-host-fixture.mjs';
 // Native-picker focus probe. Uses only synthetic pages and a disposable Chrome profile.
 import { chromium } from 'playwright';
-import { mkdtemp, cp, appendFile, rm, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
@@ -22,10 +23,11 @@ let context, observer;
 const events = [];
 try {
   const extension = join(profile, 'extension');
-  await cp(resolve(process.env.AGENTLANE_TEST_EXTENSION || 'extension'), extension, {
-    recursive: true,
-  });
-  await appendFile(join(extension, 'worker.js'), '\nglobalThis.testLane=lane;\n');
+  await stageExtension(
+    resolve(process.env.AGENTLANE_TEST_EXTENSION || 'extension'),
+    extension,
+    '\nglobalThis.testLane=lane;\n',
+  );
   context = await chromium.launchPersistentContext(profile, {
     env: await fixtureBrowserEnvironment(profile),
     chromiumSandbox: true,

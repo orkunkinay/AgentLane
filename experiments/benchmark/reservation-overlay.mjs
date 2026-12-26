@@ -1,3 +1,4 @@
+import { copyFixtureSources } from '../stage-fixture.mjs';
 import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,11 +33,7 @@ export async function reservationOverlay(
     throw Error('Queue probe must be an integer from 0 to 400 ms.');
   const root = await mkdtemp(join(tmpdir(), 'al-reserve-src-'));
   try {
-    await Promise.all(
-      ['extension', 'src', 'package.json'].map((path) =>
-        cp(join(source, path), join(root, path), { recursive: true }),
-      ),
-    );
+    await copyFixtureSources(source, root);
     await symlink(join(source, 'node_modules'), join(root, 'node_modules'), 'dir');
     await cp(
       new URL('./frame-reservations.mjs', import.meta.url),

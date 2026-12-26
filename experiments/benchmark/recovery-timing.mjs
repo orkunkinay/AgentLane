@@ -1,12 +1,12 @@
+import { copyFixtureSources } from '../stage-fixture.mjs';
 import assert from 'node:assert/strict';
-import { cp, readFile, symlink, writeFile } from 'node:fs/promises';
+import { readFile, symlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 // Instrument only the disposable fixture copy. Forward stage durations on the
 // existing status response so the capture can correlate timings without IDs.
 export async function createTimedRecoverySource(source, destination) {
-  for (const name of ['extension', 'src', 'package.json'])
-    await cp(join(source, name), join(destination, name), { recursive: true });
+  await copyFixtureSources(source, destination);
   await symlink(resolve(source, 'node_modules'), join(destination, 'node_modules'), 'dir');
 
   async function edit(name, edits) {

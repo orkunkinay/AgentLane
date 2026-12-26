@@ -1,3 +1,4 @@
+import { copyFixtureSources } from './stage-fixture.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
@@ -37,9 +38,7 @@ async function traceQueue() {
   const extension = process.env.AGENTLANE_TEST_SOURCE
     ? join(source, 'extension')
     : resolve(process.env.AGENTLANE_TEST_EXTENSION ?? 'extension');
-  await cp(extension, join(root, 'extension'), { recursive: true });
-  await cp(join(source, 'src'), join(root, 'src'), { recursive: true });
-  await cp(join(source, 'package.json'), join(root, 'package.json'));
+  await copyFixtureSources(source, root, extension);
   await symlink(resolve('node_modules'), join(root, 'node_modules'), 'dir');
   const sampler = 'artifacts/native/resource-sample';
   await cp(join(source, sampler), join(root, sampler)).catch((error) => {

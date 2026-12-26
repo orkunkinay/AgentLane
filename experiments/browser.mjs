@@ -1,6 +1,7 @@
+import { stageExtension } from './stage-fixture.mjs';
 import { fixtureBrowserEnvironment, registerFixtureNativeHost } from './native-host-fixture.mjs';
 import { chromium } from 'playwright';
-import { mkdtemp, rm, mkdir, writeFile, cp, appendFile, chmod, stat } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile, chmod, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
@@ -61,11 +62,9 @@ const operationStates = [];
 await (async () => {
   try {
     const extension = join(profile, 'test-extension');
-    await cp(resolve(process.env.AGENTLANE_TEST_EXTENSION || 'extension'), extension, {
-      recursive: true,
-    });
-    await appendFile(
-      join(extension, 'worker.js'),
+    await stageExtension(
+      resolve(process.env.AGENTLANE_TEST_EXTENSION || 'extension'),
+      extension,
       '\nglobalThis.testLane = lane; globalThis.testConnect = connect; globalThis.testPort = () => port; chrome.runtime.onConnect.addListener(()=>{}); // Instrumented disposable test build only\n',
     );
     const opts = {

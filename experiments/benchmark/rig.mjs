@@ -1,7 +1,8 @@
+import { stageExtension } from '../stage-fixture.mjs';
 import { prepareReadinessTrace } from '../native-readiness-trace.mjs';
 import { fixtureBrowserEnvironment, registerFixtureNativeHost } from '../native-host-fixture.mjs';
 import { chromium } from 'playwright';
-import { mkdtemp, cp, appendFile, mkdir, writeFile, chmod, rm, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, chmod, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -22,11 +23,11 @@ export async function createRig(origin, options) {
       sourceRoot === root && process.env.AGENTLANE_TEST_EXTENSION
         ? resolve(process.env.AGENTLANE_TEST_EXTENSION)
         : join(sourceRoot, 'extension');
-    await cp(bundle, extension, { recursive: true });
-    if (readiness) await appendFile(join(extension, 'worker.js'), readiness.workerSource);
-    await appendFile(
-      join(extension, 'worker.js'),
-      '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
+    await stageExtension(
+      bundle,
+      extension,
+      (readiness?.workerSource ?? '') +
+        '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n',
     );
     context = await chromium.launchPersistentContext(profile, {
       env: await fixtureBrowserEnvironment(profile),
