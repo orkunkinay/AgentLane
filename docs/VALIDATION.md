@@ -7,6 +7,19 @@ Chrome for Testing profile; its human-side fixture is controlled by Playwright. 
 `AGENTLANE_MCP=1` to include MCP, socket and native host all the way to Chrome.
 No tests open the personal Chrome profile or inspect real authentication secrets.
 
+## Optional public read
+
+Run `node experiments/public-read.mjs --live` to read the public AgentLane
+homepage and RFC 2606 in a new sandboxed Chrome for Testing profile. This
+uses the network. The fixture allows GET and HEAD on the two selected
+origins through Playwright request routing. It sets up the extension and
+native host only in the temporary profile. Two independent MCP clients
+observe their documents, one releases and resumes its tab while the other
+scrolls. The test checks HTTP responses, document markers, scroll position
+and selected tabs independently. No page contents or screenshots are saved.
+External site changes or connectivity can fail this opt-in test. It makes
+no assertion about personal login, physical input or network confinement.
+
 ## Headless checks
 
 Use a clean disposable checkout, Node 22.13 or later and the locked browser.
