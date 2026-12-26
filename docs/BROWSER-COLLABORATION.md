@@ -108,6 +108,19 @@ a new action. The legacy open, screenshot and input path remains available.
 | `{ action: "release" }` | Disconnect the recoverable session and cancel its outstanding wait with `OPERATION_CANCELLED`. The tab and pending handoff remain. A later explicit wait can reconnect using the same receipt. |
 | `{ action: "resume" }` | Reconcile only the caller's surviving capability. After explicit human handback, this is safe to call even if the same adapter already has control. It never allocates or navigates a tab. |
 
+The 1–25 second wait budget includes queueing, bridge negotiation and status
+reads. `waiting` means the last confirmed poll saw the same pending request.
+A return during the final polling interval can be seen on the next wait.
+`RESOURCE_BUSY` means the status could not be confirmed in time. In either
+case, keep the original receipt and wait again. Never infer control from
+elapsed time. Scheduling and IPC can add overhead to the response.
+
+An expired wait cannot start another poll. An already dispatched status
+finishes on the original connection before later commands can use it.
+An explicit release can interrupt that read when the lease is recoverable
+and no other command is ahead of release. If release stops negotiation
+before the lease was established, it reports `released: false`.
+
 The surface reports opaque `id`, `control`, connectivity, access, current
 in-scope `origin` or null, `navigationRevision`, browser block/failure evidence,
 the latest `intervention` and whether fresh observation is required. Status

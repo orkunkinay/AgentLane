@@ -366,8 +366,11 @@ export class BrowserClient {
           'This browser connection did not confirm the companion adoption guard.',
         );
       if (guarded) attention.requireAdmissionFence(pauseGeneration);
+      // A timed-out handback poll has no authority to disconnect a live
+      // session. Drain its read on this socket before the next command.
+      const handbackPoll = op === 'status' && options.handbackPoll === true;
       const abort = () => socket.destroy();
-      signal?.addEventListener('abort', abort, { once: true });
+      if (!handbackPoll) signal?.addEventListener('abort', abort, { once: true });
       const claimsTab = op === 'adopt' || (op === 'open' && !resumeOnly);
       const previous = this.mayOwnTab;
       if (claimsTab) this.mayOwnTab = true;
@@ -383,6 +386,7 @@ export class BrowserClient {
             timer,
             socket,
             id,
+            handbackPoll,
             capture: Boolean(this.grant && captureCost(op)),
             readOnly: ['screenshot', 'structure', 'semantic', 'semanticReview', 'status'].includes(
               op,
@@ -407,6 +411,29 @@ export class BrowserClient {
       this.callInProgress = false;
     }
   }
+  #recoverableLease() {
+    return Boolean(
+      this.environment &&
+      this.sessionInfo?.sessionId &&
+      this.sessionInfo.browserEnvironmentId === this.environment,
+    );
+  }
+  // Called only when a handback poll is the sole queued command. Its
+  // caller cancels negotiation, or waits for a released socket to close.
+  releaseHandbackPoll() {
+    const socket = this.socket;
+    if (this.connectionAttempt || !socket || socket.destroyed) return { released: false };
+    if (
+      !this.pending?.handbackPoll ||
+      this.pending.socket !== socket ||
+      socket.readyState !== 'open' ||
+      !this.#recoverableLease()
+    )
+      return;
+    this.surfaceId = undefined;
+    socket.destroy();
+    return { released: true };
+  }
   async release(signal) {
     requireUncancelled(signal);
     if (this.callInProgress || this.connectionAttempt)
@@ -419,11 +446,7 @@ export class BrowserClient {
       );
     const socket = this.socket;
     if (!socket || socket.destroyed || socket.readyState !== 'open') return { released: false };
-    if (
-      !this.environment ||
-      !this.sessionInfo?.sessionId ||
-      this.sessionInfo.browserEnvironmentId !== this.environment
-    )
+    if (!this.#recoverableLease())
       throw new CoordinationError(
         'CAPABILITY_DENIED',
         'Releasing a connection while preserving its tab requires a recoverable browser session.',

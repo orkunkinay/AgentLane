@@ -13,7 +13,7 @@ const instructions = [
   'Only act within the user’s authorization. Obtain any approval still required before purchases, sending messages, deleting data or changing account settings. Keep credential entry within the browser’s trusted sign-in workflow.',
   'Take a screenshot before every input. Each frame token works once. Locate the intended control again after scrolling or a layout change. When blocked, use lane_open status to distinguish browser recovery from the website. Authentication must be verified from the site. Never infer a different profile from a login page.',
   'For sign-in, first check for an existing site session or an exact offered tab. Use ordinary in-page SSO when the provider, account and authorization are clear. If the verified provider renders multiple accounts in the page, ask only which account to use, then reobserve and select that exact account. Keep browser-native account selection in Chrome. If the user has confirmed that Chrome filled the intended account and authorized submission, verify the expected sign-in origin and use one guarded click. Never read credential fields or infer credential provenance from the page. Verify the result on the expected application and do not automatically retry a failed or uncertain submission.',
-  'When the remaining step needs the human, including native account selection, passkeys, MFA or CAPTCHA, use lane_open handoff to preserve the exact tab and request that step. Wait for the exact handoff receipt with lane_open wait. A timeout means the same request is still pending. After handback, capture a new screenshot, verify the result and continue the original task.',
+  'When the remaining step needs the human, including native account selection, passkeys, MFA or CAPTCHA, use lane_open handoff to preserve the exact tab and request that step. Wait for the exact handoff receipt with lane_open wait. On waiting or RESOURCE_BUSY, keep the receipt and wait again. Never infer handback from a timeout. After handback, capture a new screenshot, verify the result and continue the original task.',
   'Another user can save a newer revision while a tab shows an earlier summary. Preserve any unsaved draft and look for the application’s in-place check of the saved version. Verify the record identity separately from its revision, especially when several records are visible. If either remains uncertain, leave the draft intact and report what you observed.',
   'Call lane_close when the task is finished. Keep the tab open while waiting for a handoff.',
 ].join(' ');
@@ -80,7 +80,49 @@ function handbackState({ surface, surfaceLookupUnavailable }, surfaceId, interve
     return 'waiting';
   return 'ended';
 }
-let handbackWait;
+let handbackWait, drainingHandback;
+function handbackUnavailable() {
+  return new CoordinationError(
+    'RESOURCE_BUSY',
+    'Chrome could not confirm the handoff status in time. Keep the tab and wait again with the same receipt.',
+    { retrySafe: true, recovery: 'Wait again with the original surface and intervention IDs.' },
+  );
+}
+async function handbackStatus(signal, deadline) {
+  signal.throwIfAborted();
+  const budget = new AbortController();
+  const active = AbortSignal.any([signal, budget.signal]);
+  const timer = setTimeout(
+    () => budget.abort(),
+    Math.max(0, Math.ceil(deadline - performance.now())),
+  );
+  const stopped = Promise.withResolvers();
+  const stop = () => stopped.reject(handbackUnavailable());
+  active.addEventListener('abort', stop, { once: true });
+  try {
+    // A previous caller may have reached its deadline with a read in flight.
+    // Wait for its completion only. Never adopt a previous receipt's result.
+    if (drainingHandback) await Promise.race([drainingHandback, stopped.promise]);
+    active.throwIfAborted();
+    // Keep the underlying read serialized even if its caller stops waiting.
+    // An expired queue entry must not acquire a new lease or send a status.
+    const read = serial(() => {
+      active.throwIfAborted();
+      if (performance.now() >= deadline) throw handbackUnavailable();
+      return client.call('status', {}, { signal: active, handbackPoll: true });
+    });
+    const clear = () => {
+      drainingHandback = undefined;
+    };
+    drainingHandback = read.then(clear, clear);
+    const status = await Promise.race([read, stopped.promise]);
+    if (performance.now() >= deadline) throw handbackUnavailable();
+    return status;
+  } finally {
+    clearTimeout(timer);
+    active.removeEventListener('abort', stop);
+  }
+}
 async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, signal) {
   try {
     if (!surfaceId || !interventionId)
@@ -97,29 +139,22 @@ async function waitForHandback({ surfaceId, interventionId, waitSeconds = 20 }, 
       let interval = 250;
       for (;;) {
         signal.throwIfAborted();
-        // Use the existing connection queue for each read, never while sleeping.
-        // Cancelling a wait between reads leaves the underlying browser lease intact.
-        const status = await serial(async () => {
-          signal.throwIfAborted();
-          return client.call('status');
-        });
+        const status = await handbackStatus(signal, deadline);
         signal.throwIfAborted();
         if (status.isError) return status;
         const { recoveryRequired } = status;
         const state = handbackState(status, surfaceId, interventionId);
         const remaining = deadline - performance.now();
-        if (state === 'unavailable' && remaining <= 0)
-          throw new CoordinationError(
-            'RESOURCE_BUSY',
-            'Chrome could not confirm the handoff status. Keep the tab and wait again with the same receipt.',
-            { retrySafe: true },
-          );
-        if (state !== 'unavailable' && (state !== 'waiting' || remaining <= 0)) {
-          const result = { state, surfaceId, interventionId, recoveryRequired };
-          return { ...text(result), structuredContent: result };
+        if (state === 'unavailable' || state === 'waiting') {
+          await delay(Math.min(interval, remaining), undefined, { signal });
+          if (interval < remaining && performance.now() < deadline) {
+            interval = Math.min(interval * 2, 2000);
+            continue;
+          }
+          if (state === 'unavailable') throw handbackUnavailable();
         }
-        await delay(Math.min(interval, remaining), undefined, { signal });
-        interval = Math.min(interval * 2, 2000);
+        const result = { state, surfaceId, interventionId, recoveryRequired };
+        return { ...text(result), structuredContent: result };
       }
     } finally {
       handbackWait = undefined;
@@ -141,16 +176,26 @@ function tool(name, description, schema, op) {
     if (op === 'open' && args.action === 'wait') return waitForHandback(args, extra.signal);
     // Only fence the wait that preceded this release. An explicit later wait
     // is a new request and may reconnect once the queue reaches it.
-    const priorWait = op === 'open' && args.action === 'release' ? handbackWait : undefined;
+    const releasing = op === 'open' && args.action === 'release';
+    const priorWait = releasing ? handbackWait : undefined;
+    // Do not jump an earlier command, disturb a normal status or interrupt
+    // an action. The release reply still waits for the socket to close.
+    const releasedPoll =
+      releasing &&
+      !extra.signal.aborted &&
+      queued === 1 &&
+      drainingHandback &&
+      client.releaseHandbackPoll();
+    if (releasedPoll) priorWait?.abort();
     return serial(async (generation) => {
       try {
-        if (extra.signal.aborted)
+        if (!releasedPoll && extra.signal.aborted)
           throw new CoordinationError(
             'OPERATION_CANCELLED',
             'Operation cancelled while queued; not dispatched.',
           );
-        if (op === 'open' && args.action === 'release') {
-          const result = await client.release(extra.signal);
+        if (releasing) {
+          const result = releasedPoll || (await client.release(extra.signal));
           priorWait?.abort();
           return { ...text(result), structuredContent: result };
         }

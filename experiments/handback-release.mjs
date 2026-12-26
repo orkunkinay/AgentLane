@@ -9,6 +9,7 @@ const server = createServer((_, res) =>
 );
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
+const stall = process.argv.includes('--stall-poll');
 let rig;
 try {
   rig = await createRig(origin, {
@@ -18,24 +19,36 @@ try {
   });
   const page = await rig.ready();
   const receipt = await rig.call('open', { action: 'handoff', reason: 'manual_review' });
-  await rig.worker.evaluate(() => {
+  await rig.worker.evaluate((stall) => {
     const lane = globalThis.benchLane;
     const status = lane.status.bind(lane);
     globalThis.statusCount = 0;
-    lane.status = (...args) => {
+    lane.status = async (...args) => {
       globalThis.statusCount++;
+      if (stall && globalThis.statusCount === 1) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            globalThis.pollWatchdog = true;
+            resolve();
+          }, 4000);
+          globalThis.resumePoll = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+      }
       return status(...args);
     };
-  });
+  }, stall);
   const count = () => rig.worker.evaluate(() => globalThis.statusCount);
-  const wait = () =>
+  const wait = (waitSeconds = 1) =>
     rig.call('open', {
       action: 'wait',
       surfaceId: receipt.id,
       interventionId: receipt.intervention.id,
-      waitSeconds: 1,
+      waitSeconds,
     });
-  const pending = wait().then(
+  const pending = wait(stall ? 10 : 1).then(
     (r) => r.state,
     (e) => e.name,
   );
@@ -47,6 +60,14 @@ try {
   const before = await count();
   const outcome = await pending;
   const settleMs = Math.round(performance.now() - start);
+  if (stall) {
+    const watchdog = await rig.worker.evaluate(() => {
+      globalThis.resumePoll();
+      return Boolean(globalThis.pollWatchdog);
+    });
+    console.log(JSON.stringify({ settleMs, watchdog, outcome }));
+    assert.equal(watchdog, false, 'Release waited for the stalled status reply');
+  }
   const extraReads = (await count()) - before;
   const reacquired = (await release()).released;
   console.log(JSON.stringify({ outcome, settleMs, extraReads, reacquired }));
