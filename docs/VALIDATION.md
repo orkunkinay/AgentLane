@@ -198,3 +198,19 @@ Retain any timeout trial and its diagnostic category. Never repeat a failed edit
 obtain a passing result. After rebuilding, request a fresh editor frame because font,
 wrapping and hit geometry may change. See [native editor evidence](platform/APPKIT.md)
 for the retained old-renderer failures and bounded candidate measurements.
+
+Use `node experiments/staged-editor-viewport.mjs` to measure the last
+viewport of three 64 KiB documents. It records each render, selection
+and hit request, including timeouts. To compare exact output with a
+previous trusted local build, preserve its helper outside the build
+directory before rebuilding, then run
+
+```sh
+nice -n 10 node experiments/staged-editor-comparison.mjs /absolute/path/to/prior-staged-editor
+```
+
+Each of 20 synthetic documents gets five requests. The experiment
+alternates binary order, compares PNG digests and every other reply
+field, and reports nearest-rank times for matched pairs. Differences
+and failures are counted separately and make the command fail. The
+private report includes both binary hashes and individual timings.
