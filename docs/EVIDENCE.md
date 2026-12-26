@@ -755,3 +755,16 @@ hits in the latter. The MCP navigation probe preserved the simulated user's
 field and selected tab in 30 concurrent renderer rounds. It did not measure
 physical focus, user input or a live account. A similar picker message on an
 external site does not establish that these races caused it.
+
+## 2026-12-26 browser input and routing
+
+In a disposable Chrome for Testing profile, three malformed gesture
+requests saved a record and an unrecognized upload field typed into
+a focused input. After input validation changed, zero of those four
+requests caused effects. A valid hover and click saved exactly once.
+A separate runtime test reproduced a misspelled companion selector
+navigating the primary tab and losing its draft. The corrected runtime
+kept both drafts and sent only the explicit companion navigation.
+See the [campaign record and reproduction commands](rsi/2026-12-26.md#browser-input-intent).
+The site, session and records were synthetic. No physical desktop
+isolation or live account result is implied.
