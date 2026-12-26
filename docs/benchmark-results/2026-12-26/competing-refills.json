@@ -1,0 +1,954 @@
+{
+  "builds": {
+    "A": "68ce40fdcb5c85947184e14251e8fbb437b47c96",
+    "B": "47af86235856a3890248c883851b5f39da513fb0"
+  },
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "chrome": "159.0.8154.6",
+  "mode": "conserve",
+  "timeUnit": "ms",
+  "sequence": "ABBABAAB",
+  "protocol": "../../rsi/2026-12-26.md#competing-refills",
+  "broker": [
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 11,
+      "peerArrivalMs": 1,
+      "firstMs": 331,
+      "peerMs": 331,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 489,
+      "peerMs": 490,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 326,
+      "peerMs": 334,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 421,
+      "peerMs": 422,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 11,
+      "peerArrivalMs": 0,
+      "firstMs": 320,
+      "peerMs": 101,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 487,
+      "peerMs": 203,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 268,
+      "peerMs": 138,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 402,
+      "peerMs": 187,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 14,
+      "peerArrivalMs": 1,
+      "firstMs": 342,
+      "peerMs": 144,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 16,
+      "peerArrivalMs": 0,
+      "firstMs": 427,
+      "peerMs": 281,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 15,
+      "peerArrivalMs": 1,
+      "firstMs": 266,
+      "peerMs": 329,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 484,
+      "peerMs": 197,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 323,
+      "peerMs": 324,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 14,
+      "peerArrivalMs": 7,
+      "firstMs": 499,
+      "peerMs": 499,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 13,
+      "peerArrivalMs": 2,
+      "firstMs": 221,
+      "peerMs": 301,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 1,
+      "firstMs": 520,
+      "peerMs": 521,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 13,
+      "peerArrivalMs": 1,
+      "firstMs": 326,
+      "peerMs": 212,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 2,
+      "firstMs": 506,
+      "peerMs": 177,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 14,
+      "peerArrivalMs": 0,
+      "firstMs": 315,
+      "peerMs": 142,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 498,
+      "peerMs": 234,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 317,
+      "peerMs": 317,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 13,
+      "peerArrivalMs": 0,
+      "firstMs": 433,
+      "peerMs": 433,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 13,
+      "peerArrivalMs": 0,
+      "firstMs": 308,
+      "peerMs": 309,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 444,
+      "peerMs": 444,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 12,
+      "peerArrivalMs": 0,
+      "firstMs": 281,
+      "peerMs": 304,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 14,
+      "peerArrivalMs": 0,
+      "firstMs": 365,
+      "peerMs": 367,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 14,
+      "peerArrivalMs": 1,
+      "firstMs": 142,
+      "peerMs": 273,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "A",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 13,
+      "peerArrivalMs": 2,
+      "firstMs": 473,
+      "peerMs": 475,
+      "dispatched": [
+        "first",
+        "peer"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 16,
+      "peerArrivalMs": 1,
+      "firstMs": 357,
+      "peerMs": 212,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 0,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 11,
+      "peerArrivalMs": 0,
+      "firstMs": 500,
+      "peerMs": 188,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "structure",
+      "mode": "conserve",
+      "attempts": 13,
+      "peerArrivalMs": 0,
+      "firstMs": 302,
+      "peerMs": 135,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    },
+    {
+      "label": "B",
+      "trial": 1,
+      "kind": "screenshot",
+      "mode": "conserve",
+      "attempts": 11,
+      "peerArrivalMs": 1,
+      "firstMs": 484,
+      "peerMs": 186,
+      "dispatched": [
+        "peer",
+        "first"
+      ]
+    }
+  ],
+  "browser": [
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 3,
+      "attempts": 13,
+      "peerArrivalMs": 1,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 468
+        },
+        {
+          "owner": "peer",
+          "ms": 469
+        }
+      ],
+      "first": {
+        "screenshotMs": 683,
+        "replyMs": 694,
+        "outcome": "acknowledged",
+        "committedMs": 694
+      },
+      "peer": {
+        "screenshotMs": 683,
+        "replyMs": 695,
+        "outcome": "acknowledged",
+        "committedMs": 695
+      },
+      "effects": 2
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 4,
+      "attempts": 14,
+      "peerArrivalMs": 5,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 442
+        },
+        {
+          "owner": "peer",
+          "ms": 443
+        }
+      ],
+      "first": {
+        "screenshotMs": 767,
+        "replyMs": 774,
+        "outcome": "acknowledged",
+        "committedMs": 773
+      },
+      "peer": {
+        "screenshotMs": 767,
+        "replyMs": 767,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 4,
+      "attempts": 12,
+      "peerArrivalMs": 1,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 198
+        },
+        {
+          "owner": "first",
+          "ms": 474
+        }
+      ],
+      "first": {
+        "screenshotMs": 783,
+        "replyMs": 790,
+        "outcome": "acknowledged",
+        "committedMs": 789
+      },
+      "peer": {
+        "screenshotMs": 455,
+        "replyMs": 462,
+        "outcome": "acknowledged",
+        "committedMs": 461
+      },
+      "effects": 2
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 6,
+      "attempts": 14,
+      "peerArrivalMs": 1,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 242
+        },
+        {
+          "owner": "first",
+          "ms": 464
+        }
+      ],
+      "first": {
+        "screenshotMs": 777,
+        "replyMs": 791,
+        "outcome": "acknowledged",
+        "committedMs": 790
+      },
+      "peer": {
+        "screenshotMs": 468,
+        "replyMs": 468,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 4,
+      "attempts": 13,
+      "peerArrivalMs": 1,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 183
+        },
+        {
+          "owner": "first",
+          "ms": 430
+        }
+      ],
+      "first": {
+        "screenshotMs": 604,
+        "replyMs": 609,
+        "outcome": "acknowledged",
+        "committedMs": 609
+      },
+      "peer": {
+        "screenshotMs": 434,
+        "replyMs": 451,
+        "outcome": "acknowledged",
+        "committedMs": 450
+      },
+      "effects": 2
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 11,
+      "attempts": 14,
+      "peerArrivalMs": 1,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 211
+        },
+        {
+          "owner": "first",
+          "ms": 434
+        }
+      ],
+      "first": {
+        "screenshotMs": 638,
+        "replyMs": 643,
+        "outcome": "acknowledged",
+        "committedMs": 643
+      },
+      "peer": {
+        "screenshotMs": 429,
+        "replyMs": 429,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 4,
+      "attempts": 18,
+      "peerArrivalMs": 7,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 368
+        },
+        {
+          "owner": "peer",
+          "ms": 391
+        }
+      ],
+      "first": {
+        "screenshotMs": 730,
+        "replyMs": 775,
+        "outcome": "acknowledged",
+        "committedMs": 774
+      },
+      "peer": {
+        "screenshotMs": 726,
+        "replyMs": 773,
+        "outcome": "acknowledged",
+        "committedMs": 770
+      },
+      "effects": 2
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 11,
+      "attempts": 24,
+      "peerArrivalMs": 29,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 256
+        },
+        {
+          "owner": "peer",
+          "ms": 365
+        }
+      ],
+      "first": {
+        "screenshotMs": 762,
+        "replyMs": 842,
+        "outcome": "acknowledged",
+        "committedMs": 842
+      },
+      "peer": {
+        "screenshotMs": 762,
+        "replyMs": 762,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 4,
+      "attempts": 13,
+      "peerArrivalMs": 1,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 239
+        },
+        {
+          "owner": "first",
+          "ms": 491
+        }
+      ],
+      "first": {
+        "screenshotMs": 772,
+        "replyMs": 781,
+        "outcome": "acknowledged",
+        "committedMs": 781
+      },
+      "peer": {
+        "screenshotMs": 451,
+        "replyMs": 462,
+        "outcome": "acknowledged",
+        "committedMs": 461
+      },
+      "effects": 2
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 6,
+      "attempts": 19,
+      "peerArrivalMs": 2,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 247
+        },
+        {
+          "owner": "first",
+          "ms": 408
+        }
+      ],
+      "first": {
+        "screenshotMs": 709,
+        "replyMs": 721,
+        "outcome": "acknowledged",
+        "committedMs": 720
+      },
+      "peer": {
+        "screenshotMs": 586,
+        "replyMs": 586,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 4,
+      "attempts": 16,
+      "peerArrivalMs": 2,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 364
+        },
+        {
+          "owner": "peer",
+          "ms": 364
+        }
+      ],
+      "first": {
+        "screenshotMs": 586,
+        "replyMs": 600,
+        "outcome": "acknowledged",
+        "committedMs": 600
+      },
+      "peer": {
+        "screenshotMs": 588,
+        "replyMs": 600,
+        "outcome": "acknowledged",
+        "committedMs": 600
+      },
+      "effects": 2
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 3,
+      "attempts": 16,
+      "peerArrivalMs": 1,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 429
+        },
+        {
+          "owner": "peer",
+          "ms": 430
+        }
+      ],
+      "first": {
+        "screenshotMs": 741,
+        "replyMs": 749,
+        "outcome": "acknowledged",
+        "committedMs": 748
+      },
+      "peer": {
+        "screenshotMs": 741,
+        "replyMs": 741,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 3,
+      "attempts": 12,
+      "peerArrivalMs": 1,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 471
+        },
+        {
+          "owner": "peer",
+          "ms": 471
+        }
+      ],
+      "first": {
+        "screenshotMs": 768,
+        "replyMs": 776,
+        "outcome": "acknowledged",
+        "committedMs": 776
+      },
+      "peer": {
+        "screenshotMs": 768,
+        "replyMs": 776,
+        "outcome": "acknowledged",
+        "committedMs": 777
+      },
+      "effects": 2
+    },
+    {
+      "label": "A",
+      "mode": "conserve",
+      "resumeMs": 21,
+      "attempts": 15,
+      "peerArrivalMs": 1,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "first",
+          "ms": 371
+        },
+        {
+          "owner": "peer",
+          "ms": 389
+        }
+      ],
+      "first": {
+        "screenshotMs": 738,
+        "replyMs": 745,
+        "outcome": "acknowledged",
+        "committedMs": 745
+      },
+      "peer": {
+        "screenshotMs": 738,
+        "replyMs": 738,
+        "outcome": "observed"
+      },
+      "effects": 1
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 8,
+      "attempts": 13,
+      "peerArrivalMs": 4,
+      "reader": false,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 181
+        },
+        {
+          "owner": "first",
+          "ms": 430
+        }
+      ],
+      "first": {
+        "screenshotMs": 601,
+        "replyMs": 608,
+        "outcome": "acknowledged",
+        "committedMs": 608
+      },
+      "peer": {
+        "screenshotMs": 436,
+        "replyMs": 450,
+        "outcome": "acknowledged",
+        "committedMs": 450
+      },
+      "effects": 2
+    },
+    {
+      "label": "B",
+      "mode": "conserve",
+      "resumeMs": 3,
+      "attempts": 13,
+      "peerArrivalMs": 18,
+      "reader": true,
+      "arrivals": [
+        {
+          "owner": "peer",
+          "ms": 181
+        },
+        {
+          "owner": "first",
+          "ms": 468
+        }
+      ],
+      "first": {
+        "screenshotMs": 858,
+        "replyMs": 867,
+        "outcome": "acknowledged",
+        "committedMs": 867
+      },
+      "peer": {
+        "screenshotMs": 483,
+        "replyMs": 483,
+        "outcome": "observed"
+      },
+      "effects": 1
+    }
+  ]
+}
