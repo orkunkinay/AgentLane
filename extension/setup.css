@@ -30,7 +30,7 @@ a {
   display: none !important;
 }
 .panel {
-  padding: 16px 24px 12px;
+  padding: 12px 20px 10px;
 }
 .header {
   display: flex;
@@ -87,14 +87,14 @@ a {
   border-color: #f2e2bf;
 }
 .intro {
-  margin: 16px 0 12px;
+  margin: 12px 0 10px;
 }
 h1 {
   font-size: 26px;
   line-height: 1.15;
   letter-spacing: -1.05px;
   font-weight: 650;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 .intro p {
   font-size: 13px;
@@ -156,7 +156,7 @@ textarea:disabled {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  margin: 10px 0 14px;
+  margin: 8px 0 10px;
   font-size: 11px;
   line-height: 1.55;
   color: #66725f;
@@ -346,7 +346,7 @@ summary:focus-visible {
   display: flex;
   gap: 4px;
   padding: 4px;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   min-width: 0;
   border: 1px solid #e2e7df;
   border-radius: 10px;

@@ -50,6 +50,18 @@ try {
     .locator('body')
     .evaluate((el) => el.getBoundingClientRect().height);
   assert(initialHeight <= 600, `initial panel exceeds popup height (${initialHeight})`);
+  // A platform font can fit while the generic fallback wraps an extra line.
+  const fallbackHeight = await page.locator('body').evaluate((body) => {
+    const family = body.style.fontFamily;
+    try {
+      body.style.fontFamily = 'sans-serif';
+      return body.getBoundingClientRect().height;
+    } finally {
+      body.style.fontFamily = family;
+    }
+  });
+  assert(fallbackHeight <= 600, `fallback font exceeds popup height (${fallbackHeight})`);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await page.locator('#sdk-state').textContent(), 'Off');
   assert.equal(await page.locator('#stop-access').isVisible(), false);
   await page.locator('#sdk-access > summary').press('Enter');
@@ -468,6 +480,7 @@ try {
         staleFramesRejectedAfterRecreation: true,
         sameMcpSurvivesAutomaticNativeHostRestart: true,
         initialPanelHeight: initialHeight,
+        fallbackPanelHeight: fallbackHeight,
         readyPanelHeight: height,
       },
       null,
