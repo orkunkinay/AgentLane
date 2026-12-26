@@ -902,6 +902,9 @@ The opaque `id` remains the handle for runtime calls. Popup **Take control**
 pauses the selected tab. Runtime browser assistance pauses dispatch across the
 primary and companions on that connection.
 If a companion adapter exits, its handle disappears from the runtime list.
+An interrupted open or adoption can still leave a tab in Chrome. Retain
+any journal operation ID. Do not repeat the request or reuse a spent offer.
+Resuming the primary does not recover a companion.
 Use Chrome setup to inspect a surviving tab. Take control of that exact tab
 and use **Offer to another agent**. A runtime with a ready primary tab can
 read the offer from `runtime_execute` with browser intent `open` and action

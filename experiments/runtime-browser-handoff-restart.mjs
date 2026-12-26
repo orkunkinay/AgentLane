@@ -650,8 +650,12 @@ async function exerciseInterruptedAdoption(client, child, rowFor, readOffers, ex
     assert.equal(uncertain.retrySafe, false);
     assert.equal(uncertain.operationIdSource, 'journal');
     assert.match(uncertain.operationId, /^[a-f0-9-]{36}$/);
-    if (requireAdoptionRecovery) assert.match(uncertain.recovery, /Chrome setup/);
-    else assert.match(uncertain.recovery, /Observe current state/);
+    if (requireAdoptionRecovery || !process.env.AGENTLANE_TEST_SOURCE) {
+      assert.equal(uncertain.humanActionRequired, true);
+      assert.match(uncertain.recovery, /Chrome setup/);
+      assert.match(uncertain.recovery, /fresh offer/);
+      assert.match(uncertain.recovery, /Never replay/);
+    } else assert.match(uncertain.recovery, /Observe current state/);
     assert.deepEqual(await handles(), beforeHandles);
     await eventually(
       async () =>

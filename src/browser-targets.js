@@ -14,6 +14,23 @@ function cancelledLaunch() {
   );
 }
 
+function interruptedLaunch(receipt) {
+  // The child connection will be gone. A primary lane_open resume cannot
+  // recover this tab. Preserve any journal identity for reconciliation.
+  const error = new CoordinationError(
+    receipt?.code ?? 'OPERATION_OUTCOME_UNKNOWN',
+    'Companion startup was interrupted. Check Chrome setup for a surviving tab. Do not repeat the request.',
+    {
+      mayHaveExecuted: true,
+      humanActionRequired: true,
+      recovery:
+        'Inspect the exact tab in Chrome setup. If it survived, take control and create a fresh offer before adopting it. Never replay the interrupted request.',
+    },
+  );
+  error.details = { ...receipt, ...error.details };
+  return error;
+}
+
 // Each child gets a separate broker-assigned connection. Handles never address Chrome tab IDs.
 export class BrowserTargets {
   constructor(env) {
@@ -59,21 +76,26 @@ export class BrowserTargets {
       if (!result) {
         requestedOpen = true;
         const arguments_ = offerId ? { action: 'adopt', offerId, url } : { url };
-        result = await client.callTool({ name: 'lane_open', arguments: arguments_ }, undefined, {
-          signal,
-        });
+        try {
+          result = await client.callTool({ name: 'lane_open', arguments: arguments_ }, undefined, {
+            signal,
+          });
+        } catch {
+          throw interruptedLaunch();
+        }
       }
       if (result.isError) {
+        const receipt = result.structuredContent;
+        if (
+          requestedOpen &&
+          (receipt?.mayHaveExecuted || receipt?.code === 'OPERATION_OUTCOME_UNKNOWN')
+        )
+          throw interruptedLaunch(receipt);
         this.targets.delete(id);
         await client.close();
         return result;
       }
-      if (!this.targets.has(id))
-        throw new CoordinationError(
-          'BROWSER_CONNECTION_LOST',
-          'The companion adapter exited after Chrome acknowledged its tab. Check the AgentLane popup for the surviving tab.',
-          { mayHaveExecuted: true },
-        );
+      if (!this.targets.has(id)) throw interruptedLaunch({ code: 'BROWSER_CONNECTION_LOST' });
       target.state = 'open';
       target.busy = false;
       if (typeof result.structuredContent?.id === 'string')

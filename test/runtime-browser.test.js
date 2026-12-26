@@ -138,3 +138,25 @@ test(
     assert.deepEqual(requests, ['status', 'status', 'status']);
   },
 );
+
+test(
+  'lost companion replies retain journal identity and direct recovery to Chrome setup',
+  { timeout: 15000 },
+  async (t) => {
+    const { call, companion, requests, operationId } = await fixture(t);
+    for (const args of [{ offerId: randomUUID() }, {}]) {
+      const reply = await companion(args);
+      const failure = reply.structuredContent;
+      assert.equal(failure?.code, 'OPERATION_OUTCOME_UNKNOWN');
+      assert.equal(failure.mayHaveExecuted, true);
+      assert.equal(failure.retrySafe, false);
+      assert.equal(failure.operationIdSource, 'journal');
+      assert.equal(failure.operationId, operationId);
+      assert.match(failure.recovery, /Chrome setup/);
+      assert.match(failure.recovery, /offer/i);
+      assert.match(reply.content[0].text, /Chrome setup/);
+      assert.deepEqual(JSON.parse((await call('runtime_browser_targets')).content[0].text), []);
+    }
+    assert.deepEqual(requests, ['status', 'adopt', 'status', 'open']);
+  },
+);
