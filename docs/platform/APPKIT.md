@@ -65,3 +65,11 @@ matching the existing layout ceiling. The helper clamps it to the last
 viewport. Use the returned top, documentHeight and height to page through
 text. Rebuild with `npm run build:native` and restart the workspace MCP
 process after updating from source. Capture a new frame before input.
+
+For the current helper, a successful process exit alone cannot authorize
+a staged edit. The protocol check compares the returned document and
+caret against literal replacement at the observed UTF-16 range. Hit
+results must use that viewport and a valid character boundary. Observations
+must have the expected PNG header, 1,000 by 760 dimensions and end marker.
+These structural checks do not decode image content. A protocol mismatch
+consumes the input frame and leaves the workspace unchanged.

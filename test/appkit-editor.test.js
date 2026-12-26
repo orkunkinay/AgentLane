@@ -57,6 +57,7 @@ test('invalid native output never leaks parse context or publishes a frame', asy
   for (const stdout of [
     secret,
     JSON.stringify({ data: 'not PNG', top: 0, height: 760 }),
+    JSON.stringify({ data: 'iVBORw0KGgoAAAAA', top: 0, height: 760 }),
     JSON.stringify({ body: secret, offset: -1 }),
   ]) {
     const editor = new AppKitEditor(
@@ -71,6 +72,47 @@ test('invalid native output never leaks parse context or publishes a frame', asy
       return true;
     });
     assert.equal(editor.frame, null);
+  }
+});
+
+test('a successful helper response must correspond to the observed viewport and literal edit', async () => {
+  for (const [action, response] of [
+    ['insert', { body: secret, offset: 2 }],
+    ['insert', { body: 'AXZ', offset: 3 }],
+    ['click', { offset: 2, top: 10 }],
+    ['extend', { offset: 3, top: 11 }],
+  ]) {
+    let edits = 0;
+    const editor = new AppKitEditor(
+      { ...workspace, editorSnapshot: () => ({ ...workspace.editorSnapshot(), body: 'A😀Z' }) },
+      () => {
+        edits++;
+        return { version: 2 };
+      },
+      attention,
+      async () => ({ status: 0, stdout: JSON.stringify(response) }),
+    );
+    Object.assign(editor, {
+      frame: 'frame',
+      frameGeneration: null,
+      name: 'note',
+      epoch: 'a',
+      version: 1,
+      top: 10,
+      selection: { offset: 1, length: 2 },
+    });
+    await assert.rejects(
+      editor.input({ frame: 'frame', action, text: 'X', x: 40, y: 20 }),
+      (error) => {
+        assert.equal(error.details.code, 'EDITOR_PROTOCOL_INVALID');
+        assert.equal(error.details.mayHaveExecuted, false);
+        assert(!JSON.stringify(error.details).includes(secret));
+        return true;
+      },
+    );
+    assert.equal(editor.frame, null);
+    assert.deepEqual(editor.selection, { offset: 1, length: 2 });
+    assert.equal(edits, 0);
   }
 });
 

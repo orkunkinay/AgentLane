@@ -28,6 +28,25 @@ function renderFailure(kind) {
       'No staged edit was committed. Capture a fresh editor frame before another operation.',
   });
 }
+function editorBitmap(data) {
+  if (
+    typeof data !== 'string' ||
+    data.length > 2796204 ||
+    data.length % 4 !== 0 ||
+    !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(data)
+  )
+    return false;
+  const bytes = Buffer.from(data, 'base64');
+  return (
+    bytes.length > 45 &&
+    bytes.length <= 2097152 &&
+    bytes.readUInt32BE(8) === 13 &&
+    bytes.toString('latin1', 12, 16) === 'IHDR' &&
+    bytes.readUInt32BE(16) === 1000 &&
+    bytes.readUInt32BE(20) === 760 &&
+    bytes.subarray(-12).toString('hex') === '0000000049454e44ae426082'
+  );
+}
 function validateRender(value, request) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw renderFailure('protocol');
   const integer = (n, max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
@@ -35,20 +54,20 @@ function validateRender(value, request) {
   if (request.action === 'observe') {
     if (
       !shape(['data', 'top', 'height']) ||
-      typeof value.data !== 'string' ||
-      value.data.length > 2796204 ||
-      !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(value.data) ||
+      !editorBitmap(value.data) ||
       !integer(value.top, maximumEditorHeight) ||
       !integer(value.height, maximumEditorHeight) ||
       value.height < 760 ||
-      value.top > value.height - 760
+      value.top !== Math.min(request.top, value.height - 760)
     )
       throw renderFailure('protocol');
   } else if (request.action === 'hit') {
     if (
       !shape(['offset', 'top']) ||
       !integer(value.offset, request.body.length) ||
-      !integer(value.top, maximumEditorHeight)
+      value.top !== request.top ||
+      // The workspace accepts well-formed UTF-16. Never split a surrogate pair.
+      /[\uDC00-\uDFFF]/.test(request.body.charAt(value.offset))
     )
       throw renderFailure('protocol');
   } else if (request.action === 'insert') {
@@ -56,7 +75,11 @@ function validateRender(value, request) {
       !shape(['body', 'offset']) ||
       typeof value.body !== 'string' ||
       Buffer.byteLength(value.body) > 65536 ||
-      !integer(value.offset, value.body.length)
+      value.offset !== request.offset + request.insert.length ||
+      value.body !==
+        request.body.slice(0, request.offset) +
+          request.insert +
+          request.body.slice(request.offset + request.length)
     )
       throw renderFailure('protocol');
   } else throw renderFailure('protocol');
