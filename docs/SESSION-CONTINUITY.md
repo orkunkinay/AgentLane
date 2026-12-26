@@ -39,6 +39,19 @@ owners begin in HUMAN_CONTROL with invalid tokens and no queued or in-flight
 work restored. For resumable owners, handback is mandatory even if the page appears unchanged, covering
 unobservable human interaction while the worker was absent.
 
+During startup the worker remembers removals, replacements and moves
+until it has checked the saved targets. A reported move disqualifies that
+tab even if it returns to the old window. The temporary sets can hold 256
+tab IDs and 256 window IDs. Overflow stops restoration. These IDs only
+exclude targets and are discarded after the startup check.
+
+For handback, the retained block, allow and header rules must match the
+current website policy and apply to that tab alone. A matching live
+target with its own header rule but an incomplete policy can still be
+released by the person in setup. Its release-only state survives another
+worker restart. Unexpected shared rules prevent release from removing
+other tabs' restrictions. See the [restart and movement checks](platform/PERSONAL-MATRIX.md).
+
 An extension's own debugger connection can survive worker-global termination. The
 new worker first probes that same exact capability using Page.enable; it only attaches
 when Chrome confirms this extension has no attachment. It never detaches another

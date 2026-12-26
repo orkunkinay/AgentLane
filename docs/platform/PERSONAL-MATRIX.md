@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 22 | Stop, stale settings and handback, window lookup failures, moved tabs, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 23 | Stop, stale settings and handback, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 14 | Admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -44,11 +44,20 @@ handback receipt and a single intended save. This measures behavior under
 an injected error. It cannot estimate how often Chrome returns one.
 
 `node experiments/browser-tab-move.mjs` moves actual tabs between two
-disposable windows. It defers handling the detach event until a click or
-status check sees the move. A third case moves a tab out and back while
-the initial browser policy is being installed. All three tabs must survive
-with no remaining ownership or tab rules. The neighboring tab must keep
-its own rules and produce the only save. A returned tab stays unowned.
+disposable windows. It covers a click, a status check, two moves during
+startup and single failures of rule removal and debugger detachment.
+Every moved tab must survive with no owner or tab rules. The neighboring
+tab must keep its own rules and produce the only save. A returned tab
+stays unowned. A page request checks whether interception has stopped.
+
+`node experiments/browser-restart-move.mjs` terminates the disposable
+worker, then holds the next worker's session read while Chrome moves two
+tabs. One returns before recovery. A third tab has lost its block rule.
+The popup must withhold handback for all three. Release the third through
+the popup and check that all three pages can still read the local site.
+An intact peer requires handback, resumes the original surface and sends
+the only save. The fixture checks worker-global loss, initial visits,
+the saved owners, tab selection and a synthetic human draft.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops

@@ -10,6 +10,28 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 const root = resolve(import.meta.dirname, '../..');
 const quote = (s) => "'" + s.replaceAll("'", "'\\''") + "'";
+// Installed only in a disposable, instrumented copy. Hold a cold worker
+// after it reads its witness so a test can deliver real Chrome events.
+function holdWitnessRead() {
+  const store = chrome.storage.session;
+  const get = store.get.bind(store);
+  store.get = async (...keys) => {
+    const result = await get(...keys);
+    if (keys[0] === 'continuity') {
+      store.get = get;
+      if (!result.continuity) return result;
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error('Recovery barrier timed out')), 30000);
+        globalThis.benchFinishRestore = () => {
+          clearTimeout(timer);
+          resolve();
+          return runtimeReady;
+        };
+      });
+    }
+    return result;
+  };
+}
 export async function createRig(origin, options) {
   const sourceRoot = resolve(options.sourceRoot ?? root);
   const profile = await mkdtemp(join(tmpdir(), 'al-bench-'));
@@ -26,7 +48,8 @@ export async function createRig(origin, options) {
       extension,
       (readiness?.workerSource ?? '') +
         '\nglobalThis.benchLane=lane; globalThis.benchConnect=connect; globalThis.benchDisconnect=()=>port.disconnect(); globalThis.benchBridge=()=>bridge;\n' +
-        (options.retireNativePort ? 'globalThis.benchRetirePort=()=>retirePort();\n' : ''),
+        (options.retireNativePort ? 'globalThis.benchRetirePort=()=>retirePort();\n' : '') +
+        (options.holdWitnessRead ? '(' + holdWitnessRead.toString() + ')();\n' : ''),
       { record: options.recordExtension },
     );
     context = await chromium.launchPersistentContext(profile, {

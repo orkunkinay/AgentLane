@@ -32,7 +32,7 @@ test('personal regression selection is explicit and fixed, with no extra script 
     all.cases,
     ['authority', 'capacity', 'collaboration'].flatMap((group) => plan(['--run', group]).cases),
   );
-  assert.equal(new Set(all.cases.map((x) => JSON.stringify(x))).size, 43);
+  assert.equal(new Set(all.cases.map((x) => JSON.stringify(x))).size, 44);
   for (const { script, flags } of all.cases) {
     assert.match(script, /^experiments\/[a-z0-9-]+\.mjs$/);
     const source = await readFile(script, 'utf8');
