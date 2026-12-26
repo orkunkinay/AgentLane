@@ -129,8 +129,10 @@ seconds. If the control registry is briefly busy before commit, the adapter
 rolls back the staged edit and can try the fence up to three more times
 within that same wait. Each attempt checks the original pause generation,
 workspace ownership and document version. Sustained contention returns a
-retryable resource refusal. A failed COMMIT returns its outcome without
-automatically sending another write. The history records `operator cancellation` when the
+retryable resource refusal. A reader blocking COMMIT can use the same bounded
+retry only after SQLite confirms rollback. Each retry releases the cancellation
+fence before waiting and reacquires it after rechecking the original authority.
+Other COMMIT failures return their outcome without another write. The history records `operator cancellation` when the
 registry refused dispatch or prevented a staged commit. A lost adapter
 acknowledgement remains `unknown`. Closing the runtime connection can leave an
 application request that was already dispatched in flight.

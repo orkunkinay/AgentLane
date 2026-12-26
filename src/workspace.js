@@ -10,6 +10,15 @@ const maxDocuments = 32;
 const busyTimeoutMs = 2000;
 export const sqliteBusy = (error) => [5, 6].includes(error.errcode & 0xff);
 
+export class WorkspaceCommitRolledBack extends CoordinationError {
+  constructor() {
+    super('RESOURCE_BUSY', 'A workspace reader delayed the staged commit.', {
+      retrySafe: true,
+      recovery: 'Observe the current document when the workspace is available.',
+    });
+  }
+}
+
 class WorkspaceWriterBusy extends CoordinationError {
   constructor() {
     super('RESOURCE_BUSY', 'Another writer is holding the staged workspace.', {
@@ -260,15 +269,7 @@ export class Workspace {
       return result;
     } catch (error) {
       this.db.exec('ROLLBACK');
-      if (nonblockingCommit && sqliteBusy(error))
-        throw new CoordinationError(
-          'RESOURCE_BUSY',
-          'A workspace reader delayed the staged commit.',
-          {
-            retrySafe: true,
-            recovery: 'Observe the current document when the workspace is available.',
-          },
-        );
+      if (nonblockingCommit && sqliteBusy(error)) throw new WorkspaceCommitRolledBack();
       throw error;
     } finally {
       if (nonblockingCommit) this.db.exec(`PRAGMA busy_timeout=${this.lockTimeoutMs}`);

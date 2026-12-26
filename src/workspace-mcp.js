@@ -6,7 +6,7 @@ import { workspaceDiff } from './workspace-diff.js';
 import { existsSync } from 'node:fs';
 import { renderDocument, renderer } from './document-preview.js';
 import { WorkspaceJobs } from './workspace-jobs.js';
-import { Workspace } from './workspace.js';
+import { Workspace, WorkspaceCommitRolledBack } from './workspace.js';
 import { observeWorkspaceRuntimeLease } from './workspace-runtime-lease.js';
 import { readFile } from 'node:fs/promises';
 
@@ -56,7 +56,7 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
         firewall.requireAdmissionFence(generation);
         const currentEpoch = workspace.ownershipEpoch();
         observedEpoch ??= currentEpoch;
-        if (registryBusy && observedEpoch !== currentEpoch)
+        if (observedEpoch !== currentEpoch)
           throw new CoordinationError(
             'OPERATION_CANCELLED',
             'Workspace ownership changed while the staged edit waited.',
@@ -76,8 +76,11 @@ async function editWhileActive(name, version, body, epoch, generation, requestSi
       signal,
       {
         retryAfterRollback(error) {
-          // Only retry failed fence acquisition. A failed COMMIT follows a separate refusal path.
-          if (error !== registryBusy || registryRetries >= 3) return false;
+          // Release the cancellation fence before yielding after a proven rollback.
+          unlock?.();
+          unlock = undefined;
+          if (!(error instanceof WorkspaceCommitRolledBack) && error !== registryBusy) return false;
+          if (registryRetries >= 3) return false;
           registryRetries++;
           return true;
         },

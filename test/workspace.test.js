@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { Workspace } from '../src/workspace.js';
+import { Workspace, WorkspaceCommitRolledBack } from '../src/workspace.js';
 import { WorkspaceJobs } from '../src/workspace-jobs.js';
 import { attentionControl } from '../src/attention-control.js';
 import { editorBinary } from '../src/appkit-editor.js';
@@ -179,7 +179,7 @@ async function assertBlockedEdit(t, editor, applyControl) {
     preload,
     `
       import { existsSync, writeFileSync } from 'node:fs';
-      import { Workspace } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace.js')).href)};
+      import { Workspace, WorkspaceCommitRolledBack } from ${JSON.stringify(pathToFileURL(join(process.cwd(), 'src/workspace.js')).href)};
       const prototype = Workspace.prototype;
       // Pause before the write begins in either implementation.
       const entry = typeof prototype.transaction === 'function' ? 'transaction' : 'edit';
@@ -427,4 +427,38 @@ test('workspace MCP high memory pressure refuses diff and rendering without disp
   const read = await client.callTool({ name: 'workspace_read', arguments: { name: 'note' } });
   assert(!read.isError);
   assert.deepEqual(JSON.parse(read.content[0].text), { body: 'before', version: 1 });
+});
+
+test('reader contention retries only a rolled-back staged commit and rechecks the version', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'workspace-reader-'));
+  const directory = join(root, 'state');
+  const writer = new Workspace(directory, [{ name: 'note', body: 'before' }]);
+  const reader = new Workspace(directory);
+  t.after(() => {
+    reader.close();
+    writer.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  reader.db.exec('BEGIN');
+  reader.read('note');
+  let attempts = 0;
+  const result = await writer.transactionWhenAvailable(
+    () => {
+      attempts++;
+      return writer.edit('note', 1, 'after');
+    },
+    undefined,
+    {
+      retryAfterRollback(error) {
+        assert(error instanceof WorkspaceCommitRolledBack);
+        assert.deepEqual({ ...reader.read('note') }, { body: 'before', version: 1 });
+        reader.db.exec('ROLLBACK');
+        assert.deepEqual({ ...writer.read('note') }, { body: 'before', version: 1 });
+        return true;
+      },
+    },
+  );
+  assert.equal(attempts, 2);
+  assert.equal(result.version, 2);
+  assert.deepEqual({ ...reader.read('note') }, { body: 'after', version: 2 });
 });
