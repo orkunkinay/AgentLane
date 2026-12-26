@@ -1,0 +1,121 @@
+{
+  "fixture": "experiments/browser-tab-move.mjs",
+  "fixtureCommit": "5193014658c4a28d545122d3206180a57a870ca9",
+  "node": "v24.18.0",
+  "mode": "sandboxed disposable Chrome with worker instrumentation",
+  "before": {
+    "sourceCommit": "b6dc01157451d87b98c9eee61064bcd60dc8c8b9",
+    "extensionSha256": "3abdb32c08d1d78bb80627dcbbd4514ef90d5156a6ad221a9a84297d9c8cfb4f",
+    "rows": [
+      {
+        "mode": "input",
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "status",
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "opening",
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "before-attach",
+        "attachAttempts": 1,
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "rule-failure",
+        "rejected": true,
+        "retained": false,
+        "preserved": true,
+        "rules": 3,
+        "peerRules": 3,
+        "requestCompleted": true
+      },
+      {
+        "mode": "debugger-failure",
+        "rejected": true,
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3,
+        "requestCompleted": false
+      },
+      {
+        "intendedSaves": 1,
+        "selectionAndDraftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ]
+  },
+  "after": {
+    "extensionSource": "f9fcc004224450147830f6960048dd4f73f27c58",
+    "rows": [
+      {
+        "mode": "input",
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "status",
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "opening",
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "before-attach",
+        "attachAttempts": 0,
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3
+      },
+      {
+        "mode": "rule-failure",
+        "rejected": true,
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3,
+        "requestCompleted": true
+      },
+      {
+        "mode": "debugger-failure",
+        "rejected": true,
+        "retained": false,
+        "preserved": true,
+        "rules": 0,
+        "peerRules": 3,
+        "requestCompleted": true
+      },
+      {
+        "intendedSaves": 1,
+        "selectionAndDraftPreserved": true,
+        "physicalInput": "unmeasured"
+      }
+    ]
+  }
+}

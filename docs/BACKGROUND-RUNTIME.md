@@ -31,6 +31,12 @@ Call `runtime_capabilities` for the available intents and argument schemas. Call
 {"adapter":"workspace","intent":"observe","arguments":{"name":"example.txt"}}
 ```
 
+Use only the fields listed for the selected tool and action. The adapters
+reject extra fields before dispatch. For editor input, include the latest
+frame with `text` for insert or both `x` and `y` for click and extend.
+For display input, a click takes both coordinates, type takes `text` and
+key takes `key`. Refresh capabilities after restarting an updated runtime.
+
 Each enabled adapter runs in a separately started stdio server. The router
 discovers its tools at connection time and exposes an explicit subset.
 Workspace observation uses structured text, Chrome observation accepts owned-tab
@@ -202,6 +208,16 @@ Submit a job to the workspace adapter with intent `submit`. For example:
 ```json
 {"id":"revise-1","steps":[{"name":"example.txt","version":1,"body":"Revised text"}]}
 ```
+
+To require approval for this change, set `"review": true` inside the step.
+A job-level flag or a misspelled step field rejects the entire request.
+
+```json
+{"id":"review-1","steps":[{"name":"example.txt","version":1,"body":"Proposed text","review":true}]}
+```
+
+Choose one example for version 1. In the second example, the worker stops
+at `waiting_for_approval` until the operator reviews the exact revision.
 
 Use `status` with the same ID. One SQLite transaction applies one edit and advances
 the checkpoint. A worker crash rolls back both or preserves both. A version
@@ -637,6 +653,11 @@ The runtime checks for a global pause across browser connection and local
 queue writes. A pause followed by resume during that wait invalidates the
 older submission. Cancelling a pending MCP request can prevent submission.
 Once the queue accepts a job, use `runtime_browser_control` to cancel it.
+On one runtime connection, writes to the same job wait in request order
+even during bridge negotiation. Status can return before a pending submit
+commits. A missing job at that point does not confirm cancellation.
+Other job IDs and other connections proceed independently. Check the
+durable state after a control request finishes.
 
 When another writer holds the queue or a reader prevents commit, the runtime
 allows up to two seconds for local contention. It can repeat a transaction
