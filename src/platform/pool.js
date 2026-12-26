@@ -27,16 +27,22 @@ export function createPoolRunner(execute) {
     };
     const emit = async (event) => {
       if (onEvent) {
-        let timer;
+        let timer, aborted;
         try {
           await Promise.race([
             Promise.resolve().then(() => onEvent(Object.freeze(event))),
+            new Promise((resolve) => {
+              aborted = resolve;
+              if (controller.signal.aborted) resolve();
+              else controller.signal.addEventListener('abort', aborted, { once: true });
+            }),
             new Promise((_, reject) => {
               timer = setTimeout(() => reject(Error('Operator event callback timed out')), 5000);
             }),
           ]);
         } finally {
           clearTimeout(timer);
+          controller.signal.removeEventListener('abort', aborted);
         }
       }
     };

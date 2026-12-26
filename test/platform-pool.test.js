@@ -156,3 +156,59 @@ test('shutdown settles dispatched leases as unknown without duplicate claims', a
   assert.equal(f.timeline('one').filter((e) => e.state === 'dispatched').length, 1);
   assert.equal(f.claim({ workerId: 'later', capacity: 2 }), null);
 });
+
+test('cancellation drains the pool without waiting for an unresponsive event sink', async (t) => {
+  const { f, config } = fixture(t);
+  const controller = new AbortController();
+  let release, entered;
+  const callback = new Promise((_, reject) => {
+    release = () => reject(Error('Late sink failure'));
+  });
+  const started = new Promise((resolve) => {
+    entered = resolve;
+  });
+  let executions = 0;
+  const run = createPoolRunner(async () => {
+    executions++;
+    return { worked: false };
+  });
+  let settled = false;
+  const pending = run(f, config, {
+    signal: controller.signal,
+    onEvent: () => {
+      entered();
+      return callback;
+    },
+  }).then((result) => {
+    settled = true;
+    return result;
+  });
+  await started;
+  controller.abort();
+  try {
+    await Promise.race([pending, new Promise((resolve) => setTimeout(resolve, 100))]);
+    assert.equal(settled, true, 'event sink must not delay cancellation');
+    assert.equal(executions, config.capacity);
+  } finally {
+    release();
+    await pending;
+  }
+});
+
+test('an event sink failure still stops pool admission before cancellation', async (t) => {
+  const { f, config } = fixture(t);
+  let calls = 0;
+  const run = createPoolRunner(async () => {
+    calls++;
+    return { worked: false };
+  });
+  await assert.rejects(
+    run(f, config, {
+      onEvent: async () => {
+        throw Error('Event sink failed');
+      },
+    }),
+    /Event sink failed/,
+  );
+  assert.equal(calls, config.capacity);
+});
