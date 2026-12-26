@@ -32,7 +32,12 @@ test('personal regression selection is explicit and fixed, with no extra script 
     all.cases,
     ['authority', 'capacity', 'collaboration'].flatMap((group) => plan(['--run', group]).cases),
   );
-  assert.equal(new Set(all.cases.map((x) => JSON.stringify(x))).size, 46);
+  assert.equal(new Set(all.cases.map((x) => JSON.stringify(x))).size, 47);
+  assert(
+    plan(['--run', 'capacity']).cases.some(
+      (c) => c.script === 'experiments/browser-open-order.mjs',
+    ),
+  );
   assert.deepEqual(
     all.cases
       .filter(({ script }) => script === 'experiments/browser-restart-move.mjs')

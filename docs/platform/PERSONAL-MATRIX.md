@@ -18,7 +18,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
 | `authority` | 25 | Stop, stale settings and handback, window lookup failures, moved tabs, worker recovery with partial policy, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
-| `capacity` | 14 | Admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
+| `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
 ## What a pass means
@@ -71,6 +71,14 @@ for Chrome's debugger targets. It must expose zero owners. The next
 worker can read the targets. It must still exclude the moved tabs,
 retain a release handle for the partially protected tab and offer only
 the intact peer for handback.
+
+`node experiments/browser-open-order.mjs` holds the response headers of
+one initial navigation. An existing neighbor must capture its own tab
+and another client must open, observe, save and close before the four
+second hold expires. The two clients alternate roles over three rounds.
+Every round checks the independent server effect, synthetic login, tab
+ownership, selected human tab and draft. The hold is a test condition.
+The reported timings include the wait in builds that stall other clients.
 
 A scenario exits successfully only after its assertions. A failed assertion is
 recorded and the remaining scenarios run. Timeout or operator cancellation stops

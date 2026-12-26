@@ -49,6 +49,7 @@ const groups = {
     'platform-scroll --late-invalidation',
   ],
   capacity: [
+    'browser-open-order',
     'browser-connection-capacity',
     'browser-connection-capacity --established',
     'browser-recovery-status-admission --require-status-reserve',

@@ -58,7 +58,7 @@ For an [integrated qualification run](platform/QUALIFICATION.md), use
 `node experiments/qualification.mjs --run` from a clean checkout or unpacked
 release. This requires the prepared engine and extension ZIP above. It includes
 the [action scope](platform/ACTION-SCOPE.md) and [independent receipt](platform/REVIEW-RECEIPTS.md)
-fixtures. It complements the separate 46-case personal matrix.
+fixtures. It complements the separate 47-case personal matrix.
 
 These automated checks cannot establish physical keyboard, pointer or Space
 isolation.
