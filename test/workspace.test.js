@@ -415,6 +415,7 @@ test('two granted MCP clients preserve competing edits and review receipts', asy
           command: process.execPath,
           args: ['--import', sampler, 'src/workspace-mcp.js', directory],
           env: {
+            HOME: root,
             AGENTLANE_STATE_DIR: root,
             AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'resource-samples'),
           },
@@ -422,15 +423,36 @@ test('two granted MCP clients preserve competing edits and review receipts', asy
       ),
     ),
   );
+  // A reserved writer allows both real ownership reads but prevents the
+  // first edit from committing before the second one has been admitted.
+  workspace.db.exec('BEGIN IMMEDIATE');
   const proposals = ['from one', 'from two'];
-  const results = await Promise.all(
-    clients.map((client, i) =>
-      client.callTool({
-        name: 'workspace_edit',
-        arguments: { name: 'note', version: 1, body: proposals[i] },
-      }),
-    ),
+  const pendingEdits = clients.map((client, i) =>
+    client.callTool({
+      name: 'workspace_edit',
+      arguments: { name: 'note', version: 1, body: proposals[i] },
+    }),
   );
+  try {
+    // Each connection refuses a second edit while its first one waits.
+    // This impossible version cannot change the fixture even if misordered.
+    const probes = await Promise.all(
+      clients.map((client) =>
+        client.callTool({
+          name: 'workspace_edit',
+          arguments: { name: 'note', version: Number.MAX_SAFE_INTEGER, body: 'never applied' },
+        }),
+      ),
+    );
+    for (const probe of probes) {
+      assert.equal(probe.structuredContent?.code, 'RESOURCE_BUSY');
+      assert.equal(probe.structuredContent.mayHaveExecuted, false);
+      assert.match(probe.content[0].text, /staged edit is waiting/);
+    }
+  } finally {
+    workspace.db.exec('ROLLBACK');
+  }
+  const results = await Promise.all(pendingEdits);
   assert.equal(results.filter((result) => result.isError).length, 1);
   const lost = results.findIndex((result) => result.isError);
   assert.match(results[lost].content[0].text, /version changed/);
