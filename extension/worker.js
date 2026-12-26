@@ -86,11 +86,17 @@ const settingsReady = chrome.storage.local
       environmentId = crypto.randomUUID();
       await chrome.storage.local.set({ browserEnvironmentId: environmentId });
     }
+  })
+  .catch(() => {
+    throw Error('Chrome could not load the browser settings. Retry setup or stop browser access.');
   });
 // Chrome can wake a worker to deliver a removal before either store has
 // responded. These short-lived IDs can only veto restoration. They cannot
 // authorize a read, establish ownership or select an existing tab.
 let startupLosses = new StartupLosses(chrome.storage.session);
+lane.checkpoint = async () => {
+  if (lane.accessStopped) await startupLosses.stop();
+};
 function recordLoss(kind, id) {
   startupLosses?.record(kind, id);
 }

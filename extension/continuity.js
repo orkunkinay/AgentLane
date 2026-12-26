@@ -16,10 +16,10 @@ async function readRecoveryEvidence(read) {
 
 // A failed checkpoint cannot grant any new authority. The much smaller
 // exclusion record refers only to targets in the existing witness.
-async function persistVeto(store, veto) {
+async function persistRestrictions(store, record) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await store.set({ continuityVeto: veto });
+      await store.set(record);
       return true;
     } catch {
       // Replacing the same deny-only record is idempotent.
@@ -38,6 +38,12 @@ export class StartupLosses {
     this.windows = new Set();
     this.writes = Promise.resolve();
     this.pendingCount = 0;
+  }
+  async stop() {
+    // The regular checkpoint hook is unavailable during a stalled or
+    // failed startup. Do not overwrite a witness we have yet to verify.
+    if (!(await persistRestrictions(this.store, { continuityStop: true })))
+      throw Error('Chrome could not save the stop in browser session memory.');
   }
   record(kind, id) {
     if (this.failed && this.witness) {
@@ -62,7 +68,7 @@ export class StartupLosses {
     // Serialize growing sets. Never replace the saved stop flag or publish
     // a fresh owner when startup couldn't finish checking browser state.
     this.writes = this.writes.then(async () => {
-      this.writeFailed = !(await persistVeto(this.store, veto));
+      this.writeFailed = !(await persistRestrictions(this.store, { continuityVeto: veto }));
       if (this.writeFailed && this.pendingCount === count) this.pendingCount = 0;
     });
     return this.writes;
@@ -90,7 +96,13 @@ export class Continuity {
           !current ||
           current.tabId !== saved.tabId ||
           current.surfaceId !== saved.surfaceId ||
-          (current.target && current.target !== saved.target) ||
+          (current.target && current.target !== saved.target)
+        ) {
+          excluded.add(saved.target);
+          continue;
+        }
+        if (snapshot.stopped) continue;
+        if (
           (current.failed && !saved.failed) ||
           (current.releaseOnly && !saved.releaseOnly) ||
           (current.releasePending && !saved.releasePending) ||
@@ -98,10 +110,15 @@ export class Continuity {
         )
           excluded.add(saved.target);
       }
-      if (!excluded.size) return true;
-      this.veto = [...excluded];
+      this.veto = excluded.size ? [...excluded] : undefined;
     }
-    return persistVeto(this.api.storage.session, this.veto);
+    // A global stop fences every target while preserving exact release
+    // handles. Moved or replaced targets still require their own veto.
+    if (!this.veto && !snapshot.stopped) return true;
+    return persistRestrictions(this.api.storage.session, {
+      ...(this.veto ? { continuityVeto: this.veto } : {}),
+      ...(snapshot.stopped ? { continuityStop: true } : {}),
+    });
   }
   save() {
     const lane = this.lane;
@@ -139,7 +156,11 @@ export class Continuity {
             target: targets.find((t) => t.tabId === s.tabId && t.type === 'page')?.id,
           }))
           .filter((s) => s.target);
-        await this.api.storage.session.set({ continuity: snapshot, continuityVeto: null });
+        await this.api.storage.session.set({
+          continuity: snapshot,
+          continuityVeto: null,
+          continuityStop: null,
+        });
         this.witness = snapshot;
         this.veto = undefined;
       } catch {
@@ -156,9 +177,10 @@ export class Continuity {
   }
   async restore(losses) {
     const stored = await readRecoveryEvidence(() =>
-      this.api.storage.session.get(['continuity', 'continuityVeto']),
+      this.api.storage.session.get(['continuity', 'continuityVeto', 'continuityStop']),
     );
     if (!stored) throw Error('Chrome could not read the saved browser session.');
+    if (stored.continuityStop != null) this.lane.accessStopped = true;
     const { continuity: snapshot } = stored;
     if (!snapshot) return { level: 'SAFE_FAILURE', restored: 0 };
     if (

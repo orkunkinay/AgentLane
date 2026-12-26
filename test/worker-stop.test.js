@@ -982,3 +982,91 @@ test('uncertain recovery after two denied fallback writes reports the need for m
   assert.equal((await f.settled()).needsReload, true);
   // No receipt was saved. This result cannot establish restart safety.
 });
+
+for (const source of ['settings', 'targets', 'stalled startup', 'checkpoint', 'empty profile']) {
+  test('emergency stop survives local refusal and ' + source + ' loss', async (t) => {
+    const f = source === 'empty profile' ? fixture(t) : (await savedPair(t)).f;
+    const targets = chrome.debugger.getTargets,
+      settings = chrome.storage.local.get,
+      set = chrome.storage.session.set;
+    if (source === 'stalled startup' || source === 'empty profile') f.blockStartup();
+    if (source === 'settings')
+      chrome.storage.local.get = async () => {
+        throw Error('PRIVATE_SETTINGS_DIAGNOSTIC');
+      };
+    if (source === 'targets')
+      chrome.debugger.getTargets = async () => {
+        throw Error('PRIVATE_TARGET_DIAGNOSTIC');
+      };
+    if (source === 'checkpoint')
+      chrome.storage.session.set = async (data) => {
+        if (data.continuity) throw Error('PRIVATE_CHECKPOINT_DIAGNOSTIC');
+        return set(data);
+      };
+    const worker = await f.boot();
+    const stalled = source === 'stalled startup' || source === 'empty profile';
+    const status = stalled ? null : await f.settled();
+    const stopped = await f.send('stopAccess');
+    assert(worker.accessStopped && stopped.stopSaveFailed);
+    if (!stalled) await f.settled();
+    else {
+      // Drop this worker with its initial read still outstanding. The
+      // next instance can read the same stores and real target table.
+      await new Promise((done) => setImmediate(done));
+      f.blockStartup()();
+    }
+    chrome.debugger.getTargets = targets;
+    chrome.storage.local.get = settings;
+    chrome.storage.session.set = set;
+    assert.equal(f.local.accessConsentVersion, 4);
+    for (let i = 0; i < 2; i++) {
+      const next = await f.boot();
+      const after = await f.settled();
+      assert(
+        after.accessStopped && after.stopSaveFailed && after.consentRequired,
+        'old consent revived',
+      );
+      assert(!next.documentConsent && !next.semanticConsent);
+      assert.equal(next.sessions.size, source === 'empty profile' ? 0 : 2);
+      for (const owner of next.sessions.values()) {
+        assert.equal(owner.control, 'HUMAN_CONTROL');
+        assert(owner.releaseOnly);
+        await assert.rejects(
+          next.resume(owner.session),
+          (e) => e.details?.code === 'GRANT_REVOKED',
+        );
+      }
+      assert(f.session.continuity.stopped);
+      assert.equal(f.connections, 0);
+    }
+    assert(!JSON.stringify(status).includes('PRIVATE_'));
+    f.allowSave();
+    const retry = await f.send('stopAccess');
+    assert(retry.accessStopped && !retry.stopSaveFailed);
+    await f.boot();
+    const latest = await f.settled();
+    assert(latest.accessStopped && !latest.stopSaveFailed);
+    assert.equal(f.local.accessConsentVersion, 0);
+    assert.equal(f.connections, 0);
+  });
+}
+
+test('cold consent diagnostics never expose local settings read or write errors', async (t) => {
+  const f = fixture(t);
+  const get = chrome.storage.local.get;
+  for (const op of ['get', 'set']) {
+    const restore = chrome.storage.local[op];
+    if (op === 'set') delete f.local.browserEnvironmentId;
+    chrome.storage.local[op] = async () => {
+      throw Error('PRIVATE_BROWSER_DETAILS');
+    };
+    const current = await f.boot();
+    const state = await f.settled();
+    assert.match(state.error, /browser settings/);
+    assert(!JSON.stringify(state).includes('PRIVATE_'));
+    assert(!current.documentConsent && !current.semanticConsent);
+    chrome.storage.local[op] = restore;
+  }
+  assert.equal(chrome.storage.local.get, get);
+  assert.equal(f.connections, 0);
+});

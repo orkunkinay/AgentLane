@@ -49,6 +49,14 @@ During cleanup, an unsuccessful debugger detach requires independent
 confirmation that Chrome reports the tab detached. The final release
 removes tab rules and retires the witness.
 
+When the worker is still starting or the full checkpoint fails, a separate
+stop flag can block access in Chrome session memory. Saving this flag does
+not depend on a target lookup or an existing tab. The next successful
+checkpoint includes the stopped state and clears the separate flag.
+If the local write failed, the popup still requires **Retry saving stop**.
+This fallback cannot protect a full browser restart or a worker loss before
+Chrome accepts a write.
+
 An extension worker loss differs from extension reload or browser restart.
 [Chrome session storage](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session)
 has a shorter lifetime than local preferences.
