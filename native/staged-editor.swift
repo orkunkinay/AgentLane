@@ -16,6 +16,24 @@ struct Request: Decodable {
   let insert: String?
 }
 enum EditorError: Error { case input, layout }
+let maximumHeight = 10_000_000
+
+// CoreText includes the line terminator in its range. A hit past the last
+// glyph belongs before that terminator, including both units of CRLF.
+func insertionEnd(_ source: NSString, _ range: CFRange) -> Int {
+  let end = min(source.length, range.location + range.length)
+  guard end > range.location else { return end }
+  switch source.character(at: end - 1) {
+  case 0x0A:
+    if end - range.location >= 2 && source.character(at: end - 2) == 0x0D { return end - 2 }
+    return end - 1
+  case 0x0D, 0x85, 0x2028, 0x2029:
+    return end - 1
+  default:
+    return end
+  }
+}
+
 func runEditor() throws {
   var bytes = Data()
   while bytes.count <= 524288 {
@@ -29,7 +47,7 @@ func runEditor() throws {
   let source = request.body as NSString
   let count = source.length
   guard request.body.utf8.count <= 65536, (0...count).contains(request.offset),
-    (0...count - request.offset).contains(request.length), (0...1_000_000).contains(request.top)
+    (0...count - request.offset).contains(request.length), (0...maximumHeight).contains(request.top)
   else { throw EditorError.input }
   if request.action == "insert", let value = request.insert, value.utf8.count <= 65536 {
     let body = source.replacingCharacters(
@@ -59,7 +77,8 @@ func runEditor() throws {
     ])
   let setter = CTFramesetterCreateWithAttributedString(attributed)
   let suggested = CTFramesetterSuggestFrameSizeWithConstraints(
-    setter, CFRange(location: 0, length: 0), nil, CGSize(width: textWidth, height: 10_000_000), nil)
+    setter, CFRange(location: 0, length: 0), nil,
+    CGSize(width: textWidth, height: CGFloat(maximumHeight)), nil)
   let layoutHeight = max(CGFloat(height) - 2 * inset, ceil(suggested.height) + 1)
   let documentHeight = max(CGFloat(height), layoutHeight + 2 * inset)
   let top = min(CGFloat(request.top), documentHeight - CGFloat(height))
@@ -75,13 +94,27 @@ func runEditor() throws {
   {
     let point = CGPoint(
       x: CGFloat(x) - inset - padding, y: layoutHeight - (CGFloat(y) + top - inset))
-    let index = origins.indices.min(by: {
-      abs(origins[$0].y - point.y) < abs(origins[$1].y - point.y)
-    })!
+    // Nearest baseline assigns the upper pixels of a glyph to the line
+    // above. Use the same typographic extents as the painted selection.
+    var index = 0
+    var distance = CGFloat.greatestFiniteMagnitude
+    for (i, line) in lines.enumerated() {
+      var ascent: CGFloat = 0
+      var descent: CGFloat = 0
+      CTLineGetTypographicBounds(line, &ascent, &descent, nil)
+      let delta = point.y - origins[i].y
+      let gap = max(0, delta - ascent, -descent - delta)
+      if gap < distance {
+        index = i
+        distance = gap
+        if gap == 0 { break }
+      }
+    }
     let line = lines[index]
     let range = CTLineGetStringRange(line)
     let hit = CTLineGetStringIndexForPosition(line, CGPoint(x: point.x - origins[index].x, y: 0))
-    let offset = max(0, min(count, hit == kCFNotFound ? range.location + range.length : hit))
+    let end = insertionEnd(source, range)
+    let offset = min(end, max(range.location, hit == kCFNotFound ? end : hit))
     try FileHandle.standardOutput.write(
       contentsOf: JSONSerialization.data(withJSONObject: ["offset": offset, "top": Int(top)]))
     return

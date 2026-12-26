@@ -12,7 +12,7 @@ import { readFile } from 'node:fs/promises';
 
 import { ControlRegistry } from './control-registry.js';
 import { AttentionFirewall } from './attention-firewall.js';
-import { AppKitEditor, editorBinary } from './appkit-editor.js';
+import { AppKitEditor, editorBinary, maximumEditorHeight } from './appkit-editor.js';
 import { CoordinationError } from '../extension/errors.js';
 const firewall = new AttentionFirewall('workspace');
 const [directory, control, identity, ...extra] = process.argv.slice(2);
@@ -227,7 +227,7 @@ if (process.platform === 'darwin' && existsSync(editorBinary)) {
     {
       description:
         'Capture the connection-local macOS text view of a staged file, optionally scrolled to a vertical point offset.',
-      inputSchema: { name, top: z.number().int().min(0).max(1000000).optional() },
+      inputSchema: { name, top: z.number().int().min(0).max(maximumEditorHeight).optional() },
     },
     async ({ name, top }, context) => {
       try {

@@ -46,3 +46,22 @@ This removes the reproduced expensive initialization path and demonstrates no co
 The reproducible functional qualification is `node --test test/native-editor.test.js`, followed by the focused MCP command above. The native test uses the already-built source-checkout helper and skips when it is unavailable. No desktop observation, physical input, personal profile, system setting change or artificial CPU load is involved.
 
 A second independent MCP run also passed all four scenarios, with eight observation calls completing in 94–440 milliseconds. The final combined native/protocol/helper suite passed twelve tests, including a further thirty repeated native calls with zero timeout. These final calls measured observation at 29–206 ms, hit at 22–214 ms and insertion at 8–34 ms. Both successful and failed historical measurements remain retained. Focused syntax/formatting and diff checks passed; a broad concurrent repository suite was deliberately left to the coordinator.
+
+## Hitting the visible line
+
+In the original four-line Menlo fixture, ink for line two occupied y=34–45
+but the nearest-baseline calculation switched to line two only at y=37.
+A click past the end of line one in `AAAA\r\nBBBB` returned UTF-16 offset 6.
+The editor now uses each line's ascent and descent for vertical hits and
+stops at offset 4 before CRLF. Blank lines keep their own insertion point.
+Soft wraps still share the next line's starting offset. The direct MCP test
+in `test/workspace.test.js` checks that a fresh frame inserts text before
+the line ending exactly once and a consumed frame cannot write.
+
+For a document of 65,535 newlines and one final character the measured
+height was 1,245,209 points. The old one-million-point scroll limit left
+the bottom unreachable. The `top` argument now accepts 0–10,000,000,
+matching the existing layout ceiling. The helper clamps it to the last
+viewport. Use the returned top, documentHeight and height to page through
+text. Rebuild with `npm run build:native` and restart the workspace MCP
+process after updating from source. Capture a new frame before input.

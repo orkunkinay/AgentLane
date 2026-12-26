@@ -160,6 +160,56 @@ test('stdio MCP edits are durable across a server restart', async (t) => {
   assert.deepEqual(JSON.parse(read.content[0].text), { body: 'two', version: 2 });
 });
 
+test(
+  'AppKit MCP click after a line appends before CRLF with a fresh frame',
+  { skip: process.platform !== 'darwin' || !existsSync(editorBinary) },
+  async (t) => {
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+    const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+    const root = mkdtempSync(join(tmpdir(), 'workspace-mcp-hit-'));
+    const directory = join(root, 'workspace');
+    const workspace = new Workspace(directory, [{ name: 'note', body: 'left\r\nright' }]);
+    const client = new Client({ name: 'fixture', version: '1' });
+    t.after(async () => {
+      await client.close();
+      workspace.close();
+      rmSync(root, { recursive: true, force: true });
+    });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['--import', sampler, 'src/workspace-mcp.js', directory],
+        env: {
+          AGENTLANE_STATE_DIR: root,
+          AGENTLANE_WORKSPACE_FIXTURE_SAMPLES: join(root, 'resource-samples'),
+        },
+      }),
+    );
+    const observe = async () => {
+      const reply = await client.callTool({
+        name: 'workspace_editor_observe',
+        arguments: { name: 'note', top: 10_000_000 },
+      });
+      assert.ok(!reply.isError, reply.content[0].text);
+      return JSON.parse(reply.content[1].text);
+    };
+    const input = (args) => client.callTool({ name: 'workspace_editor_input', arguments: args });
+    const { frame } = await observe();
+    const clicked = await input({ frame, action: 'click', x: 990, y: 20 });
+    assert.ok(!clicked.isError, clicked.content[0].text);
+    assert.equal(
+      (await input({ frame, action: 'insert', text: 'stale' })).structuredContent.code,
+      'OBSERVATION_REQUIRED',
+    );
+    const next = await observe();
+    assert.deepEqual(next.selection, { offset: 4, length: 0 });
+    const inserted = await input({ frame: next.frame, action: 'insert', text: '😀' });
+    assert.ok(!inserted.isError, inserted.content[0].text);
+    assert.deepEqual(JSON.parse(inserted.content[0].text).selection, { offset: 6, length: 0 });
+    assert.deepEqual({ ...workspace.read('note') }, { body: 'left😀\r\nright', version: 2 });
+  },
+);
+
 async function assertBlockedEdit(t, editor, applyControl) {
   const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');

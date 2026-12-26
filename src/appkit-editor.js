@@ -6,6 +6,7 @@ import { CoordinationError } from '../extension/errors.js';
 export const editorBinary = fileURLToPath(
   new URL('../artifacts/native/staged-editor', import.meta.url),
 );
+export const maximumEditorHeight = 10_000_000;
 function expiredRevision() {
   return new CoordinationError(
     'OBSERVATION_REQUIRED',
@@ -37,8 +38,8 @@ function validateRender(value, request) {
       typeof value.data !== 'string' ||
       value.data.length > 2796204 ||
       !/^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(value.data) ||
-      !integer(value.top, 1000000) ||
-      !integer(value.height, 10000000) ||
+      !integer(value.top, maximumEditorHeight) ||
+      !integer(value.height, maximumEditorHeight) ||
       value.height < 760 ||
       value.top > value.height - 760
     )
@@ -47,7 +48,7 @@ function validateRender(value, request) {
     if (
       !shape(['offset', 'top']) ||
       !integer(value.offset, request.body.length) ||
-      !integer(value.top, 1000000)
+      !integer(value.top, maximumEditorHeight)
     )
       throw renderFailure('protocol');
   } else if (request.action === 'insert') {

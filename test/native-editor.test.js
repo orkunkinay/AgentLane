@@ -84,6 +84,39 @@ test(
   },
 );
 test(
+  'native clicks stay on the painted line and stop before hard line endings',
+  { skip: !enabled },
+  async () => {
+    const hit = async (body, x, y) => (await invoke({ action: 'hit', body, x, y })).offset;
+    for (const ending of ['\n', '\r', '\r\n', '\u2028', '\u2029']) {
+      const body = 'AAAA' + ending + 'BBBB';
+      assert.equal(await hit(body, 990, 20), 4);
+      assert.equal(await hit(body, 17, 35), 4 + ending.length);
+      assert.equal(await hit(body, 990, 39), body.length);
+    }
+    assert.equal(await hit('\n\nB', 17, 20), 0);
+    assert.equal(await hit('\n\nB', 999, 39), 1);
+    assert.equal(await hit('A😀Z\nB', 990, 20), 4);
+    const wrapped = 'A'.repeat(110);
+    const softBreak = await hit(wrapped, 999, 20);
+    assert(softBreak > 0 && softBreak < wrapped.length);
+    assert.equal(await hit(wrapped, 0, 39), softBreak);
+  },
+);
+test(
+  'the final viewport of a 64 KiB staged document is reachable',
+  { skip: !enabled },
+  async () => {
+    const body = '\n'.repeat(65535) + 'Z';
+    const observed = await invoke({ action: 'observe', body, top: 10000000 });
+    bitmap(observed);
+    assert.equal(observed.top, observed.height - 760);
+    const last = await invoke({ action: 'hit', body, top: observed.top, x: 990, y: 748 });
+    assert.equal(last.offset, body.length);
+    assert.equal(last.top, observed.top);
+  },
+);
+test(
   'repeated offscreen native requests finish inside the unchanged helper deadline',
   { skip: !enabled },
   async (t) => {
