@@ -179,3 +179,19 @@ test('migration refuses silently dropping custom MCP tool restrictions', async (
     await f.cleanup();
   }
 });
+
+test('migration rejects nested origin arrays before planning any changes', async () => {
+  const f = await fixture();
+  try {
+    const path = join(f.hostDir, 'org.still.browser.json');
+    const host = JSON.parse(await readFile(path, 'utf8'));
+    host.allowed_origins = [f.origins];
+    await writeFile(path, JSON.stringify(host));
+    const before = await readFile(path);
+    await assert.rejects(f.plan(), /customized or unsafe/);
+    assert.deepEqual(await readFile(path), before);
+    await assert.rejects(lstat(join(f.hostDir, 'org.agentlane.browser.json')), { code: 'ENOENT' });
+  } finally {
+    await rm(f.home, { recursive: true, force: true });
+  }
+});

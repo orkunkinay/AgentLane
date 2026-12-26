@@ -114,6 +114,7 @@ else bad(`Node.js ${process.versions.node} is too old`, 'install Node.js 22.13 o
 if (process.platform === 'darwin') ok('macOS');
 else bad(`${process.platform} is not supported`, 'AgentLane supports macOS with Chrome');
 
+let safeState = false;
 try {
   const info = await lstat(state);
   if (info.isSymbolicLink() || !info.isDirectory()) bad(`${state} is not a plain directory`);
@@ -123,7 +124,10 @@ try {
       `${state} is accessible by others (${(info.mode & 0o777).toString(8)})`,
       `chmod 700 ${state}`,
     );
-  else ok(`state directory ${state} is owner-only`);
+  else {
+    safeState = true;
+    ok(`state directory ${state} is owner-only`);
+  }
 } catch (error) {
   if (error.code === 'ENOENT')
     warn(`state directory ${state} does not exist yet (created on install or first connect)`);
@@ -164,6 +168,7 @@ for (const [name, dir] of Object.entries(browsers())) {
   if (
     Array.isArray(origins) &&
     origins.length === 1 &&
+    typeof origins[0] === 'string' &&
     /^chrome-extension:\/\/[a-p]{32}\/$/.test(origins[0])
   )
     ok(`${name}: allows only ${origins[0]} (must equal the ID shown at chrome://extensions)`);
@@ -207,7 +212,7 @@ if (!manifests)
 const socket = join(state, 'browser.sock');
 let socketInfo;
 try {
-  socketInfo = await lstat(socket);
+  if (safeState) socketInfo = await lstat(socket);
 } catch (error) {
   if (error.code !== 'ENOENT') bad('bridge socket cannot be inspected');
 }
@@ -239,7 +244,9 @@ if (socketInfo) {
         'bridge socket is not accepting connections; stale recovery requires native-host ownership checks on the next connect',
       );
   }
-} else warn('bridge is not running: open the AgentLane extension in Chrome and press Connect');
+} else if (!safeState)
+  warn('bridge probe skipped because the state directory is missing or unsafe');
+else warn('bridge is not running: open the AgentLane extension in Chrome and press Connect');
 
 const locationAdvisory = await protectedPathAdvisory(locationTargets);
 if (locationAdvisory) warn(locationAdvisory);

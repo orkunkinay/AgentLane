@@ -81,7 +81,9 @@ function checkHost(host, name, launcher) {
     host.type !== 'stdio' ||
     !Array.isArray(host.allowed_origins) ||
     !host.allowed_origins.length ||
-    host.allowed_origins.some((o) => !/^chrome-extension:\/\/[a-p]{32}\/$/.test(o))
+    host.allowed_origins.some(
+      (o) => typeof o !== 'string' || !/^chrome-extension:\/\/[a-p]{32}\/$/.test(o),
+    )
   )
     throw Error('Native host registration is customized or unsafe; manual review is required.');
 }

@@ -131,3 +131,42 @@ test('doctor identifies a different pinned bridge without treating another profi
     /different state directory.*readiness is not checked here/,
   );
 });
+
+test('doctor rejects nested origin arrays without coercing them into an extension origin', async (t) => {
+  const f = await fixture(t);
+  await writeFile(
+    f.manifest,
+    JSON.stringify({
+      name: 'org.agentlane.browser',
+      type: 'stdio',
+      path: process.execPath,
+      allowed_origins: [['chrome-extension://' + 'a'.repeat(32) + '/']],
+    }),
+  );
+  const report = (await f.doctor()).stdout;
+  assert.match(report, /allowed_origins is not exactly one extension ID/);
+  assert.doesNotMatch(report, /allows only chrome-extension/);
+});
+
+for (const kind of ['symlink', 'shared']) {
+  test('doctor does not probe a socket below a ' + kind + ' state directory', async (t) => {
+    const f = await fixture(t);
+    const backing = join(f.home, 'backing');
+    await mkdir(backing, { mode: 0o700 });
+    await rm(f.state, { recursive: true });
+    if (kind === 'symlink') await symlink(backing, f.state);
+    else await mkdir(f.state, { mode: 0o755 });
+    const socket = join(kind === 'symlink' ? backing : f.state, 'browser.sock');
+    let connections = 0;
+    const server = net.createServer((peer) => {
+      connections++;
+      peer.end();
+    });
+    await new Promise((done) => server.listen(socket, done));
+    await chmod(socket, 0o600);
+    t.after(() => new Promise((done) => server.close(done)));
+    const report = (await f.doctor()).stdout;
+    assert.equal(connections, 0);
+    assert.match(report, /bridge probe skipped because the state directory is missing or unsafe/);
+  });
+}
