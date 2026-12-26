@@ -31,9 +31,9 @@ Only act within the operator's current authorization. Never export credentials,
 select an unrelated tab or restore focus. Request human handoff for private input.
 For BACKGROUND_TAB_REQUIRED, stop input. Ask the person to select the existing
 AgentLane workspace start tab and switch back to their usual window.
-For a source handoff, retain its exact surface and intervention IDs. On a
-`lane_open wait` result of `waiting` or `RESOURCE_BUSY`, keep the tab and wait
-again with the same receipt. A timeout never establishes handback.
+For a source handoff, pass the original `surfaceId` and `interventionId` to
+`lane_open` with `action: "wait"`. On `waiting` or `RESOURCE_BUSY`, keep the tab
+and wait again with the same receipt. A timeout never establishes handback.
 A new observation is required after handback. Dispatch alone cannot verify a task.
 Never repeat an uncertain operation. Check the independent application receipt
 and preserve the run ID, policy and attempt before resuming.

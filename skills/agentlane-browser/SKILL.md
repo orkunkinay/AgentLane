@@ -23,8 +23,8 @@ with the server enabled. The skill itself does not install or enable MCP tools.
 
 Discover the actual tool schemas before using optional actions or fields. The
 current source schema can be newer than the installed extension. Check its
-version before relying on source-only recovery, handoff or document actions;
-use the store setup guide for 0.1.1.
+version before relying on source-only recovery, handoff or document actions.
+For 0.1.1, follow the store setup guide.
 
 The human prepares the extension and its dedicated lane once. During execution,
 leave the lane window open, restored and unfocused. A minimized or human-focused
@@ -140,10 +140,12 @@ most specific reason, such as `account_selection`, `security_challenge`, or
 page that implements the [authentication response contract](../../docs/AUTONOMY.md).
 If the handoff reports `automaticReturn`, the popup opens the tab for sign-in and
 can return control once the verified document settles and the operator switches
-back. For other sites follow the popup's handback instructions. Direct the user to the AgentLane toolbar badge and the exact action
+back. For other sites follow the popup's handback instructions. Direct the
+user to the AgentLane toolbar badge and the exact action
 shown in the popup. Keep the turn active when the host allows it and call
 `lane_open` with `action: "wait"`, `surfaceId: <handoff.id>`, and
-`interventionId: <handoff.intervention.id>`. A `waiting` result means the last confirmed poll saw that pending request.
+`interventionId: <handoff.intervention.id>`. A `waiting` result means the last
+confirmed poll saw that pending request.
 `RESOURCE_BUSY` means its status could not be confirmed within the wait budget.
 Keep the tab and original receipt in both cases, then continue independent work
 or wait again on the same receipt without another notification. Elapsed time
@@ -193,9 +195,10 @@ Screenshots may contain private data and reach the configured model provider.
   never replay interrupted input.
 - **Human intervention in 0.2.0:** request a contextual handoff and let the user
   open the exact tab from AgentLane's popup. Verify control and observe afresh after handback.
-  Do not try to automate CAPTCHA/MFA or resume because the page changed. Unless the handoff supplied a verified automatic return, the human
-  must choose **Hand back to agent** after returning to their usual window; then
-  take a fresh screenshot. **Release tab to me** ends agent ownership without closing it.
+  Do not try to automate CAPTCHA/MFA or resume because the page changed.
+  Unless AgentLane confirms automatic return, the human must choose
+  **Hand back to agent** after returning to their usual window. Then take a
+  fresh screenshot. **Release tab to me** ends agent ownership without closing it.
 - **CAPABILITY_DENIED / observation only:** input and navigation are denied by the
   human-selected policy. Do not bypass it by closing/reopening, changing tools or
   attempting to alter the policy. Only the human's setup controls change access.
