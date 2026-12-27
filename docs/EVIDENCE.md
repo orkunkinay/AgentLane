@@ -846,3 +846,10 @@ In a [connection turnover test](rsi/2026-12-27-recovery.md#disconnect-while-chro
 expired before Chrome returned the tab, allowing one departed client
 to navigate. The revised run used 65 slots. Only the surviving client
 reached the local service, and no owner remained after close.
+
+The [public clone and offline repair trials](rsi/2026-12-27-installation.md)
+found that an empty cache could remove the previous dependencies on an
+upgrade. Guided setup now verifies a replacement before swapping directories.
+The fresh clone and a verified source ZIP both completed the SDK example.
+The [packaged browser run](rsi/2026-12-27-recovery.md#integrated-preparation-and-release-checks)
+passed 73 headless cases at `441ff6f`.
