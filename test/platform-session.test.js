@@ -1610,3 +1610,39 @@ test('unknown opening and navigation receipts cannot authorize a second visit', 
     assert.equal(h.session.stats().unknown, true);
   }
 });
+
+test('an acknowledged human handoff survives withdrawal from its completion event', async (t) => {
+  for (const reason of ['OPERATION_CANCELLED', 'GRANT_REVOKED', 'SESSION_CLOSED']) {
+    const controller = new AbortController();
+    let handoffs = 0;
+    const h = harness(t, {
+      signal: controller.signal,
+      onEvent: (event) => {
+        if (event.event !== 'operation.end' || event.operation !== 'handoff') return;
+        if (reason === 'OPERATION_CANCELLED') controller.abort();
+        else if (reason === 'GRANT_REVOKED') void h.session.revoke();
+        else void h.session.close();
+      },
+    });
+    h.backend.handoff = async () => {
+      handoffs++;
+      return { state: 'human' };
+    };
+    await h.session.open();
+    assert.deepEqual(await h.session.handoff(), { state: 'human' });
+    assert.equal(handoffs, 1);
+    await assert.rejects(h.session.inspect(), cause(reason));
+    assert.equal(h.actions.length, 0);
+  }
+});
+
+test('handoff acknowledgement contains only confirmed human-control metadata', async (t) => {
+  const h = harness(t);
+  await h.session.open();
+  h.backend.handoff = async () => ({ state: 'human', private: 'synthetic page label' });
+  assert.deepEqual(await h.session.handoff(), { state: 'human' });
+  for (const result of [undefined, { state: 'agent' }, { state: 'waiting' }]) {
+    h.backend.handoff = async () => result;
+    await assert.rejects(h.session.handoff(), cause('HANDOFF_FAILED'));
+  }
+});

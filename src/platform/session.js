@@ -907,7 +907,12 @@ export function executionSession({
       history.clear();
       cache.clear();
       proposals.clear();
-      return backend.handoff(ctx);
+      const result = await backend.handoff(ctx);
+      if (result?.state !== 'human') throw denied('HANDOFF_FAILED');
+      // A confirmed control transfer remains useful after authority ends.
+      // Retain only its fixed metadata, as for other acknowledged effects.
+      acknowledgements++;
+      return { state: 'human' };
     },
     waitForHandback: async () => {
       proposals.clear();
