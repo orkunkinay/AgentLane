@@ -75,6 +75,11 @@ For consequential actions use [application receipts](docs/platform/REVIEW-RECEIP
 and enforce idempotency at the service. A receipt rule requires one reviewed attempt,
 an independent absence check before input and a committed receipt with its visible
 marker afterward. The trusted application supplies the read-only verifier.
+Treat the SDK's tenant and user as caller-provided labels. Another tab
+can switch the website account between approval and dispatch. Enforce
+the [account precondition](docs/platform/REVIEW-RECEIPTS.md#account-changes-in-another-tab)
+at the service in the same transaction as the effect. A receipt check may
+detect an incorrect effect only after it happens.
 The broker requires a fresh exact permit on every open, navigation, review and
 input for this grant. It consumes the permit before admission. A serialized
 ticket cannot manufacture it. The trusted same-user operator still controls

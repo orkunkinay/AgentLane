@@ -140,6 +140,9 @@ The [worker queue](FLEET.md) offers collection only.
   marker and trusted factory-level `verifyReceipt` callback. Protected rules
   always need approval and allow one attempt. See the
   [application ledger example](REVIEW-RECEIPTS.md#application-verification).
+- The app sets `tenant` and `user` on the grant. Chrome can be signed into
+  a different account. A switch in another tab can happen even after an
+  approval. [Check the authenticated account when applying the write](REVIEW-RECEIPTS.md#account-changes-in-another-tab).
 - `pixels` defaults to false. Trusted executors still take internal single-use
   frames before input. Returning a PNG requires explicit permission. Sending
   pixels to a model also requires its `vision` grant and `visual: true` on the
@@ -217,6 +220,11 @@ Use independent application receipts for consequential actions.
 [In the controlled trial](REVIEW-RECEIPTS.md) the UI displayed Saved with
 zero committed updates in one case. In another, a transaction accepted
 before revocation committed later.
+
+For a protected write, check both `result.verified` and
+`result.evidence === 'application'`. A marker alone can match after a
+write to the wrong account. Even if the verifier detects that mismatch,
+it cannot undo the write.
 
 An objective may also stop as `blocked`, `budget_exhausted` or `unknown`.
 Preserve the run ID, attempt and private checkpoint store. A checkpoint

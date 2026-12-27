@@ -44,7 +44,9 @@ export interface ModelGrant {
   readonly roles: readonly Role[];
 }
 export interface Policy {
+  /** Application scope. Browser login and website permissions are independent. */
   readonly tenant: string;
+  /** Caller-supplied identity. Enforce the intended account at the application write. */
   readonly user: string;
   readonly agent: string;
   readonly objective: string;
@@ -220,7 +222,9 @@ export interface ActionReceipt {
   id: string;
   status: 'already_satisfied' | 'dispatched' | 'verified' | 'unverified' | 'refused';
   performed: boolean;
+  /** Without application evidence, this can mean only that a page marker matched. */
   verified: boolean;
+  /** A matching marker and an independent confirmation from the trusted verifier. */
   evidence?: 'application';
   verificationError?: string;
 }

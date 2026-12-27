@@ -23,6 +23,8 @@ Already connected? [Try a first read](#use-agentlane-if-it-is-already-installed)
 
 Tabs share the profile's logins and account effects. You can pause a single tab,
 take over for private input, or [stop access for this profile](docs/platform/STOP.md).
+Changing accounts in one tab can affect a save in another, even when the
+page still shows the earlier account. [Check the account at the write](docs/platform/REVIEW-RECEIPTS.md#account-changes-in-another-tab).
 The shared agent window must stay unminimized and unfocused. Opening a held tab
 for assistance focuses that window and pauses its other agents too.
 

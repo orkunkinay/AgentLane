@@ -149,6 +149,53 @@ service is honest. A compromised site can still perform unrelated effects
 from authorized input. Enforce idempotency or exclusive reservations in the
 application even when using the broker check below.
 
+### Account changes in another tab
+
+The app supplies the tenant and user in the approval popup. The website
+decides which account receives a request. In a shared Chrome profile a
+second tab can switch accounts while the first tab still shows the old
+account name. A fresh screenshot, an unchanged button and an approved
+action can all be genuine in that situation.
+
+**For an application you control**, create a server-side record of
+the intended account, operation, exact inputs, expiry and destination.
+At the write, authenticate the request again and compare its principal
+with the intended account. In one transaction, reject stale or mismatched
+requests, apply the authorized effect once and persist the result.
+Return a conflict without changing either account on a mismatch. A
+repeated request for the same intent from its authorized account can
+return the existing receipt. Verify the outcome against that independent
+record. This follows the [OWASP transaction authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html).
+
+**For a third-party site**, avoid concurrent account switches. Use
+separate browser profiles when different logins must stay independent.
+If you cannot confirm the account, deny the request, take control and
+review recent activity before deciding whether to continue. A warning
+or a client-side check alone cannot enforce a server precondition.
+
+Run `node experiments/browser-account-change.mjs` in a disposable
+profile. The fixture uses one loopback origin, two synthetic logins
+and the Chrome SDK. The operator switches the site's HTTP-only session
+in another tab through the fixture UI. The server counts actual writes.
+The first two cases intentionally use a service that saves to whichever
+account is signed in. They demonstrate the limits of browser checks.
+
+| Check | Switch | SDK result | Effects on intended / other account |
+| --- | --- | --- | ---: |
+| Visible Saved marker | While approval is open | `verified` by observation | 0 / 1 |
+| Independent receipt | While approval is open | `unverified`, `RECEIPT_REQUIRED` | 0 / 1 |
+| Receipt and server account check | While approval is open | `unverified`, marker absent | 0 / 0 |
+| Same server check | After the independent preflight read | `unverified`, marker absent | 0 / 0 |
+| Same server check | No switch | `verified`, application evidence | 1 / 0 |
+
+Each case sends one POST to the save endpoint. The server returns 409
+for both account conflicts, so the expected success marker never appears.
+The SDK reports a verification timeout in those cases. A second SDK
+attempt after each unverified result must fail before dispatch. The
+fixture checks a separate unsaved draft throughout. It models the
+account comparison in a synchronous handler. Production services also
+need durable transactions, authorization and concurrency control.
+
 ### Shared Chrome reservations
 
 Two agents can get approval and read `absent` before either operation reaches

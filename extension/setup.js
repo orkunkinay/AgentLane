@@ -456,6 +456,7 @@ function renderSessions() {
       row.append(prompt, instructions);
     }
     const setupInstance = state.setupVersion.instance;
+    const reviewHint = 'review-hint-' + list.childElementCount;
     let returnWarning;
     const returnText =
       'If this tab is selected, handing it back switches the agent window to the AgentLane start page.';
@@ -492,7 +493,10 @@ function renderSessions() {
       }
       button.type = 'button';
       button.textContent = label;
-      if (op === 'decideReview') button.className = 'decision ' + extra.decision;
+      if (op === 'decideReview') {
+        button.className = 'decision ' + extra.decision;
+        button.setAttribute('aria-describedby', reviewHint);
+      }
       button.disabled =
         session.control === 'HANDOFF_PENDING' ||
         session.releasing ||
@@ -551,8 +555,8 @@ function renderSessions() {
         box.append(line);
       };
       show('Website', r.origin);
-      show('Tenant', r.tenant);
-      show('User', r.user);
+      show('App tenant', r.tenant);
+      show('App user', r.user);
       show('Agent', r.agent);
       show('Objective', r.objective);
       show('Action', r.mode + ' · ' + r.role);
@@ -560,8 +564,10 @@ function renderSessions() {
       if (r.destination) show('Destination', r.destination);
       if (r.value !== undefined) show('Exact input', r.value, true);
       const caution = document.createElement('p');
+      caution.id = reviewHint;
       caution.textContent =
-        'The page label is untrusted. Approve only if you recognize the site, task and effect. Expires at ' +
+        'The app supplies these IDs. Other tabs can change the signed-in account. ' +
+        'The page label is untrusted. Check the site, account, task and effect. Deny if unsure. Expires at ' +
         new Date(r.expiresAt).toLocaleTimeString() +
         '.';
       caution.className = 'review-hint';

@@ -200,6 +200,13 @@ The extension compares an in-memory screenshot digest before dispatch. An accept
 action still requires an application outcome check. The ordinary MCP tools keep
 their existing visual contract and do not gain this SDK interface implicitly.
 
+The app supplies the displayed tenant and user. They do not authenticate
+the current website account. Run `node experiments/browser-account-change.mjs`
+to check the popup warning and its association with both decisions.
+The [account-switch fixture](../platform/REVIEW-RECEIPTS.md#account-changes-in-another-tab)
+uses synthetic logins and contrasts marker checks, independent receipts
+and server enforcement.
+
 The configured local application receives SDK observations. OpenAI and Anthropic
 adapters require explicit application configuration and credentials. No hosted
 AgentLane model service is supplied. Provider policies and client retention apply
