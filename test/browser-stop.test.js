@@ -491,6 +491,47 @@ for (const change of [
   });
 }
 
+test('64 missing first tab replies consume one recovery deadline, with no partial owners', async (t) => {
+  const f = fixture();
+  const names = Array.from({ length: 64 }, (_, i) => 'owner-' + i);
+  for (const name of names) await f.open(name, { persistent: true });
+  await new Continuity(f.lane, f.api, 'fixture').save();
+  const next = new Lane(f.api);
+  const get = f.api.tabs.get;
+  const seen = new Set();
+  const missing = deferred();
+  let reads = 0;
+  f.api.tabs.get = async (id) => {
+    reads++;
+    if (seen.has(id)) return get(id);
+    seen.add(id);
+    await missing.promise;
+    return { id, windowId: 99 };
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let result;
+  const restore = new Continuity(next, f.api, 'fixture').restore().then((r) => (result = r));
+  let deadlines = 0;
+  await new Promise((resolve) => setImmediate(resolve));
+  while (!result && deadlines < names.length) {
+    assert.equal(next.sessions.size, 0);
+    t.mock.timers.tick(next.commandTimeoutMs);
+    deadlines++;
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.equal(result?.restored, names.length);
+  await restore;
+  missing.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual([...next.sessions.keys()], names);
+  for (const owner of next.sessions.values()) {
+    assert.equal(owner.control, 'HUMAN_CONTROL');
+    assert(owner.suspended && !owner.releaseOnly);
+  }
+  assert.equal(reads, 2 * names.length);
+  assert.equal(deadlines, 1);
+});
+
 test('an unexpected shared rule cannot be removed during a single-tab release', async () => {
   const f = fixture();
   await f.open('a', { persistent: true });

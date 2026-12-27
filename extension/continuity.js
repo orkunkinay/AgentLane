@@ -254,9 +254,16 @@ export class Continuity {
       return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
     // Do all fallible reads before publishing any owner. A tab can leave
     // and return during a sibling's lookup, keeping the same target ID.
-    const current = new Map();
-    for (const s of snapshot.owners)
-      current.set(s.tabId, await readRecoveryEvidence(() => this.api.tabs.get(s.tabId)));
+    // At most 64 distinct tab IDs were validated above. Read them together
+    // so a stalled browser does not charge one deadline per saved owner.
+    const current = new Map(
+      await Promise.all(
+        snapshot.owners.map(async ({ tabId }) => [
+          tabId,
+          await readRecoveryEvidence(() => this.api.tabs.get(tabId)),
+        ]),
+      ),
+    );
     const targets = await readRecoveryEvidence(() => this.api.debugger.getTargets());
     if (!Array.isArray(targets)) throw Error('Chrome could not verify the saved browser targets.');
     const rules = await readRecoveryEvidence(() =>
