@@ -6,8 +6,43 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { PassThrough } from 'node:stream';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+function requestsFrom(socket) {
+  // Cancel and release can close the peer as a delayed reply leaves.
+  // Readline forwards the input error only while its reader is open.
+  const input = createInterface({ input: socket });
+  const disconnected = (error) => {
+    if (!['EPIPE', 'ECONNRESET'].includes(error.code)) throw error;
+    input.close();
+  };
+  input.on('error', disconnected);
+  socket.on('error', disconnected);
+  return input;
+}
+
+test('a late handback reply can lose its peer before or after the request reader closes', () => {
+  for (const closed of [false, true]) {
+    for (const code of ['EPIPE', 'ECONNRESET', 'EIO']) {
+      const socket = new PassThrough();
+      const input = requestsFrom(socket);
+      let closes = 0;
+      input.on('close', () => closes++);
+      if (closed) input.close();
+      const error = Object.assign(Error('Controlled reply failure'), { code });
+      const fail = () => socket.emit('error', error);
+      if (code === 'EIO') assert.throws(fail, (e) => e === error);
+      else {
+        assert.doesNotThrow(fail);
+        assert.equal(closes, 1);
+      }
+      input.close();
+      socket.destroy();
+    }
+  }
+});
 
 async function fixture(t, stall, journal = true) {
   const dir = await mkdtemp(join(tmpdir(), 'al-handback-'));
@@ -18,8 +53,7 @@ async function fixture(t, stall, journal = true) {
     resume = Promise.withResolvers();
   const trace = [];
   const server = createServer((socket) => {
-    socket.on('error', () => {});
-    createInterface({ input: socket }).on('line', async (line) => {
+    requestsFrom(socket).on('line', async (line) => {
       const { id, op } = JSON.parse(line);
       if (!trace.includes(op) && op === stall) {
         entered.resolve();
@@ -38,7 +72,8 @@ async function fixture(t, stall, journal = true) {
                   intervention: { id: interventionId, state: 'RETURNED' },
                 },
               };
-      if (!socket.destroyed) socket.write(JSON.stringify({ id, result }) + '\n');
+      if (socket.writable && !socket.readableEnded)
+        socket.write(JSON.stringify({ id, result }) + '\n');
     });
   });
   t.after(async () => {
