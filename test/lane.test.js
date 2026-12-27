@@ -1558,6 +1558,103 @@ test('a late successful close reply cannot delete a replacement owner or its gua
   assert.equal(removals, 0);
 });
 
+test('a disconnected receiver cannot claim a human offer when the queue is full', async () => {
+  const f = fixture();
+  const args = await offerWithAccess(f, 'observe');
+  const original = f.lane.sessions.get('human-staged');
+  const saving = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  f.lane.maxQueued = 1;
+  f.lane.saveAccessPolicies = async () => {
+    saving.resolve();
+    await finish.promise;
+  };
+  const adoption = f.run('receiver', 'adopt', args);
+  await saving.promise;
+  const cleanup = f.lane.cancel('receiver');
+  await new Promise((resolve) => setImmediate(resolve));
+  finish.resolve();
+  await assert.rejects(adoption, (error) => error.details.mayHaveExecuted === false);
+  await cleanup;
+  assert(!f.lane.sessions.has('receiver'));
+  assert(!f.lane.policies.has('receiver'));
+  assert.equal(f.lane.sessions.get('human-staged'), original);
+  assert.equal(original.control, 'HUMAN_CONTROL');
+  assert.equal((await f.run('other', 'status')).offers[0].id, args.offerId);
+});
+
+test('disconnect during the final window lookup prevents even blank tab creation', async () => {
+  const f = fixture();
+  const checking = Promise.withResolvers();
+  const finish = Promise.withResolvers();
+  const edit = f.lane.tabEdit.bind(f.lane);
+  const check = f.lane.assertLane.bind(f.lane);
+  f.lane.tabEdit = (...args) => {
+    f.lane.assertLane = async (...options) => {
+      checking.resolve();
+      await finish.promise;
+      return check(...options);
+    };
+    return edit(...args);
+  };
+  let creates = 0;
+  const create = f.lane.api.tabs.create;
+  f.lane.api.tabs.create = (...args) => {
+    creates++;
+    return create(...args);
+  };
+  const opening = f.run('a', 'open', { url: 'https://example.com' });
+  await checking.promise;
+  const cleanup = f.lane.cancel('a');
+  finish.resolve();
+  await assert.rejects(opening, /disconnected/);
+  await cleanup;
+  assert.equal(creates, 0);
+  assert.equal(f.lane.sessions.size, 0);
+});
+
+for (const pressure of ['one slot', 'connection churn']) {
+  test('disconnect fences an unacknowledged tab creation under ' + pressure, async () => {
+    const f = fixture();
+    if (pressure === 'one slot') f.lane.maxQueued = 1;
+    const creating = Promise.withResolvers();
+    const finish = Promise.withResolvers();
+    const create = f.lane.api.tabs.create;
+    f.lane.api.tabs.create = async (...args) => {
+      creating.resolve();
+      await finish.promise;
+      return create(...args);
+    };
+    const open = (id) => f.run(id, 'open', { url: 'https://example.com/' + id });
+    const pending = open('departing');
+    await creating.promise;
+    const others = [];
+    if (pressure === 'connection churn') {
+      // The broker can retire connections while their extension work
+      // is still waiting for the shared tab strip.
+      for (let i = 0; i < 63; i++) {
+        const id = 'gone-' + i;
+        others.push(open(id), f.lane.cancel(id));
+      }
+      others.push(open('live'));
+    }
+    const departures = Promise.allSettled(others);
+    const cleanup = f.lane.cancel('departing');
+    await new Promise((resolve) => setImmediate(resolve));
+    finish.resolve();
+    const [outcome] = await Promise.allSettled([pending, cleanup, departures]);
+    const urls = f.calls.filter(([method]) => method === 'Page.navigate').map(([, , p]) => p.url);
+    assert.deepEqual(urls, pressure === 'one slot' ? [] : ['https://example.com/live']);
+    assert.equal(outcome.status, 'rejected');
+    assert.equal(outcome.reason.details.mayHaveExecuted, false);
+    assert(!f.lane.sessions.has('departing'));
+    assert.equal(f.lane.sessions.size, urls.length);
+    assert.equal(f.tabs.size, urls.length);
+    assert.equal(f.lane.cancelled.size, 0);
+    assert.equal(f.lane.queued, 0);
+  });
+}
+
 test('disconnect at queue capacity waits for the active input before human release', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

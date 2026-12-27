@@ -127,10 +127,15 @@ A process sharing the operator's OS identity remains inside the local trust boun
    mouse or key release was interrupted. An ambiguous release fences subsequent
    input and navigation until the owner retires the target. The persistent
    session witness records the pending release before submitting the down event.
-7. Close removes only a validated owned tab. Default disconnect cancels and cleans
-   up; persistent disconnect fences and retains the original capability. Human-
-   controlled tabs survive disconnect. An already-delivered action cannot be rolled
-   back. Explicit human handback requires a fresh screenshot.
+7. Close removes only a validated owned tab. A one-use socket disconnect
+   cancels work and requests cleanup. Persistent and transient owners
+   suspend on disconnect. If no tab has been assigned yet, cancellation
+   stays in effect until the pending work settles, with no new queue
+   slot required. This covers creation and adoption of an offered tab.
+   If Chrome has already created a blank tab, normal ownership and human
+   control checks apply before cleanup. Human-controlled tabs survive
+   disconnect. An already-delivered action cannot be rolled back.
+   Explicit human handback requires a fresh screenshot.
 
 ## Public API mapping
 

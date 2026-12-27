@@ -515,6 +515,7 @@ export class Lane {
       }
       if (generation !== this.generation)
         throw Error('Lane was recreated; the tab edit was not dispatched. Call lane_open.');
+      if (!closing && this.cancelled.has(session)) throw Error('Session disconnected');
       try {
         return await operation();
       } catch (e) {
@@ -984,14 +985,20 @@ export class Lane {
       s.frameInvalidation = 'Human focused the lane';
     }
   }
+  cancelPending(session) {
+    // Nothing is owned yet. Keep the fence on the existing FIFO until
+    // creation or adoption settles. Enqueuing close would consume a slot
+    // and a full queue could reject it before Chrome returns the new tab.
+    const pending = this.sessionTails.get(session);
+    if (!pending) return Promise.resolve();
+    if (this.cancelled.has(session)) return pending;
+    this.cancelled.add(session);
+    return pending.finally(() => this.cancelled.delete(session));
+  }
   suspend(session) {
     const s = this.sessions.get(session);
     if (!s) {
-      const pending = this.sessionTails.get(session);
-      if (pending && !this.cancelled.has(session)) {
-        this.cancelled.add(session);
-        pending.finally(() => this.cancelled.delete(session));
-      }
+      void this.cancelPending(session);
       return;
     }
     s.controlEpoch++;
@@ -1304,21 +1311,20 @@ export class Lane {
     return held.catch(() => {});
   }
   cancel(session) {
-    if (this.accessStopped || this.sessions.get(session)?.releaseOnly) return Promise.resolve();
-    this.cancelled.add(session);
     const owner = this.sessions.get(session);
-    if (owner) {
-      owner.controlEpoch++;
-      clearObservation(owner);
-    }
-    if (owner && owner.control !== 'AGENT_CONTROL') {
+    if (this.accessStopped || owner?.releaseOnly) return Promise.resolve();
+    if (!owner) return this.cancelPending(session);
+    this.cancelled.add(session);
+    owner.controlEpoch++;
+    clearObservation(owner);
+    if (owner.control !== 'AGENT_CONTROL') {
       this.cancelled.delete(session);
       // A pending takeover still has to settle any input already sent. A
       // one-use connection that goes away has nobody to receive a handback.
       if (owner.control !== 'HANDOFF_PENDING') owner.control = 'HUMAN_CONTROL';
       return this.holdDisconnectedTab(session, owner);
     }
-    const inFlight = owner?.operation?.active && owner.operation.dispatched;
+    const inFlight = owner.operation?.active && owner.operation.dispatched;
     return this.run({ session, op: 'close' })
       .catch((error) =>
         this.holdDisconnectedTab(session, owner, inFlight || error.details?.mayHaveExecuted),
