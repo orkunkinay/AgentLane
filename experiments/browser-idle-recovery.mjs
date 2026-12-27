@@ -11,6 +11,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 import { descendants } from './benchmark/resources.mjs';
+import { idleFailure, idleToolError } from './idle-failure.mjs';
 
 const cycles = Number(process.env.AGENTLANE_IDLE_CYCLES ?? 3);
 const idleMs = Number(process.env.AGENTLANE_IDLE_MS ?? 1000);
@@ -63,8 +64,7 @@ async function call(owner, op, args = {}) {
   const reply = await owner.client.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
     timeout: 55000,
   });
-  if (reply.isError)
-    throw Error(owner.name + ' ' + op + ' ' + (reply.structuredContent?.code ?? 'unclassified'));
+  if (reply.isError) throw idleToolError(owner.name, op, reply.structuredContent);
   return JSON.parse(reply.content[op === 'screenshot' ? 1 : 0].text);
 }
 async function recover(owner) {
@@ -183,13 +183,20 @@ try {
     });
     const expectedDraft = 'draft ' + round;
     const outcomes = await Promise.allSettled([...work, draft.fill(expectedDraft)]);
-    for (const result of outcomes) if (result.status === 'rejected') throw result.reason;
+    // A peer may have saved despite a sibling failure. Use the same bounded
+    // receipt wait on both paths without replaying either operation.
     for (let i = 0; i < 200 && ledger.length < round * 2; i++) await delay(10);
-    assert.equal(ledger.length, round * 2);
-    assert.deepEqual(ledger.slice(-2).sort(), ['/left/' + round, '/right/' + round]);
-    assert.equal(await draft.inputValue(), expectedDraft);
-    assert.equal(await selected(), humanTab);
-    assert.deepEqual(await currentTabs(), tabs);
+    try {
+      for (const result of outcomes) if (result.status === 'rejected') throw result.reason;
+      assert.equal(ledger.length, round * 2);
+      assert.deepEqual(ledger.slice(-2).sort(), ['/left/' + round, '/right/' + round]);
+      assert.equal(await draft.inputValue(), expectedDraft);
+      assert.equal(await selected(), humanTab);
+      assert.deepEqual(await currentTabs(), tabs);
+    } catch (error) {
+      console.error(JSON.stringify(idleFailure(round, outcomes, ledger.slice((round - 1) * 2))));
+      throw error;
+    }
     console.log(
       JSON.stringify({
         round,
