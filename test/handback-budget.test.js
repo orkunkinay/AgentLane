@@ -56,7 +56,8 @@ async function fixture(t, stall, journal = true) {
       stderr: 'pipe',
     }),
   );
-  const open = (args) => client.callTool({ name: 'lane_open', arguments: args });
+  const open = (args, signal) =>
+    client.callTool({ name: 'lane_open', arguments: args }, undefined, { signal });
   return {
     open,
     trace,
@@ -124,6 +125,59 @@ test(
     assert.deepEqual(f.trace, ['__hello', '__resume', 'status']);
     assert.equal((await f.wait()).structuredContent.state, 'returned');
     assert.deepEqual(f.trace, ['__hello', '__resume', 'status', '__hello', '__resume', 'status']);
+  },
+);
+
+test(
+  'a cancelled queued status cannot block release of a stalled handback poll',
+  { timeout: 10000 },
+  async (t) => {
+    const f = await fixture(t, 'status');
+    const pending = f.wait(20);
+    await f.entered;
+    const controller = new AbortController();
+    const cancelled = assert.rejects(f.open({ action: 'status' }, controller.signal));
+    // Invalid waits are handled outside the serial queue and act as
+    // barriers for the two preceding stdio messages.
+    assert.equal((await f.open({ action: 'wait' })).structuredContent.code, 'INVALID_REQUEST');
+    controller.abort();
+    await cancelled;
+    assert.equal((await f.open({ action: 'wait' })).structuredContent.code, 'INVALID_REQUEST');
+    const released = await bounded(f.open({ action: 'release' }));
+    assert.equal(released.structuredContent.released, true);
+    assert.equal((await pending).structuredContent.code, 'OPERATION_CANCELLED');
+    f.resume();
+    assert.deepEqual(f.trace, ['__hello', '__resume', 'status']);
+  },
+);
+
+test(
+  'queued cancellations restore capacity behind a live command without bypassing it',
+  { timeout: 15000 },
+  async (t) => {
+    const f = await fixture(t, 'status');
+    const first = f.open({ action: 'status' });
+    await f.entered;
+    const controllers = Array.from({ length: 127 }, () => new AbortController());
+    const waiting = controllers.map(({ signal }) =>
+      assert.rejects(f.open({ action: 'status' }, signal)),
+    );
+    const full = await bounded(f.open({ action: 'status' }));
+    assert.equal(full.structuredContent.code, 'QUEUE_FULL');
+    for (const controller of controllers) controller.abort();
+    await Promise.all(waiting);
+    assert.equal((await f.open({ action: 'wait' })).structuredContent.code, 'INVALID_REQUEST');
+    const follow = f.open({ action: 'status' });
+    const release = f.open({ action: 'release' });
+    assert.equal((await f.open({ action: 'wait' })).structuredContent.code, 'INVALID_REQUEST');
+    assert.deepEqual(f.trace, ['__hello', '__resume', 'status']);
+    f.resume();
+    for (const reply of await Promise.all([first, follow])) {
+      assert(!reply.isError, reply.structuredContent.code);
+      assert.equal(reply.structuredContent.surface.control, 'AGENT_CONTROL');
+    }
+    assert.equal((await release).structuredContent.released, true);
+    assert.deepEqual(f.trace, ['__hello', '__resume', 'status', 'status']);
   },
 );
 

@@ -56,8 +56,14 @@ The session can acknowledge the lost tab with `lane_close` on an ordinary
 connection. Temporary tab or window lookup failures leave reservation
 eligibility intact.
 Only established peers affect the per-owner allowance. The adapter and lane
-queues are capped at 128. Chrome can impose a profile-wide tab edit lock during dragging;
-only its explicit pre-dispatch refusal is retried, boundedly.
+queues are capped at 128. The visual MCP adapter counts its active command
+toward that limit. Cancelling an entry that is still waiting frees its
+slot immediately. Live entries keep their order and original pause generation.
+An explicit release may interrupt a stalled handback poll only when it is
+the sole command. Cancellation after dispatch can leave an unknown outcome.
+Check the site before considering any new action. Chrome can impose a
+profile-wide tab edit lock during dragging. Only its explicit pre-dispatch
+refusal is retried, with a bounded wait.
 
 ## Optional logical sessions across MCP/native-host restarts
 

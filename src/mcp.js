@@ -26,10 +26,31 @@ const client = new BrowserClient({
 const companionParent = process.env.AGENTLANE_COMPANION_PARENT
   ? JSON.parse(process.env.AGENTLANE_COMPANION_PARENT)
   : undefined;
-let queue = Promise.resolve();
-let queued = 0;
-function serial(fn) {
-  if (queued >= 128)
+// The first entry stays in the set until its transport settles. A cancelled
+// waiter must release its slot and arguments without waiting for that head.
+const queue = new Set();
+async function drain() {
+  while (queue.size) {
+    const entry = queue.values().next().value;
+    entry.signal?.removeEventListener('abort', entry.cancel);
+    try {
+      entry.resolve(await entry.fn(entry.generation));
+    } catch (error) {
+      entry.reject(error);
+    } finally {
+      queue.delete(entry);
+    }
+  }
+}
+function cancelledWhileQueued() {
+  return new CoordinationError(
+    'OPERATION_CANCELLED',
+    'Operation cancelled while queued; not dispatched.',
+  );
+}
+function serial({ signal, handbackPoll = false }, fn) {
+  if (signal?.aborted) return Promise.resolve(coordinationFailure(cancelledWhileQueued()));
+  if (queue.size >= 128)
     return Promise.resolve({
       isError: true,
       content: [{ type: 'text', text: 'MCP queue capacity exceeded.' }],
@@ -38,15 +59,20 @@ function serial(fn) {
         'MCP queue capacity exceeded; not dispatched.',
       ).details,
     });
-  queued++;
-  const generation = browserPauseGeneration();
-  const run = queue.then(() => fn(generation)).finally(() => queued--);
-  // Keep only the completion signal while the client is idle.
-  queue = run.then(
-    () => {},
-    () => {},
-  );
-  return run;
+  const entry = {
+    ...Promise.withResolvers(),
+    signal,
+    handbackPoll,
+    fn,
+    generation: browserPauseGeneration(),
+  };
+  entry.cancel = () => {
+    if (queue.delete(entry)) entry.resolve(coordinationFailure(cancelledWhileQueued()));
+  };
+  signal?.addEventListener('abort', entry.cancel, { once: true });
+  queue.add(entry);
+  if (queue.size === 1) void drain();
+  return entry.promise;
 }
 const text = (r) => ({
   content: [{ type: 'text', text: JSON.stringify(r) }],
@@ -106,7 +132,7 @@ async function handbackStatus(signal, deadline) {
     active.throwIfAborted();
     // Keep the underlying read serialized even if its caller stops waiting.
     // An expired queue entry must not acquire a new lease or send a status.
-    const read = serial(() => {
+    const read = serial({ signal: active, handbackPoll: true }, () => {
       active.throwIfAborted();
       if (performance.now() >= deadline) throw handbackUnavailable();
       return client.call('status', {}, { signal: active, handbackPoll: true });
@@ -246,17 +272,14 @@ function tool(name, description, schema, op) {
     const releasedPoll =
       releasing &&
       !extra.signal.aborted &&
-      queued === 1 &&
+      queue.size === 1 &&
+      queue.values().next().value.handbackPoll &&
       drainingHandback &&
       client.releaseHandbackPoll();
     if (releasedPoll) priorWait?.abort();
-    return serial(async (generation) => {
+    return serial({ signal: releasedPoll ? undefined : extra.signal }, async (generation) => {
       try {
-        if (!releasedPoll && extra.signal.aborted)
-          throw new CoordinationError(
-            'OPERATION_CANCELLED',
-            'Operation cancelled while queued; not dispatched.',
-          );
+        if (!releasedPoll && extra.signal.aborted) throw cancelledWhileQueued();
         if (releasing) {
           const result = releasedPoll || (await client.release(extra.signal));
           priorWait?.abort();
