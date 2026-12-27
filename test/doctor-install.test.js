@@ -170,3 +170,72 @@ for (const kind of ['symlink', 'shared']) {
     assert.match(report, /bridge probe skipped because the state directory is missing or unsafe/);
   });
 }
+
+for (const defect of ['source directory', 'source FIFO', 'Node directory']) {
+  test('doctor reports unusable generated launcher with ' + defect, async (t) => {
+    if (process.platform !== 'darwin') return t.skip('Personal install diagnosis requires macOS');
+    const f = await fixture(t);
+    const source = join(f.home, 'source.js');
+    const node = defect === 'Node directory' ? join(f.home, 'node-directory') : process.execPath;
+    if (defect === 'source directory') await mkdir(source);
+    else if (defect === 'source FIFO') await exec('mkfifo', [source]);
+    else {
+      await mkdir(node);
+      await writeFile(source, 'throw Error("This source must never execute");');
+    }
+    const launcher = join(f.home, 'launcher');
+    await writeFile(launcher, nativeLauncher(f.state, node, source), { mode: 0o700 });
+    await writeFile(
+      f.manifest,
+      JSON.stringify({
+        name: 'org.agentlane.browser',
+        type: 'stdio',
+        path: launcher,
+        allowed_origins: ['chrome-extension://' + 'a'.repeat(32) + '/'],
+      }),
+    );
+    const failedLaunch = await exec('/bin/sh', [launcher], {
+      timeout: 1000,
+      env: { HOME: f.home, PATH: '/usr/bin:/bin' },
+    }).catch((error) => error);
+    assert([126, 127].includes(failedLaunch.code), String(failedLaunch.code));
+    const diagnosis = await f.doctor();
+    assert.equal(diagnosis.code, 1, diagnosis.stdout);
+    assert.match(
+      diagnosis.stdout,
+      /source target is not a readable regular file|recorded Node is not a regular executable file/,
+    );
+  });
+}
+
+test('doctor accepts generated launcher targets that are symlinks to usable regular files', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal install diagnosis requires macOS');
+  const f = await fixture(t);
+  const script = join(f.home, 'source.js');
+  const source = join(f.home, 'source-link.js');
+  const node = join(f.home, 'node-link');
+  await writeFile(script, 'console.log("synthetic diagnostic fixture");');
+  await symlink(script, source);
+  await symlink(process.execPath, node);
+  const launcher = join(f.home, 'launcher');
+  await writeFile(launcher, nativeLauncher(f.state, node, source), { mode: 0o700 });
+  await writeFile(
+    f.manifest,
+    JSON.stringify({
+      name: 'org.agentlane.browser',
+      type: 'stdio',
+      path: launcher,
+      allowed_origins: ['chrome-extension://' + 'a'.repeat(32) + '/'],
+    }),
+  );
+  assert.equal(
+    (
+      await exec('/bin/sh', [launcher], {
+        env: { HOME: f.home, PATH: '/usr/bin:/bin' },
+        timeout: 1000,
+      })
+    ).stdout.trim(),
+    'synthetic diagnostic fixture',
+  );
+  assert.doesNotMatch((await f.doctor()).stdout, /FAIL/);
+});

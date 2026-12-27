@@ -1,5 +1,5 @@
 // Diagnoses the local AgentLane install without changing anything.
-import { open, access, lstat } from 'node:fs/promises';
+import { open, access, lstat, stat } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, isAbsolute, resolve } from 'node:path';
@@ -22,6 +22,14 @@ const bad = (m, fix) => {
 const exists = (p, mode = constants.F_OK) =>
   access(p, mode).then(
     () => true,
+    () => false,
+  );
+
+// Match the launcher's file tests without opening configured executable/source
+// contents. stat follows a symlink to a regular file, as the shell launcher does.
+const regularTarget = (path) =>
+  stat(path).then(
+    (info) => info.isFile(),
     () => false,
   );
 
@@ -202,8 +210,12 @@ for (const [name, dir] of Object.entries(browsers())) {
       warn(
         `${name}: recorded Node ${node} is gone; launcher will try its fallback. If connection fails, ${repair}`,
       );
+    else if (node && !(await regularTarget(node)))
+      bad(`${name}: recorded Node is not a regular executable file`, repair);
     if (source && !(await exists(source)))
       bad(`${name}: ${source} is missing (checkout moved?)`, repair);
+    else if (source && (!(await regularTarget(source)) || !(await exists(source, constants.R_OK))))
+      bad(`${name}: source target is not a readable regular file`, repair);
   } else bad(`${name}: launcher ${manifest.path} missing or not executable`, repair);
 }
 if (!manifests)
