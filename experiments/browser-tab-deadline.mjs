@@ -5,8 +5,10 @@ import { createServer } from 'node:http';
 import { createRig } from './benchmark/rig.mjs';
 
 const mode = process.argv[2];
-if (!['--create', '--lookup'].includes(mode) || process.argv.length !== 3)
-  throw Error('Usage: node experiments/browser-tab-deadline.mjs --create|--lookup');
+if (!['--create', '--lookup', '--attach', '--update'].includes(mode) || process.argv.length !== 3)
+  throw Error(
+    'Usage: node experiments/browser-tab-deadline.mjs --create|--lookup|--attach|--update',
+  );
 const operation = mode.slice(2);
 let visits = 0,
   peerVisits = 0;
@@ -28,17 +30,20 @@ try {
   client = new BrowserClient({ ephemeral: true });
   const { worker } = rig;
   const create = operation === 'create';
+  const lookup = operation === 'lookup';
+  const preparing = !create && !lookup;
   const url = origin + '/agent';
   let original, draft;
-  if (!create) {
+  if (lookup) {
     original = await client.call('open', { url });
     draft = await rig.ready();
     await draft.locator('input').fill('local draft');
   }
-  await worker.evaluate((create) => {
+  await worker.evaluate((operation) => {
     const lane = globalThis.benchLane;
-    const method = create ? 'create' : 'get';
-    const api = lane.api.tabs;
+    const method = operation === 'lookup' ? 'get' : operation;
+    const api = method === 'attach' ? lane.api.debugger : lane.api.tabs;
+    const tabs = lane.api.tabs;
     const original = api[method].bind(api);
     const ready = Promise.withResolvers();
     const late = Promise.withResolvers();
@@ -46,27 +51,28 @@ try {
     globalThis.finish = late.resolve;
     api[method] = async (...args) => {
       api[method] = original;
-      const tab = await original(...args);
+      const reply = await original(...args);
+      const tabId = method === 'attach' ? args[0].tabId : reply.id;
       let removals = 0;
-      const remove = api.remove.bind(api);
-      api.remove = (id) => {
-        if (id === tab.id) removals++;
+      const remove = tabs.remove.bind(tabs);
+      tabs.remove = (id) => {
+        if (id === tabId) removals++;
         return remove(id);
       };
       globalThis.evidence = async () => {
-        const live = await api.get(tab.id).catch(() => null);
+        const live = await tabs.get(tabId).catch(() => null);
         return {
           originalPresent: live?.windowId === lane.windowId,
-          originalOwned: [...lane.sessions.values()].some((owner) => owner.tabId === tab.id),
+          originalOwned: [...lane.sessions.values()].some((owner) => owner.tabId === tabId),
           removals,
         };
       };
       ready.resolve();
       await late.promise;
-      return tab;
+      return reply;
     };
-  }, create);
-  const slow = (create ? client.call('open', { url }) : client.call('close')).then(
+  }, operation);
+  const slow = (lookup ? client.call('close') : client.call('open', { url })).then(
     () => ({ success: true }),
     (error) => ({
       code: error.details?.code,
@@ -88,11 +94,17 @@ try {
   const outcome = await slow;
   console.log(JSON.stringify({ operation, peer, waitMs, outcome }));
   assert(peer.opened, 'An independent client could not open while the reply was missing');
-  assert.equal(outcome.code, create ? 'OPERATION_OUTCOME_UNKNOWN' : 'SESSION_RECOVERY_REQUIRED');
+  const codes = {
+    create: 'OPERATION_OUTCOME_UNKNOWN',
+    lookup: 'SESSION_RECOVERY_REQUIRED',
+    attach: 'DEBUGGER_ATTACH_TIMEOUT',
+    update: 'TAB_UPDATE_TIMEOUT',
+  };
+  assert.equal(outcome.code, codes[operation]);
   assert.equal(outcome.mayHaveExecuted, create);
   assert.equal(outcome.retrySafe, false);
   const { surface } = await client.call('status');
-  if (create) assert.equal(surface, null);
+  if (!lookup) assert.equal(surface, null);
   else {
     assert.equal(surface.id, original.id);
     assert.equal(await draft.locator('input').inputValue(), 'local draft');
@@ -101,8 +113,12 @@ try {
   assert((await rig.call('close')).closed);
   const receipt = await worker.evaluate(() => globalThis.evidence());
   console.log(JSON.stringify({ ...receipt, visits, peerVisits }));
-  assert.deepEqual(receipt, { originalPresent: true, originalOwned: !create, removals: 0 });
-  assert.equal(visits, create ? 0 : 1);
+  assert.deepEqual(receipt, {
+    originalPresent: !preparing,
+    originalOwned: lookup,
+    removals: preparing ? 1 : 0,
+  });
+  assert.equal(visits, lookup ? 1 : 0);
   assert.equal(peerVisits, 1);
 } finally {
   await client?.close();

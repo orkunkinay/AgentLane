@@ -47,6 +47,8 @@ function requireRelease(error, { closing = false, documentChanged = false } = {}
       'The page changed before AgentLane could navigate. Preserve any work and choose Release tab to me in AgentLane setup.';
   else if (details.code === 'HUMAN_CONTROL')
     error.message = 'Tab setup was interrupted. ' + releaseRecovery;
+  else if (['DEBUGGER_ATTACH_TIMEOUT', 'TAB_UPDATE_TIMEOUT'].includes(details.code))
+    error.message += ' Choose Release tab to me in AgentLane setup.';
   error.details = {
     ...details,
     message: error.message,
@@ -573,12 +575,47 @@ export class Lane {
     await this.lookupTab(s, { required: true });
     this.assertOwner(s);
     const target = { tabId: s.tabId };
+    const recovering = s.detached;
+    const attachment = { pending: true, released: false };
+    s.attachment = attachment;
     s.debuggerReleased = false;
-    await this.api.debugger.attach(target, '1.3');
-    // A move can retire the owner before Chrome finishes attaching. Its
-    // first detach could then have found no debugger. Do not detach a new
-    // owner if control of this exact tab changed in the meantime.
-    if (this.sessions.get(s.session) !== s) await this.retireDebugger(s.tabId);
+    const attach = async () => {
+      try {
+        await this.api.debugger.attach(target, '1.3');
+      } finally {
+        attachment.pending = false;
+      }
+      // A move can retire the owner before Chrome attaches. Keep this
+      // cleanup alive after timeout, but never prepare a late attachment.
+      if (!attachment.released && this.sessions.get(s.session) !== s)
+        await this.retireDebugger(target.tabId);
+    };
+    try {
+      await this.browserChangeReply(
+        attach(),
+        () =>
+          new CoordinationError(
+            'DEBUGGER_ATTACH_TIMEOUT',
+            'Chrome did not confirm debugger attachment.',
+          ),
+      );
+    } catch (error) {
+      // An initial open has its own cleanup. A previously live tab must
+      // survive, with no second attach or input on an uncertain target.
+      if (
+        recovering &&
+        error.details?.code === 'DEBUGGER_ATTACH_TIMEOUT' &&
+        this.sessions.get(s.session) === s &&
+        !s.releaseOnly
+      ) {
+        s.controlEpoch++;
+        this.retainForRelease(s);
+        if (s.control !== 'HANDOFF_PENDING') s.control = 'HUMAN_CONTROL';
+        requireRelease(error);
+        await this.checkpoint();
+      }
+      throw error;
+    }
     this.assertOwner(s);
   }
   ownsTab(tabId) {
@@ -625,11 +662,15 @@ export class Lane {
         ),
     );
   }
-  async confirmDetachment(tabId) {
+  async confirmDetachment({ tabId, attachment }) {
     try {
       await this.detachDebugger(tabId);
+      if (attachment) attachment.released = true;
       return true;
     } catch {
+      // An unattached snapshot cannot rule out a pending attach taking
+      // effect later. Keep the release handle until Chrome confirms it.
+      if (attachment?.pending) return false;
       // Chrome may already have detached before a worker restart. An
       // error or timeout alone cannot establish the end of interception.
       const targets = await this.readMetadata(() => this.api.debugger.getTargets());
@@ -1032,7 +1073,7 @@ export class Lane {
       const tab = await this.lookupTab(s);
       if (!unattended() || tab?.active !== false) break;
       if (step === 'detach') {
-        if (!s.debuggerReleased && !(await this.confirmDetachment(tabId))) break;
+        if (!s.debuggerReleased && !(await this.confirmDetachment(s))) break;
         s.debuggerReleased = true;
         continue;
       }
@@ -1369,6 +1410,7 @@ export class Lane {
       releasePending: s.releasePending,
       uncertain: Boolean(s.uncertain || s.releasePending || s.navigation),
       debuggerReleased: s.debuggerReleased,
+      attachment: s.attachment,
       releaseComplete: s.releaseComplete,
     };
     this.sessions.set(session, held);
@@ -1377,7 +1419,7 @@ export class Lane {
         await this.checkpoint();
         if (this.sessions.get(session) !== held) return { released: true };
         if (!held.debuggerReleased) {
-          if (!(await this.confirmDetachment(held.tabId)) && this.sessions.get(session) === held)
+          if (!(await this.confirmDetachment(held)) && this.sessions.get(session) === held)
             throw Error('Chrome could not confirm debugger detachment.');
           held.debuggerReleased = true;
         }
@@ -1887,7 +1929,15 @@ export class Lane {
         await this.attachDebugger(s);
         await this.prepareTarget(s);
         await this.tabEdit(
-          () => this.api.tabs.update(tab.id, { autoDiscardable: false }),
+          () =>
+            this.browserChangeReply(
+              this.api.tabs.update(tab.id, { autoDiscardable: false }),
+              () =>
+                new CoordinationError(
+                  'TAB_UPDATE_TIMEOUT',
+                  'Chrome did not confirm tab setup. The requested site was not opened.',
+                ),
+            ),
           session,
           false,
           s,

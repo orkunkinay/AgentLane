@@ -3027,6 +3027,158 @@ test('opening cannot attach a debugger to a tab moved while its rules were insta
   assert(!f.calls.length);
 });
 
+function stallSetup(f, method) {
+  const api = method === 'attach' ? f.lane.api.debugger : f.lane.api.tabs;
+  const original = api[method];
+  const started = Promise.withResolvers();
+  const late = Promise.withResolvers();
+  let attempts = 0;
+  api[method] = (...args) => {
+    const id = method === 'attach' ? args[0].tabId : args[0];
+    if (id !== 1) return original(...args);
+    attempts++;
+    started.resolve();
+    return late.promise;
+  };
+  return { started: started.promise, late, attempts: () => attempts };
+}
+
+async function expireSetup(t, f) {
+  t.mock.timers.tick(f.lane.commandTimeoutMs);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(f.lane.queued, 0, 'Missing setup acknowledgement is blocking queued work');
+}
+
+for (const method of ['attach', 'update']) {
+  for (const outcome of ['success', 'refusal', 'draft']) {
+    test('missing ' + method + ' reply frees a peer and fences late ' + outcome, async (t) => {
+      const f = fixture();
+      const targets = observeRuleTargets(f);
+      const { started, late, attempts } = stallSetup(f, method);
+      const detaches = [];
+      f.lane.api.debugger.detach = async ({ tabId }) => detaches.push(tabId);
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const slow = f.run('a', 'open', openURL);
+      await started;
+      if (outcome === 'draft') f.tabs.get(1).url = 'https://example.com/draft';
+      const result = Promise.allSettled([slow, f.run('b', 'open', openURL)]);
+      await expireSetup(t, f);
+      const [failed, peer] = await result;
+      assert(peer.value.opened);
+      const details = failed.reason.details;
+      assert.equal(
+        details.code,
+        method === 'attach' ? 'DEBUGGER_ATTACH_TIMEOUT' : 'TAB_UPDATE_TIMEOUT',
+      );
+      assert(!details.mayHaveExecuted && !details.retrySafe);
+      assert(!f.calls.some(([command, id]) => id === 1 && command === 'Page.navigate'));
+      if (outcome === 'draft') {
+        assert(details.humanActionRequired && f.lane.sessions.get('a').releaseOnly);
+        assert.equal(f.tabs.get(1).url, 'https://example.com/draft');
+        assert((await targets()).includes(1));
+        await f.lane.release('a');
+      } else {
+        assert(!f.tabs.has(1));
+        assert(!f.lane.sessions.has('a'));
+      }
+      assert(!(await targets()).includes(1));
+      const replacement = await f.run('a', 'open', openURL);
+      const count = f.calls.length;
+      if (outcome === 'refusal') late.reject(Error('Tabs cannot be edited right now'));
+      else late.resolve();
+      await new Promise((done) => setImmediate(done));
+      assert.equal(f.calls.length, count);
+      assert.equal(attempts(), 1);
+      assert.deepEqual(detaches, [1]);
+      assert.equal(f.lane.sessions.get('a').surfaceId, replacement.id);
+      assert.equal(f.lane.sessions.get('b').surfaceId, peer.value.id);
+      if (outcome === 'draft') assert.equal(f.tabs.get(1).url, 'https://example.com/draft');
+    });
+  }
+}
+
+test('an attachment still pending cannot be cleared by a currently unattached target', async (t) => {
+  const f = fixture();
+  const targets = observeRuleTargets(f);
+  const { started, late } = stallSetup(f, 'attach');
+  let attached = false;
+  f.lane.api.debugger.getTargets = async () => [{ tabId: 1, type: 'page', attached }];
+  f.lane.api.debugger.detach = async () => {
+    if (!attached) throw Error('Not yet attached');
+    attached = false;
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const slow = assert.rejects(f.run('a', 'open', openURL), (e) => e.details.humanActionRequired);
+  await started;
+  await expireSetup(t, f);
+  await slow;
+  await assert.rejects(f.lane.release('a'), /Retry releasing/);
+  assert((await targets()).includes(1));
+  assert(f.lane.sessions.get('a').releaseOnly);
+  attached = true;
+  late.resolve();
+  await new Promise((done) => setImmediate(done));
+  assert(!f.calls.length);
+  await f.lane.release('a');
+  assert(!attached && f.tabs.has(1));
+  assert.deepEqual(await targets(), []);
+});
+
+for (const replacement of [false, true]) {
+  test(
+    'a late attach after the tab moves respects replacement ownership ' + replacement,
+    async (t) => {
+      const f = fixture();
+      const { started, late } = stallSetup(f, 'attach');
+      let attached = false;
+      f.lane.api.debugger.detach = async () => {
+        if (!attached) throw Error('Not yet attached');
+        attached = false;
+      };
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const slow = assert.rejects(f.run('a', 'open', openURL));
+      await started;
+      f.tabs.get(1).windowId = 99;
+      assert(f.lane.tabDetached(1));
+      await expireSetup(t, f);
+      await slow;
+      if (replacement) f.lane.sessions.set('other', { tabId: 1 });
+      attached = true;
+      late.resolve();
+      await new Promise((done) => setImmediate(done));
+      assert.equal(attached, replacement);
+      assert.equal(f.tabs.get(1).windowId, 99);
+      assert(!f.calls.length);
+    },
+  );
+}
+
+test('an unconfirmed debugger reattach cannot trigger a second attach or resume input', async (t) => {
+  const f = fixture();
+  await f.run('a', 'open', openURL);
+  await f.run('a', 'screenshot');
+  const owner = f.lane.sessions.get('a');
+  Object.assign(owner, { detached: true, detachReason: 'target_closed' });
+  const { started, late, attempts } = stallSetup(f, 'attach');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pending = f.run('a', 'screenshot').catch((e) => e.details);
+  await started;
+  await expireSetup(t, f);
+  const details = await pending;
+  assert.equal(details.code, 'DEBUGGER_ATTACH_TIMEOUT');
+  assert(details.humanActionRequired && !details.retrySafe);
+  assert(owner.releaseOnly && !owner.frame);
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  await assert.rejects(f.run('a', 'screenshot'));
+  const count = f.calls.length;
+  late.resolve();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(f.calls.length, count);
+  assert.equal(attempts(), 1);
+  await f.lane.release('a');
+  assert.equal(f.tabs.get(1).url, openURL.url);
+});
+
 test('a debugger attachment that finishes after movement cannot outlive its owner', async () => {
   const f = fixture();
   let attached = false;
