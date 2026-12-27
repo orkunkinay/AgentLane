@@ -1,4 +1,6 @@
 // Browser-enforced document restrictions. No page source, credentials or bodies are read.
+import { CoordinationError } from './errors.js';
+
 export function documentHeaders(headers, mode, origins) {
   const frames = mode === 'any' ? 'http: https:' : origins.join(' ') || "'none'";
   return [
@@ -55,8 +57,19 @@ export class BrowserSafety {
     this.rulesTail = next.catch(() => {});
     return next;
   }
-  installRules(tabId, origin, urls) {
-    return this.rules(() => this.install(tabId, origin, urls));
+  async listRules() {
+    const rules = await this.lane.readMetadata(() =>
+      this.lane.api.declarativeNetRequest.getSessionRules(),
+    );
+    if (!Array.isArray(rules))
+      throw new CoordinationError(
+        'BROWSER_RULES_UNAVAILABLE',
+        'Chrome could not verify the browser rules. Check the tab in AgentLane setup.',
+      );
+    return rules;
+  }
+  installRules(tabId, origin, urls, owner) {
+    return this.rules(() => this.install(tabId, origin, urls, owner));
   }
   removeRules(tabId) {
     return this.rules(() => this.remove(tabId));
@@ -73,11 +86,24 @@ export class BrowserSafety {
       }
     });
   }
-  async install(tabId, origin, urls) {
+  async install(tabId, origin, urls, owner) {
     const api = this.lane.api.declarativeNetRequest;
     if (!api) throw Error('Browser-enforced background policy is unavailable');
     const addRules = this.documentRules(tabId, origin, urls);
-    const rules = await api.getSessionRules();
+    const rules = await this.listRules();
+    // Listing and queuing can both outlive the claim. A later retirement
+    // cannot undo restrictions that reached a moved tab even briefly.
+    if (
+      owner &&
+      (!(await this.lane.lookupTab(owner)) ||
+        owner.tabId !== tabId ||
+        this.lane.sessions.get(owner.session) !== owner ||
+        owner.generation !== this.lane.generation)
+    )
+      throw new CoordinationError(
+        'TARGET_OWNERSHIP_CONFLICT',
+        'Chrome could not confirm the tab before installing browser rules.',
+      );
     let id = Math.max(0, ...rules.map((r) => r.id)) + 1;
     for (const rule of addRules) rule.id = id++;
     await api.updateSessionRules({ addRules });
@@ -137,7 +163,7 @@ export class BrowserSafety {
   }
   async remove(tabId, { retired = false } = {}) {
     const api = this.lane.api.declarativeNetRequest;
-    const rules = await api.getSessionRules();
+    const rules = await this.listRules();
     if (retired && this.lane.ownsTab(tabId)) return;
     const owned = rules.filter((r) => r.condition.tabIds?.includes(tabId));
     // AgentLane installs single-tab rules only. A malformed shared entry

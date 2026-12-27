@@ -40,6 +40,7 @@ try {
     'input',
     'status',
     'opening',
+    'before-install',
     'before-attach',
     'rule-failure',
     'debugger-failure',
@@ -59,7 +60,44 @@ try {
       const call = (op, args = {}) => client.callTool({ name: 'lane_' + op, arguments: args });
       const open = () => call('open', { url: origin + '/' + mode });
       let receipt;
-      if (mode === 'opening' || mode === 'before-attach') {
+      if (mode === 'before-install') {
+        // A final rule count of zero cannot distinguish a refused install
+        // from an unwanted install followed by a successful retirement.
+        await worker.evaluate((humanWindow) => {
+          const lane = globalThis.benchLane;
+          const api = lane.api.declarativeNetRequest;
+          const get = api.getSessionRules;
+          const change = api.updateSessionRules;
+          api.getSessionRules = async function () {
+            api.getSessionRules = get;
+            const rules = await get.call(this);
+            const { tabId } = [...lane.sessions.values()].find(
+              (owner) => owner.operation?.op === 'open' && owner.operation.active,
+            );
+            const probe = (globalThis.moveProbe = { tabId, installed: 0 });
+            probe.restore = () => {
+              api.updateSessionRules = change;
+            };
+            api.updateSessionRules = async function (request) {
+              const result = await change.call(this, request);
+              probe.installed += (request.addRules ?? []).filter((r) =>
+                r.condition.tabIds?.includes(tabId),
+              ).length;
+              return result;
+            };
+            await chrome.tabs.move(tabId, { windowId: humanWindow, index: -1 });
+            const until = performance.now() + 3000;
+            while (lane.ownsTab(tabId)) {
+              if (performance.now() > until) throw Error('Detach event did not run');
+              await new Promise((done) => setTimeout(done, 10));
+            }
+            probe.moved = true;
+            return rules;
+          };
+        }, metadata.humanWindow);
+        receipt = await open();
+        assert(receipt.isError);
+      } else if (mode === 'opening' || mode === 'before-attach') {
         // Move after installation, with and without delivery of the detach
         // event. Returning to the window must never recreate ownership.
         await worker.evaluate(
@@ -185,10 +223,18 @@ try {
       const observation = await worker.evaluate(
         async ({ peerId, humanWindow, mode }) => {
           const lane = globalThis.benchLane;
-          const { tabId, returned, deferred, rejected, attachAttempts, restore } =
+          const { tabId, returned, deferred, rejected, attachAttempts, installed, moved, restore } =
             globalThis.moveProbe;
           restore?.();
-          if (!(mode === 'opening' ? returned : mode.endsWith('-failure') ? rejected : deferred))
+          if (
+            !(mode === 'before-install'
+              ? moved
+              : mode === 'opening'
+                ? returned
+                : mode.endsWith('-failure')
+                  ? rejected
+                  : deferred)
+          )
             throw Error('Move control not established');
           const retained = [...lane.sessions.values()].some((s) => s.tabId === tabId);
           if (deferred) lane.tabDetached(tabId);
@@ -199,6 +245,7 @@ try {
           return {
             mode,
             attachAttempts,
+            installed,
             rejected,
             retained,
             preserved: current?.windowId === (returned ? lane.windowId : humanWindow),
@@ -246,6 +293,7 @@ try {
         row.preserved &&
         row.rules === 0 &&
         row.peerRules === 3 &&
+        (row.mode !== 'before-install' || row.installed === 0) &&
         (!row.mode.endsWith('-failure') || row.requestCompleted) &&
         (row.mode !== 'before-attach' || row.attachAttempts === 0),
       JSON.stringify(row),

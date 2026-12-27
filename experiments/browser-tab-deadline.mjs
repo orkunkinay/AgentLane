@@ -5,9 +5,12 @@ import { createServer } from 'node:http';
 import { createRig } from './benchmark/rig.mjs';
 
 const mode = process.argv[2];
-if (!['--create', '--lookup', '--attach', '--update'].includes(mode) || process.argv.length !== 3)
+if (
+  !['--create', '--lookup', '--attach', '--update', '--rules'].includes(mode) ||
+  process.argv.length !== 3
+)
   throw Error(
-    'Usage: node experiments/browser-tab-deadline.mjs --create|--lookup|--attach|--update',
+    'Usage: node experiments/browser-tab-deadline.mjs --create|--lookup|--attach|--update|--rules',
   );
 const operation = mode.slice(2);
 let visits = 0,
@@ -41,8 +44,13 @@ try {
   }
   await worker.evaluate((operation) => {
     const lane = globalThis.benchLane;
-    const method = operation === 'lookup' ? 'get' : operation;
-    const api = method === 'attach' ? lane.api.debugger : lane.api.tabs;
+    const method = { lookup: 'get', rules: 'getSessionRules' }[operation] ?? operation;
+    const api =
+      operation === 'rules'
+        ? lane.api.declarativeNetRequest
+        : method === 'attach'
+          ? lane.api.debugger
+          : lane.api.tabs;
     const tabs = lane.api.tabs;
     const original = api[method].bind(api);
     const ready = Promise.withResolvers();
@@ -52,7 +60,15 @@ try {
     api[method] = async (...args) => {
       api[method] = original;
       const reply = await original(...args);
-      const tabId = method === 'attach' ? args[0].tabId : reply.id;
+      const tabId =
+        operation === 'rules'
+          ? [...lane.sessions.values()].find(
+              (owner) => owner.operation?.op === 'open' && owner.operation.active,
+            )?.tabId
+          : method === 'attach'
+            ? args[0].tabId
+            : reply.id;
+      if (!Number.isInteger(tabId)) throw Error('The delayed reply has no opening target');
       let removals = 0;
       const remove = tabs.remove.bind(tabs);
       tabs.remove = (id) => {
@@ -99,6 +115,7 @@ try {
     lookup: 'SESSION_RECOVERY_REQUIRED',
     attach: 'DEBUGGER_ATTACH_TIMEOUT',
     update: 'TAB_UPDATE_TIMEOUT',
+    rules: 'BROWSER_RULES_UNAVAILABLE',
   };
   assert.equal(outcome.code, codes[operation]);
   assert.equal(outcome.mayHaveExecuted, create);

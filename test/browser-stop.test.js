@@ -638,6 +638,107 @@ for (const failure of ['initial record', 'debugger', 'browser rules', 'final rec
     assert.equal(f.saved.continuity.owners.length, 0);
   });
 }
+function holdRuleList(f) {
+  const api = f.api.declarativeNetRequest;
+  const list = api.getSessionRules;
+  const change = api.updateSessionRules;
+  const started = deferred(),
+    late = deferred();
+  const updates = [];
+  api.getSessionRules = async () => {
+    api.getSessionRules = list;
+    const rules = await list();
+    started.resolve();
+    await late.promise;
+    return rules;
+  };
+  api.updateSessionRules = (changes) => {
+    updates.push(changes);
+    return change(changes);
+  };
+  return { started: started.promise, finish: late.resolve, updates };
+}
+
+for (const phase of ['open', 'release', 'retire']) {
+  test(
+    'a missing rule list during ' + phase + ' cannot block a peer or supply late evidence',
+    async (t) => {
+      const f = fixture();
+      if (phase !== 'open') await f.open('a');
+      if (phase === 'release') await f.lane.pause('a');
+      const { started, finish, updates } = holdRuleList(f);
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const operation =
+        phase === 'open'
+          ? f.open('a')
+          : phase === 'release'
+            ? f.lane.release('a')
+            : f.lane.tabDetached(1);
+      await started;
+      const result = Promise.allSettled([operation, f.open('b')]);
+      t.mock.timers.tick(f.lane.commandTimeoutMs);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.lane.queued, 0, 'Missing rule list blocked the independent client');
+      const [first, peer] = await result;
+      assert(peer.value.opened);
+      if (phase === 'open') {
+        assert.equal(first.reason.details.code, 'BROWSER_RULES_UNAVAILABLE');
+        assert(!first.reason.details.mayHaveExecuted && !first.reason.details.retrySafe);
+        assert(!f.tabs.has(1));
+        assert.equal(updates.length, 1);
+      } else if (phase === 'release') {
+        assert.match(first.reason.message, /Retry releasing/);
+        assert(f.lane.sessions.get('a').releaseFailed);
+        assert.equal(f.rules.length, 6);
+        await f.lane.release('a');
+        assert(f.tabs.has(1));
+      } else {
+        assert.equal(first.value, true);
+        assert(f.tabs.has(1));
+      }
+      const before = f.rules;
+      const count = updates.length;
+      finish();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(updates.length, count);
+      assert.deepEqual(f.rules, before);
+      assert.deepEqual(
+        before.map((r) => r.condition.tabIds),
+        [[2], [2], [2]],
+      );
+    },
+  );
+}
+
+for (const signal of ['event', 'lookup', 'return']) {
+  test(
+    'a rule list arriving after movement never installs on the displaced tab via ' + signal,
+    async () => {
+      const f = fixture();
+      const { started, finish, updates } = holdRuleList(f);
+      const slow = f.open('a');
+      await started;
+      f.tabs.get(1).windowId = 99;
+      if (signal !== 'lookup') assert(f.lane.tabDetached(1));
+      if (signal === 'return') f.tabs.get(1).windowId = 7;
+      let unownedReads = 0;
+      const get = f.api.tabs.get;
+      f.api.tabs.get = (id) => {
+        if (!f.lane.ownsTab(id)) unownedReads++;
+        return get(id);
+      };
+      finish();
+      await assert.rejects(slow);
+      await f.lane.safety.rulesTail;
+      assert.deepEqual(updates, []);
+      assert.equal(unownedReads, 0);
+      assert(f.tabs.has(1));
+      assert(!f.lane.sessions.has('a'));
+      assert.equal(f.rules.length, 0);
+    },
+  );
+}
+
 for (const attached of [true, false, undefined]) {
   test(
     'missing release acknowledgement checks debugger attachment reported as ' + attached,

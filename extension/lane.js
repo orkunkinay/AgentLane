@@ -449,12 +449,14 @@ export class Lane {
   }
   async lookupTab(owner, { required = false } = {}) {
     const { session, generation, tabId } = owner;
-    const tab = await this.readMetadata(() => this.api.tabs.get(tabId));
-    if (
-      this.sessions.get(session) !== owner ||
-      generation !== this.generation ||
-      owner.session !== session
-    ) {
+    const current = () =>
+      this.sessions.get(session) === owner &&
+      generation === this.generation &&
+      owner.session === session &&
+      owner.tabId === tabId;
+    // A queued check can outlive the owner before it even starts reading.
+    const tab = current() ? await this.readMetadata(() => this.api.tabs.get(tabId)) : null;
+    if (!current()) {
       if (!required) return null;
       if (this.accessStopped || owner.releaseOnly) throw stopped(this);
       throw new CoordinationError(
@@ -1925,7 +1927,7 @@ export class Lane {
       this.sessions.set(session, s);
       try {
         this.assertOwner(s);
-        await this.safety.installRules(tab.id, scope?.origin, scope?.urls);
+        await this.safety.installRules(tab.id, scope?.origin, scope?.urls, s);
         await this.attachDebugger(s);
         await this.prepareTarget(s);
         await this.tabEdit(
