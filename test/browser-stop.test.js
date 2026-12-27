@@ -351,6 +351,9 @@ for (const persistent of [false, true]) {
     assert(held.releaseOnly && !held.uncertain);
     assert.equal(held.control, 'HUMAN_CONTROL');
     assert.match(error.details.recovery, /Release tab to me/);
+    assert.match(error.message, /Release tab to me/);
+    assert.doesNotMatch(error.message, /handback is required/);
+    assert.equal(error.details.message, error.message);
     await assert.rejects(replacement.resume('a'), /held for human release/);
     await replacement.release('a');
     assert.equal(f.rules.length, 0);

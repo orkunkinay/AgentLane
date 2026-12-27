@@ -1469,6 +1469,8 @@ test('an uncertain explicit close fences a queued close without disconnect', asy
   assert.equal(first.reason.details.code, 'OPERATION_OUTCOME_UNKNOWN');
   assert.equal(first.reason.details.humanActionRequired, true);
   assert.match(first.reason.details.recovery, /Release tab to me/);
+  assert.match(first.reason.message, /may still close.*Release tab to me/);
+  assert.equal(first.reason.details.message, first.reason.message);
   assert.equal(second.reason.details.mayHaveExecuted, false);
   await assert.rejects(f.run('a', 'screenshot'), (error) => error.details.code === 'GRANT_REVOKED');
   assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');

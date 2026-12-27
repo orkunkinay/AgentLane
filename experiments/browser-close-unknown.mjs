@@ -97,10 +97,12 @@ try {
       };
     };
   }, stall);
+  let plainText;
   const pending = stdio
-    ? client
-        .callTool({ name: 'lane_close', arguments: {} })
-        .then((reply) => reply.structuredContent)
+    ? client.callTool({ name: 'lane_close', arguments: {} }).then((reply) => {
+        plainText = reply.content[0]?.text;
+        return reply.structuredContent;
+      })
     : client.call('close').then(
         () => null,
         (error) => error.details,
@@ -136,6 +138,8 @@ try {
   assert(guarded && !tab.isClosed());
   assert.equal(code, 'OPERATION_OUTCOME_UNKNOWN');
   assert(humanActionRequired && mayHaveExecuted && !retrySafe);
+  assert.match(failure.message, /may still close.*Release tab to me/);
+  if (stdio) assert.equal(plainText, failure.message);
   if (restart) {
     const page = await rig.context.newPage();
     await page.goto('chrome://serviceworker-internals');

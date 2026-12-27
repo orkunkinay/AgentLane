@@ -35,9 +35,18 @@ function clearObservation(owner) {
 const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
 const releaseRecovery =
   'Check the site for incomplete actions. Choose Release tab to me in AgentLane setup. Do not replay interrupted actions.';
-function requireRelease(error) {
+function requireRelease(error, { closing = false } = {}) {
+  const details = describeFailure(error);
+  // Some MCP clients present only the plain text error. Never direct
+  // the operator to hand back a tab that can only be released.
+  if (closing)
+    error.message =
+      'The tab may still close. Do not retry. Preserve unsaved work. If the tab remains, choose Release tab to me in AgentLane setup.';
+  else if (details.code === 'HUMAN_CONTROL')
+    error.message = 'Tab setup was interrupted. ' + releaseRecovery;
   error.details = {
-    ...describeFailure(error),
+    ...details,
+    message: error.message,
     humanActionRequired: true,
     retrySafe: false,
     recovery: releaseRecovery,
@@ -1623,7 +1632,7 @@ export class Lane {
               s.controlEpoch++;
               this.retainForRelease(s);
               if (s.control !== 'HANDOFF_PENDING') s.control = 'HUMAN_CONTROL';
-              requireRelease(error);
+              requireRelease(error, { closing: true });
               await this.checkpoint();
             }
             throw error;
