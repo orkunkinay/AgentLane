@@ -3,6 +3,15 @@ import test from 'node:test';
 import { idleFailure, idleToolError } from '../experiments/idle-failure.mjs';
 
 const returned = { status: 'fulfilled' };
+
+test('a human takeover between observation and dispatch retains its refusal code', () => {
+  const reason = idleToolError('left', 'click', { code: 'HUMAN_CONTROL', mayHaveExecuted: false });
+  const report = idleFailure(1, [{ status: 'rejected', reason }, returned, returned], ['/right/1']);
+  assert.equal(report.left.code, 'HUMAN_CONTROL');
+  assert.equal(report.left.mayHaveExecuted, false);
+  assert.deepEqual(report.observedPosts, { left: 0, right: 1, unexpected: 0 });
+});
+
 const rejected = (operation, details) => ({
   status: 'rejected',
   reason: { operation, details, message: 'private draft' },

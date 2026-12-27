@@ -7,6 +7,9 @@ const codes = new Set([
   'OPERATION_OUTCOME_UNKNOWN',
   'INVALID_REQUEST',
   'OBSERVATION_REQUIRED',
+  'HUMAN_CONTROL',
+  'CAPABILITY_DENIED',
+  'OPERATION_FAILED',
   'RENDERER_TIMEOUT',
   'FOCUS_ISOLATION_UNSUPPORTED',
   'TARGET_OWNERSHIP_CONFLICT',
@@ -14,30 +17,34 @@ const codes = new Set([
   'SESSION_RECOVERY_FAILED',
 ]);
 
-export function idleToolError(owner, operation, details) {
-  const code = codes.has(details?.code) ? details.code : 'unclassified';
-  const error = Error(owner + ' ' + operation + ' ' + code);
-  error.operation = operation;
-  error.details = {
-    code,
+function safeDetails(details) {
+  return {
+    code: codes.has(details?.code) ? details.code : 'unclassified',
     resource: modes.has(details?.resource?.mode) ? { mode: details.resource.mode } : undefined,
     mayHaveExecuted:
       typeof details?.mayHaveExecuted === 'boolean' ? details.mayHaveExecuted : undefined,
   };
+}
+
+export function idleToolError(owner, operation, details) {
+  const safe = safeDetails(details);
+  const error = Error(owner + ' ' + operation + ' ' + safe.code);
+  error.operation = operation;
+  error.details = safe;
   return error;
 }
 
 export function idleFailure(round, results, effects) {
   const outcome = (result) => {
     if (result.status === 'fulfilled') return { returned: true };
-    const { operation, details } = result.reason ?? {};
+    const { operation } = result.reason ?? {};
+    const { code, resource, mayHaveExecuted } = safeDetails(result.reason?.details);
     return {
       returned: false,
       operation: ['screenshot', 'click'].includes(operation) ? operation : undefined,
-      code: codes.has(details?.code) ? details.code : 'unclassified',
-      mode: modes.has(details?.resource?.mode) ? details.resource.mode : undefined,
-      mayHaveExecuted:
-        typeof details?.mayHaveExecuted === 'boolean' ? details.mayHaveExecuted : undefined,
+      code,
+      mode: resource?.mode,
+      mayHaveExecuted,
     };
   };
   const left = effects.filter((path) => path === '/left/' + round).length;
