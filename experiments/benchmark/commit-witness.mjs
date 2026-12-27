@@ -63,7 +63,14 @@ export function createCommitWitness(page, commitDelayMs = 0) {
   };
 }
 
-// Every writer and round has one unique intended value within a cohort.
+// The document reports its own path separately from the text sent by the client.
+// Include the cohort even when two consecutive trials have the same client count.
+export function writerAssignment(cohort, client, round) {
+  const path = `/agent/${cohort}/${client}/${round}`;
+  const text = `c${cohort}-agent${client}-round${round}`;
+  return { path, text, receipt: JSON.stringify([path, text]) };
+}
+
 // Keep observed body values out of reports, including on a wrong target.
 export function compareCommits(expected, commits) {
   const known = new Set(expected);

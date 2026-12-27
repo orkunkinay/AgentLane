@@ -2,7 +2,11 @@ import { gitText } from './report-output.mjs';
 import { extensionFiles } from '../scripts/extension-files.mjs';
 // Reproducible synthetic MCP concurrency test. No personal Chrome/profile/credentials.
 import { desktopAcceptance, observe } from './acceptance-observer.mjs';
-import { compareCommits, createCommitWitness } from './benchmark/commit-witness.mjs';
+import {
+  compareCommits,
+  createCommitWitness,
+  writerAssignment,
+} from './benchmark/commit-witness.mjs';
 import { lstat, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { cpus, platform, release } from 'node:os';
@@ -166,7 +170,7 @@ const scenarios = counts.flatMap((agents) =>
     activity,
   })),
 );
-const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:600px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}</style><input><button onclick="fetch('/commit',{method:'POST',body:document.querySelector('input').value}).then(()=>document.querySelector('button').textContent='Saved')">Save</button>`;
+const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:600px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}</style><input><button onclick="fetch('/commit',{method:'POST',body:JSON.stringify([location.pathname,document.querySelector('input').value])}).then(()=>document.querySelector('button').textContent='Saved')">Save</button>`;
 const commitDelayMs = Number(process.env.AGENTLANE_FIXTURE_COMMIT_DELAY_MS ?? 0);
 if (
   !Number.isInteger(commitDelayMs) ||
@@ -180,6 +184,7 @@ const { server, commits } = witness;
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const results = [];
+const plannedReceipts = [];
 let rig, sourceRoot, resourceSamplerSha256, runFailure;
 let lastStart = 0,
   lastExpected;
@@ -263,8 +268,9 @@ try {
         }),
       };
     };
-    const payload = (client, round) =>
-      `c${count}-agent${client}${rounds > 1 ? '-round' + round : ''}`;
+    const cohort = results.length;
+    const assignment = (client, round) => writerAssignment(cohort, client, round);
+    const payload = (client, round) => assignment(client, round).text;
     const readerMetrics = () =>
       readers
         ? {
@@ -293,11 +299,13 @@ try {
     });
     const before = commits.length;
     lastStart = before;
-    const expected = progress
+    const writes = progress
       .filter(({ role }) => role === 'writer')
       .flatMap(({ client }) =>
-        Array.from({ length: rounds }, (_, round) => payload(client, round)),
+        Array.from({ length: rounds }, (_, round) => assignment(client, round)),
       );
+    const expected = writes.map((write) => write.receipt);
+    plannedReceipts.push(...expected);
     lastExpected = expected;
     const start = performance.now();
     try {
@@ -356,7 +364,7 @@ try {
         clients.map(async (c, i) => {
           const began = performance.now();
           if (pacer) await pacer.reserve(1);
-          await call(c, 'open', { url: origin + '/agent' });
+          await call(c, 'open', { url: origin + assignment(i, 0).path });
           clientTimings[i].openMs = performance.now() - began;
         }),
       );
@@ -410,7 +418,7 @@ try {
       const writeRound = async (c, i, round) => {
         if (round) {
           if (pacer) await pacer.reserve(1);
-          await call(c, 'navigate', { url: origin + '/agent?round=' + round });
+          await call(c, 'navigate', { url: origin + assignment(i, round).path });
         }
         await call(c, 'click', { frame: await frameForInput(c), x: 130, y: 80 });
         await call(c, 'type', { frame: await frameForInput(c), text: payload(i, round) });
@@ -478,7 +486,7 @@ try {
               if (!field) return 'unavailable';
               return expected.some((s) => field.value.includes(s)) ? 'contaminated' : 'clear';
             },
-            { url: origin + '/human-two', expected },
+            { url: origin + '/human-two', expected: writes.map((write) => write.text) },
           )
           .catch(() => 'unavailable');
         assert.notEqual(sentinelCheck, 'contaminated', 'Agent sentinel appeared in human fixture');
@@ -594,9 +602,11 @@ try {
       last.sideEffectsAtServerClose = commits.length - lastStart;
       last.effectCheckAtServerClose = compareCommits(lastExpected, commits.slice(lastStart));
     }
+    const effectCheckAtServerClose = compareCommits(plannedReceipts, commits);
     const mismatch =
       !runFailure &&
-      (effects.rejectedRequests !== 0 ||
+      (Object.values(effectCheckAtServerClose).some((count) => count !== 0) ||
+        effects.rejectedRequests !== 0 ||
         effects.authenticatedRequests !== commits.length ||
         commits.length !== results.reduce((sum, row) => sum + (row.agents - readers) * rounds, 0));
     if (mismatch) runFailure = { phase: 'verification', code: 'EFFECT_MISMATCH' };
@@ -633,6 +643,7 @@ try {
           ...(admissionTrace ? { inputRefusalGaps: inputRefusalGaps(admissionTrace) } : {}),
           trialsPerScenario: 1,
           ...effects,
+          effectCheckAtServerClose,
           commitDelayMs,
           resourceCaveat:
             'Two snapshots of owned browser/native/MCP processes; summed RSS may double-count shared pages; CPU is lifetime average, not interval utilization.',

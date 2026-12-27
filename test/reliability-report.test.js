@@ -7,7 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
-import { compareCommits, createCommitWitness } from '../experiments/benchmark/commit-witness.mjs';
+import {
+  compareCommits,
+  createCommitWitness,
+  writerAssignment,
+} from '../experiments/benchmark/commit-witness.mjs';
 
 async function witnessFixture(t, delayMs) {
   const witness = createCommitWitness('fixture', delayMs);
@@ -71,6 +75,41 @@ test('the effect check identifies missing and duplicate saves without reporting 
     duplicate: 1,
     unexpected: 1,
   });
+});
+
+test('swapped inputs and late repeats cannot satisfy a different document assignment', async (t) => {
+  const { url, commits, close } = await witnessFixture(t, 0);
+  const a = writerAssignment(0, 0, 0);
+  const b = writerAssignment(0, 1, 0);
+  const next = writerAssignment(1, 0, 0);
+  const later = writerAssignment(0, 0, 1);
+  const post = (page, text) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { cookie: 'fixture=synthetic' },
+      body: JSON.stringify([page.path, text]),
+    }).then((response) => response.text());
+  const expected = [a.receipt, b.receipt];
+  await Promise.all([post(a, b.text), post(b, a.text)]);
+  assert.deepEqual(compareCommits(expected, commits), { missing: 2, duplicate: 0, unexpected: 2 });
+  await Promise.all([post(b, b.text), post(a, a.text)]);
+  assert.deepEqual(compareCommits(expected, commits.slice(2)), {
+    missing: 0,
+    duplicate: 0,
+    unexpected: 0,
+  });
+  await post(a, a.text);
+  const totals = await close();
+  assert.equal(totals.authenticatedCommits, 5);
+  for (const other of [next, later]) {
+    assert.notEqual(other.path, a.path);
+    assert.notEqual(other.text, a.text);
+    assert.deepEqual(compareCommits([other.receipt], commits.slice(-1)), {
+      missing: 1,
+      duplicate: 0,
+      unexpected: 1,
+    });
+  }
 });
 
 test('an unavailable extension leaves a private report with unattempted scenarios', async (t) => {
