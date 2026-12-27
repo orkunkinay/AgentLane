@@ -1208,9 +1208,13 @@ export class Lane {
       clearObservation(owner);
     }
     if (owner && owner.control !== 'AGENT_CONTROL') {
-      owner.control = 'HUMAN_CONTROL';
       this.cancelled.delete(session);
-      return Promise.resolve();
+      // A pending takeover still has to settle any input already sent. A
+      // one-use connection that goes away has nobody to receive a handback.
+      if (owner.control !== 'HANDOFF_PENDING') owner.control = 'HUMAN_CONTROL';
+      if (owner.staged || owner.persistent || owner.transient) return Promise.resolve();
+      this.retainForRelease(owner);
+      return this.checkpoint().catch(() => {});
     }
     return this.run({ session, op: 'close' })
       .catch(() => {})

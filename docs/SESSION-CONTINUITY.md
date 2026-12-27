@@ -22,8 +22,10 @@ An interrupted operation may finish. Inspect the site before repeating it.
 Worker snapshots contain opaque workspace, surface, session and target IDs, internal
 tab/window IDs, policy and approved origins, control/access metadata, fixed
 intervention metadata and failure state. They cover file-backed owners and
-extension-prepared staging tabs. A stop or unfinished release can also keep
-temporary SDK or MCP targets solely for human cleanup. A session stop flag,
+extension-prepared staging tabs. A stop, unfinished release or one-use
+connection ending during human control can also keep a temporary target
+solely for human cleanup. These tabs have no handback or sharing option.
+A session stop flag,
 release-only state and uncertainty indicators survive worker termination.
 After ordinary worker loss, a staged surface must be
 explicitly offered again. They are kept in

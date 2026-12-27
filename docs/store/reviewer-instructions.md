@@ -135,8 +135,9 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
   and stop markers and operator restrictions. Session storage keeps an
   record of the exact target, control metadata and observation-only
   restrictions awaiting a local save. If the save fails, use **Save
-  restriction** before restarting Chrome. A stop can retain temporary
-  tabs for human release. No persisted screenshots or pending commands.
+  restriction** before restarting Chrome. A stop or one-use connection
+  ending during human control can retain temporary tabs for human release.
+  No persisted screenshots or pending commands.
 - The fixed isolated-world select bootstrap is packaged code, not remotely loaded code.
 - Screenshot content can be sensitive and reaches the configured MCP client/provider.
   No developer screenshot history, telemetry service, ads or data sale is implemented.
@@ -161,6 +162,12 @@ should stay open. Verify the next connection requires new consent and the
 SDK checkbox starts unchecked. Run `node experiments/emergency-stop.mjs`
 for the [controlled failure test](../platform/STOP.md), including a
 failed save, retried release and three extension worker restarts.
+
+For a single tab, run
+`node experiments/browser-scoped-handoff-exit.mjs --during-receipt --restart`.
+The test withdraws the one-use grant as soon as the application gets its
+handoff acknowledgement. The popup must keep **Release tab to me**, reject
+handback and preserve a synthetic draft through worker restart and release.
 
 ## Optional SDK access and retained data
 

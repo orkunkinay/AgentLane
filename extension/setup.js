@@ -514,6 +514,11 @@ function renderSessions() {
       row.append(button);
     };
     if (session.releaseOnly || state.accessStopped) {
+      if (!state.accessStopped && !session.releasing && !session.releaseFailed) {
+        const note = document.createElement('p');
+        note.textContent = 'This tab cannot be handed back. Release it to keep working in it.';
+        row.append(note);
+      }
       if (session.uncertain || session.navigationPending) {
         const warning = document.createElement('p');
         warning.textContent =

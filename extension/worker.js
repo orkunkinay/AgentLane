@@ -733,7 +733,11 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
         (lane.accessStopped || lane.sessions.get(m.session)?.releaseOnly) &&
         !['release', 'showTab'].includes(m.op)
       )
-        throw Error('Browser access stopped. Review and release the held tab.');
+        throw Error(
+          lane.accessStopped
+            ? 'Browser access stopped. Review and release the held tab.'
+            : 'This tab cannot be handed back. Review and release it to keep working.',
+        );
       if (m.op === 'decideReview') {
         decideReview(lane.sessions.get(m.session), m.reviewId, m.decision);
       } else if (m.op === 'stageTab') {

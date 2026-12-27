@@ -1070,6 +1070,60 @@ test('a disconnected human-controlled tab survives and can be explicitly release
   assert.equal(f.lane.sessions.size, 0);
 });
 
+test('a one-use client ending a handoff leaves a release-only tab without a possible handback', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  await f.run('a', 'handoff', { reason: 'manual_review' });
+  const owner = f.lane.sessions.get('a');
+  let persisted;
+  f.lane.checkpoint = async () => {
+    persisted = Boolean(owner.releaseOnly);
+  };
+  await f.lane.cancel('a');
+  assert.equal(persisted, true);
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  assert.equal(owner.intervention, undefined);
+  assert.equal(owner.releaseOnly, true);
+  await assert.rejects(f.lane.resume('a'));
+  await assert.rejects(f.lane.offer('a'));
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  await f.lane.release('a');
+  assert(f.tabs.has(1));
+  assert.equal(f.lane.sessions.size, 0);
+});
+
+test('a human-prepared tab and suspended returning owners keep their original recovery paths', async () => {
+  const f = fixture();
+  await f.lane.run({
+    session: 'staged',
+    op: 'open',
+    staged: true,
+    args: { url: 'https://example.com' },
+  });
+  await f.lane.cancel('staged');
+  await f.lane.offer('staged');
+  assert.equal((await f.run('peer', 'status')).offers.length, 1);
+  for (const kind of ['persistent', 'transient']) {
+    await f.lane.run({
+      session: kind,
+      op: 'open',
+      [kind]: true,
+      args: { url: 'https://example.com' },
+    });
+    await f.run(kind, 'handoff', { reason: 'manual_review' });
+    f.lane.suspend(kind);
+    await f.lane.resume(kind);
+    assert.equal(f.lane.sessions.get(kind).control, 'DISCONNECTED');
+    const receipt = await f.lane.run({
+      session: kind,
+      op: 'open',
+      [kind]: true,
+      args: { resumeOnly: true },
+    });
+    assert.equal(receipt.recovered, true);
+  }
+});
+
 test('a move event revokes ownership even if the tab moves back before the next call', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

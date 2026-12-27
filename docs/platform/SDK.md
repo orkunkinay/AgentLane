@@ -58,6 +58,12 @@ reconcile site effects and wait for the operator to authorize a new
 connection before creating a fresh session. Unused tickets belong to
 the previous broker and settings revision.
 
+Keep the one-use connection open while waiting for handback. If it ends
+during human control, the person can choose **Release tab to me** in setup
+to keep the page and any unsaved work. The tab cannot be handed back to
+the departed client. A handoff receipt confirms transfer at that moment,
+even if a completion callback immediately revokes the grant.
+
 The following module uses a placeholder address. Substitute the operator's
 exact HTTPS URL and the matching visible label and expected result. Run it
 from inside this package, after configuring the environment as above.
