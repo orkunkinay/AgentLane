@@ -112,19 +112,22 @@ let lastBrowserStop;
 let stopTask;
 let stopSaveFailed = false;
 let environmentId;
-const settingsReady = chrome.storage.local
-  .get([
-    'startingPolicy',
-    'websites',
-    'origins',
-    'accessConsentVersion',
-    'semanticConsentVersion',
-    'lastBrowserStop',
-    'acceptedBrowserStop',
-    'browserEnvironmentId',
-    'accessPolicies',
-  ])
+const settingsReady = lane
+  .readMetadata(() =>
+    chrome.storage.local.get([
+      'startingPolicy',
+      'websites',
+      'origins',
+      'accessConsentVersion',
+      'semanticConsentVersion',
+      'lastBrowserStop',
+      'acceptedBrowserStop',
+      'browserEnvironmentId',
+      'accessPolicies',
+    ]),
+  )
   .then(async (saved) => {
+    if (!saved) throw Error('Browser settings unavailable');
     settings = restoreStartingPolicy(saved);
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
     savedPolicies = new Map(lane.policies);

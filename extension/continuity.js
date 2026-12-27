@@ -1,20 +1,6 @@
 import { interventionReasons } from './errors.js';
 import { restoreAccessPolicies } from './starting-websites.js';
 
-// Only cold-start metadata reads get a second attempt. A missing reply
-// proves neither that a target was removed nor that an action completed.
-async function readRecoveryEvidence(read) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const result = await read();
-      if (result != null) return result;
-    } catch {
-      // Chrome diagnostics can include browser state. Report only the stage.
-    }
-  }
-  return null;
-}
-
 // A failed checkpoint cannot grant any new authority. The much smaller
 // exclusion record refers only to targets in the existing witness.
 async function persistRestrictions(store, record) {
@@ -157,7 +143,10 @@ export class Continuity {
     };
     const next = this.tail.then(async () => {
       try {
-        const targets = snapshot.owners.length ? await this.api.debugger.getTargets() : [];
+        const targets = snapshot.owners.length
+          ? await lane.readMetadata(() => this.api.debugger.getTargets())
+          : [];
+        if (!Array.isArray(targets)) throw Error('Browser targets unavailable');
         snapshot.owners = snapshot.owners
           .map((s) => ({
             ...s,
@@ -184,6 +173,10 @@ export class Continuity {
     return next;
   }
   async restore(losses) {
+    // Only cold-start metadata reads get a second attempt. A missing
+    // reply cannot establish removal or authorize a browser operation.
+    const readRecoveryEvidence = async (read) =>
+      (await this.lane.readMetadata(read)) ?? this.lane.readMetadata(read);
     const stored = await readRecoveryEvidence(() =>
       this.api.storage.session.get(['continuity', 'continuityVeto', 'continuityStop']),
     );

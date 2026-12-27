@@ -823,6 +823,122 @@ for (const source of ['window', 'tab', 'targets', 'rules', 'witness']) {
   );
 }
 
+test('a live worker finishes stopping after settings timeout and ignores late consent', async (t) => {
+  const { f } = await savedPair(t);
+  const release = f.blockStartup();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const next = await f.boot();
+  const stopped = await f.send('stopAccess');
+  assert(stopped.stopping && stopped.accessStopped && stopped.stopSaveFailed);
+  t.mock.timers.tick(next.commandTimeoutMs);
+  const after = await f.settled();
+  assert(after.accessStopped && after.stopSaveFailed && after.consentRequired);
+  assert.equal(f.session.continuityStop, true);
+  release();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(!next.documentConsent && !next.semanticConsent);
+  assert.equal(next.sessions.size, 0);
+  const reboot = await f.boot();
+  await f.settled();
+  assert(reboot.accessStopped);
+  assert.equal(reboot.sessions.size, 2);
+  assert([...reboot.sessions.values()].every((s) => s.releaseOnly));
+  assert.equal(f.connections, 0);
+});
+
+test('a missing settings reply fails closed and late consent cannot start the worker', async (t) => {
+  const { f } = await savedPair(t);
+  const release = f.blockStartup();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const next = await f.boot();
+  let result;
+  const status = f.send('status').then((state) => (result = state));
+  t.mock.timers.tick(next.commandTimeoutMs);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(result?.error ?? '', /browser settings/);
+  release();
+  await status;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(next.sessions.size, 0);
+  assert(!next.documentConsent && !next.semanticConsent);
+  assert.equal(f.connections, 0);
+  assert.equal(f.session.continuity.owners.length, 2);
+});
+
+for (const source of ['window', 'tab', 'targets', 'rules', 'witness']) {
+  test('a late startup ' + source + ' read cannot undo a move during recovery', async (t) => {
+    const { f, detached, ruleTabs } = await savedPair(t);
+    const [api, method] = {
+      window: [chrome.windows, 'get'],
+      tab: [chrome.tabs, 'get'],
+      targets: [chrome.debugger, 'getTargets'],
+      rules: [chrome.declarativeNetRequest, 'getSessionRules'],
+      witness: [chrome.storage.session, 'get'],
+    }[source];
+    const original = api[method];
+    const held = Promise.withResolvers();
+    const entered = Promise.withResolvers();
+    api[method] = async (...args) => {
+      api[method] = original;
+      const value = await original.apply(api, args);
+      entered.resolve();
+      await held.promise;
+      return value;
+    };
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const next = await f.boot();
+    await entered.promise;
+    let state;
+    const response = f.send('status').then((s) => (state = s));
+    chrome.tabs.onDetached.emit(9, { oldWindowId: 7, oldPosition: 1 });
+    assert.equal(next.sessions.size, 0);
+    t.mock.timers.tick(next.commandTimeoutMs);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert(state?.windowOpen, 'Missing startup evidence left setup blocked');
+    assert.deepEqual(
+      state.sessions.map((row) => row.id),
+      ['peer'],
+    );
+    held.resolve();
+    await response;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual([...next.sessions.keys()], ['peer']);
+    assert.equal(next.sessions.get('peer').control, 'HUMAN_CONTROL');
+    assert.deepEqual(ruleTabs(), [10, 10, 10]);
+    assert.deepEqual(detached, [9]);
+    const reboot = await f.boot();
+    await f.settled();
+    assert.deepEqual([...reboot.sessions.keys()], ['peer']);
+  });
+}
+
+test('a missing checkpoint target read preserves the veto after a late success', async (t) => {
+  const { f, lane } = await savedPair(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const targets = chrome.debugger.getTargets;
+  const held = Promise.withResolvers();
+  const entered = Promise.withResolvers();
+  chrome.debugger.getTargets = () => {
+    entered.resolve();
+    return held.promise;
+  };
+  lane.setAccess('old', 'observe');
+  const saving = assert.rejects(lane.checkpoint(), /could not save the browser session/);
+  await entered.promise;
+  t.mock.timers.tick(lane.commandTimeoutMs);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(f.session.continuityVeto, ['target-9']);
+  await saving;
+  chrome.debugger.getTargets = targets;
+  held.resolve(await targets());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(f.session.continuityVeto, ['target-9']);
+  const next = await f.boot();
+  await f.settled();
+  assert.deepEqual([...next.sessions.keys()], ['peer']);
+  assert.equal(next.sessions.get('peer').control, 'HUMAN_CONTROL');
+});
+
 test('unavailable recovery window metadata cannot erase a live peer or revive a returned tab at the next boot', async (t) => {
   const { f, detached, ruleTabs } = await savedPair(t);
   const begin = f.blockStartup();
@@ -1220,7 +1336,11 @@ for (const source of ['settings', 'targets', 'stalled startup', 'checkpoint', 'e
     const targets = chrome.debugger.getTargets,
       settings = chrome.storage.local.get,
       set = chrome.storage.session.set;
-    if (source === 'stalled startup' || source === 'empty profile') f.blockStartup();
+    const stalled = source === 'stalled startup' || source === 'empty profile';
+    if (stalled) {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      f.blockStartup();
+    }
     if (source === 'settings')
       chrome.storage.local.get = async () => {
         throw Error('PRIVATE_SETTINGS_DIAGNOSTIC');
@@ -1235,7 +1355,6 @@ for (const source of ['settings', 'targets', 'stalled startup', 'checkpoint', 'e
         return set(data);
       };
     const worker = await f.boot();
-    const stalled = source === 'stalled startup' || source === 'empty profile';
     const status = stalled ? null : await f.settled();
     const stopped = await f.send('stopAccess');
     assert(worker.accessStopped && stopped.stopSaveFailed);
@@ -1244,6 +1363,8 @@ for (const source of ['settings', 'targets', 'stalled startup', 'checkpoint', 'e
       // Drop this worker with its initial read still outstanding. The
       // next instance can read the same stores and real target table.
       await new Promise((done) => setImmediate(done));
+      // Chrome discards the terminated worker's timers along with it.
+      t.mock.timers.reset();
       f.blockStartup()();
     }
     chrome.debugger.getTargets = targets;
