@@ -217,6 +217,14 @@ agent-controlled owned tab. If a restricted session needs a new page, use
 interaction** on the owned tab to restore input. Legacy sessions default to interaction
 for compatibility. Chrome stores the restriction as local policy metadata for the
 logical session. Agent arguments and page content cannot change it.
+
+If Chrome cannot save **Observe only**, the restriction takes effect
+immediately. Choose **Save restriction** in the popup before restarting
+Chrome. The browser-session copy can survive a worker restart but Chrome
+clears it on browser restart. **Hand back to agent** returns control and
+preserves the restriction. Only **Allow interaction** restores input. If
+Chrome reports a failed grant, check the current access in setup before
+trying again. A new screenshot is required after a change.
 The popup updates from lifecycle events; there is no health-polling timer.
 
 <img src="images/human-handoff.png" width="320" alt="Human-control session panel in a disposable profile, offering explicit handback, release and observation-only access." />

@@ -381,7 +381,7 @@ test('a replaced tab loses its witness without granting authority over the repla
   assert.deepEqual(detached, [9]);
 });
 
-async function savedPair(t) {
+async function savedPair(t, sessions = ['old', 'peer']) {
   const f = fixture(t);
   const lane = await f.boot();
   await f.settled();
@@ -407,8 +407,8 @@ async function savedPair(t) {
   chrome.debugger.getTargets = async () =>
     [9, 10].map((tabId) => ({ tabId, type: 'page', id: 'target-' + tabId }));
   for (const [session, tabId] of [
-    ['old', 9],
-    ['peer', 10],
+    [sessions[0], 9],
+    [sessions[1], 10],
   ]) {
     await lane.safety.installRules(tabId);
     lane.sessions.set(session, {
@@ -425,8 +425,239 @@ async function savedPair(t) {
   }
   await lane.checkpoint();
   assert.equal(f.session.continuity.owners.length, 2);
-  return { f, detached, ruleTabs: () => rules.map((r) => r.condition.tabIds[0]) };
+  return { f, lane, detached, ruleTabs: () => rules.map((r) => r.condition.tabIds[0]) };
 }
+
+async function policyPair(t) {
+  const first = randomUUID(),
+    second = randomUUID();
+  const { f, lane } = await savedPair(t, [first, second]);
+  const state = await f.settled();
+  const change = (id, access) => {
+    const owner = lane.sessions.get(id);
+    return f.send('access', {
+      session: id,
+      surfaceId: owner.surfaceId,
+      controlEpoch: owner.controlEpoch,
+      setupInstance: state.setupVersion.instance,
+      access,
+    });
+  };
+  const block = (area = 'local') => {
+    const store = chrome.storage[area];
+    const set = store.set;
+    const entered = Promise.withResolvers();
+    const gate = Promise.withResolvers();
+    store.set = async (data) => {
+      if (data.accessPolicies || data.continuity) {
+        store.set = set;
+        entered.resolve();
+        await gate.promise;
+      }
+      await set(data);
+    };
+    return {
+      entered: entered.promise,
+      release: gate.resolve,
+      fail: () => gate.reject(Error('PRIVATE_SAVE_DETAILS')),
+    };
+  };
+  return { first, second, f, lane, change, block };
+}
+
+test('a rejected access grant never permits input or leaks into the next policy write', async (t) => {
+  const { first, second, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  const owner = lane.sessions.get(first);
+  const gate = block();
+  const grant = change(first, 'interact');
+  await gate.entered;
+  const pending = owner.access;
+  gate.fail();
+  const outcome = await grant;
+  assert(outcome.error);
+  assert.equal(pending, 'observe');
+  assert.equal(owner.access, 'observe');
+  assert.equal(lane.policies.get(first), 'observe');
+  assert(!(await change(second, 'observe')).error);
+  assert.deepEqual(f.local.accessPolicies, { [first]: 'observe', [second]: 'observe' });
+  assert(!(await change(first, 'interact')).error);
+  assert.equal(owner.access, 'interact');
+  assert.deepEqual(f.local.accessPolicies, { [second]: 'observe' });
+});
+
+test('an unsaved restriction fences input immediately and survives worker loss', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  const owner = lane.sessions.get(first);
+  const gate = block();
+  const request = change(first, 'observe');
+  await gate.entered;
+  assert.equal(owner.access, 'observe');
+  assert.equal(owner.frame, null);
+  gate.fail();
+  assert.match((await request).error, /Observe only is active/);
+  const restored = await f.boot();
+  const state = await f.settled();
+  assert(state.sessions.find((s) => s.id === first).accessUnsaved);
+  assert.equal(restored.sessions.get(first)?.access, 'observe');
+  assert.equal(restored.policies.get(first), 'observe');
+});
+
+test('losing the tab cannot erase an unsaved restriction for a returning client', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  const gate = block();
+  const restrict = change(first, 'observe');
+  await gate.entered;
+  assert(lane.tabDetached(9));
+  await lane.checkpoint();
+  gate.fail();
+  assert((await restrict).error);
+  const restored = await f.boot();
+  await f.settled();
+  assert(!restored.sessions.has(first));
+  assert.equal(restored.policies.get(first), 'observe');
+  await assert.rejects(
+    restored.run({ op: 'open', session: first, args: { url: 'https://fixture.test/' } }),
+    (error) => error.details?.code === 'CAPABILITY_DENIED',
+  );
+});
+
+test('a grant cannot go live if its session checkpoint fails', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  const gate = block('session');
+  const grant = change(first, 'interact');
+  await gate.entered;
+  const pending = lane.sessions.get(first).access;
+  gate.fail();
+  const result = await grant;
+  assert(result.error && !result.error.includes('PRIVATE_SAVE_DETAILS'));
+  assert.equal(pending, 'observe');
+  assert.equal(lane.sessions.get(first).access, 'observe');
+  assert.equal(f.local.accessPolicies[first], 'observe');
+  const restored = await f.boot();
+  await f.settled();
+  assert.equal(restored.sessions.get(first).access, 'observe');
+});
+
+test('losing the worker between grant writes retains the restriction on the logical session', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  await lane.checkpoint();
+  const gate = block();
+  const grant = change(first, 'interact');
+  await gate.entered;
+  // Boot from the exact pair of records available at the instant of loss.
+  const interrupted = structuredClone({ local: f.local, session: f.session });
+  assert.equal(interrupted.local.accessPolicies[first], 'observe');
+  assert.equal(
+    interrupted.session.continuity.owners.find((s) => s.session === first).access,
+    'interact',
+  );
+  assert.equal(lane.sessions.get(first).access, 'observe');
+  gate.release();
+  assert(!(await grant).error);
+  Object.assign(f.local, interrupted.local);
+  Object.assign(f.session, interrupted.session);
+  const restored = await f.boot();
+  await f.settled();
+  assert.equal(restored.sessions.get(first).access, 'observe');
+  assert.equal(restored.policies.get(first), 'observe');
+});
+
+test('a concurrent peer checkpoint cannot overwrite an acknowledged grant', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  const gate = block('session');
+  const grant = change(first, 'interact');
+  await gate.entered;
+  const peer = lane.checkpoint();
+  gate.release();
+  assert(!(await grant).error);
+  await peer;
+  const restored = await f.boot();
+  await f.settled();
+  assert.equal(restored.sessions.get(first).access, 'interact');
+  assert(!restored.policies.has(first));
+});
+
+test('closing the surface during a grant cannot weaken its returning identity', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  const gate = block();
+  const grant = change(first, 'interact');
+  await gate.entered;
+  assert(lane.tabDetached(9));
+  await lane.checkpoint();
+  const during = structuredClone(f.session);
+  gate.release();
+  assert((await grant).error);
+  assert.equal(f.local.accessPolicies[first], 'observe');
+  // Simulate loss after Chrome applied the stale write but before repair.
+  f.local.accessPolicies = {};
+  Object.assign(f.session, during);
+  const restored = await f.boot();
+  await f.settled();
+  assert(!restored.sessions.has(first));
+  assert.equal(restored.policies.get(first), 'observe');
+});
+
+test('a failed restriction needs a saved retry before a new grant', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  const gate = block();
+  const restrict = change(first, 'observe');
+  await gate.entered;
+  gate.fail();
+  assert((await restrict).error);
+  assert.match((await change(first, 'interact')).error, /Save observe only/);
+  assert.equal(lane.sessions.get(first).access, 'observe');
+  const retry = await change(first, 'observe');
+  assert(!retry.error && !retry.sessions.find((s) => s.id === first).accessUnsaved);
+  assert.equal(f.local.accessPolicies[first], 'observe');
+  assert(!(await change(first, 'interact')).error);
+});
+
+test('staged handles cannot enter the local policy index', async (t) => {
+  const { first, lane, f, change } = await policyPair(t);
+  const owner = lane.sessions.get(first);
+  owner.staged = true;
+  const result = await change(first, 'observe');
+  assert.match(result.error, /Offer this tab/);
+  assert.equal(lane.policies.size, 0);
+  assert.equal(f.local.accessPolicies, undefined);
+});
+
+test('a delayed grant cannot override a newer restriction on the same surface', async (t) => {
+  const { first, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  const gate = block();
+  const grant = change(first, 'interact');
+  await gate.entered;
+  const restrict = change(first, 'observe');
+  await new Promise((resolve) => setImmediate(resolve));
+  gate.release();
+  const results = await Promise.all([grant, restrict]);
+  assert(results[0].error);
+  assert(!results[1].error);
+  assert.equal(lane.sessions.get(first).access, 'observe');
+  assert.equal(f.local.accessPolicies[first], 'observe');
+});
+
+test('concurrent grants serialize the complete policy map without restoring a peer restriction', async (t) => {
+  const { first, second, lane, f, change, block } = await policyPair(t);
+  assert(!(await change(first, 'observe')).error);
+  assert(!(await change(second, 'observe')).error);
+  const gate = block();
+  const grant = change(first, 'interact');
+  await gate.entered;
+  const peer = change(second, 'interact');
+  gate.release();
+  const results = await Promise.all([grant, peer]);
+  assert(results.every((x) => !x.error));
+  assert.equal(lane.sessions.get(first).access, 'interact');
+  assert.equal(lane.sessions.get(second).access, 'interact');
+  assert.deepEqual(f.local.accessPolicies, {});
+});
 
 for (const timing of ['settings', 'own lookup', 'peer lookup']) {
   test(

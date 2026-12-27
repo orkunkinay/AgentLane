@@ -37,12 +37,75 @@ lane.confirmScope = (owner, { id }) =>
     }
   });
 let accessPolicyWrites = Promise.resolve();
-lane.saveAccessPolicies = () => {
-  const accessPolicies = Object.fromEntries(lane.policies);
-  const write = accessPolicyWrites.then(() => chrome.storage.local.set({ accessPolicies }));
+let savedPolicies = new Map();
+let pendingGrant;
+function queuePolicyWrite(task) {
+  const write = accessPolicyWrites.then(task);
   accessPolicyWrites = write.catch(() => {});
   return write;
-};
+}
+async function writePolicies(policies) {
+  const snapshot = new Map(policies);
+  await chrome.storage.local.set({ accessPolicies: Object.fromEntries(snapshot) });
+  savedPolicies = snapshot;
+}
+// Take the snapshot inside the queue. A grant ahead of this write may
+// still fail or be superseded while its restriction remains live.
+lane.saveAccessPolicies = () => queuePolicyWrite(() => writePolicies(lane.policies));
+async function changeAccess(message) {
+  const { session, access } = message;
+  const owner = lane.sessions.get(session);
+  if (owner.staged) throw Error('Offer this tab before changing interaction access.');
+  if (access === 'observe') {
+    // Fence input immediately. A stalled local store must not prevent
+    // the independent session witness from retaining the restriction.
+    lane.setAccess(session, access);
+    notifySetup();
+    const [local, witness] = await Promise.allSettled([
+      lane.saveAccessPolicies(),
+      lane.checkpoint(),
+    ]);
+    if (witness.status === 'rejected') throw witness.reason;
+    if (local.status === 'rejected')
+      throw Error('Observe only is active. Choose Save restriction before restarting Chrome.');
+    return;
+  }
+  if (access !== 'interact') throw Error('Unknown access policy');
+  await queuePolicyWrite(async () => {
+    const check = () => {
+      requireSetupControl(message);
+      if (lane.accessStopped || owner.releaseOnly || lane.sessions.get(session) !== owner)
+        throw Error('Control changed. Review the tab before allowing interaction.');
+    };
+    check();
+    if (owner.access !== 'observe' || !savedPolicies.has(session))
+      throw Error('Save observe only before allowing interaction.');
+    // Keep the local restriction until the session witness is ready.
+    // Neither an intervening restart nor a rejected write can widen access.
+    pendingGrant = { session, owner, epoch: owner.controlEpoch };
+    try {
+      await lane.checkpoint();
+      check();
+      const candidate = new Map(lane.policies);
+      candidate.delete(session);
+      try {
+        await writePolicies(candidate);
+      } catch {
+        throw Error('Chrome could not save interaction access. Review the tab and try again.');
+      }
+      check();
+      lane.setAccess(session, access);
+    } catch (error) {
+      // Never put an uncommitted grant in the live map. Reconcile both
+      // stores with the latest controls, including any concurrent stop.
+      pendingGrant = undefined;
+      await Promise.allSettled([writePolicies(lane.policies), lane.checkpoint()]);
+      throw error;
+    } finally {
+      pendingGrant = undefined;
+    }
+  });
+}
 let settings = { mode: 'selected', websites: [] };
 let accessConsent = false;
 let lastBrowserStop;
@@ -64,6 +127,7 @@ const settingsReady = chrome.storage.local
   .then(async (saved) => {
     settings = restoreStartingPolicy(saved);
     lane.policies = restoreAccessPolicies(saved.accessPolicies);
+    savedPolicies = new Map(lane.policies);
     if (!lane.accessStopped) {
       lastBrowserStop = saved.lastBrowserStop;
       const hasStop = lastBrowserStop !== undefined;
@@ -105,7 +169,23 @@ const runtimeReady = settingsReady
     const continuity = new Continuity(lane, chrome, environmentId, settings);
     const recovery = await continuity.restore(startupLosses);
     startupLosses = null;
-    lane.checkpoint = () => continuity.save();
+    lane.checkpoint = () => {
+      // A peer can checkpoint during a grant. Include the same proposed
+      // access only while the original control is still current. A close
+      // or restriction instead leaves a deny record without needing a tab.
+      const { session, owner, epoch } = pendingGrant ?? {};
+      const grant =
+        owner &&
+        !lane.accessStopped &&
+        owner.controlEpoch === epoch &&
+        lane.sessions.get(session) === owner
+          ? owner
+          : undefined;
+      const unsaved = [...lane.policies].filter(
+        ([id]) => !savedPolicies.has(id) || (id === session && !grant),
+      );
+      return continuity.save(grant, unsaved);
+    };
     if (lane.accessStopped) {
       // A surviving release-only witness also fences an interrupted local write.
       if (accessConsent) stopSaveFailed = true;
@@ -586,6 +666,7 @@ async function setupState() {
           intervention: s.intervention,
           automaticReturn: s.authReturn?.epoch === s.controlEpoch,
           access: s.access,
+          accessUnsaved: s.access === 'observe' && !savedPolicies.has(id),
           failed: Boolean(s.failed),
           title: tab?.title || 'Agent tab',
           signInOrigin: s.signInEpoch === s.controlEpoch ? null : signInOrigin(s, tab),
@@ -662,9 +743,12 @@ chrome.runtime.onMessage.addListener((m, sender, respond) => {
           returnToStart: m.returnToStart === true,
         });
       } else if (m.op === 'access') {
-        lane.setAccess(m.session, m.access);
-        await lane.saveAccessPolicies();
-        await lane.checkpoint();
+        try {
+          await changeAccess(m);
+        } catch (error) {
+          notifySetup();
+          throw error;
+        }
       } else if (m.op === 'openSignIn') await openSignIn(m);
       else if (m.op === 'showTab') await showTab(m);
       else if (m.op === 'offer')

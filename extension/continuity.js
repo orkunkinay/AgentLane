@@ -1,4 +1,5 @@
 import { interventionReasons } from './errors.js';
+import { restoreAccessPolicies } from './starting-websites.js';
 
 // Only cold-start metadata reads get a second attempt. A missing reply
 // proves neither that a target was removed nor that an action completed.
@@ -120,11 +121,12 @@ export class Continuity {
       ...(snapshot.stopped ? { continuityStop: true } : {}),
     });
   }
-  save() {
+  save(grant, unsaved = []) {
     const lane = this.lane;
     const snapshot = {
       schema: 1,
       environment: this.environment,
+      ...(unsaved.length ? { unsavedPolicies: Object.fromEntries(unsaved) } : {}),
       ...(lane.accessStopped ? { stopped: true } : {}),
       windowId: lane.windowId,
       workspaceId: lane.workspaceId,
@@ -138,7 +140,7 @@ export class Continuity {
           surfaceId: s.surfaceId,
           stagedOrigin: s.staged ? s.stagedOrigin : undefined,
           intervention: s.intervention,
-          access: s.access,
+          access: s === grant ? 'interact' : s.access,
           controlEpoch: s.controlEpoch,
           // Older readers skip failed owners. They must never turn a
           // stopped target into a resumable session after a downgrade.
@@ -194,6 +196,11 @@ export class Continuity {
     // A local settings write may have failed. A global stop also applies
     // when the workspace disappeared or had no tabs to recover.
     if (snapshot.stopped) this.lane.accessStopped = true;
+    // A local write can fail or be in progress when this worker is lost.
+    // This backup can only restrict the same logical session. It confers
+    // no authority to resume a tab, even if the target has disappeared.
+    for (const [session] of restoreAccessPolicies(snapshot.unsavedPolicies))
+      this.lane.recordAccessPolicy(session, 'observe');
     if (
       this.policy &&
       (snapshot.mode !== this.policy.mode ||

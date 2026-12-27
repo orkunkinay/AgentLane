@@ -78,6 +78,25 @@ when Chrome confirms this extension has no attachment. It never detaches another
 controller to win a conflict. Child-frame attachment recovery remains less tested
 than the top-level fixture and needs further lifecycle coverage.
 
+## Permissions during a restart
+
+Choosing **Observe only** fences input and invalidates the current
+screenshot before either storage write. A browser-session checkpoint
+records any restriction still missing from local storage by opaque
+session identity. That restriction survives loss of the original tab
+and cannot establish ownership of any tab.
+
+**Allow interaction** requires a saved restriction. While it is pending,
+the worker writes the proposed access into the recovery record first.
+The local restriction continues to override that proposal. Only after
+both writes succeed and the same surface and control epoch still match
+does the worker enable input. Peer checkpoints use the same proposal
+unless control has changed. A subsequent restriction takes effect
+immediately. The two stores have no common transaction. If both fail,
+or Chrome clears the session copy before a restriction can be saved
+locally, review the browser and its settings before reconnecting.
+See the [storage fault trials](platform/PERSONAL-MATRIX.md#what-a-pass-means).
+
 ## Reproduce actual lifecycle faults
 
 ```sh

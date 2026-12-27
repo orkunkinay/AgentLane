@@ -594,7 +594,13 @@ function renderSessions() {
         });
       add('Release tab to me', 'release');
     } else add('Take control', 'pause');
-    if (!session.staged)
+    if (!session.staged && session.accessUnsaved) {
+      const warning = document.createElement('p');
+      warning.textContent =
+        'Observe only is active for this browser session. Save it before restarting Chrome.';
+      row.append(warning);
+      add('Save restriction', 'access', { access: 'observe' });
+    } else if (!session.staged)
       add(session.access === 'observe' ? 'Allow interaction' : 'Observe only', 'access', {
         access: session.access === 'observe' ? 'interact' : 'observe',
       });

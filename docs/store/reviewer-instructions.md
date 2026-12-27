@@ -133,7 +133,9 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
   TCP listener, hosted model endpoint or remote command/evaluation API is installed.
 - Chrome local storage keeps policy, consent versions, random environment
   and stop markers and operator restrictions. Session storage keeps an
-  exact-target witness and control metadata. A stop can retain temporary
+  record of the exact target, control metadata and observation-only
+  restrictions awaiting a local save. If the save fails, use **Save
+  restriction** before restarting Chrome. A stop can retain temporary
   tabs for human release. No persisted screenshots or pending commands.
 - The fixed isolated-world select bootstrap is packaged code, not remotely loaded code.
 - Screenshot content can be sensitive and reaches the configured MCP client/provider.
