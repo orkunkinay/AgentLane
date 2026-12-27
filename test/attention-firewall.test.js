@@ -184,6 +184,39 @@ test('observed GPU, thermal, network and low-power conditions constrain admissio
   assert.equal(gate.inspect('close'), 'allowed');
 });
 
+test('battery and thermal stops report a resource pause without a refill wait', async (t) => {
+  const { scheduleFor } = await import('../src/resource-policy.js');
+  const directory = mkdtempSync(join(tmpdir(), 'al-reserve-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const [sample, mode, recovery] of [
+    [{ battery: 5 }, 'battery reserve', /power/i],
+    [{ battery: 80, thermal: 3 }, 'thermal limit', /cool/i],
+  ]) {
+    let pressure = true;
+    const gate = new AttentionFirewall('browser', {
+      directory,
+      free: () => 1e9,
+      policy: () => scheduleFor({ load: 0, cores: 8, battery: 80, ...(pressure ? sample : {}) }),
+      wait: () => assert.fail('a power or thermal stop has no short refill timer'),
+    });
+    const paused = ({ details }) => {
+      assert.equal(details?.code, 'RESOURCE_PAUSED');
+      assert.equal(details.mayHaveExecuted, false);
+      assert.equal(details.retrySafe, false);
+      assert.equal(details.resource.mode, mode);
+      assert.equal(details.resource.retryAfterMs, undefined);
+      assert.match(details.recovery, recovery);
+      return true;
+    };
+    assert.throws(() => gate.require('screenshot'), paused);
+    await assert.rejects(gate.admitObservation('structure'), paused);
+    assert.equal(gate.observations, 0);
+    for (const op of ['status', 'handoff', 'close']) gate.require(op);
+    pressure = false;
+    gate.require('screenshot');
+  }
+});
+
 test('read-only admission rechecks emergency suspension and releases a cancelled wait', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'al-read-wait-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

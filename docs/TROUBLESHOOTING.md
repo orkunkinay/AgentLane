@@ -248,6 +248,21 @@ common browser UI and denies listed device/credential ceremonies. Review the
 [browser support matrix](BROWSER-BOUNDARIES.md). Use explicit takeover/release;
 handback does not relax CSP. A human reload after release may be required.
 
+## Resource pauses
+
+With matching source helpers, `RESOURCE_PAUSED` means the host refused
+the operation before dispatch. A battery reserve or thermal limit can
+pause a screenshot or a structured read even while status, handoff and
+close remain available. Older helpers can label this `INVALID_REQUEST`
+with a battery or thermal message.
+
+For **battery reserve**, connect power and wait for the charge to rise
+above 5%. For **thermal limit**, wait for the machine to cool. Check the
+reported mode again before continuing. Neither condition has a predictable
+short retry interval. After a pause, check ownership and use a fresh
+observation before any input. The refusal only describes the current
+request. Verify any earlier action with an unknown outcome separately.
+
 ## Optional SDK diagnostics
 
 `BROWSER_BRIDGE_UPGRADE_REQUIRED` means the SDK needs matching scoped protocol v2

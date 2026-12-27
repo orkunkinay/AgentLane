@@ -265,6 +265,19 @@ export class AttentionFirewall {
       decision,
     });
     if (this.recent.length > 128) this.recent.shift();
+    // A short refill wait cannot clear a system power or thermal limit.
+    // Keep this distinct from both client mistakes and retryable rate limits.
+    if (decision === 'thermal limit' || decision === 'battery reserve') {
+      const battery = decision === 'battery reserve';
+      const error = new CoordinationError('RESOURCE_PAUSED', 'Attention Firewall: ' + decision, {
+        humanActionRequired: battery,
+        recovery: battery
+          ? 'Connect the computer to power and wait for battery reserve to clear before continuing.'
+          : 'Wait for the computer to cool and the thermal limit to clear before continuing.',
+      });
+      error.details.resource = { mode: decision, scope: 'shared' };
+      throw error;
+    }
     if (resource) {
       const error = new CoordinationError('RESOURCE_BUSY', 'Attention Firewall: ' + decision, {
         retrySafe: true,
