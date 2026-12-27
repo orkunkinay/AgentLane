@@ -387,13 +387,31 @@ export class Lane {
         'The parent tab changed before the companion opened. Check the current tab before trying again.',
       );
   }
+  // Read-only Chrome calls can hold the staging slot or a human control
+  // transition. Missing evidence is never permission to proceed. Keep the
+  // state checks outside this race so a late reply cannot change any owner.
+  async readMetadata(read) {
+    let timer;
+    try {
+      return await Promise.race([
+        read(),
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), this.commandTimeoutMs);
+        }),
+      ]);
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async lookupWindow() {
     const windowId = this.windowId;
     const generation = this.generation;
     if (windowId === null) return null;
     // A failed query does not establish removal. Only the actual removal
     // event can invalidate every owner in a live window.
-    const window = await this.api.windows.get(windowId).catch(() => null);
+    const window = await this.readMetadata(() => this.api.windows.get(windowId));
     if (generation !== this.generation || windowId !== this.windowId)
       throw new CoordinationError(
         'SESSION_RECOVERY_REQUIRED',
@@ -419,7 +437,7 @@ export class Lane {
   }
   async lookupTab(owner, { required = false } = {}) {
     const { session, generation, tabId } = owner;
-    const tab = await this.api.tabs.get(tabId).catch(() => null);
+    const tab = await this.readMetadata(() => this.api.tabs.get(tabId));
     if (
       this.sessions.get(session) !== owner ||
       generation !== this.generation ||
@@ -1256,8 +1274,8 @@ export class Lane {
           } catch {
             // Chrome may have detached before a worker restart. A transient
             // error alone cannot prove that browser interception has ended.
-            const targets = await this.api.debugger.getTargets();
-            const target = targets.find((t) => t.type === 'page' && t.tabId === held.tabId);
+            const targets = await this.readMetadata(() => this.api.debugger.getTargets());
+            const target = targets?.find((t) => t.type === 'page' && t.tabId === held.tabId);
             if (target?.attached !== false && this.sessions.get(session) === held)
               throw Error('Chrome could not confirm debugger detachment.');
           }

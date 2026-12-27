@@ -68,12 +68,15 @@ export class WorkspaceSelection {
   async startDocument() {
     const { runtime } = this.lane.api;
     const url = runtime.getURL('anchor.html');
-    const contexts = await runtime.getContexts({
-      contextTypes: ['TAB'],
-      windowIds: [this.windowId],
-      documentUrls: [url],
-    });
+    const contexts = await this.lane.readMetadata(() =>
+      runtime.getContexts({
+        contextTypes: ['TAB'],
+        windowIds: [this.windowId],
+        documentUrls: [url],
+      }),
+    );
     this.check();
+    if (!contexts) throw backgroundRequired();
     const [start] = contexts;
     if (
       contexts.length !== 1 ||
@@ -98,12 +101,12 @@ export class WorkspaceSelection {
     const { start, lane } = this;
     const [tab, anchor] = await Promise.all([
       this.target(),
-      lane.api.tabs.get(start.tabId),
+      lane.readMetadata(() => lane.api.tabs.get(start.tabId)),
       this.startDocument(),
     ]);
     this.check();
     if (
-      anchor.id !== start.tabId ||
+      anchor?.id !== start.tabId ||
       anchor.windowId !== this.windowId ||
       anchor.url !== start.documentUrl ||
       anchor.pendingUrl ||

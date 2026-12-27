@@ -3106,6 +3106,106 @@ function holdFirstNavigation(f) {
   return { entered: entered.promise, reply };
 }
 const openURL = { url: 'https://example.com/task' };
+// Resolve the simulated browser call only after checking that the
+// operation and an independent waiter already finished at the deadline.
+function missingRead(t, lane, object, name, match = () => true) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const original = object[name].bind(object);
+  const started = Promise.withResolvers();
+  const reply = Promise.withResolvers();
+  object[name] = (...args) => {
+    if (!match(...args)) return original(...args);
+    object[name] = original;
+    started.resolve();
+    return reply.promise;
+  };
+  return {
+    started: started.promise,
+    expire: async () => {
+      t.mock.timers.tick(lane.commandTimeoutMs);
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+    late: async (value) => {
+      reply.resolve(value);
+      await new Promise((resolve) => setImmediate(resolve));
+    },
+  };
+}
+
+for (const source of ['windows', 'tabs']) {
+  test('a missing ' + source + ' read stops one close and lets the peer finish', async (t) => {
+    const f = fixture();
+    const first = await f.run('a', 'open', openURL);
+    await f.run('b', 'open', openURL);
+    const { frame } = await f.run('a', 'screenshot');
+    const held = missingRead(t, f.lane, f.lane.api[source], 'get');
+    const slow = f.run('a', 'close');
+    await held.started;
+    const closed = Promise.allSettled([slow, f.run('b', 'close')]);
+    await held.expire();
+    assert.equal(f.lane.queued, 0, 'The staging queue is still blocked');
+    const [failed, peer] = await closed;
+    assert.equal(failed.reason.details.code, 'SESSION_RECOVERY_REQUIRED');
+    assert.equal(failed.reason.details.mayHaveExecuted, false);
+    assert(peer.value.closed);
+    assert.deepEqual([...f.tabs.keys()], [1]);
+    await held.late(source === 'tabs' ? { id: 1, windowId: 99 } : f.window);
+    assert.equal((await f.run('a', 'status')).surface.id, first.id);
+    await assert.rejects(f.run('a', 'click', { frame, x: 5, y: 5 }), /Stale/);
+    assert(!f.calls.some(([op]) => op.startsWith('Input.')));
+  });
+}
+
+for (const source of ['start document', 'anchor tab']) {
+  test('handback preserves human control after a missing ' + source + ' read', async (t) => {
+    const f = await heldSelection();
+    const held =
+      source === 'start document'
+        ? missingRead(t, f.lane, f.lane.api.runtime, 'getContexts')
+        : missingRead(t, f.lane, f.lane.api.tabs, 'get', (id) => id === f.anchor.id);
+    const rejected = assert.rejects(
+      f.lane.resume('a', f.expected),
+      (error) => error.details.code === 'BACKGROUND_TAB_REQUIRED',
+    );
+    await held.started;
+    let passed = false;
+    const peer = f.lane.stage(() => {
+      passed = true;
+    });
+    await held.expire();
+    assert(passed, 'The start page lookup blocked staging');
+    await Promise.all([rejected, peer]);
+    await held.late(source === 'start document' ? f.contexts : f.anchor);
+    assert.equal(f.s.control, 'HUMAN_CONTROL');
+    assert.equal(f.s.returning, false);
+    assert.deepEqual(f.switched, []);
+    assert.equal((await f.lane.resume('a', f.expected)).control, 'AGENT_CONTROL');
+    assert.deepEqual(f.switched, [f.anchor.id]);
+  });
+}
+
+test('missing target evidence keeps release available without certifying detachment', async (t) => {
+  const f = await heldSelection();
+  const api = f.lane.api.debugger;
+  api.detach = async () => {
+    throw Error('Detach was not confirmed');
+  };
+  api.getTargets = async () => [{ tabId: 1, type: 'page', attached: false }];
+  const held = missingRead(t, f.lane, api, 'getTargets');
+  const rejected = assert.rejects(f.lane.release('a'), /Retry releasing/);
+  await held.started;
+  await held.expire();
+  const pending = f.lane.sessions.get('a');
+  assert.equal(pending.releasing, false);
+  await rejected;
+  assert(pending.releaseOnly && pending.releaseFailed);
+  await held.late(await api.getTargets());
+  assert.equal(f.lane.sessions.get('a'), pending);
+  assert(!pending.debuggerReleased);
+  assert((await f.lane.release('a')).released);
+  assert(f.tabs.has(1));
+});
+
 test('the first navigation releases staging to a peer but retains the owner FIFO', async () => {
   const f = fixture();
   const hold = holdFirstNavigation(f);
