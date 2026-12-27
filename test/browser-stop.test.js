@@ -739,6 +739,60 @@ for (const signal of ['event', 'lookup', 'return']) {
   );
 }
 
+for (const change of [
+  'draft',
+  'pending page',
+  'selected',
+  'selection seen once',
+  'selection event',
+  'takeover',
+  'focus',
+]) {
+  test('a delayed rule list cannot prepare an interrupted tab after ' + change, async () => {
+    const f = fixture();
+    const { started, finish, updates } = holdRuleList(f);
+    const attachments = [];
+    f.api.debugger.attach = async ({ tabId }) => attachments.push(tabId);
+    const opening = assert.rejects(f.open('a'), (error) => {
+      assert.match(error.message, /Release tab to me/);
+      assert(error.details.humanActionRequired && !error.details.retrySafe);
+      return refused(error);
+    });
+    await started;
+    const tab = f.tabs.get(1);
+    const pause = change === 'takeover' ? f.lane.pause('a') : undefined;
+    if (change === 'draft') tab.url = origin + '/draft';
+    if (change === 'pending page') tab.pendingUrl = origin + '/draft';
+    if (change === 'selected') tab.active = true;
+    if (change === 'selection seen once') {
+      const get = f.api.tabs.get;
+      f.api.tabs.get = async (id) => {
+        f.api.tabs.get = get;
+        return { ...(await get(id)), active: true };
+      };
+    }
+    if (change === 'selection event') f.lane.tabActivated(1, 7);
+    if (change === 'focus') f.lane.focusChanged(7);
+    finish();
+    await opening;
+    if (pause) assert.equal((await pause).control, 'HUMAN_CONTROL');
+    assert.equal(f.tabs.get(1), tab);
+    assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');
+    assert.deepEqual(
+      {
+        rules: updates.flatMap(({ addRules }) => addRules ?? []).length,
+        attachments: attachments.length,
+        edits: f.calls.filter(([op]) =>
+          ['update', 'Page.navigate', 'remove', 'Emulation.setDeviceMetricsOverride'].includes(op),
+        ).length,
+      },
+      { rules: 0, attachments: 0, edits: 0 },
+    );
+    assert((await f.lane.release('a')).released);
+    assert.equal(f.tabs.get(1), tab);
+  });
+}
+
 for (const attached of [true, false, undefined]) {
   test(
     'missing release acknowledgement checks debugger attachment reported as ' + attached,

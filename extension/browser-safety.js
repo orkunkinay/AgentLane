@@ -93,17 +93,15 @@ export class BrowserSafety {
     const rules = await this.listRules();
     // Listing and queuing can both outlive the claim. A later retirement
     // cannot undo restrictions that reached a moved tab even briefly.
-    if (
-      owner &&
-      (!(await this.lane.lookupTab(owner)) ||
-        owner.tabId !== tabId ||
-        this.lane.sessions.get(owner.session) !== owner ||
-        owner.generation !== this.lane.generation)
-    )
-      throw new CoordinationError(
-        'TARGET_OWNERSHIP_CONFLICT',
-        'Chrome could not confirm the tab before installing browser rules.',
-      );
+    if (owner) {
+      const tab = await this.lane.lookupTab(owner, { required: true });
+      this.lane.assertOwner(owner);
+      if (tab.id !== tabId || owner.tabId !== tabId)
+        throw new CoordinationError(
+          'TARGET_OWNERSHIP_CONFLICT',
+          'Chrome could not confirm the tab before installing browser rules.',
+        );
+    }
     let id = Math.max(0, ...rules.map((r) => r.id)) + 1;
     for (const rule of addRules) rule.id = id++;
     await api.updateSessionRules({ addRules });

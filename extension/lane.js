@@ -45,7 +45,11 @@ function requireRelease(error, { closing = false, documentChanged = false } = {}
   else if (documentChanged)
     error.message =
       'The page changed before AgentLane could navigate. Preserve any work and choose Release tab to me in AgentLane setup.';
-  else if (details.code === 'HUMAN_CONTROL')
+  else if (
+    ['HUMAN_CONTROL', 'BACKGROUND_TAB_REQUIRED', 'FOCUS_ISOLATION_UNSUPPORTED'].includes(
+      details.code,
+    )
+  )
     error.message = 'Tab setup was interrupted. ' + releaseRecovery;
   else if (['DEBUGGER_ATTACH_TIMEOUT', 'TAB_UPDATE_TIMEOUT'].includes(details.code))
     error.message += ' Choose Release tab to me in AgentLane setup.';
@@ -480,11 +484,15 @@ export class Lane {
       const opening = owner.operation;
       if (opening?.active && opening.op === 'open' && !opening.dispatched) {
         if (hasOtherDocument(tab)) opening.documentChanged = true;
+        // A selection seen during setup counts even if its event was
+        // missed and the tab returns to the background before cleanup.
+        if (tab.active === true) opening.selectionChanged = true;
         if (required && opening.documentChanged)
           throw new CoordinationError(
             'TARGET_OWNERSHIP_CONFLICT',
             'The page changed before AgentLane could navigate.',
           );
+        if (required) this.requireBackground(owner, tab);
       }
       return tab;
     }
