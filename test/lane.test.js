@@ -1367,6 +1367,34 @@ test('close and disconnect cleanup do not remove a human-focused owned tab', asy
   assert(f.tabs.has(1));
 });
 
+for (const timing of ['before disconnect', 'during close lookup']) {
+  test('automatic disconnect cleanup preserves a selected tab ' + timing, async () => {
+    const f = fixture();
+    const opened = await f.run('a', 'open', { url: 'https://example.com' });
+    const owner = f.lane.sessions.get('a');
+    const select = () => {
+      f.tabs.get(owner.tabId).active = true;
+      f.lane.tabActivated(owner.tabId, f.window.id);
+    };
+    if (timing === 'before disconnect') select();
+    const get = f.lane.api.tabs.get;
+    f.lane.api.tabs.get = async (id) => {
+      const result = { ...(await get(id)) };
+      if (timing === 'during close lookup' && owner.operation?.op === 'close') select();
+      return result;
+    };
+    await f.lane.cancel('a');
+    f.lane.api.tabs.get = get;
+    assert.equal(f.tabs.get(owner.tabId)?.active, true);
+    assert.equal(f.lane.sessions.get('a')?.surfaceId, opened.id);
+    assert.equal(owner.control, 'HUMAN_CONTROL');
+    assert(owner.releaseOnly && !owner.uncertain);
+    await f.lane.release('a');
+    assert(f.tabs.has(owner.tabId));
+    assert.equal(f.lane.sessions.size, 0);
+  });
+}
+
 test('a refused disconnect close preserves uncertainty and never requests a second removal', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 37 | Stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 38 | Stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -34,10 +34,11 @@ and the following owner's admission. Only queue lengths enter a temporary
 marker. The broker deadlines are unchanged. For unchanged packaged behavior use
 the standalone setup and browser checks alongside this suite.
 
-The two one-use client exit cases exercise the public Chrome SDK. One
-withdraws the grant while the human has focused a disposable window.
-The other closes the session during handoff confirmation and restarts
-the worker. Both require the same human-held surface, no handback option,
+Three one-use client exit cases exercise the public Chrome SDK. Two
+withdraw the grant while the human has focused a disposable window or
+selected the tab in an unfocused window. A third closes the session
+during handoff confirmation. The selection and handoff cases also restart
+the worker. All require the same human-held surface, no handback option,
 a rejected resume request and an intact draft after release. These are
 headless focus-state tests. Physical keyboard and pointer isolation
 requires a separate [headed validation](../VALIDATION.md).

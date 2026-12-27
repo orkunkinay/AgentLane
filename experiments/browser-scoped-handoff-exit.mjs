@@ -6,9 +6,14 @@ import { createRig } from './benchmark/rig.mjs';
 
 const duringReceipt = process.argv.includes('--during-receipt');
 const focused = process.argv.includes('--focused');
+const selected = process.argv.includes('--selected');
+const automatic = focused || selected;
 const closeHeld = process.argv.includes('--close');
-assert(!(focused && duringReceipt), 'Choose one disconnect path');
-assert(!closeHeld || !focused, 'Close is for an acknowledged handoff');
+assert(
+  [focused, selected, duringReceipt].filter(Boolean).length <= 1,
+  'Choose one disconnect path',
+);
+assert(!closeHeld || !automatic, 'Close is for an acknowledged handoff');
 const restart = process.argv.includes('--restart');
 const server = createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
@@ -69,13 +74,28 @@ try {
       rig.metadata.windowId,
     );
     assert(lane.focused);
+  } else if (selected) {
+    await rig.worker.evaluate(async () => {
+      const [owner] = globalThis.benchLane.sessions.values();
+      await chrome.tabs.update(owner.tabId, { active: true });
+    });
   } else {
     receipt = await sdk.handoff();
     assert.deepEqual(receipt, { state: 'human' });
   }
   if (!duringReceipt) {
-    if (!focused) await button(popup, 'Hand back to agent').waitFor();
+    if (!automatic) await button(popup, 'Hand back to agent').waitFor();
     await tab.locator('input').fill('unsaved draft');
+    if (selected) {
+      const snapshot = await rig.worker.evaluate(async () => {
+        const lane = globalThis.benchLane;
+        const [owner] = lane.sessions.values();
+        const tab = await chrome.tabs.get(owner.tabId);
+        const window = await chrome.windows.get(lane.windowId);
+        return { active: tab.active, focused: window.focused };
+      });
+      assert.deepEqual(snapshot, { active: true, focused: false });
+    }
     departed = leave();
   }
   assert(departed);
@@ -83,10 +103,11 @@ try {
   await popup.waitForFunction(
     async (epoch) => {
       const state = await chrome.runtime.sendMessage({ op: 'status' });
-      return state?.sessions[0]?.controlEpoch >= epoch;
+      return state?.activeSessions === 0 || state?.sessions[0]?.controlEpoch >= epoch;
     },
-    before.controlEpoch + (focused ? 1 : 2),
+    before.controlEpoch + (automatic ? 1 : 2),
   );
+  assert(!tab.isClosed(), 'Automatic cleanup closed the held tab');
   if (duringReceipt) await tab.locator('input').fill('unsaved draft');
   try {
     await button(popup, 'Release tab to me').waitFor({ timeout: 5000 });
@@ -114,6 +135,7 @@ try {
     JSON.stringify({
       duringReceipt,
       focused,
+      selected,
       closeHeld,
       receipt: receipt?.state,
       handbackVisible,

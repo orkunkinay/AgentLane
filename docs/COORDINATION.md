@@ -82,6 +82,12 @@ take a fresh screenshot before input. An ephemeral browser connection refuses
 release because disconnecting it can close its tab. Use `lane_close` when the
 task is finished and the owned tab should be closed.
 
+If a one-use connection drops, automatic cleanup only closes a background
+tab in an unfocused, restored window. Selecting a tab can therefore leave
+it available for **Release tab to me** even after leaving the window.
+Use **Take control** before editing a tab yourself. Selection alone cannot
+replace a handoff or prevent an explicit close request.
+
 Create a separate private capability file for each logical agent:
 
 ```sh

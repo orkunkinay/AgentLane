@@ -482,7 +482,11 @@ export class Lane {
       if (!closing && this.cancelled.has(session)) throw Error('Session disconnected');
       await this.assertLane();
       if (this.sessions.has(session)) {
-        const owner = await this.owned(session, true);
+        // A person can select a tab and then leave the window unfocused.
+        // Losing a connection is not an explicit request to close that tab.
+        const owner = await this.owned(session, true, {
+          background: closing && this.cancelled.has(session),
+        });
         if (owner.operation?.active && owner.operation.focusEpoch !== this.focusEpoch)
           throw new CoordinationError(
             'FOCUS_ISOLATION_UNSUPPORTED',
@@ -1565,6 +1569,7 @@ export class Lane {
               'TARGET_OWNERSHIP_CONFLICT',
               'Ownership changed before the tab could be closed.',
             );
+          if (this.cancelled.has(session) && context.selectionChanged) throw backgroundRequired();
           context.dispatched = true;
           return this.api.tabs.remove(s.tabId);
         },
