@@ -365,8 +365,11 @@ export function executionSession({
       let answer;
       try {
         answer = await guarded(
-          Promise.resolve().then(() =>
-            approve(
+          Promise.resolve().then(() => {
+            check();
+            if (approval.signal.aborted || Date.now() >= expiresAt)
+              throw denied('APPROVAL_EXPIRED');
+            return approve(
               Object.freeze({
                 id,
                 expiresAt,
@@ -383,8 +386,8 @@ export function executionSession({
                 target: request.target,
               }),
               approval.signal,
-            ),
-          ),
+            );
+          }),
           approval.signal,
         );
       } catch (error) {

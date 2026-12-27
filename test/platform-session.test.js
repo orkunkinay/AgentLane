@@ -1513,3 +1513,53 @@ test(
     }
   },
 );
+
+test('withdrawal queued with approval admission never invokes the operator callback', async (t) => {
+  for (const reason of ['OPERATION_CANCELLED', 'GRANT_REVOKED', 'SESSION_CLOSED']) {
+    const controller = new AbortController();
+    let approvals = 0;
+    const h = harness(t, {
+      signal: controller.signal,
+      policy: { actions: [{ ...button, approval: 'required' }] },
+      approve: async (request) => {
+        approvals++;
+        return { id: request.id, approved: true };
+      },
+      onEvent: (event) => {
+        if (event.event === 'approval.requested')
+          queueMicrotask(() => {
+            if (reason === 'OPERATION_CANCELLED') controller.abort();
+            else if (reason === 'GRANT_REVOKED') void h.session.revoke();
+            else void h.session.close();
+          });
+      },
+    });
+    await h.session.open(url);
+    await assert.rejects(h.session.act('Show'), cause(reason));
+    assert.equal(approvals, 0);
+    assert.equal(h.actions.length, 0);
+  }
+});
+
+test('approval expiry before its scheduled callback does not prompt the operator', async (t) => {
+  let now = Date.now(),
+    approvals = 0;
+  t.mock.method(Date, 'now', () => now);
+  const h = harness(t, {
+    policy: { actions: [{ ...button, approval: 'required' }] },
+    approve: async (request) => {
+      approvals++;
+      return { id: request.id, approved: true };
+    },
+    onEvent: (event) => {
+      if (event.event === 'approval.requested')
+        queueMicrotask(() => {
+          now += 6000;
+        });
+    },
+  });
+  await h.session.open(url);
+  await assert.rejects(h.session.act('Show'), cause('APPROVAL_EXPIRED'));
+  assert.equal(approvals, 0);
+  assert.equal(h.actions.length, 0);
+});
