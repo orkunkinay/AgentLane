@@ -184,6 +184,14 @@ no debugger cannot establish that release is final. An unconfirmed
 reattachment leaves the previously live page available for human release.
 On a rejected cleanup it retries once while no other owner holds the tab.
 Removal re-reads session rules before submitting a new list of IDs.
+Each [atomic browser rule update](https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest#method-updateSessionRules)
+has a ten-second reply deadline by default. On timeout, a fresh listing
+must prove the exact IDs, scope and content of an installation, or the
+absence of the removed IDs and tab rules. Otherwise the worker blocks
+further changes to that tab until it has proof or a definitive browser
+reply. Other tabs can use fresh IDs. [Session checkpoints](SESSION-CONTINUITY.md)
+reserve earlier IDs through worker restarts. A deadline cannot cancel a
+Chrome request or guarantee completion of the entire queue.
 This best-effort cleanup cannot guarantee that Chrome releases every
 restriction. Explicit human release retains a separate retry handle.
 Even failed-open cleanup checks the original owner again before closing a tab.

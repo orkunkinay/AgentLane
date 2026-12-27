@@ -30,10 +30,20 @@ no handback or sharing option. A session
 stop flag, release-only state and uncertainty indicators survive worker
 termination after a successful checkpoint.
 After ordinary worker loss, a staged surface must be
-explicitly offered again. They are kept in
-Chrome's trusted extension-session memory, not local disk storage. No frames, typed
+explicitly offered again. Chrome keeps these records in
+trusted extension-session memory. No frames, typed
 text, page URLs, body data or pending commands are retained. Existing Chrome-local
 starting website settings and broker capability hashes retain their existing scopes.
+
+Each successful checkpoint also keeps the highest browser rule ID allocated
+or seen in this session, even when the last tab is released. A delayed removal
+names IDs and could otherwise remove a newer tab's policy. Recovery starts
+above both the saved counter and live IDs. A counter can only reserve numbers.
+It cannot identify a tab, remove a rule or authorize handback. Old snapshots
+without a counter use live IDs. A malformed counter stops new allocations
+while preserving release. This protection depends on a successful checkpoint
+and intact session memory. An interrupted write can still leave an orphan
+with browser restrictions. Review that tab manually.
 
 Snapshots are serialized, written before the initial navigation and after handoff,
 release, close, disconnect and failure events. A missing/mismatched/failed witness

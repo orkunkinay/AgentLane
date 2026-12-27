@@ -138,6 +138,15 @@ again. If you intend to keep working in an agent tab, take control in
 setup and use **Release tab to me** before moving it so you can see and retry a
 failed release.
 
+**Browser rules unavailable or unconfirmed** means Chrome could not
+verify the tab's document policy. With `BROWSER_RULES_UNAVAILABLE` or
+`BROWSER_RULE_UPDATE_TIMEOUT`, check setup for a held tab. Preserve any
+work and choose **Release tab to me**. If release still needs confirmation,
+wait for Chrome and retry release from setup. Do not repeat the opening
+automatically. A delayed browser change can still take effect. With
+`BROWSER_RULE_CAPACITY`, finish or release other work and save drafts
+before starting a new Chrome session. Restarting Chrome ends tab recovery.
+
 **Blank/stale screenshot:** report a rendering failure. Keep the lane restored. Try
 the disposable harness to distinguish Chrome rendering from the target application.
 Other Spaces and full occlusion need explicit validation. Never substitute a DOM

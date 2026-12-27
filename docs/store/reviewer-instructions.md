@@ -133,7 +133,7 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
   TCP listener, hosted model endpoint or remote command/evaluation API is installed.
 - Chrome local storage keeps policy, consent versions, random environment
   and stop markers and operator restrictions. Session storage keeps a
-  record of the exact target, control metadata and observation-only
+  browser rule ID counter, the exact target, control metadata and observation-only
   restrictions awaiting a local save. If the save fails, use **Save
   restriction** before restarting Chrome. A stop, disconnect, interrupted
   opening or unconfirmed close can retain temporary tabs for human release.
