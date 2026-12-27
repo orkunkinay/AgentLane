@@ -840,3 +840,9 @@ revised build restored it without sending a site request. Separately,
 a [missing close reply](rsi/2026-12-27-recovery.md#a-missing-close-reply)
 caused a second removal request when a one-use connection left. Revised
 cleanup sent one request and kept the unsaved draft through restart.
+
+In a [connection turnover test](rsi/2026-12-27-recovery.md#disconnect-while-chrome-creates-a-tab),
+65 real socket opens used 128 extension queue slots. Cancellation
+expired before Chrome returned the tab, allowing one departed client
+to navigate. The revised run used 65 slots. Only the surviving client
+reached the local service, and no owner remained after close.
