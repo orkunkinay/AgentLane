@@ -18,7 +18,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
 | `authority` | 51 | Account changes, stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, changed or moved tabs before ownership, draft preservation during preparation and cleanup, unconfirmed close and debugger release, window lookup failures, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
-| `capacity` | 22 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
+| `capacity` | 26 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
 ## What a pass means
@@ -96,6 +96,16 @@ The existing draft must survive a missed lookup. A late creation must
 remain unclaimed. An interrupted attach, update or rule lookup on an unchanged
 blank tab must clean it up once without visiting the intended site.
 The independent client must visit its own site exactly once.
+
+Run `node experiments/browser-rule-reply.mjs` with one of `--install`,
+`--pending-install`, `--release` or `--pending-release`. The first and third
+hold the Chrome response after a real change. The pending variants
+hold the request before Chrome applies it. All four require progress by
+a second MCP client, disjoint rule IDs and a guarded peer after the
+delayed response. A pending installation must leave the intended site
+unvisited. A premature human release attempt must send no second change.
+Once the original request completes, explicit release must preserve the
+tab and any draft.
 
 `node experiments/browser-creation-return.mjs --select --rules` selects
 the newly claimed tab and switches back while Chrome's rule list is
