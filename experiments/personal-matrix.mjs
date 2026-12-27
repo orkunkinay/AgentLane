@@ -54,6 +54,7 @@ const groups = {
     'browser-scoped-handoff-exit --focused',
     'browser-scoped-handoff-exit --selected --restart',
     'browser-scoped-handoff-exit --close --during-receipt --restart',
+    'browser-account-change',
     'browser-concurrent-mutation-cancellation --journal-lock --restart-broker',
     'browser-deferred-closures',
     'browser-child-coexistence --require-filtered-events',
