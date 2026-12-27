@@ -105,9 +105,11 @@ migrated installation intact where applicable.
 | `node experiments/onboarding-journey.mjs` | 48.596 | 2 |
 | `node experiments/onboarding-journey.mjs --migrate` | 50.166 | 2 |
 
-The Node 24 suite passed 1,118 tests in 119.894 s with no skips. Native
-builds, formatting, types, platform inventory, site and release checks
-passed. The ZIP's 23 members and digest matched the previously verified
+All 1,118 tests passed without skips in two worktrees. The Node 24.18.0
+run took 119.894 s. After a clean offline install with npm 10.9.2,
+the Node 22.13.0 run took 153.773 s. Native builds, types and release
+checks passed on both. Formatting, platform inventory and site checks
+also passed on Node 24. The ZIP's 23 members and digest matched the previously verified
 [73-case run](2026-12-27-recovery.md#integrated-preparation-and-release-checks).
 The full browser run used that earlier revision. The installer probes
 above used the new dependencies. The 13 focused dependency and provisioning
