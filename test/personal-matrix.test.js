@@ -32,7 +32,7 @@ test('personal regression selection is explicit and fixed, with no extra script 
     all.cases,
     ['authority', 'capacity', 'collaboration'].flatMap((group) => plan(['--run', group]).cases),
   );
-  assert.equal(new Set(all.cases.map((x) => JSON.stringify(x))).size, 70);
+  assert.equal(new Set(all.cases.map((x) => JSON.stringify(x))).size, 73);
   const scenarios = (group, name) =>
     plan(['--run', group])
       .cases.filter(({ script }) => script === 'experiments/' + name + '.mjs')
@@ -42,8 +42,15 @@ test('personal regression selection is explicit and fixed, with no extra script 
     ['--draft'],
     ['--select'],
   ]);
-  assert.deepEqual(scenarios('authority', 'browser-preparation-takeover'), [[]]);
-  assert.deepEqual(scenarios('authority', 'browser-close-unknown'), [['--restart']]);
+  assert.deepEqual(scenarios('authority', 'browser-preparation-takeover'), [
+    [],
+    ['--changed-page'],
+    ['--cleanup'],
+  ]);
+  assert.deepEqual(scenarios('authority', 'browser-close-unknown'), [
+    ['--restart'],
+    ['--stall-detach'],
+  ]);
   assert.deepEqual(scenarios('capacity', 'browser-close-unknown'), [
     ['--stdio', '--stall', '--restart'],
   ]);
