@@ -1415,6 +1415,85 @@ test('a refused disconnect close preserves uncertainty and never requests a seco
   assert(f.tabs.has(1));
 });
 
+for (const timing of ['during', 'after']) {
+  test(`disconnect ${timing} an uncertain explicit close never replays the removal`, async () => {
+    const f = fixture();
+    const opened = await f.run('a', 'open', { url: 'https://example.com' });
+    const requested = Promise.withResolvers();
+    const reply = Promise.withResolvers();
+    let attempts = 0;
+    f.lane.api.tabs.remove = async (id) => {
+      if (++attempts > 1) return f.tabs.delete(id);
+      requested.resolve();
+      await reply.promise;
+      throw Error('Lost acknowledgement after submitting the removal');
+    };
+    const close = f.run('a', 'close');
+    const unknown = assert.rejects(
+      close,
+      (error) =>
+        error.details.code === 'OPERATION_OUTCOME_UNKNOWN' &&
+        error.details.mayHaveExecuted &&
+        !error.details.retrySafe,
+    );
+    await requested.promise;
+    const cleanup = timing === 'during' ? f.lane.cancel('a') : undefined;
+    reply.resolve();
+    await unknown;
+    await (cleanup ?? f.lane.cancel('a'));
+    assert.equal(attempts, 1);
+    const owner = f.lane.sessions.get('a');
+    assert.equal(owner?.surfaceId, opened.id);
+    assert.equal(owner.control, 'HUMAN_CONTROL');
+    assert(owner.releaseOnly && owner.uncertain);
+    await f.lane.release('a');
+    assert(f.tabs.has(1));
+  });
+}
+
+test('an uncertain explicit close fences a queued close without disconnect', async () => {
+  const f = fixture();
+  await f.lane.run({
+    session: 'a',
+    op: 'open',
+    persistent: true,
+    args: { url: 'https://example.com' },
+  });
+  let attempts = 0;
+  f.lane.api.tabs.remove = async () => {
+    attempts++;
+    throw Error('Removal result unavailable');
+  };
+  const [first, second] = await Promise.allSettled([f.run('a', 'close'), f.run('a', 'close')]);
+  assert.equal(attempts, 1);
+  assert.equal(first.reason.details.code, 'OPERATION_OUTCOME_UNKNOWN');
+  assert.equal(first.reason.details.humanActionRequired, true);
+  assert.match(first.reason.details.recovery, /Release tab to me/);
+  assert.equal(second.reason.details.mayHaveExecuted, false);
+  await assert.rejects(f.run('a', 'screenshot'), (error) => error.details.code === 'GRANT_REVOKED');
+  assert.equal(f.lane.sessions.get('a').control, 'HUMAN_CONTROL');
+  await f.lane.release('a');
+  assert(f.tabs.has(1));
+});
+
+test('a late successful close reply cannot delete a replacement owner or its guards', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const owner = f.lane.sessions.get('a');
+  const replacement = { ...owner, surfaceId: crypto.randomUUID() };
+  let removals = 0;
+  f.lane.api.declarativeNetRequest.getSessionRules = async () => [
+    { id: 17, condition: { tabIds: [owner.tabId] } },
+  ];
+  f.lane.api.declarativeNetRequest.updateSessionRules = async () => removals++;
+  f.lane.api.tabs.remove = async () => {
+    f.lane.sessions.set('a', replacement);
+  };
+  await f.run('a', 'close');
+  assert.equal(f.lane.sessions.get('a'), replacement);
+  assert.equal(removals, 0);
+});
+
 test('disconnect at queue capacity waits for the active input before human release', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

@@ -35,6 +35,17 @@ function clearObservation(owner) {
 const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
 const releaseRecovery =
   'Check the site for incomplete actions. Choose Release tab to me in AgentLane setup. Do not replay interrupted actions.';
+function requireRelease(error) {
+  error.details = {
+    ...describeFailure(error),
+    humanActionRequired: true,
+    retrySafe: false,
+    recovery: releaseRecovery,
+  };
+}
+function tabEditRefused(error) {
+  return /Tabs cannot be edited right now/.test(error.message);
+}
 function stopped(lane) {
   if (!lane.accessStopped)
     return new CoordinationError('GRANT_REVOKED', 'This tab is held for human release.', {
@@ -500,7 +511,7 @@ export class Lane {
       } catch (e) {
         // Chrome explicitly refuses edits before execution while a human drags tabs.
         // Retry only that documented refusal, never uncertain page input.
-        if (attempt === 19 || !/Tabs cannot be edited right now/.test(e.message)) throw e;
+        if (attempt === 19 || !tabEditRefused(e)) throw e;
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
     }
@@ -1562,7 +1573,7 @@ export class Lane {
       context.epoch = s.controlEpoch;
       s.operation = context;
       await this.tabEdit(
-        () => {
+        async () => {
           if (s.control !== 'AGENT_CONTROL')
             throw new CoordinationError(
               'HUMAN_CONTROL',
@@ -1575,15 +1586,29 @@ export class Lane {
             );
           if (this.cancelled.has(session) && context.selectionChanged) throw backgroundRequired();
           context.dispatched = true;
-          return this.api.tabs.remove(s.tabId);
+          try {
+            await this.api.tabs.remove(s.tabId);
+          } catch (error) {
+            if (tabEditRefused(error)) context.dispatched = false;
+            else if (this.sessions.get(session) === s && !s.releaseOnly) {
+              // The request may still take effect. Fence any queued close,
+              // including disconnect cleanup, before awaiting the checkpoint.
+              s.controlEpoch++;
+              this.retainForRelease(s);
+              if (s.control !== 'HANDOFF_PENDING') s.control = 'HUMAN_CONTROL';
+              requireRelease(error);
+              await this.checkpoint();
+            }
+            throw error;
+          }
         },
         session,
         true,
         s,
       );
       clearObservation(s);
-      this.sessions.delete(session);
-      await this.safety.removeRules(s.tabId);
+      if (this.sessions.get(session) === s) this.sessions.delete(session);
+      await this.safety.retireRules(s.tabId);
       await this.checkpoint();
       return { closed: true };
     }
@@ -1717,14 +1742,8 @@ export class Lane {
           this.sessions.get(session) === s &&
           (s.releaseOnly || s.releaseOnRestart) &&
           !this.accessStopped
-        ) {
-          e.details = {
-            ...describeFailure(e),
-            humanActionRequired: true,
-            retrySafe: false,
-            recovery: releaseRecovery,
-          };
-        }
+        )
+          requireRelease(e);
         throw e;
       }
     }

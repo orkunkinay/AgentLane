@@ -220,6 +220,13 @@ cannot safely close it. This can happen if you switch to the window
 during loading, the tab becomes selected or Chrome loses the removal
 reply. Check what the site received before requesting any new action.
 Release the held tab in setup. Other tabs can still be available.
+
+If `lane_close` returns `OPERATION_OUTCOME_UNKNOWN`, Chrome may still
+close the tab. Do not send another close. Save any unsaved work while
+the tab is visible. If setup still lists it, choose **Release tab to me**.
+This removes the remaining guards. It cannot cancel a removal already
+sent to Chrome. Confirm the result before continuing.
+
 Otherwise request a contextual handoff, use the exact tab shown by the popup and
 verify authenticated state after handback. For browser-native flows the existing
 same-profile sign-in button may help cookie-based sites. See
