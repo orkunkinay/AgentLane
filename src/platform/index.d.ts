@@ -319,10 +319,13 @@ export interface BrowserSession extends AsyncDisposable {
     instruction: string,
     options: ModelOptions & { goal: Marker; runId?: string; timeoutMs?: number },
   ): Promise<ObjectiveReceipt>;
+  /** Chrome control transfer. A confirmed receipt may survive cancellation of this session. */
   handoff(): Promise<{ state: 'human' }>;
   waitForHandback(): Promise<{ state: 'agent' }>;
   stats(): SessionStats;
   revoke(): Promise<void>;
+  /** Withdraw authority and await cleanup. Chrome disconnects a confirmed human hold
+   * without requesting tab removal. Observed handback restores ordinary cleanup of the owned tab. */
   close(): Promise<void>;
 }
 export interface OperatorRequest {

@@ -23,6 +23,7 @@ export async function chromeBackend({ policy, environment, signal }) {
     ephemeral: true,
   });
   let opened = false,
+    handedOff = false,
     closed = false;
   const revoke = () => {
     try {
@@ -49,7 +50,10 @@ export async function chromeBackend({ policy, environment, signal }) {
     }
     // Keep the broker's authenticated mutation receipt even if cancellation
     // arrived in the same turn. Reads must still pass the post-reply fence.
-    if (!['semanticAction', 'open', 'navigate'].includes(op)) ctx.check();
+    const acknowledged =
+      ['semanticAction', 'open', 'navigate'].includes(op) ||
+      (op === 'handoff' && reply?.handoffRequested === true);
+    if (!acknowledged) ctx.check();
     return reply;
   };
   const params = ({ id, target, frame, revision, expect }) => ({
@@ -103,14 +107,18 @@ export async function chromeBackend({ policy, environment, signal }) {
       ),
     async handoff(ctx) {
       const result = await call('handoff', { reason: 'manual_review' }, ctx);
-      if (!result.handoffRequested) throw denied('HANDOFF_FAILED');
+      if (result?.handoffRequested !== true) throw denied('HANDOFF_FAILED');
+      handedOff = true;
       return { state: 'human' };
     },
     async waitForHandback(ctx) {
       while (true) {
         const { surface } = await call('status', {}, ctx);
         if (!surface) throw denied('SESSION_RECOVERY_REQUIRED');
-        if (surface.control === 'AGENT_CONTROL') return { state: 'agent' };
+        if (surface.control === 'AGENT_CONTROL') {
+          handedOff = false;
+          return { state: 'agent' };
+        }
         if (!['HUMAN_CONTROL', 'HANDOFF_PENDING'].includes(surface.control))
           throw denied('HUMAN_CONTROL');
         await sleep(750, undefined, { signal: ctx.signal });
@@ -121,7 +129,9 @@ export async function chromeBackend({ policy, environment, signal }) {
       if (closed) return;
       closed = true;
       try {
-        if (opened && !client.callInProgress && client.socket?.readyState === 'open')
+        // Disconnect from a confirmed human hold without requesting tab removal.
+        // Closing would target a tab the operator now controls.
+        if (opened && !handedOff && !client.callInProgress && client.socket?.readyState === 'open')
           await client.call('close');
       } finally {
         revoke();
