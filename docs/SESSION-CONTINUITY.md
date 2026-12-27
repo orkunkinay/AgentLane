@@ -70,8 +70,15 @@ its restricted state. The tab stays open. If Chrome repeatedly refuses
 the recovery write, stop browser access and review the tabs before
 restarting. A worker restart cannot enforce an unsaved exclusion.
 
-Cold restoration makes at most two attempts per unavailable metadata
-read. A live tab with its exact target, matching window ID and existing
+The initial local settings read has a ten-second deadline. If it fails,
+the worker cannot assume consent. Cold restoration then allows at most
+two attempts per unavailable metadata read, each with the same default
+deadline. It checks up to 64 saved tabs concurrently and publishes no
+owners until it has checked the browser targets, rules and movement
+events. The deadlines cover individual reads. They do not limit the
+whole startup sequence or cancel a storage write.
+
+A live tab with its exact target, matching window ID and existing
 guards can still identify the workspace when Chrome cannot report the
 window state. Setup keeps the tab held and offers **Check window again**.
 Saving settings, handing back the tab and dispatching input still need

@@ -221,6 +221,23 @@ during loading, the tab becomes selected or Chrome loses the removal
 reply. Check what the site received before requesting any new action.
 Release the held tab in setup. Other tabs can still be available.
 
+**A new tab appeared but opening failed.** Check `lane_open` with
+`action: "status"` before continuing. In the source build, two messages
+distinguish what happened during creation.
+
+- **Chrome could not confirm the new background tab.** Someone may have
+  selected the tab, moved it, or loaded a page before setup finished.
+  The same refusal can follow a failed lookup. AgentLane leaves the tab
+  unclaimed. Preserve any work on it and request a fresh tab if needed.
+- **Chrome did not confirm creation.** An inactive blank tab may appear
+  later. AgentLane never sends the intended URL to it. Review the window
+  manually. Repeated requests can leave additional blank tabs and
+  consume capacity while Chrome is still answering.
+
+If the message says the site navigation itself was interrupted, check
+the site for effects before doing anything else. An interrupted
+navigation may still complete.
+
 If `lane_close` returns `OPERATION_OUTCOME_UNKNOWN`, Chrome may still
 close the tab. Do not send another close. Save any unsaved work while
 the tab is visible. If setup still lists it, choose **Release tab to me**.

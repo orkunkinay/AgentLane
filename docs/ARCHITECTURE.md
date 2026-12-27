@@ -83,8 +83,13 @@ A process sharing the operator's OS identity remains inside the local trust boun
    `tabId`. Callers cannot assign ownership. To adopt an extension-prepared
    tab, use the explicit offer and its exact origin. Other tabs are outside
    the MCP interface.
-4. `open` creates an inactive blank tab in the lane, attaches the debugger, enables
-   Page, file-chooser interception, a fixed DPR=1 viewport and focus emulation. It
+4. `open` requests an inactive blank tab in the lane. Before assigning
+   ownership, it checks the creation reply and a fresh lookup. A selection,
+   detach, replacement, conflicting owner, visible document change or failed
+   lookup can veto the claim. These events cannot grant ownership. The
+   worker leaves an unconfirmed tab untouched. On an accepted tab it attaches
+   the debugger, enables Page, file-chooser interception, a fixed DPR=1
+   viewport and focus emulation. It
    navigates and captures the inactive tab without selecting it by default.
    After direct capture errors an explicit `allowLaneSelection` opt-in permits
    guarded staging from the single verified live extension start page to the owned tab and back inside the unfocused lane. Input frames are captured after the target is inactive again.
@@ -94,7 +99,11 @@ A process sharing the operator's OS identity remains inside the local trust boun
    background navigation. The site response waits on that owner's queue.
    Failed navigation cleanup reacquires the mutex and verifies the original
    owner, generation and tab before touching the target.
-   Removal waits up to the command deadline (10 s by default) for Chrome.
+   Creation and removal each use the command deadline (10 s by default).
+   An unconfirmed creation still consumes one of the 64 slots until Chrome
+   replies or the window closes. A late creation reply only frees capacity.
+   The extension will never navigate or close that unclaimed tab.
+   For removal, the worker keeps the existing ownership evidence.
    A missing reply leaves the exact tab held for human release if it still
    exists. The worker ignores a late reply. Normal removal events still
    retire the tab. Only Chrome's explicit pre-execution tab-strip refusal
