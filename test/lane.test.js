@@ -2872,6 +2872,84 @@ test('the first navigation releases staging to a peer but retains the owner FIFO
   assert(reached, 'the peer must finish before the server answers the slow open');
 });
 
+for (const change of [
+  'focus',
+  'return',
+  'minimized',
+  'selection',
+  'lookup',
+  'remove',
+  'focus during detach',
+  'activation during final lookup',
+]) {
+  test('an interrupted open preserves a guarded release handle after ' + change, async () => {
+    const f = fixture();
+    const targets = observeRuleTargets(f);
+    const hold = holdFirstNavigation(f);
+    const opening = assert.rejects(
+      f.run('slow', 'open', openURL),
+      (error) =>
+        error.details?.code === 'OPERATION_OUTCOME_UNKNOWN' &&
+        error.details.mayHaveExecuted &&
+        error.details.humanActionRequired &&
+        error.details.recovery.includes('Release tab to me'),
+    );
+    const id = await hold.entered;
+    const owner = f.lane.sessions.get('slow');
+    let attempts = 0;
+    const remove = f.lane.api.tabs.remove;
+    f.lane.api.tabs.remove = async (tabId) => {
+      attempts++;
+      if (change === 'remove') throw Error('Unknown removal result');
+      return remove(tabId);
+    };
+    if (change === 'focus') f.window.focused = true;
+    if (change === 'return') f.lane.focusChanged(f.window.id);
+    if (change === 'minimized') f.window.state = 'minimized';
+    if (change === 'selection') f.tabs.get(id).active = true;
+    const get = f.lane.api.tabs.get;
+    let detached = false;
+    f.lane.api.debugger.detach = async () => {
+      detached = true;
+      if (change === 'focus during detach') f.lane.focusChanged(f.window.id);
+    };
+    if (change === 'lookup')
+      f.lane.api.tabs.get = async () => {
+        throw Error('Metadata unavailable');
+      };
+    if (change === 'activation during final lookup')
+      f.lane.api.tabs.get = async (tabId) => {
+        const previous = await get(tabId);
+        if (detached) f.lane.tabActivated(tabId, f.window.id);
+        return previous;
+      };
+    hold.reply.reject(Error('Lost response to navigation'));
+    await opening;
+    assert.equal(attempts, change === 'remove' ? 1 : 0);
+    assert.equal(
+      detached,
+      ['focus during detach', 'activation during final lookup', 'remove'].includes(change),
+    );
+    assert(f.tabs.has(id));
+    assert.equal(f.lane.sessions.get('slow'), owner);
+    assert.equal(owner.control, 'HUMAN_CONTROL');
+    assert(owner.releaseOnly && owner.uncertain);
+    assert((await targets()).includes(id));
+    f.lane.api.tabs.get = get;
+    await assert.rejects(
+      f.lane.resume('slow'),
+      (error) =>
+        error.details?.code === 'GRANT_REVOKED' &&
+        error.details.recovery.includes('Release tab to me') &&
+        !error.message.includes('owner stopped access'),
+    );
+    await f.lane.release('slow');
+    assert.deepEqual(await targets(), []);
+    assert(f.tabs.has(id));
+    assert.equal(f.calls.filter(([method]) => method === 'Page.navigate').length, 1);
+  });
+}
+
 for (const change of ['none', 'move', 'reassignment', 'stop', 'replacement']) {
   test('late initial navigation cleanup waits for staging and respects ' + change, async () => {
     const f = fixture(),

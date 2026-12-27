@@ -215,6 +215,11 @@ in setup to grant input on the owned tab explicitly.
 If you take control while AgentLane is still preparing that tab, use
 **Release tab to me** to continue with it. An interrupted setup cannot be
 handed back to the agent.
+AgentLane also keeps a tab for review when an opening fails and Chrome
+cannot safely close it. This can happen if you switch to the window
+during loading, the tab becomes selected or Chrome loses the removal
+reply. Check what the site received before requesting any new action.
+Release the held tab in setup. Other tabs can still be available.
 Otherwise request a contextual handoff, use the exact tab shown by the popup and
 verify authenticated state after handback. For browser-native flows the existing
 same-profile sign-in button may help cookie-based sites. See

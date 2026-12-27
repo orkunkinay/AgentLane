@@ -8,10 +8,11 @@ import { createSessionKey } from '../src/session-key.js';
 import { createRig } from './benchmark/rig.mjs';
 const stop = process.argv[2] === '--stop';
 const restart = process.argv[2] === '--restart';
-if (process.argv.length !== (stop || restart ? 3 : 2))
-  throw Error('Usage: node experiments/browser-open-takeover.mjs [--stop|--restart]');
+const focus = process.argv[2] === '--focus';
+if (process.argv.length !== (stop || restart || focus ? 3 : 2))
+  throw Error('Usage: node experiments/browser-open-takeover.mjs [--stop|--restart|--focus]');
 const arrived = Promise.withResolvers();
-const out = { mode: stop ? 'stop' : restart ? 'restart' : 'pause', requests: 0, writes: 0 };
+const out = { mode: process.argv[2]?.slice(2) ?? 'pause', requests: 0, writes: 0 };
 let started, response, watchdog, rig;
 const elapsed = () => Math.round(performance.now() - started);
 const finish = (reason) => {
@@ -96,7 +97,37 @@ try {
     }
   }
   out.requestedMs = elapsed();
-  await (stop ? setup.locator('#stop-access') : take).click();
+  if (focus) {
+    // Operator action on the disposable headless window only. The response
+    // arrives after focus moves, with no explicit takeover or stop request.
+    const target = await worker.evaluate(async () => {
+      const lane = globalThis.benchLane;
+      const [owner] = lane.sessions.values();
+      const epoch = lane.focusEpoch;
+      const window = await chrome.windows.update(lane.windowId, { focused: true });
+      if (!window.focused) throw Error('Could not simulate human focus');
+      const deadline = performance.now() + 2000;
+      while (epoch === lane.focusEpoch) {
+        if (performance.now() > deadline) throw Error('Missing focus event');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      return owner.tabId;
+    });
+    finish('focused');
+    const result = await opening;
+    const retained = await worker.evaluate(async (id) => {
+      const lane = globalThis.benchLane;
+      const current = await chrome.tabs.get(id).catch(() => null);
+      const rules = await chrome.declarativeNetRequest.getSessionRules();
+      return {
+        present: current?.windowId === lane.windowId,
+        guarded: rules.some((r) => r.condition.tabIds?.includes(id)),
+        owners: lane.sessions.size,
+      };
+    }, target);
+    console.log(JSON.stringify({ afterFocus: retained, code: result.structuredContent?.code }));
+    assert(retained.present && retained.guarded && retained.owners === 1);
+  } else await (stop ? setup.locator('#stop-access') : take).click();
   const release = button('Release tab to me');
   await release.waitFor();
   out.controlMs = elapsed() - out.requestedMs;
@@ -158,6 +189,12 @@ try {
     code: details?.code,
     mayHaveExecuted: details?.mayHaveExecuted,
     retrySafe: details?.retrySafe,
+    ...(focus
+      ? {
+          releaseGuidance:
+            details?.humanActionRequired && details.recovery?.includes('Release tab to me'),
+        }
+      : {}),
   };
   // Check the tab that Chrome actually retained. Do not navigate or retry
   // the original request if Chrome abandoned it on debugger detachment.
@@ -199,7 +236,8 @@ try {
   assert(out.result.error && out.result.mayHaveExecuted && out.result.retrySafe === false);
   assert.equal(out.result.code, 'OPERATION_OUTCOME_UNKNOWN');
   if (!stop) assert(out.advertised, 'Setup needed a manual refresh');
-  assert(out.beforeHeaders && out.reason === 'released', 'Release waited on a server');
+  if (focus) assert(!out.beforeHeaders && out.reason === 'focused' && out.result.releaseGuidance);
+  else assert(out.beforeHeaders && out.reason === 'released', 'Release waited on a server');
   assert(out.warning && !out.handback && out.releaseOnly && out.heldRecord);
 } finally {
   clearTimeout(watchdog);

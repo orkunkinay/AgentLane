@@ -25,7 +25,8 @@ intervention metadata and failure state. They cover file-backed owners and
 extension-prepared staging tabs. A stop or unfinished release can also
 keep a temporary target solely for human cleanup. The same applies if a
 one-use connection ends during human control or Chrome cannot confirm
-automatic closure. These tabs have no handback or sharing option. A session
+safe closure after an interrupted opening or disconnect. These tabs have
+no handback or sharing option. A session
 stop flag, release-only state and uncertainty indicators survive worker
 termination after a successful checkpoint.
 After ordinary worker loss, a staged surface must be

@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 36 | Stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 37 | Stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -41,6 +41,13 @@ the worker. Both require the same human-held surface, no handback option,
 a rejected resume request and an intact draft after release. These are
 headless focus-state tests. Physical keyboard and pointer isolation
 requires a separate [headed validation](../VALIDATION.md).
+
+`node experiments/browser-open-takeover.mjs --focus` moves focus in a
+disposable headless profile before the first document replies. The
+operator has not clicked **Take control**. The late reply must leave
+the guarded tab available for release with an unknown outcome and
+specific release guidance. After release the same document must remain
+open, with no guards, no ownership and exactly one request.
 
 To localize a shared-session refusal, run
 `AGENTLANE_TRACE_ADMISSION=1 AGENTLANE_RESOURCE_MODE=conserve node experiments/shared-platform.mjs`.

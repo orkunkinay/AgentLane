@@ -135,8 +135,8 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
   and stop markers and operator restrictions. Session storage keeps an
   record of the exact target, control metadata and observation-only
   restrictions awaiting a local save. If the save fails, use **Save
-  restriction** before restarting Chrome. A stop or one-use connection
-  ending with a tab still held can retain temporary tabs for human release.
+  restriction** before restarting Chrome. A stop, disconnect or interrupted
+  opening can retain temporary tabs for human release.
   No persisted screenshots or pending commands.
 - The fixed isolated-world select bootstrap is packaged code, not remotely loaded code.
 - Screenshot content can be sensitive and reaches the configured MCP client/provider.

@@ -33,7 +33,14 @@ function clearObservation(owner) {
 }
 
 const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
-function stopped() {
+const releaseRecovery =
+  'Check the site for incomplete actions. Choose Release tab to me in AgentLane setup. Do not replay interrupted actions.';
+function stopped(lane) {
+  if (!lane.accessStopped)
+    return new CoordinationError('GRANT_REVOKED', 'This tab is held for human release.', {
+      humanActionRequired: true,
+      recovery: releaseRecovery,
+    });
   return new CoordinationError('GRANT_REVOKED', 'The browser owner stopped access.', {
     humanActionRequired: true,
     recovery: 'Ask the owner to review held tabs and decide whether to reconnect.',
@@ -120,7 +127,7 @@ export class Lane {
       this.captureFences.set(owner, { id, epoch: owner.controlEpoch, generation: this.generation });
   }
   run(message) {
-    if (this.accessStopped) return Promise.reject(stopped());
+    if (this.accessStopped) return Promise.reject(stopped(this));
     if (this.queued >= this.maxQueued)
       return Promise.reject(
         new CoordinationError(
@@ -287,7 +294,7 @@ export class Lane {
         )
           throw error;
         await new Promise((resolve) => setTimeout(resolve, delay));
-        if (this.accessStopped || context.expectedOwner.releaseOnly) throw stopped();
+        if (this.accessStopped || context.expectedOwner.releaseOnly) throw stopped(this);
         if (this.focusEpoch !== context.focusEpoch)
           throw new CoordinationError(
             'FOCUS_ISOLATION_UNSUPPORTED',
@@ -300,7 +307,7 @@ export class Lane {
   }
   assertOwner(s) {
     const owner = s.owner || s;
-    if (this.accessStopped || owner.releaseOnly) throw stopped();
+    if (this.accessStopped || owner.releaseOnly) throw stopped(this);
     if (owner.generation !== this.generation || this.sessions.get(owner.session) !== owner)
       throw Error(
         'Lane was recreated; the previous action was not continued. Call lane_open for a fresh owned tab.',
@@ -399,7 +406,7 @@ export class Lane {
       owner.session !== session
     ) {
       if (!required) return null;
-      if (this.accessStopped || owner.releaseOnly) throw stopped();
+      if (this.accessStopped || owner.releaseOnly) throw stopped(this);
       throw new CoordinationError(
         'SESSION_RECOVERY_REQUIRED',
         'Lane was recreated; call lane_open for a fresh owned tab.',
@@ -831,23 +838,47 @@ export class Lane {
       s.session === session &&
       s.generation === generation &&
       s.tabId === tabId;
-    const held = () => ['HANDOFF_PENDING', 'HUMAN_CONTROL'].includes(s.control);
+    const unattended = () =>
+      stillOwned() &&
+      !s.releaseOnly &&
+      s.control === 'AGENT_CONTROL' &&
+      s.operation?.focusEpoch === this.focusEpoch &&
+      !s.operation.selectionChanged;
+    // An open can fail long after the person has selected the new tab.
+    // Recheck before each edit, including after debugger detachment.
+    for (const step of ['detach', 'remove']) {
+      if (!unattended()) break;
+      try {
+        await this.assertLane(s);
+      } catch {
+        break;
+      }
+      if (!unattended()) break;
+      const tab = await this.lookupTab(s);
+      if (!unattended() || tab?.active !== false) break;
+      if (step === 'detach') {
+        await this.api.debugger.detach({ tabId }).catch(() => {});
+        continue;
+      }
+      try {
+        await this.api.tabs.remove(tabId);
+      } catch {
+        // A lost acknowledgement is not permission to retry removal.
+        break;
+      }
+      if (!stillOwned()) return;
+      this.sessions.delete(session);
+      await this.safety.retireRules(tabId).catch(() => {});
+      return this.checkpoint();
+    }
     if (!stillOwned() || s.releaseOnly) return;
-    let current;
-    if (!held()) {
-      await this.api.debugger.detach({ tabId }).catch(() => {});
-      if (!stillOwned()) return;
-      current = await this.lookupTab(s);
-      if (!stillOwned()) return;
-    }
-    if (held()) {
+    if (s.control === 'HUMAN_CONTROL' || s.control === 'HANDOFF_PENDING') {
       s.failed = 'This tab was interrupted during setup. Release it from the AgentLane popup.';
-      await this.checkpoint();
-      return;
+    } else {
+      s.controlEpoch++;
+      this.retainForRelease(s);
+      s.control = 'HUMAN_CONTROL';
     }
-    this.sessions.delete(session);
-    if (current) await this.api.tabs.remove(tabId).catch(() => {});
-    await this.safety.retireRules(tabId).catch(() => {});
     await this.checkpoint();
   }
   async navigateDocument(s, url, revision) {
@@ -1046,7 +1077,7 @@ export class Lane {
   }
   async resume(session, expected, proof) {
     const s = await this.owned(session, true);
-    if (this.accessStopped || s.releaseOnly) throw stopped();
+    if (this.accessStopped || s.releaseOnly) throw stopped(this);
     this.assertExpectedControl(s, expected);
     if (s.control !== 'HUMAN_CONTROL') throw Error('Session is not under human control');
     if (s.staged || s.locating || s.returning)
@@ -1109,7 +1140,7 @@ export class Lane {
     if (!['observe', 'interact'].includes(access)) throw Error('Unknown access policy');
     const s = this.sessions.get(session);
     if (!s) throw Error('No owned tab');
-    if (this.accessStopped || s.releaseOnly) throw stopped();
+    if (this.accessStopped || s.releaseOnly) throw stopped(this);
     this.recordAccessPolicy(session, access);
     s.authReturn = undefined;
     s.controlEpoch++;
@@ -1296,7 +1327,7 @@ export class Lane {
   offer(session, expectedOrigin, expectedControl) {
     return this.stage(async () => {
       const s = this.sessions.get(session);
-      if (this.accessStopped || s?.releaseOnly) throw stopped();
+      if (this.accessStopped || s?.releaseOnly) throw stopped(this);
       this.assertExpectedControl(s, expectedControl);
       if (
         !s ||
@@ -1410,7 +1441,7 @@ export class Lane {
     },
     generation = this.generation,
   ) {
-    if (this.accessStopped || this.sessions.get(session)?.releaseOnly) throw stopped();
+    if (this.accessStopped || this.sessions.get(session)?.releaseOnly) throw stopped(this);
     if (generation !== this.generation)
       throw Error('Lane was recreated; action was not dispatched.');
     if (this.cancelled.has(session) && op !== 'close') throw Error('Session disconnected');
@@ -1673,6 +1704,14 @@ export class Lane {
         const cleanup = () => this.cleanupOpen(s, session, generation, tab.id);
         if (context.navigationSent) await this.stage(cleanup);
         else await cleanup();
+        if (this.sessions.get(session) === s && s.releaseOnly && !this.accessStopped) {
+          e.details = {
+            ...describeFailure(e),
+            humanActionRequired: true,
+            retrySafe: false,
+            recovery: releaseRecovery,
+          };
+        }
         throw e;
       }
     }

@@ -50,6 +50,7 @@ const groups = {
     'browser-open-takeover',
     'browser-open-takeover --stop',
     'browser-open-takeover --restart',
+    'browser-open-takeover --focus',
     'browser-scoped-handoff-exit --focused',
     'browser-scoped-handoff-exit --close --during-receipt --restart',
     'browser-concurrent-mutation-cancellation --journal-lock --restart-broker',
