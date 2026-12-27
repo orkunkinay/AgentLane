@@ -218,14 +218,20 @@ export function createPort({ session, child, capabilities, limits = {}, signal }
         return Promise.reject(error);
       }
     };
-    cleanupPromise = Promise.allSettled([invoke('revoke'), invoke('close')]);
+    // Publish before invoking session methods, whose lifecycle observers may
+    // synchronously revoke the port while an operation failure withdraws it.
+    const cleanup = Promise.withResolvers();
+    cleanupPromise = cleanup.promise;
+    Promise.allSettled([invoke('revoke'), invoke('close')]).then(cleanup.resolve);
     return cleanupPromise;
   };
   const cancelled = new AbortController();
   let lifetime;
   const stop = (why) => {
     clearTimeout(lifetime);
-    if (shutdown) return shutdown;
+    // Session lifecycle observers can re-enter before cleanup publishes its
+    // promise. The first stop owns both the reason and the withdrawal.
+    if (stopping) return shutdown;
     stopping = true;
     cancelled.abort();
     reason = why;

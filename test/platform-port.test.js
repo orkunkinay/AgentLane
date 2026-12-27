@@ -460,3 +460,64 @@ test('an unavailable delegated executable closes its port without crashing the s
   assert.equal(report.cleanupComplete, true);
   assert.deepEqual(calls.sort(), ['close', 'revoke']);
 });
+
+test('session close observers cannot restart port cleanup or overwrite its cancellation reason', async (t) => {
+  const { executionSession } = await import('../src/platform/session.js');
+  for (const mode of ['cancel', 'refusal']) {
+    const controller = new AbortController();
+    const child = peer(
+      t,
+      mode === 'cancel'
+        ? 'process.stdin.resume();'
+        : 'console.log(JSON.stringify({n:1,action:"execute"}));process.stdin.resume();',
+    );
+    let port,
+      revokes = 0,
+      closes = 0,
+      backendCloses = 0;
+    const browser = executionSession({
+      policy: {
+        tenant: 'fixture',
+        user: 'fixture',
+        agent: 'fixture',
+        objective: 'fixture',
+        origin: 'https://fixture.invalid',
+        urls: ['https://fixture.invalid/'],
+        expiresAt: Date.now() + 30000,
+      },
+      backend: {
+        close: async () => {
+          backendCloses++;
+        },
+      },
+      onEvent: (event) => {
+        if (event.event === 'session.closed') void port.revoke();
+      },
+    });
+    t.after(() => browser.close());
+    port = createPort({
+      child,
+      signal: controller.signal,
+      session: {
+        ...browser,
+        revoke: () => {
+          revokes++;
+          return browser.revoke();
+        },
+        close: () => {
+          closes++;
+          return browser.close();
+        },
+      },
+      capabilities: { execute: { method: 'execute', input: { id: 'fixture' }, uses: 1 } },
+    });
+    if (mode === 'cancel') controller.abort();
+    const report = await port.closed;
+    assert.equal(report.reason, mode === 'cancel' ? 'cancelled' : 'revoked');
+    assert.equal(report.cleanupComplete, true);
+    assert.equal(report.mayHaveExecuted, false);
+    assert.equal(revokes, 1);
+    assert.equal(closes, 1);
+    assert.equal(backendCloses, 1);
+  }
+});
