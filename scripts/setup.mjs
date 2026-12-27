@@ -212,9 +212,14 @@ async function dependencies(opts, mutate) {
     );
   } catch (error) {
     const log = error.stderr || '';
+    if (/\bENOTCACHED\b/.test(log))
+      stop(
+        'DEPENDENCY_CACHE_MISS',
+        'The npm cache is missing a locked package. Seed the cache for this revision or, with approved network access, rerun without --offline.',
+      );
     const code = /CERT_|SELF_SIGNED|certificate/i.test(log)
       ? 'DEPENDENCY_TLS'
-      : /E403|ENOTCACHED|ENETUNREACH|ENOTFOUND|ECONN/.test(log)
+      : /E403|ENETUNREACH|ENOTFOUND|ECONN/.test(log)
         ? 'DEPENDENCY_NETWORK'
         : 'DEPENDENCY_INSTALL_FAILED';
     stop(
@@ -246,7 +251,7 @@ async function sdkVerify(opts) {
         for (const path of candidates) if (await info(path)) discovered.push(path);
         stop(
           'BROWSER_UNAVAILABLE',
-          'Provision the pinned engine, or supply a trusted Chromium executable with --browser-path.' +
+          'With approved network access, run node node_modules/playwright/cli.js install chromium and repeat setup. Offline, provision the pinned engine or supply a trusted Chromium executable with --browser-path.' +
             (discovered.length ? ' Existing browser paths: ' + discovered.join(', ') : ''),
         );
       }

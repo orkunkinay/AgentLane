@@ -153,8 +153,18 @@ are outside this runtime check.
 
 A fresh checkout can install npm packages with lifecycle scripts disabled.
 `--offline` requires the complete lockfile's artifacts in the configured npm
-cache. Browser provisioning is separate and the installer makes no implicit
-browser download. When the Playwright CDN returns HTTP 403, use a pre-provisioned
+cache. If you see `DEPENDENCY_CACHE_MISS`, seed that cache for the current
+revision or, with approved network access, rerun without `--offline`.
+
+Setup does not download a browser. For `BROWSER_UNAVAILABLE`, if downloads are
+allowed, install the browser for this checkout and repeat the SDK check.
+
+```sh
+node node_modules/playwright/cli.js install chromium
+node scripts/setup.mjs setup --mode sdk --offline --json
+```
+
+When the Playwright CDN returns HTTP 403, use a pre-provisioned
 browser from your trusted environment, seed the matching browser cache from an
 approved build, or use the documented organization-managed Playwright download
 host and custom CA configuration. Preserve TLS and the Chromium sandbox.

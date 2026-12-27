@@ -119,7 +119,13 @@ async function fixture(
     const result = await exec(node, [...nodeArgs, 'scripts/setup.mjs', ...args, '--json'], {
       cwd: checkout,
       timeout: 20000,
-      env: { HOME: fakeHome + homeSuffix, PATH: bin + ':' + process.env.PATH, TMPDIR: dir },
+      env: {
+        HOME: fakeHome + homeSuffix,
+        PATH: bin + ':' + process.env.PATH,
+        TMPDIR: dir,
+        npm_config_cache: join(dir, 'npm-cache'),
+        PLAYWRIGHT_BROWSERS_PATH: join(dir, 'browsers'),
+      },
     }).catch((error) => {
       assert.equal(error.code, 2, error.stderr);
       return error;
@@ -169,6 +175,7 @@ test('dependency certificate and registry failures are classified with no raw di
   for (const [failure, code] of [
     ['SELF_SIGNED_CERT_IN_CHAIN', 'DEPENDENCY_TLS'],
     ['E403', 'DEPENDENCY_NETWORK'],
+    ['ENOTCACHED', 'DEPENDENCY_CACHE_MISS'],
   ]) {
     const npm = join(f.bin, 'npm');
     await writeFile(
@@ -178,8 +185,23 @@ test('dependency certificate and registry failures are classified with no raw di
     );
     const result = await f.run('setup', '--mode', 'sdk', '--offline');
     assert.equal(result.problem.code, code);
+    if (failure === 'ENOTCACHED') assert.match(result.problem.action, /cache.*--offline/i);
     assert(!JSON.stringify(result).includes('PRIVATE_FIXTURE_TEXT'));
   }
+});
+
+test('missing SDK browser gives the exact local provisioning command without downloading', async (t) => {
+  if (!['darwin', 'linux'].includes(process.platform)) return t.skip('SDK platform');
+  const f = await fixture(t);
+  await writeFile(
+    join(f.checkout, 'src/platform/engine.js'),
+    'export async function isolatedEngine() { throw Error("No pinned engine"); }',
+  );
+  const result = await f.run('setup', '--mode', 'sdk', '--offline');
+  assert.equal(result.problem.code, 'BROWSER_UNAVAILABLE');
+  assert.match(result.problem.action, /node node_modules\/playwright\/cli\.js install chromium/);
+  assert.match(result.problem.action, /--browser-path/);
+  await assert.rejects(readFile(join(f.checkout, '..', 'browsers')), { code: 'ENOENT' });
 });
 
 test('personal setup resumes after missing bridge, prevents competing runs and removes only owned entries', async (t) => {
