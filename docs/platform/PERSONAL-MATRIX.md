@@ -17,7 +17,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 30 | Stop during operation and startup, stale settings and handback, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `authority` | 34 | Stop during operation and startup, stale settings and handback, interrupted permission changes, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
 | `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
@@ -33,6 +33,15 @@ for two measured queue insertions in order, then checks the exact client abort
 and the following owner's admission. Only queue lengths enter a temporary
 marker. The broker deadlines are unchanged. For unchanged packaged behavior use
 the standalone setup and browser checks alongside this suite.
+
+`node experiments/browser-access-storage.mjs` stalls a permission write
+from the actual popup, attempts a synthetic save, rejects the write,
+checks input again and terminates the worker. Add `--restrict` to change
+the direction from granting interaction to restricting it. Add
+`--interrupt` to terminate the worker while the write is pending. All
+four cases check the two storage records, exact surface, human handback,
+unrelated draft, selected tab and an independent server receipt. Only a
+separate successful grant may produce the one authenticated save.
 
 `node experiments/browser-stop-restart.mjs` refuses two debugger target
 reads during startup and the local stop write. The emergency control must

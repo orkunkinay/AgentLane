@@ -24,6 +24,10 @@ const groups = {
   authority: [
     'emergency-stop',
     'browser-stop-restart',
+    'browser-access-storage',
+    'browser-access-storage --restrict',
+    'browser-access-storage --interrupt',
+    'browser-access-storage --restrict --interrupt',
     'settings-authority',
     'browser-window-lookup --input',
     'browser-window-lookup --setup',
