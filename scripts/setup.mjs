@@ -551,7 +551,12 @@ async function personal(opts, stage, preview, mutate, installDeps) {
     const expectedSkill = await snapshot(skillSource);
     const existingSkill = await component('skills', async () => {
       const current = await snapshot(skill);
-      if (current && current !== expectedSkill && current !== receipt.owned.skill)
+      if (
+        opts.command !== 'uninstall' &&
+        current &&
+        current !== expectedSkill &&
+        current !== receipt.owned.skill
+      )
         stop(
           'SKILL_CONFLICT',
           'Review the installed skill and preserve customizations before upgrading.',
@@ -602,7 +607,10 @@ async function personal(opts, stage, preview, mutate, installDeps) {
               );
           }),
       );
-      await removeOwned('skill', skill, existingSkill, existingSkill === receipt.owned.skill, () =>
+      // The external client removal can take time. Reobserve ownership evidence
+      // before deleting a skill that another local writer may have customized.
+      const currentSkill = await stage('skills', () => snapshot(skill));
+      await removeOwned('skill', skill, currentSkill, currentSkill === receipt.owned.skill, () =>
         rm(skill, { recursive: true }),
       );
       const peer = await json(peerLedger);

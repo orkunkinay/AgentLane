@@ -9,6 +9,7 @@ import {
   mkdtemp,
   readFile,
   realpath,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -446,4 +447,89 @@ test('uninstall verifies client removal before retiring ownership or shared comp
   await assert.rejects(readFile(config), { code: 'ENOENT' });
   await assert.rejects(readFile(skill), { code: 'ENOENT' });
   await assert.rejects(readFile(host), { code: 'ENOENT' });
+});
+
+for (const mutation of ['edited', 'replaced']) {
+  test(
+    'uninstall preserves a skill ' + mutation + ' while the client CLI removes its registration',
+    async (t) => {
+      if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+      const f = await fixture(t);
+      const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+      assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+      const skill = join(f.fakeHome, '.codex/skills/agentlane-browser');
+      const ledger = join(f.fakeHome, '.agentlane/setup-codex.json');
+      const originalOwnership = JSON.parse(await readFile(ledger, 'utf8')).owned.skill;
+      const text = 'Synthetic user customization made during MCP removal';
+      await writeFile(
+        join(f.bin, 'codex'),
+        stubs.replace(
+          'fs.unlinkSync(p)',
+          `(() => {
+      const skill = process.env.HOME + '/.codex/skills/agentlane-browser';
+      if (${JSON.stringify(mutation)} === 'replaced') {
+        fs.renameSync(skill, skill + '.saved');
+        fs.mkdirSync(skill);
+      }
+      fs.writeFileSync(process.env.HOME + '/.codex/skills/agentlane-browser/SKILL.md', ${JSON.stringify(text)});
+      fs.unlinkSync(p);
+    })()`,
+        ),
+        { mode: 0o700 },
+      );
+      const removed = await f.run('uninstall', ...args, '--revert');
+      assert.equal(removed.state, 'removed', JSON.stringify(removed));
+      assert.equal(await readFile(join(skill, 'SKILL.md'), 'utf8'), text);
+      assert(removed.result.retained.includes(skill));
+      const again = await f.run('uninstall', ...args, '--revert');
+      assert.equal(again.state, 'removed', JSON.stringify(again));
+      assert.equal(await readFile(join(skill, 'SKILL.md'), 'utf8'), text);
+      assert(again.result.retained.includes(skill));
+      const receipt = JSON.parse(await readFile(ledger, 'utf8'));
+      assert.equal(receipt.owned.skill, originalOwnership);
+      assert.equal(receipt.owned.mcp, undefined);
+      assert.equal(receipt.bridgeInUse, false);
+    },
+  );
+}
+
+test('uninstall retains a customized skill present before invocation and removes its own MCP entry', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t);
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const skill = join(f.fakeHome, '.codex/skills/agentlane-browser');
+  await writeFile(join(skill, 'SKILL.md'), 'Synthetic preexisting customization');
+  assert.equal((await f.run('repair', ...args)).problem.code, 'SKILL_CONFLICT');
+  const removed = await f.run('uninstall', ...args, '--revert');
+  assert.equal(removed.state, 'removed', JSON.stringify(removed));
+  assert.equal(
+    await readFile(join(skill, 'SKILL.md'), 'utf8'),
+    'Synthetic preexisting customization',
+  );
+  assert(removed.result.retained.includes(skill));
+  await assert.rejects(readFile(join(f.fakeHome, '.fixture-mcp.json')), { code: 'ENOENT' });
+});
+
+test('uninstall refuses an unsupported linked skill before removal and resumes after explicit restoration', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t);
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const skill = join(f.fakeHome, '.codex/skills/agentlane-browser');
+  const original = skill + '.saved';
+  const unrelated = join(f.fakeHome, 'unrelated');
+  await mkdir(unrelated);
+  await writeFile(join(unrelated, 'SKILL.md'), 'Synthetic unrelated target');
+  await rename(skill, original);
+  await symlink(unrelated, skill, 'dir');
+  const blocked = await f.run('uninstall', ...args, '--revert');
+  assert.equal(blocked.problem.code, 'UNSAFE_DIRECTORY');
+  assert.equal(blocked.statuses.skills.state, 'blocked');
+  assert(await readFile(join(f.fakeHome, '.fixture-mcp.json')));
+  assert.equal(await readFile(join(unrelated, 'SKILL.md'), 'utf8'), 'Synthetic unrelated target');
+  await rm(skill);
+  await rename(original, skill);
+  assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+  assert.equal(await readFile(join(unrelated, 'SKILL.md'), 'utf8'), 'Synthetic unrelated target');
 });
