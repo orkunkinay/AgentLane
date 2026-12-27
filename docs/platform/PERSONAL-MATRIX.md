@@ -18,7 +18,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
 | `authority` | 47 | Account changes, stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, changed or moved tabs before ownership, draft preservation during preparation and cleanup, unconfirmed close and debugger release, window lookup failures, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
-| `capacity` | 21 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
+| `capacity` | 22 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
 ## What a pass means
@@ -90,16 +90,18 @@ handback receipt and a single intended save. This measures behavior under
 an injected error. It cannot estimate how often Chrome returns one.
 
 Run `node experiments/browser-tab-deadline.mjs` with one of `--lookup`,
-`--create`, `--attach` or `--update`. Each case withholds one real
+`--create`, `--attach`, `--update` or `--rules`. Each case withholds one real
 browser reply while an independent MCP connection opens a second tab.
 The existing draft must survive a missed lookup. A late creation must
-remain unclaimed. An interrupted attach or update on an unchanged
+remain unclaimed. An interrupted attach, update or rule lookup on an unchanged
 blank tab must clean it up once without visiting the intended site.
 The independent client must visit its own site exactly once.
 
 `node experiments/browser-tab-move.mjs` moves actual tabs between two
-disposable windows. It covers a click, a status check, two moves during
+disposable windows. It covers a click, a status check, three moves during
 startup and single failures of rule removal and debugger detachment.
+One move happens before the rule list reaches the installer. Count every
+rule added after that move, including any removed during cleanup.
 Every moved tab must survive with no owner or tab rules. The neighboring
 tab must keep its own rules and produce the only save. A returned tab
 stays unowned. A page request checks whether interception has stopped.
