@@ -170,13 +170,31 @@ test('concurrent startup must be explicitly requested for a synthetic workload',
     });
   await assert.rejects(run('auto'), /Client start must be serial or parallel/);
   await assert.rejects(
+    run('serial', { AGENTLANE_ACTIVITIES: 'idle,unexpected' }),
+    /Choose one or two synthetic activities/,
+  );
+  await assert.rejects(
+    run('serial', {
+      AGENTLANE_ACTIVITIES: 'idle',
+      AGENTLANE_HEADED: '1',
+      AGENTLANE_PHYSICAL_ACCEPTANCE: '1',
+    }),
+    /Activity selection is only available for synthetic workloads/,
+  );
+  await assert.rejects(
     run('parallel', { AGENTLANE_HEADED: '1', AGENTLANE_PHYSICAL_ACCEPTANCE: '1' }),
     /Parallel client startup is a separate synthetic treatment/,
   );
   await assert.rejects(stat(report), { code: 'ENOENT' });
-  await assert.rejects(run('parallel'), { code: 1 });
+  await assert.rejects(run('parallel', { AGENTLANE_ACTIVITIES: 'renderer-active,idle' }), {
+    code: 1,
+  });
   const result = JSON.parse(await readFile(report, 'utf8'));
   assert.equal(result.clientStart, 'parallel');
   assert.equal(result.failure.phase, 'setup');
   assert.equal(result.unattempted.length, 10);
+  assert.deepEqual(result.unattempted.slice(0, 2), [
+    { agents: 1, activity: 'renderer-active' },
+    { agents: 1, activity: 'idle' },
+  ]);
 });

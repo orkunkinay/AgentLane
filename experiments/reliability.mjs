@@ -164,11 +164,16 @@ if (!Number.isInteger(rounds) || rounds < 1 || rounds > 6)
   throw Error('Rounds must be a whole number from 1 to 6.');
 if (physical && (readers || thinkMs || rounds > 1))
   throw Error('Multiple rounds, mixed readers and think time are synthetic treatments.');
+if (physical && process.env.AGENTLANE_ACTIVITIES !== undefined)
+  throw Error('Activity selection is only available for synthetic workloads.');
+const activities = (process.env.AGENTLANE_ACTIVITIES ?? 'idle,renderer-active').split(',');
+if (
+  activities.length > 2 ||
+  !activities.every((activity) => ['idle', 'renderer-active'].includes(activity))
+)
+  throw Error('Choose one or two synthetic activities from idle and renderer-active.');
 const scenarios = counts.flatMap((agents) =>
-  (physical ? ['physical-unattested'] : ['idle', 'renderer-active']).map((activity) => ({
-    agents,
-    activity,
-  })),
+  (physical ? ['physical-unattested'] : activities).map((activity) => ({ agents, activity })),
 );
 const fixture = `<!doctype html><style>body{margin:0;font:24px system-ui}input{position:absolute;left:40px;top:60px;width:600px;height:40px}button{position:absolute;left:40px;top:140px;width:180px;height:50px}</style><input><button onclick="fetch('/commit',{method:'POST',body:JSON.stringify([location.pathname,document.querySelector('input').value])}).then(()=>document.querySelector('button').textContent='Saved')">Save</button>`;
 const commitDelayMs = Number(process.env.AGENTLANE_FIXTURE_COMMIT_DELAY_MS ?? 0);

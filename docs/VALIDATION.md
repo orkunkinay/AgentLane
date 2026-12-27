@@ -96,6 +96,18 @@ pacing. The attempt count comes from the final screenshot reply. Overlapping
 times cannot be summed to recover batch duration. An unfinished stage has
 no completion time.
 
+The same browser and broker serve consecutive cohorts. Run a single
+count with `AGENTLANE_ACTIVITIES=renderer-active` to measure it first,
+or reverse the default order with `AGENTLANE_ACTIVITIES=renderer-active,idle`.
+For an order control, repeat the same activity twice with `idle,idle`.
+Compare the same positions across trials. A preceding cohort can spend
+shared rate capacity that takes time to refill.
+
+The server checks the submitted value together with the fixture document's
+own path. A save on another writer's document or a late repeat from an
+earlier round cannot satisfy the current assignment. The report includes
+counts of missing, duplicate and unexpected receipts after server shutdown.
+
 ## Headed macOS acceptance
 
 Run this separately on a dedicated desktop with a participating human.
