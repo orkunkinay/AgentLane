@@ -3198,6 +3198,81 @@ test('failed opening cannot close a tab after detachment even if it returns to t
   assert(!f.calls.some(([op]) => op === 'Page.navigate'));
 });
 
+for (const timing of ['rules', 'preparation', 'checkpoint', 'failed preparation', 'detachment']) {
+  test('a document appearing during ' + timing + ' survives unfinished tab setup', async () => {
+    const f = fixture();
+    const targets = observeRuleTargets(f);
+    const opened = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    const intercept = async () => {
+      opened.resolve();
+      await resume.promise;
+    };
+    const api = f.lane.api.debugger;
+    const attached = [];
+    api.attach = async ({ tabId }) => attached.push(tabId);
+    if (timing === 'rules') {
+      const install = f.lane.safety.installRules.bind(f.lane.safety);
+      f.lane.safety.installRules = async (...args) => {
+        await install(...args);
+        await intercept();
+      };
+    }
+    if (timing === 'preparation' || timing === 'failed preparation')
+      f.lane.prepareTarget = async () => {
+        await intercept();
+        if (timing === 'failed preparation') throw Error('Interrupted preparation');
+      };
+    if (timing === 'checkpoint') f.lane.checkpoint = intercept;
+    if (timing === 'detachment') {
+      f.lane.prepareTarget = async () => {
+        throw Error('Interrupted preparation');
+      };
+      api.detach = intercept;
+    }
+    const request = f.run('a', 'open', openURL);
+    await opened.promise;
+    const owner = f.lane.sessions.get('a');
+    const tab = f.tabs.get(owner.tabId);
+    const draft = 'https://example.com/draft';
+    if (timing === 'preparation') tab.pendingUrl = draft;
+    else tab.url = draft;
+    resume.resolve();
+    const [result] = await Promise.allSettled([request]);
+    assert.equal(f.calls.filter(([op]) => op === 'Page.navigate').length, 0);
+    assert(f.tabs.has(owner.tabId), 'Cleanup closed a changed document');
+    assert.equal(tab.pendingUrl ?? tab.url, draft);
+    if (timing === 'rules') assert.deepEqual(attached, []);
+    assert.equal(result.status, 'rejected');
+    assert.match(result.reason.message, /Release tab to me/);
+    assert.equal(result.reason.message, result.reason.details.message);
+    assert.equal(result.reason.details.mayHaveExecuted, false);
+    assert(result.reason.details.humanActionRequired);
+    assert.match(result.reason.details.recovery, /Release tab to me/);
+    assert(owner.releaseOnly && owner.control === 'HUMAN_CONTROL');
+    assert.equal(f.lane.sessions.get('a'), owner);
+    assert.deepEqual(await targets(), [1, 1, 1]);
+    await f.lane.cancel('a');
+    await f.lane.release('a');
+    assert.equal(f.tabs.get(owner.tabId), tab);
+    assert.deepEqual(await targets(), []);
+  });
+}
+
+test('an observed page change during preparation cannot be undone by a return to blank', async () => {
+  const f = fixture();
+  f.lane.prepareTarget = async (owner) => {
+    const tab = f.tabs.get(owner.tabId);
+    tab.url = 'https://example.com/draft';
+    await f.lane.lookupTab(owner);
+    tab.url = 'about:blank';
+  };
+  await assert.rejects(f.run('a', 'open', openURL), (e) => e.details.humanActionRequired);
+  assert.equal(f.lane.sessions.get('a').releaseOnly, true);
+  assert(f.tabs.has(1));
+  assert(!f.calls.some(([op]) => op === 'Page.navigate'));
+});
+
 test('failed opening keeps ownership checks active while debugger cleanup waits', async () => {
   const f = fixture();
   const started = Promise.withResolvers(),

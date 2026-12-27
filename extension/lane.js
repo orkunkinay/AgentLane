@@ -35,13 +35,16 @@ function clearObservation(owner) {
 const chromeHandbackRecovery = 'Wait for the operator to hand this tab back in Chrome setup.';
 const releaseRecovery =
   'Check the site for incomplete actions. Choose Release tab to me in AgentLane setup. Do not replay interrupted actions.';
-function requireRelease(error, { closing = false } = {}) {
+function requireRelease(error, { closing = false, documentChanged = false } = {}) {
   const details = describeFailure(error);
   // Some MCP clients present only the plain text error. Never direct
   // the operator to hand back a tab that can only be released.
   if (closing)
     error.message =
       'The tab may still close. Do not retry. Preserve unsaved work. If the tab remains, choose Release tab to me in AgentLane setup.';
+  else if (documentChanged)
+    error.message =
+      'The page changed before AgentLane could navigate. Preserve any work and choose Release tab to me in AgentLane setup.';
   else if (details.code === 'HUMAN_CONTROL')
     error.message = 'Tab setup was interrupted. ' + releaseRecovery;
   error.details = {
@@ -51,6 +54,11 @@ function requireRelease(error, { closing = false } = {}) {
     retrySafe: false,
     recovery: releaseRecovery,
   };
+}
+function hasOtherDocument(tab) {
+  return Boolean(
+    (tab.url && tab.url !== 'about:blank') || (tab.pendingUrl && tab.pendingUrl !== 'about:blank'),
+  );
 }
 function tabEditRefused(error) {
   return /Tabs cannot be edited right now/.test(error.message);
@@ -461,7 +469,21 @@ export class Lane {
         { recovery: 'Check lane_open status, then take a fresh screenshot before input.' },
       );
     }
-    if (tab.windowId === this.windowId) return tab;
+    if (tab.windowId === this.windowId) {
+      // Once claimed, this tab is eligible for failed-open cleanup.
+      // A new page before our own navigation must survive both the
+      // remaining setup commands and any subsequent cleanup attempt.
+      const opening = owner.operation;
+      if (opening?.active && opening.op === 'open' && !opening.dispatched) {
+        if (hasOtherDocument(tab)) opening.documentChanged = true;
+        if (required && opening.documentChanged)
+          throw new CoordinationError(
+            'TARGET_OWNERSHIP_CONFLICT',
+            'The page changed before AgentLane could navigate.',
+          );
+      }
+      return tab;
+    }
     // A lookup can beat onDetached. Retire the exact owner, rules and
     // continuity witness now. The later event must be harmless.
     this.tabDetached(tabId);
@@ -578,8 +600,7 @@ export class Lane {
       tab?.id !== tabId ||
       tab.windowId !== this.windowId ||
       tab.active !== false ||
-      (tab.url && tab.url !== 'about:blank') ||
-      (tab.pendingUrl && tab.pendingUrl !== 'about:blank') ||
+      hasOtherDocument(tab) ||
       this.creationChanges.size >= 256 ||
       this.creationChanges.has(tabId) ||
       this.ownsTab(tabId)
@@ -971,6 +992,7 @@ export class Lane {
       !s.releaseOnly &&
       s.control === 'AGENT_CONTROL' &&
       s.operation?.focusEpoch === this.focusEpoch &&
+      !s.operation.documentChanged &&
       !s.operation.selectionChanged;
     // An open can fail long after the person has selected the new tab.
     // Recheck before each edit, including after debugger detachment.
@@ -1870,7 +1892,7 @@ export class Lane {
           (s.releaseOnly || s.releaseOnRestart) &&
           !this.accessStopped
         )
-          requireRelease(e);
+          requireRelease(e, { documentChanged: context.documentChanged });
         throw e;
       }
     }

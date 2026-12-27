@@ -4,6 +4,14 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRig } from './benchmark/rig.mjs';
 
+const mode = process.argv[2];
+if (
+  process.argv.length > 3 ||
+  (mode !== undefined && !['--changed-page', '--cleanup'].includes(mode))
+)
+  throw Error(
+    'Usage: node experiments/browser-preparation-takeover.mjs [--changed-page|--cleanup]',
+  );
 let rig;
 let requests = 0;
 const server = createServer((req, res) => {
@@ -28,13 +36,20 @@ try {
   await popup.locator('#consent').check();
   await popup.locator('#prepare').click();
   await button('Websites saved').waitFor();
-  await worker.evaluate(() => {
+  await worker.evaluate((mode) => {
     const lane = globalThis.benchLane;
     const prepare = lane.prepareTarget.bind(lane);
     const reached = Promise.withResolvers();
+    const changed = Promise.withResolvers();
+    globalThis.finishChange = changed.resolve;
     globalThis.beforeNavigation = reached.promise;
     lane.prepareTarget = async (owner) => {
       reached.resolve(owner.tabId);
+      if (mode) {
+        await changed.promise;
+        if (mode === '--cleanup') throw Error('Interrupted before navigation');
+        return prepare(owner);
+      }
       const deadline = performance.now() + 12000;
       while (owner.control === 'AGENT_CONTROL') {
         if (performance.now() > deadline) throw Error('No takeover during preparation');
@@ -42,7 +57,8 @@ try {
       }
       return prepare(owner);
     };
-  });
+  }, mode);
+  const created = mode && rig.context.waitForEvent('page');
   const open = rig.call('open', { url: origin + '/agent' }).then(
     () => ({ code: 'UNEXPECTED_SUCCESS' }),
     (error) => ({ code: error.name, intervention: error.assistanceRequested }),
@@ -64,16 +80,31 @@ try {
       };
     }, tab);
   await popup.reload();
-  await button('Take control').click();
+  const page = await created;
+  if (mode) {
+    // Simulate an independent navigation while the debugger is attached,
+    // but before the first page request. Keep the tab in the background.
+    await page.goto(origin + '/draft');
+    await page.locator('input').fill('draft during preparation');
+    await worker.evaluate(() => globalThis.finishChange());
+  } else await button('Take control').click();
   const result = await open;
-  assert.equal(result.code, 'HUMAN_CONTROL');
+  if (mode) {
+    if (result.code === 'UNEXPECTED_SUCCESS') await page.waitForURL(origin + '/agent');
+    console.log(JSON.stringify({ mode, ...result, requests, closed: page.isClosed() }));
+    assert.equal(
+      result.code,
+      mode === '--cleanup' ? 'OPERATION_FAILED' : 'TARGET_OWNERSHIP_CONFLICT',
+    );
+    assert.equal(await page.locator('input').inputValue(), 'draft during preparation');
+  } else assert.equal(result.code, 'HUMAN_CONTROL');
   assert(result.intervention);
   const release = button('Release tab to me');
   await release.waitFor();
   const before = await status();
   assert.equal(before.sessions[0].control, 'HUMAN_CONTROL');
   assert.equal(requests, 0);
-  assert.deepEqual(await inspect(), { blank: true, guarded: true });
+  assert.deepEqual(await inspect(), { blank: !mode, guarded: true });
   await internals
     .locator('.serviceworker-registration')
     .filter({ hasText: new URL(worker.url()).host })
@@ -92,7 +123,7 @@ try {
       owners: after.activeSessions,
     }),
   );
-  assert.deepEqual(target, { blank: true, guarded: true });
+  assert.deepEqual(target, { blank: !mode, guarded: true });
   assert.equal(after.activeSessions, 1);
   const [held] = after.sessions;
   assert.equal(held.surfaceId, before.sessions[0].surfaceId);
@@ -102,7 +133,8 @@ try {
   await popup.waitForFunction(
     async () => (await chrome.runtime.sendMessage({ op: 'status' })).activeSessions === 0,
   );
-  assert.deepEqual(await inspect(), { blank: true, guarded: false });
+  assert.deepEqual(await inspect(), { blank: !mode, guarded: false });
+  if (mode) assert.equal(await page.locator('input').inputValue(), 'draft during preparation');
   assert.equal(await human.locator('input').inputValue(), 'unrelated draft');
   assert.equal(requests, 0);
   console.log(JSON.stringify({ requests, released: true, guarded: false, draftPreserved: true }));
