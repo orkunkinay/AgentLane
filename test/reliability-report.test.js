@@ -99,6 +99,7 @@ test('an unavailable extension leaves a private report with unattempted scenario
   assert.equal(result.testedExtension, null);
   assert.equal(result.extensionVersion, null);
   assert.equal(result.browser, null);
+  assert.equal(result.clientStart, 'serial');
   assert.equal(result.authenticatedCommits, 0);
   assert.equal(result.authenticatedRequests, 0);
   assert.equal(result.rejectedRequests, 0);
@@ -110,4 +111,33 @@ test('an unavailable extension leaves a private report with unattempted scenario
   assert.equal((await stat(report)).mode & 0o077, 0);
   await assert.rejects(run(), { code: 1 });
   assert.equal(await readFile(report, 'utf8'), text);
+});
+
+test('concurrent startup must be explicitly requested for a synthetic workload', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'al-start-mode-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const report = join(root, 'result.json');
+  const run = (mode, extra = {}) =>
+    promisify(execFile)(process.execPath, ['experiments/reliability.mjs'], {
+      env: {
+        PATH: process.env.PATH,
+        HOME: root,
+        AGENTLANE_CLIENT_START: mode,
+        AGENTLANE_TEST_EXTENSION: join(root, 'absent'),
+        AGENTLANE_RELIABILITY_REPORT: report,
+        ...extra,
+      },
+      timeout: 30000,
+    });
+  await assert.rejects(run('auto'), /Client start must be serial or parallel/);
+  await assert.rejects(
+    run('parallel', { AGENTLANE_HEADED: '1', AGENTLANE_PHYSICAL_ACCEPTANCE: '1' }),
+    /Parallel client startup is a separate synthetic treatment/,
+  );
+  await assert.rejects(stat(report), { code: 'ENOENT' });
+  await assert.rejects(run('parallel'), { code: 1 });
+  const result = JSON.parse(await readFile(report, 'utf8'));
+  assert.equal(result.clientStart, 'parallel');
+  assert.equal(result.failure.phase, 'setup');
+  assert.equal(result.unattempted.length, 10);
 });

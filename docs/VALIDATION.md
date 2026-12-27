@@ -80,6 +80,22 @@ by slash-separated path using JavaScript string order, with no whitespace
 or final newline. `instrumentedWorkerSha256` identifies the worker after the
 test hooks were appended. A null digest means the file was unavailable.
 
+### Separating startup from browser work
+
+The concurrency fixture starts MCP clients serially by default. Set
+`AGENTLANE_CLIENT_START=parallel` for a separate synthetic trial. Both
+start modes wait for all client handshakes before opening tabs concurrently.
+`AGENTLANE_CLIENT_STAGGER_MS` still applies only to the workload after setup.
+
+Each scenario's `setupStages` reports wall time for the whole client batch
+(`connectAllMs`), the initial process sample (`sampleMs`) and the open
+requests (`openAllMs`). `setupMs` also includes observer preparation and
+the human fixture reset. `clientTimings` retains each client's connection
+and open times and its ordered observations. Observation time includes
+pacing. The attempt count comes from the final screenshot reply. Overlapping
+times cannot be summed to recover batch duration. An unfinished stage has
+no completion time.
+
 ## Headed macOS acceptance
 
 Run this separately on a dedicated desktop with a participating human.

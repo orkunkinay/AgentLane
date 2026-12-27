@@ -108,6 +108,11 @@ if (physical && !process.env.AGENTLANE_HEADED)
 const counts = (process.env.AGENTLANE_COUNTS || '1,2,5,10,20').split(',').map(Number);
 if (!counts.every((n) => Number.isInteger(n) && n > 0 && n <= 20))
   throw Error('Invalid concurrency counts');
+const clientStart = process.env.AGENTLANE_CLIENT_START ?? 'serial';
+if (!['serial', 'parallel'].includes(clientStart))
+  throw Error('Client start must be serial or parallel.');
+if (physical && clientStart === 'parallel')
+  throw Error('Parallel client startup is a separate synthetic treatment.');
 const staggerMs = Number(process.env.AGENTLANE_CLIENT_STAGGER_MS ?? 0);
 if (!Number.isInteger(staggerMs) || staggerMs < 0 || staggerMs > 1000)
   throw Error('Client stagger must be a whole number from 0 to 1000 ms.');
@@ -231,6 +236,12 @@ try {
     const writerInputLatencies = [];
     const latencies = [];
     const observationLatencies = [];
+    const setupStages = {};
+    const clientTimings = Array.from({ length: count }, (_, client) => ({
+      client,
+      observations: [],
+    }));
+    const timingFor = new Map();
     let workloadStart, workloadMs;
     let unheldCaptures = 0;
     let unheldWaits = 0;
@@ -266,6 +277,8 @@ try {
     const fallbackMetrics = () => (selective ? { unheldCaptures, unheldWaits } : {});
     const latencyMetrics = () => ({
       setupMs: workloadStart === undefined ? null : workloadStart - start,
+      setupStages,
+      clientTimings,
       workloadMs: workloadMs ?? null,
       observationSamples: [...observationLatencies].sort((a, b) => a - b),
       observationP50Ms: quantile(observationLatencies, 0.5),
@@ -289,18 +302,33 @@ try {
     const start = performance.now();
     try {
       stopObserver = await observe();
-      for (let i = 0; i < count; i++) {
+      const connect = async (i) => {
+        const began = performance.now();
         const c = new Client({ name: 'reliability-' + i, version: '1.0' });
         const t = new StdioClientTransport({
           command: process.execPath,
           args: [resolve(sourceRoot ?? '.', 'src/mcp.js')],
           env: { AGENTLANE_STATE_DIR: rig.bridgeState },
         });
+        clients[i] = c;
+        timingFor.set(c, clientTimings[i]);
         await c.connect(t);
+        clientTimings[i].connectMs = performance.now() - began;
         c.benchmarkPid = t.pid;
-        clients.push(c);
+      };
+      const connectStart = performance.now();
+      if (clientStart === 'parallel') {
+        // Wait for every attempted connection so failure cleanup also owns late arrivals.
+        const starts = await Promise.allSettled(clientTimings.map(({ client }) => connect(client)));
+        const rejected = starts.find((result) => result.status === 'rejected');
+        if (rejected) throw rejected.reason;
+      } else {
+        for (let i = 0; i < count; i++) await connect(i);
       }
+      const sampleStart = performance.now();
+      setupStages.connectAllMs = sampleStart - connectStart;
       resourcesBefore = snapshot(rig.browserPid, clients);
+      setupStages.sampleMs = performance.now() - sampleStart;
       const call = async (c, op, args = {}) => {
         const begin = performance.now();
         const r = await c.callTool({ name: 'lane_' + op, arguments: args }, undefined, {
@@ -323,12 +351,16 @@ try {
         if (op === 'click' || op === 'type') writerInputLatencies.push(latencyMs);
         return { ...result, latencyMs };
       };
+      const openStart = performance.now();
       await Promise.all(
-        clients.map(async (c) => {
+        clients.map(async (c, i) => {
+          const began = performance.now();
           if (pacer) await pacer.reserve(1);
-          return call(c, 'open', { url: origin + '/agent' });
+          await call(c, 'open', { url: origin + '/agent' });
+          clientTimings[i].openMs = performance.now() - began;
         }),
       );
+      setupStages.openAllMs = performance.now() - openStart;
       if (!physical) await rig.human2.locator('input').fill('human-preserved');
       const humanWork =
         activity === 'renderer-active'
@@ -354,7 +386,9 @@ try {
         const hint = selective && willUseInput && thinkMs < reservationLifetimeMs;
         const capture = () => call(c, 'screenshot', hint ? { benchmarkReserveInput: true } : {});
         const result = await (pacer ? pacer.observe(capture, willUseInput ? 3 : 2) : capture());
-        observationLatencies.push(performance.now() - requested);
+        const ms = performance.now() - requested;
+        observationLatencies.push(ms);
+        timingFor.get(c).observations.push({ ms, attempts: result.captureAttempts });
         return result;
       };
       const frameForInput = async (c) => {
@@ -584,6 +618,7 @@ try {
           testedExtension: rig?.metadata.extension ?? null,
           resourceSamplerSha256,
           requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
+          clientStart,
           clientStaggerMs: staggerMs,
           adaptivePacing: adaptive,
           ...(adaptive ? { adaptiveBurst } : {}),
