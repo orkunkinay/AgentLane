@@ -43,6 +43,14 @@ owners begin in HUMAN_CONTROL with invalid tokens and no queued or in-flight
 work restored. For resumable owners, handback is mandatory even if the page appears unchanged, covering
 unobservable human interaction while the worker was absent.
 
+Taking control during initial setup can leave a guarded blank tab.
+The connected client may still see a failed surface in status. After
+worker loss, the popup can offer **Release tab to me** if the original
+browser target and its rules still match. It cannot resume or offer
+that interrupted tab. Run `node experiments/browser-preparation-takeover.mjs`
+to stop the worker after takeover but before any request reaches the
+fixture, then verify release removes the guards and preserves the tab.
+
 During startup the worker remembers removals, replacements and moves
 until it has checked the saved targets. A reported move disqualifies that
 tab even if it returns to the old window. The temporary sets can hold 256

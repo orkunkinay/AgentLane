@@ -133,21 +133,27 @@ export class Continuity {
       mode: lane.mode,
       origins: [...lane.origins],
       owners: [...lane.sessions]
-        .filter(([, s]) => !s.releaseComplete && (s.persistent || s.staged || s.releaseOnly))
-        .map(([session, s]) => ({
-          session,
-          tabId: s.tabId,
-          surfaceId: s.surfaceId,
-          stagedOrigin: s.staged ? s.stagedOrigin : undefined,
-          intervention: s.intervention,
-          access: s === grant ? 'interact' : s.access,
-          controlEpoch: s.controlEpoch,
-          // Older readers skip failed owners. They must never turn a
-          // stopped target into a resumable session after a downgrade.
-          failed: Boolean(s.failed || s.releaseOnly),
-          ...(s.releaseOnly ? { releaseOnly: true, uncertain: Boolean(s.uncertain) } : {}),
-          releasePending: Boolean(s.releasePending),
-        })),
+        .filter(
+          ([, s]) =>
+            !s.releaseComplete && (s.persistent || s.staged || s.releaseOnly || s.releaseOnRestart),
+        )
+        .map(([session, s]) => {
+          const releaseOnly = s.releaseOnly || s.releaseOnRestart;
+          return {
+            session,
+            tabId: s.tabId,
+            surfaceId: s.surfaceId,
+            stagedOrigin: !releaseOnly && s.staged ? s.stagedOrigin : undefined,
+            intervention: releaseOnly ? undefined : s.intervention,
+            access: s === grant ? 'interact' : s.access,
+            controlEpoch: s.controlEpoch,
+            // Older readers skip failed owners. They must never turn a
+            // stopped target into a resumable session after a downgrade.
+            failed: Boolean(s.failed || releaseOnly),
+            ...(releaseOnly ? { releaseOnly: true, uncertain: Boolean(s.uncertain) } : {}),
+            releasePending: Boolean(s.releasePending),
+          };
+        }),
     };
     const next = this.tail.then(async () => {
       try {

@@ -878,6 +878,10 @@ export class Lane {
     if (!stillOwned() || s.releaseOnly) return;
     if (s.control === 'HUMAN_CONTROL' || s.control === 'HANDOFF_PENDING') {
       s.failed = 'This tab was interrupted during setup. Release it from the AgentLane popup.';
+      // Keep the failed surface visible to the connected client until
+      // release. A replacement worker may only offer it to the person.
+      s.releaseOnRestart = true;
+      s.uncertain = Boolean(s.uncertain || s.operation?.dispatched);
     } else {
       s.controlEpoch++;
       this.retainForRelease(s);
@@ -1709,7 +1713,11 @@ export class Lane {
         const cleanup = () => this.cleanupOpen(s, session, generation, tab.id);
         if (context.navigationSent) await this.stage(cleanup);
         else await cleanup();
-        if (this.sessions.get(session) === s && s.releaseOnly && !this.accessStopped) {
+        if (
+          this.sessions.get(session) === s &&
+          (s.releaseOnly || s.releaseOnRestart) &&
+          !this.accessStopped
+        ) {
           e.details = {
             ...describeFailure(e),
             humanActionRequired: true,

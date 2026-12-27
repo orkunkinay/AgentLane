@@ -319,6 +319,45 @@ test('stopped targets keep browser safety interception until explicit human rele
   assert(f.tabs.has(owner.tabId));
 });
 
+for (const persistent of [false, true]) {
+  test(`early takeover retains only a release record after worker loss (persistent=${persistent})`, async () => {
+    const f = fixture();
+    const continuity = new Continuity(f.lane, f.api, 'fixture');
+    f.lane.checkpoint = () => continuity.save();
+    const preparing = deferred();
+    const proceed = deferred();
+    const prepare = f.lane.prepareTarget.bind(f.lane);
+    f.lane.prepareTarget = async (s) => {
+      preparing.resolve();
+      await proceed.promise;
+      return prepare(s);
+    };
+    const opening = f.open('a', { persistent }).catch((error) => error);
+    await preparing.promise;
+    const owner = f.lane.sessions.get('a');
+    const takeover = f.lane.pause('a');
+    proceed.resolve();
+    const error = await opening;
+    assert.equal((await takeover).control, 'HUMAN_CONTROL');
+    assert.equal(error.details.code, 'HUMAN_CONTROL');
+    assert.equal(error.details.mayHaveExecuted, false);
+    assert(!f.calls.some(([method]) => method === 'Page.navigate' || method === 'remove'));
+    assert(f.rules.length);
+    const replacement = new Lane(f.api);
+    const recovery = await new Continuity(replacement, f.api, 'fixture').restore();
+    assert.equal(recovery.restored, 1);
+    const held = replacement.sessions.get('a');
+    assert.equal(held.surfaceId, owner.surfaceId);
+    assert(held.releaseOnly && !held.uncertain);
+    assert.equal(held.control, 'HUMAN_CONTROL');
+    assert.match(error.details.recovery, /Release tab to me/);
+    await assert.rejects(replacement.resume('a'), /held for human release/);
+    await replacement.release('a');
+    assert.equal(f.rules.length, 0);
+    assert(f.tabs.has(owner.tabId));
+  });
+}
+
 test('continuity retains exact release-only targets including ephemeral owners without private authority', async () => {
   const f = fixture();
   await f.open('persistent', { persistent: true });
