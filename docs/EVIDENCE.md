@@ -824,3 +824,11 @@ The baseline includes one startup timeout. The
 [counterbalanced workload study](rsi/2026-12-27.md#five-client-order-study)
 found a large order effect from the shared rate budget. Both timing
 series together verified 640 authenticated saves.
+
+The [human control experiments](rsi/2026-12-27-recovery.md#preserve-a-selected-draft)
+reproduced loss of an opening tab on focus and a selected draft on
+disconnect. Both now remain available for release in the tested cases.
+The [account change experiment](rsi/2026-12-27-recovery.md#approval-and-the-current-website-account)
+also showed why a visible success or a later receipt cannot prevent a
+wrong-account write. A transaction-time account check stopped both
+controlled attempts.
