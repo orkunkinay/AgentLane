@@ -8,6 +8,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   realpath,
   rename,
   rm,
@@ -132,7 +133,7 @@ async function fixture(
     });
     return JSON.parse(result.stdout);
   }
-  return { checkout, fakeHome, bin, run, chromeState };
+  return { checkout, fakeHome, bin, run, chromeState, nodeArgs };
 }
 
 test('offline dry-run reports absent dependencies without invoking npm', async (t) => {
@@ -203,6 +204,137 @@ test('missing SDK browser gives the exact local provisioning command without dow
   assert.match(result.problem.action, /--browser-path/);
   await assert.rejects(readFile(join(f.checkout, '..', 'browsers')), { code: 'ENOENT' });
 });
+
+test('dependency repair never replaces a linked dependency directory', async (t) => {
+  if (!['darwin', 'linux'].includes(process.platform)) return t.skip('SDK platform');
+  const f = await fixture(t);
+  const modules = join(f.checkout, 'node_modules');
+  const linked = join(f.fakeHome, 'shared');
+  await rm(modules);
+  await mkdir(linked);
+  await writeFile(join(linked, 'prior'), 'shared');
+  await symlink(linked, modules, 'dir');
+  const result = await f.run('repair', '--mode', 'sdk', '--offline');
+  assert.equal(result.problem.code, 'UNSAFE_DIRECTORY');
+  assert.equal(await realpath(modules), linked);
+  assert.equal(await readFile(join(linked, 'prior'), 'utf8'), 'shared');
+});
+
+test('offline repair keeps the old dependency tree when npm has an empty cache', async (t) => {
+  if (!['darwin', 'linux'].includes(process.platform)) return t.skip('SDK platform');
+  const f = await fixture(t);
+  const modules = join(f.checkout, 'node_modules');
+  await rm(modules);
+  await mkdir(join(modules, 'playwright'), { recursive: true });
+  const prior = join(modules, 'playwright/package.json');
+  await writeFile(prior, '{"version":"0.0.1"}');
+  const result = await f.run('repair', '--mode', 'sdk', '--offline');
+  assert.equal(result.problem.code, 'DEPENDENCY_CACHE_MISS');
+  assert.equal(await readFile(prior, 'utf8'), '{"version":"0.0.1"}');
+  assert(!(await readdir(f.checkout)).some((name) => name.startsWith('.agentlane-')));
+});
+
+for (const scenario of [
+  'incomplete',
+  'source changed',
+  'modules changed',
+  'late replacement',
+  'swap failed',
+  'concurrent install',
+  'verified',
+]) {
+  test('dependency repair publishes only a verified replacement when ' + scenario, async (t) => {
+    if (!['darwin', 'linux'].includes(process.platform)) return t.skip('SDK platform');
+    const f = await fixture(t);
+    const modules = join(f.checkout, 'node_modules');
+    await rm(modules);
+    await mkdir(modules);
+    await writeFile(join(modules, 'prior'), 'installed');
+    await writeFile(join(f.checkout, '.npmrc'), 'fund=false\n');
+    if (['swap failed', 'concurrent install', 'late replacement'].includes(scenario)) {
+      const preload = join(f.bin, 'swap.mjs');
+      await writeFile(
+        preload,
+        `
+import fs from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
+const rename = fs.rename;
+const live = ${JSON.stringify(modules)};
+const mode = ${JSON.stringify(scenario)};
+fs.rename = async (from, to) => {
+  if (from === live && mode === 'late replacement') {
+    await rename(live, live + '.old');
+    await fs.mkdir(live);
+    await fs.writeFile(live + '/prior', 'concurrent');
+  }
+  if (to === live && from.endsWith('/node_modules')) {
+    if (mode === 'swap failed') throw Error('synthetic rename failure');
+    if (mode === 'concurrent install') {
+      await fs.mkdir(live);
+      await fs.writeFile(live + '/prior', 'concurrent');
+    }
+  }
+  return rename(from, to);
+};
+syncBuiltinESMExports();
+`,
+      );
+      f.nodeArgs.push('--import', preload);
+    }
+    // Use a minimal lock to separate replacement from the browser probe.
+    const lock = join(f.checkout, 'package-lock.json');
+    await writeFile(
+      lock,
+      JSON.stringify({ packages: { 'node_modules/example': { version: '1' } } }),
+    );
+    await writeFile(
+      join(f.bin, 'npm'),
+      `#!${node}
+const fs = require('node:fs');
+const root = ${JSON.stringify(f.checkout)};
+const scenario = ${JSON.stringify(scenario)};
+if (fs.readFileSync('.npmrc', 'utf8') !== 'fund=false\\n') process.exit(71);
+if (scenario === 'source changed') fs.appendFileSync(root + '/package-lock.json', ' ');
+if (scenario === 'modules changed') {
+  fs.renameSync(root + '/node_modules', root + '/other-install');
+  fs.mkdirSync(root + '/node_modules');
+  fs.writeFileSync(root + '/node_modules/prior', 'concurrent');
+}
+fs.mkdirSync('node_modules/example', {recursive:true});
+fs.writeFileSync('node_modules/example/package.json', JSON.stringify({version:scenario === 'incomplete'?'0':'1'}));
+`,
+      { mode: 0o700 },
+    );
+    const result = await f.run('repair', '--mode', 'sdk', '--offline');
+    if (scenario === 'verified') {
+      assert.equal(result.statuses.dependencies.state, 'passed');
+      assert.deepEqual(await readdir(modules), ['example']);
+    } else {
+      const code =
+        {
+          incomplete: 'DEPENDENCIES_INCOMPLETE',
+          'swap failed': 'DEPENDENCY_INSTALL_FAILED',
+          'concurrent install': 'DEPENDENCY_RESTORE_REQUIRED',
+        }[scenario] ?? 'FILE_CHANGED';
+      assert.equal(result.problem.code, code);
+      assert.deepEqual(await readdir(modules), ['prior']);
+      assert.equal(
+        await readFile(join(modules, 'prior'), 'utf8'),
+        ['modules changed', 'late replacement', 'concurrent install'].includes(scenario)
+          ? 'concurrent'
+          : 'installed',
+      );
+    }
+    assert.equal(await readFile(join(f.checkout, '.npmrc'), 'utf8'), 'fund=false\n');
+    const left = (await readdir(f.checkout)).filter((name) => name.startsWith('.agentlane-'));
+    if (scenario === 'concurrent install') {
+      assert.equal(left.length, 1);
+      const saved = join(f.checkout, left[0], 'previous');
+      assert(result.problem.action.includes(saved));
+      assert.equal(await readFile(join(saved, 'prior'), 'utf8'), 'installed');
+    } else assert.deepEqual(left, []);
+  });
+}
 
 test('personal setup resumes after missing bridge, prevents competing runs and removes only owned entries', async (t) => {
   const supported =

@@ -4,12 +4,14 @@ import { createHash } from 'node:crypto';
 import {
   lstat,
   mkdir,
+  mkdtemp,
   open,
   readdir,
   readFile,
   rename,
   rm,
   rmdir,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -184,18 +186,91 @@ function matches(entry, client) {
   return true;
 }
 async function dependencies(opts, mutate) {
-  const lock = await json(join(root, 'package-lock.json'));
-  async function installed() {
+  const lockfile = join(root, 'package-lock.json');
+  const lockBytes = await file(lockfile);
+  const lock = JSON.parse(lockBytes);
+  async function installed(base) {
     for (const [path, expected] of Object.entries(lock.packages)) {
       if (!path || expected.dev || expected.optional) continue;
-      const current = await json(join(root, path, 'package.json'));
+      const current = await json(join(base, path, 'package.json'));
       if (current?.version !== expected.version) return false;
     }
     return true;
   }
-  if (await installed()) return;
+  if (await installed(root)) return;
   if (!mutate)
     stop('DEPENDENCIES_MISSING', 'Run setup to install the locked npm dependencies.', 'pending');
+
+  // npm ci removes node_modules before fetching missing artifacts. Keep
+  // the current tree usable until a complete replacement has been checked.
+  const live = join(root, 'node_modules');
+  const prior = await directory(live);
+  const manifestPath = join(root, 'package.json');
+  const manifestBytes = await file(manifestPath);
+  const stage = await mkdtemp(join(root, '.agentlane-deps-'));
+  const previous = join(stage, 'previous');
+  let keepPrevious = false;
+  try {
+    await writeFile(join(stage, 'package.json'), manifestBytes, { flag: 'wx' });
+    await writeFile(join(stage, 'package-lock.json'), lockBytes, { flag: 'wx' });
+    // Keep project registry settings without copying credentials.
+    if (await info(join(root, '.npmrc'))) await symlink('../.npmrc', join(stage, '.npmrc'));
+    await installLocked(opts, stage);
+    const next = join(stage, 'node_modules');
+    if (!(await directory(next)) || !(await installed(stage)))
+      stop('DEPENDENCIES_INCOMPLETE', 'Retry setup after reviewing the locked npm install.');
+
+    const changed = () =>
+      stop('FILE_CHANGED', 'The checkout changed during setup. Review the installation and retry.');
+    if (
+      !(await file(manifestPath))?.equals(manifestBytes) ||
+      !(await file(lockfile))?.equals(lockBytes)
+    )
+      changed();
+    const current = await directory(live);
+    if (
+      prior?.dev !== current?.dev ||
+      prior?.ino !== current?.ino ||
+      prior?.ctimeMs !== current?.ctimeMs
+    )
+      changed();
+    if (prior) {
+      await rename(live, previous);
+      keepPrevious = true;
+    }
+    try {
+      // Check the directory we actually moved. An installer outside our
+      // lock can replace the original between the last lookup and rename.
+      if (prior) {
+        const moved = await info(previous);
+        if (moved?.dev !== prior.dev || moved?.ino !== prior.ino) changed();
+      }
+      await rename(next, live);
+      keepPrevious = false;
+    } catch (error) {
+      if (prior) {
+        try {
+          if (!(await info(live))) {
+            await rename(previous, live);
+            keepPrevious = false;
+          }
+        } catch {
+          // Never remove the only remaining copy of a working installation.
+        }
+        if (keepPrevious)
+          stop(
+            'DEPENDENCY_RESTORE_REQUIRED',
+            'Review node_modules and the saved tree at ' + previous,
+          );
+      }
+      if (error.setup) throw error;
+      stop('DEPENDENCY_INSTALL_FAILED', 'Check directory permissions and retry setup.');
+    }
+  } finally {
+    if (!keepPrevious) await rm(stage, { recursive: true, force: true });
+  }
+}
+async function installLocked(opts, cwd) {
   const env = { ...process.env, npm_config_strict_ssl: 'true', NODE_TLS_REJECT_UNAUTHORIZED: '1' };
   try {
     await run(
@@ -208,7 +283,7 @@ async function dependencies(opts, mutate) {
         '--strict-ssl=true',
         ...(opts.offline ? ['--offline'] : []),
       ],
-      { timeout: 240000, env },
+      { cwd, timeout: 240000, env },
     );
   } catch (error) {
     const log = error.stderr || '';
@@ -227,8 +302,6 @@ async function dependencies(opts, mutate) {
       'Check npm connectivity and approved CA configuration, or seed the matching npm cache and rerun with --offline.',
     );
   }
-  if (!(await installed()))
-    stop('DEPENDENCIES_INCOMPLETE', 'Retry setup after reviewing the locked npm install.');
 }
 async function sdkVerify(opts) {
   const { chromium } = await import('playwright');

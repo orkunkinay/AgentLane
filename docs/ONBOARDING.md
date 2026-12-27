@@ -156,6 +156,19 @@ A fresh checkout can install npm packages with lifecycle scripts disabled.
 cache. If you see `DEPENDENCY_CACHE_MISS`, seed that cache for the current
 revision or, with approved network access, rerun without `--offline`.
 
+Finish active tasks before upgrading a checkout. Guided setup and repair
+install into a private directory beside `node_modules` and check the locked
+runtime versions there first. An npm failure leaves the previous dependencies
+in place. A successful repair replaces the whole directory, so keep custom
+files elsewhere. Running `npm ci` directly still clears `node_modules` first.
+
+The swap takes two renames. A crash in between can leave the earlier tree
+under `.agentlane-deps-*/previous`. If setup reports
+`DEPENDENCY_RESTORE_REQUIRED` or an abandoned lock, verify the setup process
+has stopped and inspect both locations before removing anything. Preserve
+any concurrent installation. If `node_modules` is absent, restore the
+known previous directory with its matching checkout before starting clients.
+
 Setup does not download a browser. For `BROWSER_UNAVAILABLE`, if downloads are
 allowed, install the browser for this checkout and repeat the SDK check.
 

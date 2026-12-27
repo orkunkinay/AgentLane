@@ -1,4 +1,6 @@
 node_modules/
+/.agentlane-deps-*/
+/.agentlane-setup.lock/
 artifacts/
 .env
 *.sock
