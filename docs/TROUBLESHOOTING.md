@@ -222,8 +222,8 @@ reply. Check what the site received before requesting any new action.
 Release the held tab in setup. Other tabs can still be available.
 
 **A new tab appeared but opening failed.** Check `lane_open` with
-`action: "status"` before continuing. In the source build, two messages
-distinguish what happened during creation.
+`action: "status"` before continuing. The source build distinguishes
+creation, setup and navigation failures.
 
 - **Chrome could not confirm the new background tab.** Someone may have
   selected the tab, moved it, or loaded a page before setup finished.
@@ -233,6 +233,16 @@ distinguish what happened during creation.
   later. AgentLane never sends the intended URL to it. Review the window
   manually. Repeated requests can leave additional blank tabs and
   consume capacity while Chrome is still answering.
+- **Chrome did not confirm debugger attachment or tab setup.** For a
+  new tab the requested navigation never started. AgentLane can clean up
+  an unchanged, unselected blank tab. If setup still lists it, preserve
+  any work and use **Release tab to me**. An unconfirmed reattachment
+  on an existing page also needs human release. A late reply cannot
+  authorize another action.
+- **Chrome could not verify the browser rules.** Opening stops before
+  site access when Chrome cannot list the current rules. A failed
+  release can leave restrictions in place. Use **Retry releasing tab**
+  when offered. Wait for confirmation before continuing in that tab.
 
 If the message says the site navigation itself was interrupted, check
 the site for effects before doing anything else. An interrupted

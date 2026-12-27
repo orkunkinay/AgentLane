@@ -173,8 +173,15 @@ lookup or by a detach event revokes ownership and requests removal of that
 tab's debugger and browser rules. Moving it back cannot restore ownership.
 When Chrome reports a [replacement](https://developer.chrome.com/docs/extensions/reference/api/tabs#event-onReplaced),
 the worker retires the removed ID and grants nothing to the added one.
-Before attaching, it checks the live window membership of the original
-owner. A late attachment to a retired tab triggers another detach.
+After reading the browser rule list and again before attaching, it
+checks the live window membership of the original owner. Listing rules,
+attaching or detaching the debugger and requesting that the tab stay
+loaded each have a ten-second reply deadline. A timeout cannot cancel
+a request Chrome already received. A late attachment to a retired tab
+triggers cleanup unless a detach was already confirmed or a replacement
+owner holds that tab. While attachment is pending, a snapshot showing
+no debugger cannot establish that release is final. An unconfirmed
+reattachment leaves the previously live page available for human release.
 On a rejected cleanup it retries once while no other owner holds the tab.
 Removal re-reads session rules before submitting a new list of IDs.
 This best-effort cleanup cannot guarantee that Chrome releases every
