@@ -1,6 +1,7 @@
 import { ChildProcess } from 'node:child_process';
 import { Readable, Writable } from 'node:stream';
 import { operationInput } from './catalog.js';
+import { safeError } from './failures.js';
 import { compileExtraction, validateFields, validateRecordFields } from './fields.js';
 const methods = [
   'open',
@@ -325,7 +326,8 @@ export function createPort({ session, child, capabilities, limits = {}, signal }
       activeEffect = false;
     } catch (error) {
       if (stopping) return;
-      if (error?.details?.mayHaveExecuted === false) activeEffect = false;
+      if (safeError(error).code === 'OPERATION_OUTCOME_UNKNOWN') activeEffect = true;
+      else if (error?.details?.mayHaveExecuted === false) activeEffect = false;
       uncertain ||= activeEffect;
       withdraw();
       try {

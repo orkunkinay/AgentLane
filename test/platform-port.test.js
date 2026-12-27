@@ -521,3 +521,32 @@ test('session close observers cannot restart port cleanup or overwrite its cance
     assert.equal(backendCloses, 1);
   }
 });
+
+test('an unknown-outcome error code remains uncertain despite a contradictory no-effect flag', async (t) => {
+  const child = peer(
+    t,
+    `
+    import readline from 'node:readline';
+    console.log(JSON.stringify({n:1,action:'show'}));
+    readline.createInterface({input:process.stdin}).once('line',line=>{
+      const reply=JSON.parse(line);
+      process.exit(!reply.ok && reply.error==='OUTCOME_UNKNOWN' && reply.mayHaveExecuted===true ? 0 : 7);
+    });
+  `,
+  );
+  const exited = once(child, 'close');
+  const s = session();
+  s.execute = async () => {
+    throw Object.assign(Error('lost result'), {
+      details: { code: 'OPERATION_OUTCOME_UNKNOWN', mayHaveExecuted: false },
+    });
+  };
+  const report = await createPort({
+    session: s,
+    child,
+    capabilities: { show: { method: 'execute', input: { id: 'show' }, uses: 1 } },
+  }).closed;
+  const [code] = await exited;
+  assert.equal(code, 0);
+  assert.equal(report.mayHaveExecuted, true);
+});

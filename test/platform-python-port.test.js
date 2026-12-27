@@ -144,3 +144,40 @@ test(
     assert.deepEqual(s.calls, ['execute', 'revoke', 'close']);
   },
 );
+
+test(
+  'Python preserves uncertainty and retires after a contradictory coordinator error',
+  { skip: !python, timeout: 15000 },
+  async (t) => {
+    const s = session();
+    s.execute = async () => {
+      s.calls.push('execute');
+      throw Object.assign(Error('Lost synthetic acknowledgement'), {
+        details: { code: 'OPERATION_OUTCOME_UNKNOWN', mayHaveExecuted: false },
+      });
+    };
+    const { port, exited } = launch(
+      t,
+      `
+port = AgentLanePort()
+try:
+    port.request('show')
+    raise AssertionError('Expected uncertainty')
+except PortError as error:
+    assert error.code == 'OUTCOME_UNKNOWN' and error.may_have_executed
+try:
+    port.request('show')
+    raise AssertionError('Client must retire')
+except PortError as error:
+    assert error.code == 'PORT_CLOSED'
+`,
+      s,
+      { show: { method: 'execute', input: { id: 'show' }, uses: 2 } },
+    );
+    const [[code], report] = await Promise.all([exited, port.closed]);
+    assert.equal(code, 0);
+    assert.equal(report.requests, 1);
+    assert.equal(report.mayHaveExecuted, true);
+    assert.deepEqual(s.calls, ['execute', 'revoke', 'close']);
+  },
+);

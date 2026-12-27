@@ -1563,3 +1563,50 @@ test('approval expiry before its scheduled callback does not prompt the operator
   assert.equal(approvals, 0);
   assert.equal(h.actions.length, 0);
 });
+
+test('an unknown-outcome code cannot be downgraded by a contradictory refusal flag', async (t) => {
+  const h = harness(t);
+  h.backend.perform = async (request) => {
+    h.actions.push(request);
+    throw denied('OPERATION_OUTCOME_UNKNOWN');
+  };
+  await h.session.open();
+  await assert.rejects(h.session.execute('show'), cause('OPERATION_OUTCOME_UNKNOWN'));
+  await assert.rejects(h.session.execute('show'), cause('OPERATION_OUTCOME_UNKNOWN'));
+  assert.equal(h.actions.length, 1);
+  assert.equal(h.session.stats().unknown, true);
+});
+
+test('contradictory unknown receipts stay fenced across objective checkpoint recovery', async (t) => {
+  const checkpoints = store(t);
+  const first = harness(t, { checkpoints });
+  first.backend.perform = async (request) => {
+    first.actions.push(request);
+    throw denied('OPERATION_OUTCOME_UNKNOWN');
+  };
+  const go = (session) => session.agent('Do it', { goal: done, runId: 'contradictory' });
+  await first.session.open();
+  assert.equal((await go(first.session)).status, 'unknown');
+  assert.equal(first.actions.length, 1);
+  await first.session.close();
+  const replacement = harness(t, { checkpoints });
+  await replacement.session.open();
+  assert.equal((await go(replacement.session)).status, 'unknown');
+  assert.equal(replacement.actions.length, 0);
+});
+
+test('unknown opening and navigation receipts cannot authorize a second visit', async (t) => {
+  for (const operation of ['open', 'navigate']) {
+    const h = harness(t);
+    if (operation === 'navigate') await h.session.open();
+    let visits = 0;
+    h.backend[operation] = async () => {
+      visits++;
+      throw denied('OPERATION_OUTCOME_UNKNOWN');
+    };
+    await assert.rejects(h.session[operation](url), cause('OPERATION_OUTCOME_UNKNOWN'));
+    await assert.rejects(h.session[operation](url), cause('OPERATION_OUTCOME_UNKNOWN'));
+    assert.equal(visits, 1);
+    assert.equal(h.session.stats().unknown, true);
+  }
+});

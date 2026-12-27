@@ -44,6 +44,11 @@ const outcome = (rule, status) => ({
 const normalize = (value) => value.toLowerCase().replace(/\s+/gu, ' ').trim();
 const exact = (instruction, rule) =>
   [rule.name, rule.mode + ' ' + rule.name].some((s) => normalize(s) === normalize(instruction));
+// An explicit unknown-outcome code cannot become a retryable refusal just
+// because a transport supplied its default false flag.
+const refusedMutation = (error) =>
+  error?.details?.mayHaveExecuted === false &&
+  safeError(error).code !== 'OPERATION_OUTCOME_UNKNOWN';
 const refusedRead = (error) =>
   error?.details?.code === 'OBSERVATION_REQUIRED' && error.details.mayHaveExecuted === false;
 
@@ -419,7 +424,7 @@ export function executionSession({
       )
         throw Error('Missing input receipt');
     } catch (error) {
-      if (error?.details?.mayHaveExecuted === false) {
+      if (refusedMutation(error)) {
         if (error.details.code === 'RECEIPT_CONFLICT' && receipts.forMarker(request.expect)) {
           // This request was refused, but another attempt may be in flight.
           // Avoid alternative input until both sources of evidence agree.
@@ -809,7 +814,7 @@ export function executionSession({
       navigationOperation = operations;
       history.clear();
     } catch (error) {
-      if (error?.details?.mayHaveExecuted === false) throw error;
+      if (refusedMutation(error)) throw error;
       uncertain = true;
       throw safeError(error, { unknown: true });
     }
