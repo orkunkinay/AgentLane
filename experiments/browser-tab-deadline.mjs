@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRig } from './benchmark/rig.mjs';
 
-const operation = process.argv[2];
-if (!['create', 'lookup'].includes(operation) || process.argv.length !== 3)
-  throw Error('Usage: node experiments/browser-tab-deadline.mjs create|lookup');
+const mode = process.argv[2];
+if (!['--create', '--lookup'].includes(mode) || process.argv.length !== 3)
+  throw Error('Usage: node experiments/browser-tab-deadline.mjs --create|--lookup');
+const operation = mode.slice(2);
 let visits = 0,
   peerVisits = 0;
 const server = createServer((req, res) => {

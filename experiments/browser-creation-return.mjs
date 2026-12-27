@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRig } from './benchmark/rig.mjs';
 
-const change = process.argv[2] ?? 'return';
-if (!['return', 'draft', 'select'].includes(change) || process.argv.length > 3)
-  throw Error('Usage: node experiments/browser-creation-return.mjs [return|draft|select]');
+const mode = process.argv[2] ?? '--return';
+if (!['--return', '--draft', '--select'].includes(mode) || process.argv.length > 3)
+  throw Error('Usage: node experiments/browser-creation-return.mjs [--return|--draft|--select]');
+const change = mode.slice(2);
 let visits = 0;
 const server = createServer((req, res) => {
   if (req.url === '/agent') visits++;

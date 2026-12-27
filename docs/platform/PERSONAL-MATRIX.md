@@ -17,8 +17,8 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
-| `authority` | 39 | Account changes, stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, window lookup failures, moved tabs, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
-| `capacity` | 15 | Concurrent opens, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
+| `authority` | 44 | Account changes, stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, changed or moved tabs before ownership, unconfirmed close, window lookup failures, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
+| `capacity` | 19 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
 ## What a pass means
