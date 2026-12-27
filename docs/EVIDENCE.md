@@ -832,3 +832,11 @@ The [account change experiment](rsi/2026-12-27-recovery.md#approval-and-the-curr
 also showed why a visible success or a later receipt cannot prevent a
 wrong-account write. A transaction-time account check stopped both
 controlled attempts.
+
+Taking control during setup can precede the first navigation. In the
+[worker restart check](rsi/2026-12-27-recovery.md#takeover-before-navigation),
+the guarded blank tab survived but its release control was lost. The
+revised build restored it without sending a site request. Separately,
+a [missing close reply](rsi/2026-12-27-recovery.md#a-missing-close-reply)
+caused a second removal request when a one-use connection left. Revised
+cleanup sent one request and kept the unsaved draft through restart.

@@ -60,8 +60,8 @@ try {
   const initial = await selected();
   assert(Number.isSafeInteger(initial));
   const key = join(rig.bridgeState, 'slow.json');
-  // Also test an ordinary ephemeral client. A human release handle must
-  // survive even though no persistent connection credential was issued.
+  // Without a session file, stdio uses a transient key on this bridge.
+  // The release handle must survive even though that key is not durable.
   if (!restart) await createSessionKey(key);
   await client.connect(
     new StdioClientTransport({
