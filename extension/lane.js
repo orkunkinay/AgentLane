@@ -51,7 +51,11 @@ function requireRelease(error, { closing = false, documentChanged = false } = {}
     )
   )
     error.message = 'Tab setup was interrupted. ' + releaseRecovery;
-  else if (['DEBUGGER_ATTACH_TIMEOUT', 'TAB_UPDATE_TIMEOUT'].includes(details.code))
+  else if (
+    ['DEBUGGER_ATTACH_TIMEOUT', 'TAB_UPDATE_TIMEOUT', 'BROWSER_RULE_UPDATE_TIMEOUT'].includes(
+      details.code,
+    )
+  )
     error.message += ' Choose Release tab to me in AgentLane setup.';
   error.details = {
     ...details,
@@ -1065,6 +1069,7 @@ export class Lane {
       s.tabId === tabId;
     const unattended = () =>
       stillOwned() &&
+      !this.safety.pendingWrites.has(tabId) &&
       !s.releaseOnly &&
       s.control === 'AGENT_CONTROL' &&
       s.operation?.focusEpoch === this.focusEpoch &&

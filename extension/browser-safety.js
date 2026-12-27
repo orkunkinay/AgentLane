@@ -45,10 +45,37 @@ function policyKey({ id, ...rule }) {
     );
   });
 }
+// A missing callback does not say whether Chrome committed an atomic
+// change. Compare the actual record, including its assigned ID.
+function applied(tabId, changes, rules) {
+  if (changes.removeRuleIds)
+    return !rules.some(
+      (rule) => changes.removeRuleIds.includes(rule.id) || rule.condition.tabIds?.includes(tabId),
+    );
+  const actual = rules.filter(
+    (rule) => !rule.condition.tabIds || rule.condition.tabIds.includes(tabId),
+  );
+  return (
+    actual.length === changes.addRules.length &&
+    changes.addRules.every((expected) =>
+      actual.some((rule) => rule.id === expected.id && policyKey(rule) === policyKey(expected)),
+    )
+  );
+}
+function unconfirmed() {
+  return new CoordinationError(
+    'BROWSER_RULE_UPDATE_TIMEOUT',
+    'Chrome did not confirm the change to this tab’s browser rules.',
+  );
+}
+// Chrome represents rule IDs as positive signed integers.
+const maxRuleId = 0x7fffffff;
 export class BrowserSafety {
   constructor(lane) {
     this.lane = lane;
     this.rulesTail = Promise.resolve();
+    this.pendingWrites = new Map();
+    this.reservedThrough = 0;
     // Browser events only. Never persist child identities across ownership changes.
     this.children = new WeakMap();
   }
@@ -56,6 +83,15 @@ export class BrowserSafety {
     const next = this.rulesTail.then(execute);
     this.rulesTail = next.catch(() => {});
     return next;
+  }
+  reserveThrough(id) {
+    // A damaged counter may prevent new allocations. It cannot select
+    // an existing rule for removal or make an old ID safe to recycle.
+    if (!Number.isSafeInteger(id) || id < 0 || id > maxRuleId) id = maxRuleId;
+    this.reservedThrough = Math.max(this.reservedThrough, id);
+  }
+  observeRules(rules) {
+    for (const rule of rules) this.reserveThrough(rule.id);
   }
   async listRules() {
     const rules = await this.lane.readMetadata(() =>
@@ -66,7 +102,53 @@ export class BrowserSafety {
         'BROWSER_RULES_UNAVAILABLE',
         'Chrome could not verify the browser rules. Check the tab in AgentLane setup.',
       );
+    this.observeRules(rules);
     return rules;
+  }
+  async inventory(tabId) {
+    const pending = this.pendingWrites.get(tabId);
+    const rules = await this.listRules();
+    if (pending) {
+      // If Chrome replied during the read, the snapshot may predate it.
+      if (this.pendingWrites.get(tabId) !== pending) return this.listRules();
+      if (!applied(tabId, pending, rules)) throw unconfirmed();
+      this.pendingWrites.delete(tabId);
+    }
+    return rules;
+  }
+  async changeRules(tabId, changes, finalCleanup = false) {
+    const request = this.lane.api.declarativeNetRequest.updateSessionRules(changes);
+    const timeout = unconfirmed();
+    try {
+      await this.lane.browserChangeReply(request, () => timeout);
+      return;
+    } catch (error) {
+      if (error !== timeout) throw error;
+    }
+    // The change could still land. Do not repeat it. Independent tabs
+    // can continue with other IDs.
+    this.pendingWrites.set(tabId, changes);
+    let waiting = false;
+    const settle = (committed) => {
+      if (this.pendingWrites.get(tabId) !== changes) return;
+      this.pendingWrites.delete(tabId);
+      if (!waiting || this.lane.ownsTab(tabId)) return;
+      if (committed && changes.addRules) this.retireRules(tabId).catch(() => {});
+      // The first cleanup may have failed after its owner moved away.
+      // Spend the one remaining attempt only after an explicit refusal.
+      if (!committed && changes.removeRuleIds && !finalCleanup)
+        this.rules(() => this.remove(tabId, { retired: true, finalCleanup: true })).catch(() => {});
+    };
+    request.then(
+      () => settle(true),
+      () => settle(false),
+    );
+    const rules = await this.listRules().catch(() => null);
+    if (!rules || !applied(tabId, changes, rules)) {
+      waiting = true;
+      throw timeout;
+    }
+    this.pendingWrites.delete(tabId);
   }
   installRules(tabId, origin, urls, owner) {
     return this.rules(() => this.install(tabId, origin, urls, owner));
@@ -77,12 +159,13 @@ export class BrowserSafety {
   retireRules(tabId) {
     // The owner is gone, so there is no release handle for a human retry.
     // Acknowledge a lost reply by listing again. Never replay a saved set of
-    // rule IDs, which can be reused by a later installation.
+    // rule IDs. Only a fresh listing can justify a cleanup.
     return this.rules(async () => {
       try {
         await this.remove(tabId, { retired: true });
-      } catch {
-        await this.remove(tabId, { retired: true });
+      } catch (error) {
+        if (this.pendingWrites.has(tabId)) throw error;
+        await this.remove(tabId, { retired: true, finalCleanup: true });
       }
     });
   }
@@ -90,7 +173,7 @@ export class BrowserSafety {
     const api = this.lane.api.declarativeNetRequest;
     if (!api) throw Error('Browser-enforced background policy is unavailable');
     const addRules = this.documentRules(tabId, origin, urls);
-    const rules = await this.listRules();
+    await this.inventory(tabId);
     // Listing and queuing can both outlive the claim. A later retirement
     // cannot undo restrictions that reached a moved tab even briefly.
     if (owner) {
@@ -102,9 +185,25 @@ export class BrowserSafety {
           'Chrome could not confirm the tab before installing browser rules.',
         );
     }
-    let id = Math.max(0, ...rules.map((r) => r.id)) + 1;
-    for (const rule of addRules) rule.id = id++;
-    await api.updateSessionRules({ addRules });
+    // Leave room to release already-held tabs even when retired tabs
+    // have stopped receiving replies. No change has been sent here.
+    if (this.pendingWrites.size >= 64)
+      throw new CoordinationError(
+        'QUEUE_FULL',
+        'Too many browser rule changes are awaiting confirmation.',
+        { recovery: 'Wait for Chrome and check held tabs in setup before opening another tab.' },
+      );
+    if (this.reservedThrough + addRules.length > maxRuleId)
+      throw new CoordinationError(
+        'BROWSER_RULE_CAPACITY',
+        'Chrome browser rule IDs are exhausted. Preserve work before starting a new browser session.',
+        {
+          humanActionRequired: true,
+          recovery: 'Release tabs and save drafts before restarting Chrome.',
+        },
+      );
+    for (const rule of addRules) rule.id = ++this.reservedThrough;
+    await this.changeRules(tabId, { addRules });
   }
   hasDocumentPolicy(tabId, rules) {
     // Only ordinary and staged targets are resumable. A scoped grant
@@ -159,9 +258,8 @@ export class BrowserSafety {
       },
     ];
   }
-  async remove(tabId, { retired = false } = {}) {
-    const api = this.lane.api.declarativeNetRequest;
-    const rules = await this.listRules();
+  async remove(tabId, { retired = false, finalCleanup = false } = {}) {
+    const rules = await this.inventory(tabId);
     if (retired && this.lane.ownsTab(tabId)) return;
     const owned = rules.filter((r) => r.condition.tabIds?.includes(tabId));
     // AgentLane installs single-tab rules only. A malformed shared entry
@@ -169,7 +267,7 @@ export class BrowserSafety {
     if (owned.some((r) => r.condition.tabIds.length !== 1))
       throw Error('Cannot remove a browser rule shared by multiple tabs.');
     const removeRuleIds = owned.map((r) => r.id);
-    if (removeRuleIds.length) await api.updateSessionRules({ removeRuleIds });
+    if (removeRuleIds.length) await this.changeRules(tabId, { removeRuleIds }, finalCleanup);
   }
   async prepare(s) {
     if (!s.childSessionId) this.children.delete(s);

@@ -153,6 +153,9 @@ export class Continuity {
             target: targets.find((t) => t.tabId === s.tabId && t.type === 'page')?.id,
           }))
           .filter((s) => s.target);
+        // A delayed Chrome removal names rule IDs, not the old tab. Carry
+        // the allocation floor even when the last owner was released.
+        if (lane.safety.reservedThrough) snapshot.ruleIdLimit = lane.safety.reservedThrough;
         await this.api.storage.session.set({
           continuity: snapshot,
           continuityVeto: null,
@@ -192,6 +195,7 @@ export class Continuity {
       (snapshot.stopped !== undefined && snapshot.stopped !== true)
     )
       throw Error('Invalid browser-session continuity state');
+    if (snapshot.ruleIdLimit !== undefined) this.lane.safety.reserveThrough(snapshot.ruleIdLimit);
     // A local settings write may have failed. A global stop also applies
     // when the workspace disappeared or had no tabs to recover.
     if (snapshot.stopped) this.lane.accessStopped = true;
@@ -270,6 +274,7 @@ export class Continuity {
       this.api.declarativeNetRequest.getSessionRules(),
     );
     if (!Array.isArray(rules)) throw Error('Chrome could not verify the saved browser rules.');
+    this.lane.safety.observeRules(rules);
     if (losses?.overflow || losses?.windows.has(snapshot.windowId))
       return { level: 'SAFE_FAILURE', restored: 0, revoked: true };
     const candidates = [];

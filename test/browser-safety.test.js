@@ -14,6 +14,7 @@ test('scoped document rules preserve exact case, query and fragment at each boun
   let rules;
   const safety = new BrowserSafety({
     readMetadata: (read) => read(),
+    browserChangeReply: (request) => request,
     generation: 1,
     sessions: new Map([['a', session]]),
     mode: 'any',

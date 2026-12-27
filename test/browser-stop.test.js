@@ -638,6 +638,339 @@ for (const failure of ['initial record', 'debugger', 'browser rules', 'final rec
     assert.equal(f.saved.continuity.owners.length, 0);
   });
 }
+function holdRuleUpdate(f, phase) {
+  const api = f.api.declarativeNetRequest;
+  const update = api.updateSessionRules;
+  const started = deferred();
+  const late = Promise.withResolvers();
+  const writes = [];
+  api.updateSessionRules = async (changes) => {
+    writes.push(changes);
+    if (writes.length !== 1) return update(changes);
+    if (phase === 'applied') await update(changes);
+    started.resolve();
+    await late.promise;
+    if (phase === 'pending') await update(changes);
+  };
+  return { started: started.promise, late, writes };
+}
+
+async function passRuleDeadline(t, f) {
+  t.mock.timers.tick(f.lane.commandTimeoutMs);
+  await new Promise((done) => setImmediate(done));
+  assert.equal(f.lane.queued, 0, 'Missing rule change reply blocked a different owner');
+}
+
+for (const operation of ['install', 'release']) {
+  for (const phase of ['applied', 'pending']) {
+    test('missing rule write reply during ' + operation + ' with change ' + phase, async (t) => {
+      const f = fixture();
+      if (operation === 'release') {
+        await f.open('a');
+        await f.lane.pause('a');
+      }
+      const { started, late, writes } = holdRuleUpdate(f, phase);
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const slow = operation === 'install' ? f.open('a') : f.lane.release('a');
+      await started;
+      const results = Promise.allSettled([slow, f.open('peer')]);
+      await passRuleDeadline(t, f);
+      const [first, peer] = await results;
+      assert(peer.value.opened);
+      assert.equal(writes.length, 2);
+      const reserved = writes[0].removeRuleIds ?? writes[0].addRules.map((rule) => rule.id);
+      const peerRules = f.rules.filter((rule) => rule.condition.tabIds.includes(2));
+      assert.equal(peerRules.length, 3);
+      assert(!peerRules.some((rule) => reserved.includes(rule.id)));
+      if (phase === 'applied') {
+        assert(operation === 'install' ? first.value.opened : first.value.released);
+      } else {
+        assert.equal(first.status, 'rejected');
+        if (operation === 'install') {
+          assert.equal(first.reason.details.code, 'BROWSER_RULE_UPDATE_TIMEOUT');
+          assert(first.reason.details.humanActionRequired);
+          assert(!first.reason.details.retrySafe && !first.reason.details.mayHaveExecuted);
+          assert(!f.calls.some(([method, id]) => method === 'Page.navigate' && id === 1));
+        }
+        assert(f.lane.sessions.get('a').releaseOnly);
+        await assert.rejects(f.lane.release('a'), /Retry releasing/);
+        assert.equal(writes.length, 2);
+      }
+      const count = f.calls.length;
+      late.resolve();
+      await new Promise((done) => setImmediate(done));
+      assert.equal(f.calls.length, count);
+      if (phase === 'pending') assert((await f.lane.release('a')).released);
+      if (operation === 'install' && phase === 'applied') {
+        assert.equal(f.rules.length, 6);
+        await f.lane.pause('a');
+        await f.lane.release('a');
+      }
+      assert(f.tabs.has(1));
+      assert.deepEqual(f.rules, peerRules);
+      assert.equal(writes.length, operation === 'install' ? 3 : 2);
+    });
+  }
+}
+
+for (const mismatch of ['ID', 'target', 'policy'])
+  test(
+    'missing rule write reply rejects a mismatched ' + mismatch + ' before navigation',
+    async (t) => {
+      const f = fixture();
+      const { started, late, writes } = holdRuleUpdate(f, 'applied');
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const result = f.open('a').catch((error) => error.details);
+      await started;
+      if (mismatch === 'ID') f.rules[1].id = 89;
+      else if (mismatch === 'target') f.rules[1].condition.tabIds = [89];
+      else f.rules[1].condition.regexFilter = '^https://other.invalid/';
+      await passRuleDeadline(t, f);
+      assert.equal((await result).code, 'BROWSER_RULE_UPDATE_TIMEOUT');
+      assert(!f.calls.some(([method]) => method === 'Page.navigate'));
+      assert.equal(writes.length, 1);
+      late.resolve();
+      await new Promise((done) => setImmediate(done));
+      await f.lane.release('a');
+      assert.deepEqual(
+        f.rules.map((r) => r.condition.tabIds),
+        mismatch === 'target' ? [[89]] : [],
+      );
+    },
+  );
+
+test('missing rule write reply keeps the tab held when the verification read fails', async (t) => {
+  const f = fixture();
+  const { started, late, writes } = holdRuleUpdate(f, 'applied');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const opening = assert.rejects(
+    f.open('a'),
+    (e) => e.details.code === 'BROWSER_RULE_UPDATE_TIMEOUT',
+  );
+  await started;
+  const api = f.api.declarativeNetRequest;
+  const list = api.getSessionRules;
+  api.getSessionRules = async () => {
+    api.getSessionRules = list;
+    throw Error('No verification evidence');
+  };
+  await passRuleDeadline(t, f);
+  await opening;
+  assert(f.lane.sessions.get('a').releaseOnly);
+  assert(!f.calls.some(([op]) => op === 'Page.navigate'));
+  assert(f.lane.safety.hasDocumentPolicy(1, f.rules));
+  // Explicit release can confirm the installation by reading the full
+  // policy even if its own original acknowledgement never returned.
+  assert((await f.lane.release('a')).released);
+  assert.equal(f.rules.length, 0);
+  const peer = await f.open('peer');
+  assert(peer.opened);
+  late.resolve();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(writes.length, 3);
+  assert(f.lane.safety.hasDocumentPolicy(2, f.rules));
+});
+
+test('missing rule write reply arriving during a release read disqualifies the older snapshot', async (t) => {
+  const f = fixture();
+  const { started, late, writes } = holdRuleUpdate(f, 'pending');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const opening = assert.rejects(f.open('a'));
+  await started;
+  await passRuleDeadline(t, f);
+  await opening;
+  const lookup = holdRuleList(f);
+  const release = f.lane.release('a');
+  await lookup.started;
+  late.resolve();
+  await new Promise((done) => setImmediate(done));
+  assert.equal(f.rules.length, 3);
+  lookup.finish();
+  assert((await release).released);
+  assert.equal(writes.length, 2);
+  assert.equal(f.rules.length, 0);
+  assert(f.tabs.has(1));
+});
+
+test('missing rule write reply permits one fresh cleanup after a late refusal on a moved tab', async (t) => {
+  const f = fixture();
+  await f.open('a');
+  await f.open('b');
+  const { started, late, writes } = holdRuleUpdate(f, 'pending');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  f.tabs.get(1).windowId = 99;
+  assert(f.lane.tabDetached(1));
+  await started;
+  await passRuleDeadline(t, f);
+  await f.lane.safety.rulesTail;
+  assert.equal(writes.length, 1);
+  // The rule IDs can have changed. Never repeat the old removal list.
+  f.rules[1].id = 90;
+  late.reject(Error('Chrome refused the first cleanup'));
+  await new Promise((done) => setImmediate(done));
+  await f.lane.safety.rulesTail;
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1].removeRuleIds, [1, 90, 3]);
+  assert(f.lane.safety.hasDocumentPolicy(2, f.rules));
+  assert.equal(f.rules.length, 3);
+  assert.equal(f.tabs.get(1).windowId, 99);
+});
+
+test('missing rule write reply leaves no automatic retry loop after a second late refusal', async (t) => {
+  const f = fixture();
+  await f.open('a');
+  const previous = holdRuleUpdate(f, 'pending');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  assert(f.lane.tabDetached(1));
+  await previous.started;
+  await passRuleDeadline(t, f);
+  const final = holdRuleUpdate(f, 'pending');
+  previous.late.reject(Error('First refusal'));
+  await new Promise((done) => setImmediate(done));
+  assert.equal(final.writes.length, 1);
+  await passRuleDeadline(t, f);
+  final.late.reject(Error('Final refusal'));
+  await new Promise((done) => setImmediate(done));
+  await f.lane.safety.rulesTail;
+  assert.equal(final.writes.length, 1);
+  assert.equal(f.rules.length, 3);
+  assert(!f.lane.sessions.has('a'));
+});
+
+test('missing rule write reply keeps a moved target retired when the original change arrives', async (t) => {
+  const f = fixture();
+  const { started, late } = holdRuleUpdate(f, 'pending');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const slow = assert.rejects(f.open('a'));
+  await started;
+  f.tabs.get(1).windowId = 99;
+  assert(f.lane.tabDetached(1));
+  const peer = f.open('b');
+  await passRuleDeadline(t, f);
+  await slow;
+  assert((await peer).opened);
+  late.resolve();
+  await new Promise((done) => setImmediate(done));
+  await f.lane.safety.rulesTail;
+  assert.equal(f.tabs.get(1).windowId, 99);
+  assert.deepEqual(
+    f.rules.map((rule) => rule.condition.tabIds),
+    [[2], [2], [2]],
+  );
+  assert(!f.calls.some(([method, id]) => method === 'Page.navigate' && id === 1));
+});
+
+test('missing rule write reply cannot strip another tab’s guards across two worker restarts', async (t) => {
+  const f = fixture();
+  const original = new Continuity(f.lane, f.api, 'fixture');
+  f.lane.checkpoint = () => original.save();
+  await f.open('a', { persistent: true });
+  await f.lane.pause('a');
+  const { started, late } = holdRuleUpdate(f, 'pending');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const release = assert.rejects(f.lane.release('a'), /Retry releasing/);
+  await started;
+  await passRuleDeadline(t, f);
+  await release;
+  const restart = async () => {
+    const lane = new Lane(f.api);
+    const continuity = new Continuity(lane, f.api, 'fixture');
+    await continuity.restore();
+    lane.checkpoint = () => continuity.save();
+    return lane;
+  };
+  const next = await restart();
+  assert(next.sessions.get('a').releaseOnly);
+  await next.release('a');
+  assert.equal(f.rules.length, 0);
+  const final = await restart();
+  const peer = await final.run({ session: 'b', op: 'open', args: { url: origin + '/peer' } });
+  assert(peer.opened);
+  assert(final.safety.hasDocumentPolicy(2, f.rules));
+  late.resolve();
+  await new Promise((done) => setImmediate(done));
+  assert(
+    final.safety.hasDocumentPolicy(2, f.rules),
+    'A late removal stripped the replacement rules',
+  );
+});
+
+test('missing rule write reply protection carries live IDs from older checkpoints after the final release', async () => {
+  const f = fixture();
+  await f.open('a', { persistent: true });
+  await new Continuity(f.lane, f.api, 'fixture').save();
+  delete f.saved.continuity.ruleIdLimit;
+  for (const rule of f.rules) rule.id += 47;
+  const lane = new Lane(f.api);
+  const continuity = new Continuity(lane, f.api, 'fixture');
+  await continuity.restore();
+  assert.equal(lane.sessions.get('a').control, 'HUMAN_CONTROL');
+  lane.checkpoint = () => continuity.save();
+  await lane.release('a');
+  assert.equal(f.rules.length, 0);
+  lane.windowRemoved(7);
+  await lane.checkpoint();
+  assert.equal(f.saved.continuity.ruleIdLimit, 50);
+  const after = new Lane(f.api);
+  await new Continuity(after, f.api, 'fixture').restore();
+  assert.equal(after.sessions.size, 0);
+  after.configure(8, [origin]);
+  await after.safety.installRules(15);
+  assert.deepEqual(
+    f.rules.map((rule) => rule.id),
+    [51, 52, 53],
+  );
+});
+
+test('missing rule write reply backlog stops new installs without blocking existing releases', async () => {
+  const f = fixture();
+  await f.open('a');
+  await f.lane.pause('a');
+  const api = f.api.declarativeNetRequest;
+  const update = api.updateSessionRules;
+  const blocked = deferred();
+  let attempts = 0;
+  api.updateSessionRules = (changes) => {
+    if (!changes.addRules) return update(changes);
+    attempts++;
+    return blocked.promise;
+  };
+  const wait = f.lane.browserChangeReply.bind(f.lane);
+  f.lane.browserChangeReply = (request, timeout) =>
+    request === blocked.promise ? Promise.reject(timeout()) : wait(request, timeout);
+  for (let id = 2; id <= 65; id++) {
+    await assert.rejects(
+      f.lane.safety.installRules(id),
+      (e) => e.details.code === 'BROWSER_RULE_UPDATE_TIMEOUT',
+    );
+  }
+  await assert.rejects(
+    f.lane.safety.installRules(66),
+    (e) => e.details.code === 'QUEUE_FULL' && !e.details.mayHaveExecuted && !e.details.retrySafe,
+  );
+  assert.equal(attempts, 64);
+  assert((await f.lane.release('a')).released);
+  assert.equal(f.rules.length, 0);
+});
+
+test('missing rule write reply protection rejects malformed or exhausted counters and allows human release', async () => {
+  for (const limit of [-1, 1.5, null, '3', 0x7ffffffe, 0x80000000]) {
+    const f = fixture();
+    await f.open('a', { persistent: true });
+    await new Continuity(f.lane, f.api, 'fixture').save();
+    f.saved.continuity.ruleIdLimit = limit;
+    const next = new Lane(f.api);
+    await new Continuity(next, f.api, 'fixture').restore();
+    await assert.rejects(
+      next.safety.installRules(3),
+      (error) => error.details.code === 'BROWSER_RULE_CAPACITY',
+    );
+    assert(next.safety.hasDocumentPolicy(1, f.rules));
+    await next.release('a');
+    assert.equal(f.rules.length, 0);
+  }
+});
+
 function holdRuleList(f) {
   const api = f.api.declarativeNetRequest;
   const list = api.getSessionRules;
