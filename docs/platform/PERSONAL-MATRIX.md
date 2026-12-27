@@ -18,7 +18,7 @@ lists cases. Pass one of these group names in place of `all` for targeted checks
 | Group | Cases | Acceptance evidence |
 | --- | ---: | --- |
 | `authority` | 47 | Account changes, stop during operation and startup, one-use client exit, stale settings and handback, interrupted permission changes, takeover during opening, changed or moved tabs before ownership, draft preservation during preparation and cleanup, unconfirmed close and debugger release, window lookup failures, worker recovery with partial policy and failed checkpoints, navigation before input, witnessed clicks, pause and interruption, child tabs, late reads |
-| `capacity` | 19 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
+| `capacity` | 21 | Concurrent opens, disconnect during creation, peer progress through missing browser replies, admission under socket pressure, independent resume budgets, cancellation, journal limits, capture bounds, shared tabs |
 | `collaboration` | 7 | Synthetic record review, overlapping companion interventions, recovery across runtime loss and shutdown fencing |
 
 ## What a pass means
@@ -88,6 +88,14 @@ rejection in the disposable worker must preserve the exact tab mapping,
 workspace and pending review. The fixture checks both drafts, a fresh
 handback receipt and a single intended save. This measures behavior under
 an injected error. It cannot estimate how often Chrome returns one.
+
+Run `node experiments/browser-tab-deadline.mjs` with one of `--lookup`,
+`--create`, `--attach` or `--update`. Each case withholds one real
+browser reply while an independent MCP connection opens a second tab.
+The existing draft must survive a missed lookup. A late creation must
+remain unclaimed. An interrupted attach or update on an unchanged
+blank tab must clean it up once without visiting the intended site.
+The independent client must visit its own site exactly once.
 
 `node experiments/browser-tab-move.mjs` moves actual tabs between two
 disposable windows. It covers a click, a status check, two moves during

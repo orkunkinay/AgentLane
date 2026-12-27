@@ -75,6 +75,8 @@ const groups = {
     'browser-opening-disconnect',
     'browser-tab-deadline --lookup',
     'browser-tab-deadline --create',
+    'browser-tab-deadline --attach',
+    'browser-tab-deadline --update',
     'browser-close-unknown --stdio --stall --restart',
     'browser-connection-capacity',
     'browser-connection-capacity --established',
