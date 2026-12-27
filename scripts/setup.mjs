@@ -441,16 +441,24 @@ async function personal(opts, stage, preview, mutate, installDeps) {
         'PERSONAL_UNSUPPORTED',
         'Personal mode requires Chrome on macOS. Use --mode sdk for disposable checks.',
       );
-    const version = (
-      await run('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', chrome]).catch(
-        () => stop('CHROME_NOT_FOUND', 'Install supported Google Chrome in /Applications.'),
+    let version;
+    if (opts.command !== 'uninstall') {
+      version = (
+        await run('/usr/bin/plutil', [
+          '-extract',
+          'CFBundleShortVersionString',
+          'raw',
+          chrome,
+        ]).catch(() =>
+          stop('CHROME_NOT_FOUND', 'Install supported Google Chrome in /Applications.'),
+        )
+      ).stdout.trim();
+      if (
+        !/^\d+\.\d+\.\d+\.\d+$/.test(version) ||
+        Number(version.split('.')[0]) < manifest.personal.minimumChrome
       )
-    ).stdout.trim();
-    if (
-      !/^\d+\.\d+\.\d+\.\d+$/.test(version) ||
-      Number(version.split('.')[0]) < manifest.personal.minimumChrome
-    )
-      stop('CHROME_VERSION', 'Update Google Chrome to version 134 or newer.');
+        stop('CHROME_VERSION', 'Update Google Chrome to version 134 or newer.');
+    }
     const advisory = await protectedPathAdvisory([
       { role: 'node', path: process.execPath },
       { role: 'checkout', path: root },

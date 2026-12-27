@@ -75,7 +75,10 @@ test('schema defaults to read-only personal status and rejects unknown options o
   ])
     assert.throws(() => options(args));
 });
-async function fixture(t, { checkoutName = 'checkout', homeName = 'user', homeSuffix = '' } = {}) {
+async function fixture(
+  t,
+  { checkoutName = 'checkout', homeName = 'user', homeSuffix = '', syntheticChrome = false } = {},
+) {
   const dir = await temp(t);
   const checkout = join(dir, checkoutName);
   const fakeHome = join(dir, homeName);
@@ -86,8 +89,34 @@ async function fixture(t, { checkoutName = 'checkout', homeName = 'user', homeSu
   await symlink(join(source, 'node_modules'), join(checkout, 'node_modules'), 'dir');
   await writeFile(join(bin, 'codex'), stubs, { mode: 0o700 });
   await writeFile(join(bin, 'claude'), claudeStub, { mode: 0o700 });
+  const chromeState = join(dir, 'chrome-version');
+  const nodeArgs = [];
+  if (syntheticChrome) {
+    const preload = join(dir, 'chrome-fixture.mjs');
+    await writeFile(chromeState, '157.0.0.0');
+    await writeFile(
+      preload,
+      `
+      import child from 'node:child_process';
+      import { readFileSync } from 'node:fs';
+      import { promisify } from 'node:util';
+      import { syncBuiltinESMExports } from 'node:module';
+      const original = child.execFile;
+      const originalPromise = promisify(original);
+      child.execFile = (...args) => original(...args);
+      child.execFile[promisify.custom] = async (command, args, options) => {
+        if (command !== '/usr/bin/plutil') return originalPromise(command, args, options);
+        const version = readFileSync(${JSON.stringify(chromeState)}, 'utf8');
+        if (version === 'missing') throw Object.assign(Error('Synthetic missing Chrome'), {code:'ENOENT'});
+        return {stdout:version,stderr:''};
+      };
+      syncBuiltinESMExports();
+    `,
+    );
+    nodeArgs.push('--import', preload);
+  }
   async function run(...args) {
-    const result = await exec(node, ['scripts/setup.mjs', ...args, '--json'], {
+    const result = await exec(node, [...nodeArgs, 'scripts/setup.mjs', ...args, '--json'], {
       cwd: checkout,
       timeout: 20000,
       env: { HOME: fakeHome + homeSuffix, PATH: bin + ':' + process.env.PATH, TMPDIR: dir },
@@ -97,7 +126,7 @@ async function fixture(t, { checkoutName = 'checkout', homeName = 'user', homeSu
     });
     return JSON.parse(result.stdout);
   }
-  return { checkout, fakeHome, bin, run };
+  return { checkout, fakeHome, bin, run, chromeState };
 }
 
 test('offline dry-run reports absent dependencies without invoking npm', async (t) => {
@@ -669,6 +698,60 @@ for (const failure of ['nonzero exit', 'termination']) {
       assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
       await assert.rejects(readFile(host), { code: 'ENOENT' });
       assert.equal(JSON.parse(await readFile(ledger, 'utf8')).bridgeInUse, false);
+    },
+  );
+}
+
+for (const version of ['missing', '133.0.0.0']) {
+  test(
+    'uninstall uses ownership after Chrome becomes ' +
+      version +
+      ' while install commands stay gated',
+    async (t) => {
+      if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+      const f = await fixture(t, { syntheticChrome: true });
+      const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+      assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+      const ledger = join(f.fakeHome, '.agentlane/setup-codex.json');
+      const host = join(
+        f.fakeHome,
+        'Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json',
+      );
+      const config = join(f.fakeHome, '.fixture-mcp.json');
+      const skill = join(f.fakeHome, '.codex/skills/agentlane-browser/SKILL.md');
+      const before = await Promise.all([ledger, host, config, skill].map((path) => readFile(path)));
+      await writeFile(f.chromeState, version);
+      for (const command of ['setup', 'repair', 'status']) {
+        const blocked = await f.run(command, ...args);
+        assert.equal(
+          blocked.problem.code,
+          version === 'missing' ? 'CHROME_NOT_FOUND' : 'CHROME_VERSION',
+        );
+      }
+      const preview = await f.run('uninstall', ...args, '--dry-run');
+      assert.equal(preview.problem.code, 'REMOVE_PREVIEW');
+      for (const [index, path] of [ledger, host, config, skill].entries())
+        assert.deepEqual(await readFile(path), before[index]);
+      let server;
+      if (version === 'missing') {
+        server = createServer((peer) => peer.end());
+        await new Promise((done) =>
+          server.listen(join(f.fakeHome, '.agentlane/browser.sock'), done),
+        );
+        t.after(() => (server.listening ? new Promise((done) => server.close(done)) : undefined));
+      }
+      const removed = await f.run('uninstall', ...args, '--revert');
+      assert.equal(removed.state, 'removed', JSON.stringify(removed));
+      await assert.rejects(readFile(config), { code: 'ENOENT' });
+      await assert.rejects(readFile(skill), { code: 'ENOENT' });
+      if (server) {
+        assert.deepEqual(await readFile(host), before[1]);
+        assert(removed.result.retained.includes(host));
+        await new Promise((done) => server.close(done));
+        assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+      }
+      await assert.rejects(readFile(host), { code: 'ENOENT' });
+      assert.deepEqual(JSON.parse(await readFile(ledger, 'utf8')).owned, {});
     },
   );
 }

@@ -99,7 +99,11 @@ entries with a completed ownership receipt.
 
 Finish active sessions before removal. Run `uninstall --dry-run` with the same
 client, ID and version, then `uninstall --revert` to remove unchanged owned
-entries. Chrome registration, client entry and skill are checked separately.
+entries. Uninstall does not require Chrome to remain installed or meet the setup
+minimum version. It still requires the selected client CLI and the existing
+path safety, matching extension version and ownership checks. Setup, repair and status retain Chrome's
+installation/version checks. Chrome registration, client entry and skill are
+checked separately.
 The native registration is retained while the other client uses it or the
 bridge socket exists. Close the workspace and rerun removal for the original
 installing client once both clients have stopped using it.
