@@ -61,7 +61,9 @@ the previous broker and settings revision.
 Keep the one-use connection open while waiting for handback. If it ends
 during human control, the person can choose **Release tab to me** in setup
 to keep the page and any unsaved work. The tab cannot be handed back to
-the departed client. A handoff receipt confirms transfer at that moment,
+the departed client. Setup also offers release if the browser refuses
+automatic closure, for example while the window is focused.
+A handoff receipt confirms transfer at that moment,
 even if a completion callback immediately revokes the grant.
 
 The following module uses a placeholder address. Substitute the operator's

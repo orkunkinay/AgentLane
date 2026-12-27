@@ -311,7 +311,7 @@ function connect() {
           for (const session of new Set([...lane.sessions.keys(), ...opening])) {
             const owner = lane.sessions.get(session);
             if (owner?.persistent || owner?.transient) lane.suspend(session);
-            else lane.cancel(session);
+            else lane.cancel(session).finally(notifySetup);
           }
           if (accessConsent && lane.windowId !== null) void reconnect(lane.generation, bridgeEpoch);
         }

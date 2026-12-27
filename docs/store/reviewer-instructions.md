@@ -136,7 +136,7 @@ Security: https://github.com/orkunkinay/AgentLane/blob/main/SECURITY.md
   record of the exact target, control metadata and observation-only
   restrictions awaiting a local save. If the save fails, use **Save
   restriction** before restarting Chrome. A stop or one-use connection
-  ending during human control can retain temporary tabs for human release.
+  ending with a tab still held can retain temporary tabs for human release.
   No persisted screenshots or pending commands.
 - The fixed isolated-world select bootstrap is packaged code, not remotely loaded code.
 - Screenshot content can be sensitive and reaches the configured MCP client/provider.
@@ -168,6 +168,10 @@ For a single tab, run
 The test withdraws the one-use grant as soon as the application gets its
 handoff acknowledgement. The popup must keep **Release tab to me**, reject
 handback and preserve a synthetic draft through worker restart and release.
+Use `--focused` instead of `--during-receipt` to check the same safeguards
+when the browser refuses automatic closure in a human-focused window.
+Use `--close --during-receipt` to check that closing the application
+after confirmation leaves the operator in control.
 
 ## Optional SDK access and retained data
 

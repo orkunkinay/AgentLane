@@ -22,11 +22,12 @@ An interrupted operation may finish. Inspect the site before repeating it.
 Worker snapshots contain opaque workspace, surface, session and target IDs, internal
 tab/window IDs, policy and approved origins, control/access metadata, fixed
 intervention metadata and failure state. They cover file-backed owners and
-extension-prepared staging tabs. A stop, unfinished release or one-use
-connection ending during human control can also keep a temporary target
-solely for human cleanup. These tabs have no handback or sharing option.
-A session stop flag,
-release-only state and uncertainty indicators survive worker termination.
+extension-prepared staging tabs. A stop or unfinished release can also
+keep a temporary target solely for human cleanup. The same applies if a
+one-use connection ends during human control or Chrome cannot confirm
+automatic closure. These tabs have no handback or sharing option. A session
+stop flag, release-only state and uncertainty indicators survive worker
+termination after a successful checkpoint.
 After ordinary worker loss, a staged surface must be
 explicitly offered again. They are kept in
 Chrome's trusted extension-session memory, not local disk storage. No frames, typed

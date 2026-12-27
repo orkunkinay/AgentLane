@@ -1356,10 +1356,91 @@ test('close and disconnect cleanup do not remove a human-focused owned tab', asy
   await assert.rejects(f.run('a', 'close'), /focused/);
   await f.lane.cancel('a');
   assert(f.tabs.has(1));
+  const owner = f.lane.sessions.get('a');
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  assert.equal(owner.releaseOnly, true);
+  assert.equal(owner.uncertain, false);
   f.window.focused = false;
-  await f.lane.pause('a');
+  await assert.rejects(f.lane.pause('a'), /already paused/);
+  await assert.rejects(f.lane.resume('a'));
   await f.lane.release('a');
   assert(f.tabs.has(1));
+});
+
+test('a refused disconnect close preserves uncertainty and never requests a second removal', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  let attempts = 0;
+  f.lane.api.tabs.remove = async () => {
+    attempts++;
+    throw Error('Lost reply after tab removal request');
+  };
+  await f.lane.cancel('a');
+  const owner = f.lane.sessions.get('a');
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  assert.equal(owner.releaseOnly, true);
+  assert.equal(owner.uncertain, true);
+  await f.lane.cancel('a');
+  assert.equal(attempts, 1);
+  await f.lane.release('a');
+  assert.equal(attempts, 1);
+  assert(f.tabs.has(1));
+});
+
+test('disconnect at queue capacity waits for the active input before human release', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const { frame } = await f.run('a', 'screenshot');
+  const sent = Promise.withResolvers();
+  const acknowledge = Promise.withResolvers();
+  const command = f.lane.api.debugger.sendCommand;
+  f.lane.api.debugger.sendCommand = async (target, method, args) => {
+    if (method === 'Input.insertText') {
+      sent.resolve();
+      await acknowledge.promise;
+    }
+    return command(target, method, args);
+  };
+  f.lane.maxQueued = 1;
+  const input = f.run('a', 'type', { frame, text: 'synthetic' });
+  const unknown = assert.rejects(input, (error) => error.details.mayHaveExecuted);
+  await sent.promise;
+  const cleanup = f.lane.cancel('a');
+  const owner = f.lane.sessions.get('a');
+  await new Promise((resolve) => setImmediate(resolve));
+  const pending = owner.control;
+  await assert.rejects(f.lane.release('a'), /Take human control/);
+  acknowledge.resolve();
+  await Promise.all([unknown, cleanup]);
+  assert.equal(pending, 'HANDOFF_PENDING');
+  assert.equal(owner.control, 'HUMAN_CONTROL');
+  assert.equal(owner.uncertain, true);
+  assert.equal(owner.releaseOnly, true);
+  await f.lane.release('a');
+  assert(f.tabs.has(1));
+});
+
+test('disconnect close failure cannot claim an owner that replaced the lost tab', async () => {
+  const f = fixture();
+  await f.run('a', 'open', { url: 'https://example.com' });
+  const started = Promise.withResolvers();
+  const unblock = Promise.withResolvers();
+  const old = f.lane.sessions.get('a');
+  f.lane.tabEdit = async () => {
+    started.resolve();
+    await unblock.promise;
+    throw Error('The old tab disappeared');
+  };
+  const cleanup = f.lane.cancel('a');
+  await started.promise;
+  f.lane.tabDetached(old.tabId);
+  const replacement = { ...old, tabId: 2, surfaceId: crypto.randomUUID() };
+  f.lane.sessions.set('a', replacement);
+  unblock.resolve();
+  await cleanup;
+  assert.equal(f.lane.sessions.get('a'), replacement);
+  assert.equal(replacement.control, 'AGENT_CONTROL');
+  assert(!replacement.releaseOnly);
 });
 
 test('recreation during close preparation cannot remove the old tab after human reclamation', async () => {

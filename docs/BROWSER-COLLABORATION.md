@@ -6,8 +6,9 @@ contract and does not provide these controls.
 ## Pause one tab or stop this profile
 
 Use **Take control** for a temporary handoff. Only the chosen session pauses.
-If a one-use client exits while you have control, choose **Release tab to me**
-to keep the open tab and its unsaved work. That client cannot return.
+If a one-use client exits during a handoff or Chrome refuses to close
+its tab, choose **Release tab to me** to keep the page and its unsaved
+work. That client cannot return. Check any incomplete action on the site.
 Use **Stop browser access** in setup to disconnect all AgentLane clients
 in this profile. Old owners lose the right to observe, resume and share.
 Review incomplete actions before releasing each tab to yourself. Reconnect

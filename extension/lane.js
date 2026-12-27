@@ -1199,6 +1199,24 @@ export class Lane {
     }
     return false;
   }
+  holdDisconnectedTab(session, owner, uncertain) {
+    if (
+      !owner ||
+      this.sessions.get(session) !== owner ||
+      this.accessStopped ||
+      owner.releaseOnly ||
+      owner.staged ||
+      owner.persistent ||
+      owner.transient
+    )
+      return Promise.resolve();
+    if (uncertain) owner.uncertain = true;
+    this.retainForRelease(owner);
+    // A saturated queue can refuse the close while input is still running.
+    // Use the normal takeover barrier before enabling human release.
+    const held = owner.control === 'AGENT_CONTROL' ? this.pause(session) : this.checkpoint();
+    return held.catch(() => {});
+  }
   cancel(session) {
     if (this.accessStopped || this.sessions.get(session)?.releaseOnly) return Promise.resolve();
     this.cancelled.add(session);
@@ -1212,12 +1230,13 @@ export class Lane {
       // A pending takeover still has to settle any input already sent. A
       // one-use connection that goes away has nobody to receive a handback.
       if (owner.control !== 'HANDOFF_PENDING') owner.control = 'HUMAN_CONTROL';
-      if (owner.staged || owner.persistent || owner.transient) return Promise.resolve();
-      this.retainForRelease(owner);
-      return this.checkpoint().catch(() => {});
+      return this.holdDisconnectedTab(session, owner);
     }
+    const inFlight = owner?.operation?.active && owner.operation.dispatched;
     return this.run({ session, op: 'close' })
-      .catch(() => {})
+      .catch((error) =>
+        this.holdDisconnectedTab(session, owner, inFlight || error.details?.mayHaveExecuted),
+      )
       .finally(() => this.cancelled.delete(session));
   }
   invalidate(tabId, reason = 'page navigation') {

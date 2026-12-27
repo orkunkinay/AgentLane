@@ -5,6 +5,10 @@ import { createServer } from 'node:http';
 import { createRig } from './benchmark/rig.mjs';
 
 const duringReceipt = process.argv.includes('--during-receipt');
+const focused = process.argv.includes('--focused');
+const closeHeld = process.argv.includes('--close');
+assert(!(focused && duringReceipt), 'Choose one disconnect path');
+assert(!closeHeld || !focused, 'Close is for an acknowledged handoff');
 const restart = process.argv.includes('--restart');
 const server = createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
@@ -14,7 +18,8 @@ const message = (page, payload) => page.evaluate((m) => chrome.runtime.sendMessa
 const status = (page) => message(page, { op: 'status' });
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const savedDraft = (page) => page.locator('input').inputValue();
-let rig, sdk, revoked;
+let rig, sdk, departed;
+const leave = () => (closeHeld ? sdk.close() : sdk.revoke());
 try {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -48,29 +53,50 @@ try {
     },
     onEvent(event) {
       if (duringReceipt && event.event === 'operation.end' && event.operation === 'handoff')
-        revoked = sdk.revoke();
+        departed = leave();
     },
   });
   await sdk.open();
   const tab = await rig.ready();
   const before = (await status(popup)).sessions[0];
   assert.equal(before.control, 'AGENT_CONTROL');
-  const receipt = await sdk.handoff();
-  assert.deepEqual(receipt, { state: 'human' });
-  if (!duringReceipt) {
-    await button(popup, 'Hand back to agent').waitFor();
-    await tab.locator('input').fill('unsaved draft');
-    revoked = sdk.revoke();
+  let receipt;
+  if (focused) {
+    // Simulate the operator in the private headless profile. Closing the
+    // tab automatically must respect the same focus guard as lane_close.
+    const lane = await rig.worker.evaluate(
+      (id) => chrome.windows.update(id, { focused: true }),
+      rig.metadata.windowId,
+    );
+    assert(lane.focused);
+  } else {
+    receipt = await sdk.handoff();
+    assert.deepEqual(receipt, { state: 'human' });
   }
-  assert(revoked);
-  await revoked;
-  await popup.waitForFunction(async (epoch) => {
-    const state = await chrome.runtime.sendMessage({ op: 'status' });
-    return state?.sessions[0]?.controlEpoch >= epoch + 2;
-  }, before.controlEpoch);
+  if (!duringReceipt) {
+    if (!focused) await button(popup, 'Hand back to agent').waitFor();
+    await tab.locator('input').fill('unsaved draft');
+    departed = leave();
+  }
+  assert(departed);
+  await departed;
+  await popup.waitForFunction(
+    async (epoch) => {
+      const state = await chrome.runtime.sendMessage({ op: 'status' });
+      return state?.sessions[0]?.controlEpoch >= epoch;
+    },
+    before.controlEpoch + (focused ? 1 : 2),
+  );
   if (duringReceipt) await tab.locator('input').fill('unsaved draft');
-  await popup.reload();
-  await button(popup, 'Release tab to me').waitFor();
+  try {
+    await button(popup, 'Release tab to me').waitFor({ timeout: 5000 });
+  } catch (error) {
+    const session = (await status(popup)).sessions[0];
+    console.log(
+      JSON.stringify({ focused, control: session?.control, releaseOnly: session?.releaseOnly }),
+    );
+    throw error;
+  }
   const after = await status(popup);
   const row = after.sessions[0];
   assert.equal(row.surfaceId, before.surfaceId);
@@ -87,7 +113,9 @@ try {
   console.log(
     JSON.stringify({
       duringReceipt,
-      receipt: receipt.state,
+      focused,
+      closeHeld,
+      receipt: receipt?.state,
       handbackVisible,
       releaseOnly: row.releaseOnly,
       resumeRefused: Boolean(attempt.error),
