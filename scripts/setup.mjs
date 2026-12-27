@@ -351,8 +351,9 @@ export async function mcpVerify(allowStatus, statePath = join(homedir(), '.agent
   }
 }
 async function safeParents(path) {
+  // Compare the same lexical form as join() uses for destination paths.
   // Reject symlinked destination components below the operator's home.
-  const home = homedir();
+  const home = resolve(homedir());
   while (path.startsWith(home + '/')) {
     await directory(path);
     path = dirname(path);

@@ -75,10 +75,10 @@ test('schema defaults to read-only personal status and rejects unknown options o
   ])
     assert.throws(() => options(args));
 });
-async function fixture(t) {
+async function fixture(t, { checkoutName = 'checkout', homeName = 'user', homeSuffix = '' } = {}) {
   const dir = await temp(t);
-  const checkout = join(dir, 'checkout');
-  const fakeHome = join(dir, 'user');
+  const checkout = join(dir, checkoutName);
+  const fakeHome = join(dir, homeName);
   const bin = join(dir, 'bin');
   await Promise.all([checkout, fakeHome, bin].map((path) => mkdir(path, { mode: 0o700 })));
   for (const name of ['scripts', 'src', 'skills', 'extension', 'package.json', 'package-lock.json'])
@@ -90,7 +90,7 @@ async function fixture(t) {
     const result = await exec(node, ['scripts/setup.mjs', ...args, '--json'], {
       cwd: checkout,
       timeout: 20000,
-      env: { HOME: fakeHome, PATH: bin + ':' + process.env.PATH, TMPDIR: dir },
+      env: { HOME: fakeHome + homeSuffix, PATH: bin + ':' + process.env.PATH, TMPDIR: dir },
     }).catch((error) => {
       assert.equal(error.code, 2, error.stderr);
       return error;
@@ -532,4 +532,81 @@ test('uninstall refuses an unsupported linked skill before removal and resumes a
   await rename(original, skill);
   assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
   assert.equal(await readFile(join(unrelated, 'SKILL.md'), 'utf8'), 'Synthetic unrelated target');
+});
+
+test('setup repair and uninstall preserve exact paths containing spaces apostrophes and Unicode', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t, {
+    checkoutName: "Source d'Ω avec espaces",
+    homeName: "Utilisateur d'épreuve Ω",
+  });
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal((await f.run('repair', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const ledger = join(f.fakeHome, '.agentlane/setup-codex.json');
+  const before = await readFile(ledger);
+  await rename(join(f.bin, 'codex'), join(f.bin, 'codex.saved'));
+  // An installed CLI elsewhere on PATH must not enter this synthetic fixture.
+  await writeFile(join(f.bin, 'codex'), '#!/bin/sh\nexit 127\n', { mode: 0o700 });
+  assert.equal((await f.run('repair', ...args)).problem.code, 'CLIENT_UNAVAILABLE');
+  assert.deepEqual(await readFile(ledger), before);
+  await rm(join(f.bin, 'codex'));
+  await rename(join(f.bin, 'codex.saved'), join(f.bin, 'codex'));
+  assert.equal((await f.run('repair', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+  assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+});
+
+test('setup accepts a syntactically equivalent home path ending in a separator', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t, { homeSuffix: '/' });
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal((await f.run('repair', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+});
+
+test('relocated source cannot overwrite the earlier installation receipt and original path can recover', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t);
+  const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+  assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  const ledger = join(f.fakeHome, '.agentlane/setup-codex.json');
+  const host = join(
+    f.fakeHome,
+    'Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json',
+  );
+  const config = join(f.fakeHome, '.fixture-mcp.json');
+  const before = await Promise.all([ledger, host, config].map((path) => readFile(path)));
+  const moved = f.checkout + ' relocated Ω';
+  await rename(f.checkout, moved);
+  try {
+    const result = await exec(node, ['scripts/setup.mjs', 'repair', ...args, '--json'], {
+      cwd: moved,
+      env: { HOME: f.fakeHome, PATH: f.bin + ':' + process.env.PATH, TMPDIR: tmpdir() },
+    }).catch((error) => {
+      assert.equal(error.code, 2, error.stderr);
+      return error;
+    });
+    assert.equal(JSON.parse(result.stdout).problem.code, 'RECEIPT_CONFLICT');
+    for (const [index, path] of [ledger, host, config].entries())
+      assert.deepEqual(await readFile(path), before[index]);
+  } finally {
+    await rename(moved, f.checkout);
+  }
+  assert.equal((await f.run('repair', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+  assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+});
+
+test('normalized home comparison still rejects a symlinked client configuration parent', async (t) => {
+  if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+  const f = await fixture(t, { homeSuffix: '/' });
+  const other = join(f.fakeHome, 'other');
+  await mkdir(other);
+  await symlink(other, join(f.fakeHome, '.codex'), 'dir');
+  const result = await f.run('setup', '--extension-id', id, '--extension-version', '0.2.0');
+  assert.equal(result.problem.code, 'UNSAFE_DIRECTORY');
+  await assert.rejects(readFile(join(f.fakeHome, '.agentlane/setup-codex.json')), {
+    code: 'ENOENT',
+  });
 });
