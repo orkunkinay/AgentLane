@@ -103,6 +103,14 @@ For an order control, repeat the same activity twice with `idle,idle`.
 Compare the same positions across trials. A preceding cohort can spend
 shared rate capacity that takes time to refill.
 
+For a controlled comparison on the same broker, set
+`AGENTLANE_SCENARIO_GAP_MS=4500`. This adds a pause between synthetic
+scenarios only. The default is zero and the maximum is 10000 ms.
+The report records the request in `scenarioGapMs` and each actual wait
+in `gapBeforeMs`, outside setup and workload timings. Include the waits
+when computing total elapsed time. The pause lets the broker refill
+normally. It does not reset limits or guarantee a full budget.
+
 The server checks the submitted value together with the fixture document's
 own path. A save on another writer's document or a late repeat from an
 earlier round cannot satisfy the current assignment. The report includes

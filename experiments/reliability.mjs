@@ -166,6 +166,14 @@ if (physical && (readers || thinkMs || rounds > 1))
   throw Error('Multiple rounds, mixed readers and think time are synthetic treatments.');
 if (physical && process.env.AGENTLANE_ACTIVITIES !== undefined)
   throw Error('Activity selection is only available for synthetic workloads.');
+const scenarioGapMs = Number(process.env.AGENTLANE_SCENARIO_GAP_MS ?? 0);
+if (
+  !Number.isInteger(scenarioGapMs) ||
+  scenarioGapMs < 0 ||
+  scenarioGapMs > 10000 ||
+  (physical && scenarioGapMs)
+)
+  throw Error('Scenario gap must be a whole number from 0 to 10000 ms and is synthetic only.');
 const activities = (process.env.AGENTLANE_ACTIVITIES ?? 'idle,renderer-active').split(',');
 if (
   activities.length > 2 ||
@@ -230,6 +238,12 @@ try {
     });
   }
   for (const { agents: count, activity } of scenarios) {
+    // Keep the same browser, broker and policy. Only the inter-scenario
+    // interval changes. Never include this delay in the next startup.
+    const gapStart = performance.now();
+    const waitForRefill = scenarioGapMs && results.length > 0;
+    if (waitForRefill) await delay(scenarioGapMs);
+    const gapBeforeMs = waitForRefill ? performance.now() - gapStart : 0;
     const clients = [];
     const scheduled = new AbortController();
     const pacer =
@@ -287,6 +301,7 @@ try {
         : {};
     const fallbackMetrics = () => (selective ? { unheldCaptures, unheldWaits } : {});
     const latencyMetrics = () => ({
+      ...(scenarioGapMs ? { gapBeforeMs } : {}),
       setupMs: workloadStart === undefined ? null : workloadStart - start,
       setupStages,
       clientTimings,
@@ -635,6 +650,7 @@ try {
           requestedResourceMode: process.env.AGENTLANE_RESOURCE_MODE ?? 'balanced',
           clientStart,
           clientStaggerMs: staggerMs,
+          ...(scenarioGapMs ? { scenarioGapMs } : {}),
           adaptivePacing: adaptive,
           ...(adaptive ? { adaptiveBurst } : {}),
           ...(reserveInput ? { reservationMode } : {}),
