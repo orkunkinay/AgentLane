@@ -175,6 +175,16 @@ continue mutating after an uncertain in-flight command. Only a transient inactiv
    The updated worker records a single-use marker against the owner and its
    control epoch before admission. A takeover and handback invalidate it even
    if no pixels have been requested yet. Older workers lack this extra fence.
+
+A scoped SDK connection can wait up to 1.75 seconds for the rate budget
+on its first open. This happens before journaling or sending a command.
+The broker checks the live grant, pause generation, socket, request
+capacity and both rate allowances on admission. It spends the operation
+budget and any required permit once at submission. If the wait expires
+before dispatch, a new explicit request can still open the first tab
+under a valid grant with a fresh permit. A browser reply cannot restart
+admission. Existing tab navigation and input are never replayed.
+
 Native messages are bounded at 1 MiB outbound and 16 MiB inbound. Normal
 socket requests have a 128 KiB limit including the UTF-8 JSON envelope and
 newline. Provisional overflow connections have a 4096-byte handshake limit.

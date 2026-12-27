@@ -297,6 +297,15 @@ Rate-limit refusals include `resource.retryAfterMs`, an estimate of the earliest
 refill at the current rate. Other clients can consume the available budget, and
 the rate can change. Refresh the observation before browser input if resuming a
 refused action. Treat requests with an uncertain outcome as needing verification.
+
+The first open on a scoped SDK connection uses a separate FIFO for short
+rate waits. It draws on the same owner and shared allowances as captures
+without reserving image memory. Its 1.75 s deadline starts when it joins
+the queue. A disconnect cancels the waiter. A pause or grant change
+prevents dispatch. The broker never retries a command sent to the browser.
+On a confirmed pre-dispatch expiry, a caller can explicitly request the
+first open again if the grant and its remaining budget still permit it.
+
 On macOS build `swiftc -O native/resource-sample.swift -o artifacts/native/resource-sample`
 after creating `artifacts/native`. Participating processes sample aggregate GPU
 utilization where the driver provides it, network byte deltas, thermal state and

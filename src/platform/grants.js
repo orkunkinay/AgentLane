@@ -257,7 +257,7 @@ export function claimGrant(dir, environment, request, currentBinding) {
         if (gated) remove(path + '.permit');
         remove(path + '.used');
       },
-      allow(op, raw) {
+      allow(op, raw, deferOpen) {
         const parsed = schema.get(op)?.safeParse(raw);
         if (!parsed?.success) throw denied();
         const args = parsed.data;
@@ -278,7 +278,16 @@ export function claimGrant(dir, environment, request, currentBinding) {
         }
         if (op === 'open' || op === 'navigate') {
           if (!policy.urls.includes(args.url)) throw denied();
-          opened = true;
+          // Consume the budget and exact permit now. On a broker queue the
+          // connection is busy, but it owns no tab yet. A refused admission
+          // must leave room for a new, separately authorized first open.
+          if (op === 'open' && deferOpen)
+            deferOpen(() => {
+              check();
+              if (opened) throw denied();
+              opened = true;
+            });
+          else opened = true;
         }
         if (op === 'screenshot' && !policy.pixels && !policy.actions.length && !scrolls)
           throw denied();

@@ -2,7 +2,7 @@ import { CoordinationError } from '../extension/errors.js';
 import { sampleCaptureCapacity } from './memory-budget.js';
 
 export const captureWaitMs = 12000;
-const refillWaitMs = 1750;
+export const refillWaitMs = 1750;
 
 // Only the synchronous pre-dispatch policy gate can request a refill.
 // Never infer replay safety from a journal, transport or executor error.

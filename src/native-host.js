@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { claimGrant, scopedOperations } from './platform/grants.js';
-import { CaptureQueue, captureCost } from './capture-queue.js';
+import { CaptureQueue, captureCost, refillWaitMs } from './capture-queue.js';
 import net from 'node:net';
 import { mkdir, lstat, chmod, unlink } from 'node:fs/promises';
 import { randomUUID, createHash } from 'node:crypto';
@@ -37,6 +37,14 @@ const captures = new CaptureQueue(() => {
   for (const request of pending.values()) count += captureCost(request.op);
   return count;
 });
+// A scoped open consumes a one-use authorization. Wait for short rate
+// refills before dispatch, without acquiring a screenshot slot or sampling
+// compositor capacity. The same firewall still charges every admitted open.
+const scopedOpens = new CaptureQueue(
+  () => 0,
+  () => 1,
+  refillWaitMs,
+);
 const recoveryStatuses = new Set();
 const recoveryWaiters = new Map();
 const deferredReceipts = new Map();
@@ -592,7 +600,11 @@ const server = net.createServer((socket) => {
           continue;
         }
         client.used = true;
-        if (client.grant) m.args = client.grant.allow(m.op, m.args);
+        let commitOpen;
+        if (client.grant)
+          m.args = client.grant.allow(m.op, m.args, (commit) => {
+            commitOpen = commit;
+          });
         else if (scopedOperations.has(m.op))
           throw new CoordinationError('CAPABILITY_DENIED', 'A scoped browser grant is required.');
         if (m.op === 'open' && m.args?.companionParent?.requireBrokerFence && !companionOpenFence)
@@ -648,6 +660,7 @@ const server = net.createServer((socket) => {
         const fence = guarded ? () => firewall.requireAdmissionFence(pauseGeneration) : undefined;
         fence?.();
         const cost = captureCost(m.op);
+        const queue = cost ? captures : client.grant && m.op === 'open' ? scopedOpens : null;
         const captureFence = cost && captureFenceSupported ? randomUUID() : undefined;
         // This gate may wait for the same owner's rate allowance. It must
         // stay synchronous and precede journaling and forwarding the command.
@@ -658,7 +671,7 @@ const server = net.createServer((socket) => {
               'Connection closed before admission.',
             );
           if (client.grant && !['close', 'status'].includes(m.op)) client.grant.check();
-          if (cost) {
+          if (queue) {
             fence();
             if (pending.size - recoveryStatuses.size >= clientLimit)
               throw new CoordinationError(
@@ -676,6 +689,9 @@ const server = net.createServer((socket) => {
           });
         };
         const dispatch = (admission) => {
+          // A permit is consumed at submission. Retire the first-open
+          // capability exactly once, before journaling or sending to Chrome.
+          commitOpen?.();
           let journaled = journalEnabled;
           let inspectionOnly = false;
           const priorOpened = client.opened;
@@ -743,7 +759,7 @@ const server = net.createServer((socket) => {
                 id: m.id,
                 event: 'accepted',
                 operationId: id,
-                ...(client.grant && admission ? { admission } : {}),
+                ...(client.grant && cost && admission ? { admission } : {}),
               }) + '\n',
             );
           send({
@@ -761,13 +777,13 @@ const server = net.createServer((socket) => {
             recover: client.recover,
           });
         };
-        if (cost) {
+        if (queue) {
           // Record ownership in the worker before waiting for memory. This message
           // cannot capture a frame, select a tab or issue an input token.
           if (captureFence) send({ event: 'captureFence', session, captureFence });
           client.busy = true;
           client.requestId = m.id;
-          captures.enqueue(
+          queue.enqueue(
             socket,
             dispatch,
             (error) => {
@@ -791,6 +807,7 @@ const server = net.createServer((socket) => {
   socket.on('close', () => {
     clearTimeout(grantTimer);
     captures.cancel(socket);
+    scopedOpens.cancel(socket);
     try {
       client.grant?.cleanup();
     } catch {
