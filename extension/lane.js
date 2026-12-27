@@ -94,6 +94,7 @@ export class Lane {
     this.origins = [];
     this.mode = 'selected';
     this.sessions = new Map();
+    this.pendingCreations = new Set();
     this.policies = new Map();
     this.framePreparations = new Set();
     this.cancelled = new Set();
@@ -122,6 +123,7 @@ export class Lane {
     this.workspaceId = null;
     for (const owner of this.sessions.values()) clearObservation(owner);
     this.sessions.clear();
+    this.pendingCreations.clear();
     this.framePreparations.clear();
     this.failed = null;
   }
@@ -904,31 +906,56 @@ export class Lane {
       clearTimeout(timer);
     }
   }
-  async removeTab(tabId) {
+  async tabEditReply(request, timeout) {
     // Tab edits share one staging queue. A missing browser reply must
     // not strand every subsequent owner. Timeout cannot cancel Chrome's
     // request. Ignore its late reply and keep normal tab events active.
     let timer;
     try {
-      await Promise.race([
-        this.api.tabs.remove(tabId),
+      return await Promise.race([
+        request,
         new Promise((_, reject) => {
-          timer = setTimeout(
-            () =>
-              reject(
-                new CoordinationError(
-                  'TAB_CLOSE_TIMEOUT',
-                  'Chrome has not confirmed the close. The tab may still close. Do not retry.',
-                  { mayHaveExecuted: true },
-                ),
-              ),
-            this.commandTimeoutMs,
-          );
+          timer = setTimeout(() => reject(timeout()), this.commandTimeoutMs);
         }),
       ]);
     } finally {
       clearTimeout(timer);
     }
+  }
+  removeTab(tabId) {
+    return this.tabEditReply(
+      this.api.tabs.remove(tabId),
+      () =>
+        new CoordinationError(
+          'TAB_CLOSE_TIMEOUT',
+          'Chrome has not confirmed the close. The tab may still close. Do not retry.',
+          { mayHaveExecuted: true },
+        ),
+    );
+  }
+  createBlank(context) {
+    const request = this.api.tabs.create({
+      windowId: this.windowId,
+      url: 'about:blank',
+      active: false,
+    });
+    // Until Chrome replies it could still create a tab. Reserve its
+    // capacity, but never claim or remove it on a late acknowledgement.
+    this.pendingCreations.add(request);
+    return this.tabEditReply(
+      request.finally(() => this.pendingCreations.delete(request)),
+      () => {
+        context.dispatched = true;
+        return new CoordinationError(
+          'TAB_CREATE_TIMEOUT',
+          'Chrome did not confirm creation. A blank tab may appear. AgentLane did not navigate it. Do not retry automatically.',
+          {
+            humanActionRequired: true,
+            recovery: 'Check the workspace for an unclaimed blank tab before opening a fresh one.',
+          },
+        );
+      },
+    );
   }
   async cleanupOpen(s, session, generation, tabId) {
     // A tab can leave the lane and even return during a failed open.
@@ -1765,12 +1792,14 @@ export class Lane {
           },
         );
       if (
-        this.sessions.size >= 64 ||
+        this.sessions.size + this.pendingCreations.size >= 64 ||
         (staged && [...this.sessions.values()].filter((s) => s.staged).length >= 8)
       )
         throw new CoordinationError(
           'QUEUE_FULL',
-          'AgentLane tab capacity reached. Finish or release a tab first.',
+          this.pendingCreations.size
+            ? 'AgentLane tab capacity includes unconfirmed creations. Wait for Chrome or release a tab first.'
+            : 'AgentLane tab capacity reached. Finish or release a tab first.',
         );
       const url = this.url(args.url);
       context.companionParent = args.companionParent;
@@ -1782,11 +1811,7 @@ export class Lane {
       try {
         tab = await this.tabEdit(() => {
           if (context.companionParent) this.assertCompanionParent(context.companionParent);
-          return this.api.tabs.create({
-            windowId: this.windowId,
-            url: 'about:blank',
-            active: false,
-          });
+          return this.createBlank(context);
         }, session);
         this.checkNewTab(tab, tab?.id, generation);
         const current = await this.readMetadata(() => this.api.tabs.get(tab.id));

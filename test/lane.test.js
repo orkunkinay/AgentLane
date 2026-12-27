@@ -1583,6 +1583,90 @@ test('a disconnected receiver cannot claim a human offer when the queue is full'
   assert.equal((await f.run('other', 'status')).offers[0].id, args.offerId);
 });
 
+for (const reply of ['success', 'refusal', 'disconnect']) {
+  test(
+    'a missing creation reply frees staging without claiming a late tab after ' + reply,
+    async (t) => {
+      const f = fixture();
+      const create = f.lane.api.tabs.create;
+      const started = Promise.withResolvers();
+      const gate = Promise.withResolvers();
+      f.lane.api.tabs.create = async (...args) => {
+        f.lane.api.tabs.create = create;
+        const tab = await create(...args);
+        started.resolve(tab);
+        await gate.promise;
+        return tab;
+      };
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const slow = f.run('a', 'open', openURL);
+      const blank = await started.promise;
+      const departing = reply === 'disconnect' ? f.lane.cancel('a') : undefined;
+      const results = Promise.allSettled([slow, f.run('peer', 'open', openURL), departing]);
+      t.mock.timers.tick(f.lane.commandTimeoutMs);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.lane.queued, 0, 'Tab creation blocked the shared staging slot');
+      const [failed, peer] = await results;
+      assert(peer.value.opened);
+      assert.equal(failed.reason.details.code, 'OPERATION_OUTCOME_UNKNOWN');
+      assert.equal(failed.reason.details.reasonCode, 'TAB_CREATE_TIMEOUT');
+      assert(failed.reason.details.mayHaveExecuted && !failed.reason.details.retrySafe);
+      assert(failed.reason.details.humanActionRequired);
+      assert.match(failed.reason.message, /blank tab/i);
+      assert.equal((await f.run('a', 'status')).surface, null);
+      assert(!f.lane.cancelled.has('a'));
+      blank.url = 'https://example.com/draft';
+      const replacement = await f.run('a', 'open', openURL);
+      if (reply === 'refusal') gate.reject(Error('Tabs cannot be edited right now'));
+      else gate.resolve();
+      await new Promise((resolve) => setImmediate(resolve));
+      t.mock.timers.tick(f.lane.commandTimeoutMs);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.lane.sessions.get('a').surfaceId, replacement.id);
+      assert.equal(f.lane.sessions.get('peer').surfaceId, peer.value.id);
+      assert.equal(f.tabs.size, 3);
+      assert.equal(f.tabs.get(blank.id).url, 'https://example.com/draft');
+      assert(!f.calls.some(([, id]) => id === blank.id));
+    },
+  );
+}
+
+test('unanswered creations count toward capacity until a reply or window removal', async (t) => {
+  const f = fixture();
+  const create = f.lane.api.tabs.create;
+  const gate = Promise.withResolvers();
+  const first = Promise.withResolvers();
+  let requests = 0;
+  f.lane.api.tabs.create = async () => {
+    requests++;
+    return requests === 1 ? first.promise : gate.promise;
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (let i = 0; i < 64; i++) {
+    const rejected = assert.rejects(f.run('a', 'open', openURL), (e) => e.details.mayHaveExecuted);
+    await new Promise((resolve) => setImmediate(resolve));
+    t.mock.timers.tick(f.lane.commandTimeoutMs);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(f.lane.queued, 0);
+    await rejected;
+  }
+  f.lane.api.tabs.create = create;
+  await assert.rejects(f.run('a', 'open', openURL), (e) => e.details.code === 'QUEUE_FULL');
+  assert.equal(requests, 64);
+  first.resolve({ id: 76, windowId: 7, active: false });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert((await f.run('a', 'open', openURL)).opened);
+  await assert.rejects(f.run('b', 'open', openURL), (e) => e.details.code === 'QUEUE_FULL');
+  await f.run('a', 'close');
+  f.lane.windowRemoved(7);
+  f.lane.configure(7, ['https://example.com']);
+  const fresh = await f.run('a', 'open', openURL);
+  gate.reject(Error('Old window is gone'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.lane.sessions.get('a').surfaceId, fresh.id);
+  assert.equal(f.tabs.size, 1);
+});
+
 test('disconnect during the final window lookup prevents even blank tab creation', async () => {
   const f = fixture();
   const checking = Promise.withResolvers();
