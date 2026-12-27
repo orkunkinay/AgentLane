@@ -170,7 +170,12 @@ export class BrowserClient {
           clearTimeout(p.timer);
           if (m.error) {
             const error = Error(m.error);
-            error.details = m.details;
+            // Preserve uncertainty before call() considers rolling back a tab
+            // claim. A raw unknown code can arrive with a false or omitted flag.
+            error.details =
+              m.details?.code === 'OPERATION_OUTCOME_UNKNOWN'
+                ? { ...m.details, mayHaveExecuted: true, retrySafe: false }
+                : m.details;
             p.reject(error);
           } else p.resolve(m.result);
         }

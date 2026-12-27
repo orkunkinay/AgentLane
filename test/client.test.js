@@ -552,3 +552,78 @@ test('closing a dispatched action preserves its unknown outcome without replay',
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('raw unknown receipts preserve recovery intent even with false or absent execution flags', async (t) => {
+  const prior = process.env.AGENTLANE_SESSION_FILE;
+  delete process.env.AGENTLANE_SESSION_FILE;
+  t.after(() => {
+    if (prior === undefined) delete process.env.AGENTLANE_SESSION_FILE;
+    else process.env.AGENTLANE_SESSION_FILE = prior;
+  });
+  for (const [code, flag, uncertain] of [
+    ['OPERATION_OUTCOME_UNKNOWN', false, true],
+    ['OPERATION_OUTCOME_UNKNOWN', undefined, true],
+    ['CAPABILITY_DENIED', false, false],
+  ]) {
+    await mkdir(dir, { mode: 0o700, recursive: true });
+    const observed = [];
+    const server = net.createServer((socket) => {
+      let pending = '';
+      socket.on('data', (chunk) => {
+        pending += chunk;
+        for (;;) {
+          const end = pending.indexOf('\n');
+          if (end < 0) break;
+          const request = JSON.parse(pending.slice(0, end));
+          pending = pending.slice(end + 1);
+          observed.push(request);
+          const response =
+            request.op === 'open'
+              ? {
+                  error: 'Synthetic interrupted open',
+                  details: {
+                    code,
+                    retrySafe: true,
+                    ...(flag === undefined ? {} : { mayHaveExecuted: flag }),
+                  },
+                }
+              : {
+                  result:
+                    request.op === '__hello'
+                      ? {
+                          protocol: 2,
+                          journal: true,
+                          collaboration: true,
+                          browserEnvironmentId: 'fixture',
+                        }
+                      : request.op === '__resume'
+                        ? { sessionId: 'fixture', browserEnvironmentId: 'fixture' }
+                        : { surface: null },
+                };
+          socket.write(JSON.stringify({ id: request.id, ...response }) + '\n');
+        }
+      });
+    });
+    await new Promise((resolve) => server.listen(join(dir, 'browser.sock'), resolve));
+    const client = new BrowserClient({ transient: true });
+    try {
+      await assert.rejects(client.call('open', { url: 'https://fixture.invalid/' }), (error) => {
+        assert.equal(error.details.code, code);
+        assert.equal(error.details.mayHaveExecuted, uncertain);
+        assert.equal(error.details.retrySafe, !uncertain);
+        return true;
+      });
+      assert.equal(Boolean(client.mayOwnTab), uncertain);
+      client.close();
+      await client.call('status');
+      const resumes = observed.filter((request) => request.op === '__resume');
+      assert.equal(resumes.length, 2);
+      assert.equal(resumes[1].args.recover, uncertain);
+      assert.equal(observed.filter((request) => request.op === 'open').length, 1);
+    } finally {
+      client.close();
+      await new Promise((resolve) => server.close(resolve));
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+});

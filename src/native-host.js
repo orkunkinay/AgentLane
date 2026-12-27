@@ -222,6 +222,10 @@ decoder.on('data', (m) => {
     p.client.verifiedReturning = false;
     recentTransientOwners.delete(p.session);
   }
+  // A lost outcome cannot become a known refusal through an omitted/default
+  // flag. Normalize before both durable receipt and ownership decisions.
+  if (m.error && m.details?.code === 'OPERATION_OUTCOME_UNKNOWN')
+    m.details = { ...m.details, mayHaveExecuted: true, retrySafe: false };
   const closeMarker =
     p.client.persistent &&
     ((p.op === 'close' && m.result) ||
