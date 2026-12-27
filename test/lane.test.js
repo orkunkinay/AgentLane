@@ -1613,6 +1613,97 @@ test('disconnect during the final window lookup prevents even blank tab creation
   assert.equal(f.lane.sessions.size, 0);
 });
 
+for (const change of [
+  'move and return',
+  'select and deselect',
+  'document replacement',
+  'pending navigation',
+  'move during lookup',
+  'window mismatch',
+  'active tab',
+  'event overflow',
+  'missing metadata',
+  'unrelated activity',
+]) {
+  test('waiting for a new blank tab respects ' + change, async () => {
+    const f = fixture();
+    const { tabs, debugger: debug } = f.lane.api;
+    const targets = observeRuleTargets(f);
+    const create = tabs.create;
+    const get = tabs.get;
+    const attached = [];
+    debug.attach = async ({ tabId }) => attached.push(tabId);
+    tabs.create = async (...args) => {
+      const tab = await create(...args);
+      tab.url = 'about:blank';
+      // The response describes the tab at creation. Events and a later
+      // lookup can both disagree with that stale snapshot.
+      const original = { ...tab };
+      if (change === 'move and return') f.lane.tabDetached(tab.id);
+      if (change === 'select and deselect') {
+        f.lane.tabActivated(tab.id, 7);
+        f.lane.tabActivated(77, 7);
+      }
+      if (change === 'document replacement') tab.url = 'https://example.com/draft';
+      if (change === 'pending navigation') tab.pendingUrl = 'https://example.com/draft';
+      if (change === 'window mismatch') tab.windowId = 99;
+      if (change === 'active tab') tab.active = true;
+      if (change === 'event overflow') {
+        for (let id = 100; id < 400; id++) f.lane.tabDetached(id);
+      }
+      if (change === 'unrelated activity') {
+        f.lane.tabDetached(101);
+        f.lane.tabActivated(77, 7);
+      }
+      tabs.get = async (id) => {
+        tabs.get = get;
+        if (change === 'move during lookup') f.lane.tabDetached(id);
+        if (change === 'missing metadata') throw Error('Private missing tab information');
+        return get(id);
+      };
+      return original;
+    };
+    const opening = f.run('a', 'open', openURL);
+    if (change === 'unrelated activity') {
+      assert((await opening).opened);
+      assert.deepEqual(attached, [1]);
+      assert.deepEqual(await targets(), [1, 1, 1]);
+      return;
+    }
+    const [result] = await Promise.allSettled([opening]);
+    assert(f.tabs.has(1), 'An unclaimed tab was closed');
+    assert.deepEqual(f.calls, [], 'An unclaimed tab was modified');
+    assert.deepEqual(attached, []);
+    assert.deepEqual(await targets(), []);
+    assert.equal(f.lane.sessions.size, 0);
+    assert.equal(result.status, 'rejected');
+    assert.equal(result.reason.details.code, 'TARGET_OWNERSHIP_CONFLICT');
+    assert(!result.reason.details.mayHaveExecuted && !result.reason.details.retrySafe);
+    assert.doesNotMatch(result.reason.message, /Private|https?:/);
+    tabs.create = create;
+    tabs.get = get;
+    const peer = await f.run('b', 'open', openURL);
+    assert(peer.opened);
+    assert.deepEqual(attached, [2]);
+    assert.deepEqual(await targets(), [2, 2, 2]);
+  });
+}
+
+test('a duplicate creation response cannot take over another owner or close its tab', async () => {
+  const f = fixture();
+  const opened = await f.run('a', 'open', openURL);
+  f.lane.api.tabs.create = async () => ({ id: 1, windowId: 7, active: false });
+  const before = f.calls.length;
+  await assert.rejects(
+    f.run('b', 'open', openURL),
+    (e) => e.details.code === 'TARGET_OWNERSHIP_CONFLICT',
+  );
+  assert.equal(f.calls.length, before);
+  assert.equal((await f.run('a', 'status')).surface.id, opened.id);
+  assert.equal(f.lane.sessions.size, 1);
+  assert(f.tabs.has(1));
+});
+
 for (const pressure of ['one slot', 'connection churn']) {
   test('disconnect fences an unacknowledged tab creation under ' + pressure, async () => {
     const f = fixture();

@@ -559,6 +559,38 @@ export class Lane {
   ownsTab(tabId) {
     return [...this.sessions.values()].some((owner) => owner.tabId === tabId);
   }
+  recordCreationChange(tabId) {
+    // Chrome events can precede the tabs.create reply that identifies
+    // our tab. Remember IDs only to veto this one creation. At capacity
+    // reject the claim even if the affected ID could not be recorded.
+    if (this.creationChanges?.size < 256) this.creationChanges.add(tabId);
+  }
+  checkNewTab(tab, tabId, generation) {
+    if (generation !== this.generation)
+      throw Error(
+        'Lane changed while opening the tab; call lane_open again in the prepared window.',
+      );
+    if (
+      !Number.isSafeInteger(tabId) ||
+      tabId < 0 ||
+      tab?.id !== tabId ||
+      tab.windowId !== this.windowId ||
+      tab.active !== false ||
+      (tab.url && tab.url !== 'about:blank') ||
+      (tab.pendingUrl && tab.pendingUrl !== 'about:blank') ||
+      this.creationChanges.size >= 256 ||
+      this.creationChanges.has(tabId) ||
+      this.ownsTab(tabId)
+    )
+      throw new CoordinationError(
+        'TARGET_OWNERSHIP_CONFLICT',
+        'Chrome could not confirm the new background tab. AgentLane did not navigate or close it.',
+        {
+          humanActionRequired: true,
+          recovery: 'Review the workspace for an unclaimed tab before opening a fresh one.',
+        },
+      );
+  }
   async retireDebugger(tabId) {
     // Fetch interception can stall a moved page if Chrome rejects detach.
     // Retry only this cleanup, once, while the tab has no owner.
@@ -984,6 +1016,7 @@ export class Lane {
   }
   tabActivated(tabId, windowId) {
     if (windowId !== this.windowId) return;
+    this.recordCreationChange(tabId);
     this.selectionEpoch++;
     this.selectedTab = tabId;
     for (const s of this.sessions.values()) {
@@ -1300,6 +1333,7 @@ export class Lane {
     this.safety.retireRules(tabId).catch(() => {});
   }
   tabDetached(tabId) {
+    this.recordCreationChange(tabId);
     for (const [session, s] of this.sessions) {
       if (s.tabId !== tabId) continue;
       s.controlEpoch++;
@@ -1740,18 +1774,26 @@ export class Lane {
         );
       const url = this.url(args.url);
       context.companionParent = args.companionParent;
-      const tab = await this.tabEdit(() => {
-        if (context.companionParent) this.assertCompanionParent(context.companionParent);
-        return this.api.tabs.create({
-          windowId: this.windowId,
-          url: 'about:blank',
-          active: false,
-        });
-      }, session);
-      if (generation !== this.generation)
-        throw Error(
-          'Lane changed while opening the tab; call lane_open again in the prepared window.',
-        );
+      // Creation holds the staging slot. Check both Chrome's original
+      // reply and the live tab before installing guards or assigning an
+      // owner whose failure cleanup would be allowed to close the tab.
+      this.creationChanges = new Set();
+      let tab;
+      try {
+        tab = await this.tabEdit(() => {
+          if (context.companionParent) this.assertCompanionParent(context.companionParent);
+          return this.api.tabs.create({
+            windowId: this.windowId,
+            url: 'about:blank',
+            active: false,
+          });
+        }, session);
+        this.checkNewTab(tab, tab?.id, generation);
+        const current = await this.readMetadata(() => this.api.tabs.get(tab.id));
+        this.checkNewTab(current, tab.id, generation);
+      } finally {
+        this.creationChanges = undefined;
+      }
       const s = {
         tabId: tab.id,
         scope,
