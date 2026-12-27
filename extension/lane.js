@@ -844,6 +844,32 @@ export class Lane {
       clearTimeout(timer);
     }
   }
+  async removeTab(tabId) {
+    // Tab edits share one staging queue. A missing browser reply must
+    // not strand every subsequent owner. Timeout cannot cancel Chrome's
+    // request. Ignore its late reply and keep normal tab events active.
+    let timer;
+    try {
+      await Promise.race([
+        this.api.tabs.remove(tabId),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () =>
+              reject(
+                new CoordinationError(
+                  'TAB_CLOSE_TIMEOUT',
+                  'Chrome has not confirmed the close. The tab may still close. Do not retry.',
+                  { mayHaveExecuted: true },
+                ),
+              ),
+            this.commandTimeoutMs,
+          );
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async cleanupOpen(s, session, generation, tabId) {
     // A tab can leave the lane and even return during a failed open.
     // Window membership alone cannot restore the retired owner.
@@ -876,9 +902,10 @@ export class Lane {
         continue;
       }
       try {
-        await this.api.tabs.remove(tabId);
-      } catch {
+        await this.removeTab(tabId);
+      } catch (error) {
         // A lost acknowledgement is not permission to retry removal.
+        if (stillOwned() && !tabEditRefused(error)) s.uncertain = true;
         break;
       }
       if (!stillOwned()) return;
@@ -1587,7 +1614,7 @@ export class Lane {
           if (this.cancelled.has(session) && context.selectionChanged) throw backgroundRequired();
           context.dispatched = true;
           try {
-            await this.api.tabs.remove(s.tabId);
+            await this.removeTab(s.tabId);
           } catch (error) {
             if (tabEditRefused(error)) context.dispatched = false;
             else if (this.sessions.get(session) === s && !s.releaseOnly) {

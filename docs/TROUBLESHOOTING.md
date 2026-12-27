@@ -227,6 +227,12 @@ the tab is visible. If setup still lists it, choose **Release tab to me**.
 This removes the remaining guards. It cannot cancel a removal already
 sent to Chrome. Confirm the result before continuing.
 
+To reproduce a delayed close safely, run
+`node experiments/browser-close-unknown.mjs --stall` with disposable
+Chrome for Testing. The fixture withholds one removal reply and tries
+to open, observe and close a separate tab. It then verifies the first
+tab was held for review and can be released with its draft intact.
+
 Otherwise request a contextual handoff, use the exact tab shown by the popup and
 verify authenticated state after handback. For browser-native flows the existing
 same-profile sign-in button may help cookie-based sites. See

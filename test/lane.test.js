@@ -1476,6 +1476,68 @@ test('an uncertain explicit close fences a queued close without disconnect', asy
   assert(f.tabs.has(1));
 });
 
+for (const path of ['close', 'opening cleanup']) {
+  test('a missing removal reply during ' + path + ' stops blocking other owners', async () => {
+    const f = fixture();
+    const requested = Promise.withResolvers();
+    const pending = Promise.withResolvers();
+    let attempts = 0;
+    f.lane.api.tabs.remove = async () => {
+      attempts++;
+      requested.resolve();
+      return pending.promise;
+    };
+    f.lane.commandTimeoutMs = 25;
+    const open = () => f.run('a', 'open', { url: 'https://example.com' });
+    if (path === 'close') await open();
+    else {
+      const prepare = f.lane.prepareTarget.bind(f.lane);
+      f.lane.prepareTarget = async () => {
+        f.lane.prepareTarget = prepare;
+        throw Error('Interrupted before navigation');
+      };
+    }
+    const result = (path === 'close' ? f.run('a', 'close') : open()).then(
+      () => assert.fail('Removal should not be acknowledged'),
+      (error) => error.details,
+    );
+    await requested.promise;
+    const owner = f.lane.sessions.get('a');
+    const peer = f.run('b', 'open', { url: 'https://example.com/peer' });
+    let timer;
+    try {
+      const settled = await Promise.race([
+        Promise.all([result, peer]),
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), 1200);
+        }),
+      ]);
+      assert(settled, 'An unrelated owner is still waiting for a missing removal reply');
+      const [reply, opened] = settled;
+      assert(opened.opened);
+      if (path === 'close') {
+        assert.equal(reply.code, 'OPERATION_OUTCOME_UNKNOWN');
+        assert(reply.mayHaveExecuted);
+      } else assert.equal(reply.mayHaveExecuted, false);
+      assert(reply.humanActionRequired && !reply.retrySafe);
+      assert.equal(f.lane.sessions.get('a'), owner);
+      assert(owner.releaseOnly && owner.uncertain);
+      await f.lane.cancel('a');
+      await f.lane.release('a');
+      const replacement = await open();
+      pending.resolve();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.lane.sessions.get('a').surfaceId, replacement.id);
+      assert.equal(f.lane.sessions.get('b').surfaceId, opened.id);
+      assert.equal(attempts, 1);
+    } finally {
+      clearTimeout(timer);
+      pending.resolve();
+      await Promise.allSettled([result, peer]);
+    }
+  });
+}
+
 test('a late successful close reply cannot delete a replacement owner or its guards', async () => {
   const f = fixture();
   await f.run('a', 'open', { url: 'https://example.com' });

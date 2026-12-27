@@ -8,8 +8,9 @@ import { createRig } from './benchmark/rig.mjs';
 
 const restart = process.argv.includes('--restart');
 const stdio = process.argv.includes('--stdio');
-if (process.argv.length !== 2 + Number(restart) + Number(stdio))
-  throw Error('Usage: node experiments/browser-close-unknown.mjs [--restart] [--stdio]');
+const stall = process.argv.includes('--stall');
+if (process.argv.length !== 2 + Number(restart) + Number(stdio) + Number(stall))
+  throw Error('Usage: node experiments/browser-close-unknown.mjs [--restart] [--stdio] [--stall]');
 const server = createServer((_, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
   res.end('<title>Draft</title><input>');
@@ -52,7 +53,7 @@ try {
   await tab.locator('input').fill('unsaved draft');
   const before = await status();
   assert.equal(before.sessions[0].control, 'AGENT_CONTROL');
-  await worker.evaluate(() => {
+  await worker.evaluate((stall) => {
     const lane = globalThis.benchLane;
     const [owner] = lane.sessions.values();
     const remove = lane.api.tabs.remove.bind(lane.api.tabs);
@@ -60,8 +61,16 @@ try {
     const depart = lane[event].bind(lane);
     let attempts = 0;
     const done = Promise.withResolvers();
+    const dispatched = Promise.withResolvers();
+    const late = Promise.withResolvers();
+    globalThis.removalDispatched = dispatched.promise;
+    globalThis.replyLate = () => late.resolve();
     lane.api.tabs.remove = async (id) => {
-      if (id === owner.tabId && ++attempts === 1) throw Error('Removal result unavailable');
+      if (id === owner.tabId && ++attempts === 1) {
+        dispatched.resolve();
+        if (stall) await late.promise;
+        throw Error('Removal result unavailable');
+      }
       return remove(id);
     };
     lane[event] = async (session) => {
@@ -87,13 +96,34 @@ try {
         guarded: rules.some((rule) => rule.condition.tabIds?.includes(owner.tabId)),
       };
     };
-  });
-  const failure = stdio
-    ? (await client.callTool({ name: 'lane_close', arguments: {} })).structuredContent
-    : await client.call('close').then(
+  }, stall);
+  const pending = stdio
+    ? client
+        .callTool({ name: 'lane_close', arguments: {} })
+        .then((reply) => reply.structuredContent)
+    : client.call('close').then(
         () => null,
         (error) => error.details,
       );
+  if (stall) {
+    await Promise.race([
+      worker.evaluate(() => globalThis.removalDispatched),
+      pending.then(() => assert.fail('Close ended before the removal attempt')),
+    ]);
+    // This second identity goes through the ordinary MCP queue. Hold the
+    // first reply until the peer has either opened or hit its own deadline.
+    const start = performance.now();
+    const peer = await rig.call('open', { url: origin + '/peer' }).then(
+      (reply) => ({ opened: reply.opened }),
+      (error) => ({ opened: false, error: error.name }),
+    );
+    console.log(JSON.stringify({ peer, waitMs: Math.round(performance.now() - start) }));
+    await worker.evaluate(() => globalThis.replyLate());
+    assert(peer.opened, 'A stalled close blocked an unrelated owner');
+    assert((await rig.call('screenshot')).frame);
+    assert((await rig.call('close')).closed);
+  }
+  const failure = await pending;
   assert(failure);
   const { code, humanActionRequired, mayHaveExecuted, retrySafe } = failure;
   await client.close();

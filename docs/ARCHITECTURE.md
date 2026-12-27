@@ -94,6 +94,12 @@ A process sharing the operator's OS identity remains inside the local trust boun
    background navigation. The site response waits on that owner's queue.
    Failed navigation cleanup reacquires the mutex and verifies the original
    owner, generation and tab before touching the target.
+   Removal waits up to the command deadline (10 s by default) for Chrome.
+   A missing reply leaves the exact tab held for human release if it still
+   exists. The worker ignores a late reply. Normal removal events still
+   retire the tab. Only Chrome's explicit pre-execution tab-strip refusal
+   allows another attempt. The deadline bounds that individual call,
+   excluding the time spent in the queue, checking ownership or saving.
    Setup displays the guarded tab at dispatch. Taking control during this
    first navigation leaves a release-only tab with an uncertain outcome.
    The site may still respond. The interrupted opening cannot authorize
