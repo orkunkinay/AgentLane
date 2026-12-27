@@ -163,6 +163,86 @@ test(
 );
 
 test(
+  'MCP reports power and thermal pauses once without sending a capture to Chrome',
+  { timeout: 15000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'al-pressure-'));
+    // Each attempt consumes one synthetic pressure sample. A hidden retry
+    // changes the mode returned or prematurely reaches the native decoder.
+    const preload = `
+      import {AttentionFirewall} from ${JSON.stringify(new URL('../src/attention-firewall.js', import.meta.url).href)};
+      import {scheduleFor} from ${JSON.stringify(new URL('../src/resource-policy.js', import.meta.url).href)};
+      const samples = [{battery: 4}, {thermal: 3}];
+      const require = AttentionFirewall.prototype.require;
+      AttentionFirewall.prototype.require = function(op, context) {
+        const sample = op === 'screenshot' ? samples.shift() : {};
+        this.policy = () => scheduleFor({load: 0, cores: 8, battery: null, ...sample});
+        return require.call(this,op,context);
+      };
+    `;
+    const env = { AGENTLANE_STATE_DIR: dir };
+    const host = spawn(
+      process.execPath,
+      ['--import', 'data:text/javascript,' + encodeURIComponent(preload), 'src/native-host.js'],
+      { env, stdio: ['pipe', 'pipe', 'ignore'] },
+    );
+    const exit = once(host, 'exit');
+    const client = new Client({ name: 'pause-fixture', version: '1' });
+    t.after(async () => {
+      await client.close();
+      host.stdin.end();
+      await exit;
+      await rm(dir, { recursive: true, force: true });
+    });
+    const decoder = new NativeDecoder();
+    host.stdout.pipe(decoder);
+    assert.equal((await once(decoder, 'data'))[0].event, 'ready');
+    const forwarded = [];
+    decoder.on('data', (m) => {
+      if (m.op === 'disconnect') return;
+      forwarded.push(m.op);
+      const result =
+        m.op === 'screenshot'
+          ? {
+              data: 'iVBORw0KGgo=',
+              mimeType: 'image/png',
+              width: 100,
+              height: 100,
+              frame: 'fixture',
+            }
+          : { opened: true };
+      host.stdin.write(nativeFrame({ id: m.id, result }));
+    });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [resolve('src/mcp.js')],
+        env,
+        stderr: 'pipe',
+      }),
+    );
+    const open = await client.callTool({
+      name: 'lane_open',
+      arguments: { url: 'https://example.test' },
+    });
+    assert(!open.isError);
+    const shot = () => client.callTool({ name: 'lane_screenshot', arguments: {} });
+    for (const mode of ['battery reserve', 'thermal limit']) {
+      const reply = await shot();
+      assert.equal(reply.isError, true);
+      const receipt = reply.structuredContent;
+      assert.equal(receipt.code, 'RESOURCE_PAUSED');
+      assert.equal(receipt.resource.mode, mode);
+      assert.equal(receipt.mayHaveExecuted, false);
+      assert.equal(receipt.retrySafe, false);
+      assert.deepEqual(forwarded, ['open']);
+    }
+    assert.equal((await shot()).content[0].type, 'image');
+    assert.deepEqual(forwarded, ['open', 'screenshot']);
+  },
+);
+
+test(
   'real host socket and MCP stdio exchange preserve ownership and screenshot blocks',
   { timeout: 15000 },
   async () => {
