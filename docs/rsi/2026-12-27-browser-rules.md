@@ -124,3 +124,37 @@ does not explain the [earlier startup failures](2026-12-27.md#integrated-browser
 The five-second startup trigger remains unchanged. The 180-second
 [Playwright launch failure](2026-12-27-recovery.md#packaged-checks-at-b86a8d6)
 happened before the bridge was reached.
+
+## Combined package at 8f6e924
+
+The [complete packaged run](../benchmark-results/2026-12-27/personal-8f6e924.json)
+passed 84 of 84 in 1,279.641 s of case time. Each child exited with
+code zero and no signal. The ordered list matched the complete plan.
+All 23 archive members matched the source. The 200,397-byte ZIP had
+SHA-256 `57962b0a870d9a3fc45a2cc8a62ee7e71b78d38cd254b86647627628334798a1`.
+These runs used instrumented copies in fresh headless profiles.
+No build was submitted to the store.
+
+| Group | Passed | Scenario time |
+| --- | ---: | ---: |
+| Authority | 51/51 | 725.399 s |
+| Capacity | 26/26 | 398.065 s |
+| Collaboration | 7/7 | 156.177 s |
+
+The account change case took the longest at 32.875 s. Case sets
+and host load changed across package runs. Do not use these totals
+as a latency comparison. The earlier launch timeout remains a failure.
+
+The same commit passed 1,158 of 1,158 Node tests on both local
+runtimes, 24.18.0 in 142.508 s and 22.13.0 in 229.034 s. Both
+passed the native build, type checks and source release checks
+covering 102 dependency artifacts and 1,157 source files. Formatting,
+platform and site checks also passed on Node 24.
+
+With `AGENTLANE_TEST_EXTENSION` set to the verified extraction,
+`node experiments/setup.mjs` passed, including disclosure enforcement,
+an automatic native host restart with the same MCP client and a
+disposable WebAuthn signature. The initial panel measured 590.58 px.
+`AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser`
+also passed with the selected human tab preserved. Neither check
+measured desktop keyboard, mouse or Spaces interference.

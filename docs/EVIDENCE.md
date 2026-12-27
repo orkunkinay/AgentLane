@@ -860,3 +860,5 @@ attachment after selection. Revised checks prevented both in the tested
 cases. Delaying one rule write caused four independent opens to time out
 on the earlier build. All four revised peers opened in 10.403–10.907 s
 with their own rules intact. The delays were injected.
+The [combined package](rsi/2026-12-27-browser-rules.md#combined-package-at-8f6e924)
+passed 84 headless scenarios and 1,158 Node checks on each local runtime.
