@@ -113,6 +113,7 @@ jobs:
       - run: node deploy/worker/collection-smoke.mjs
       - run: AGENTLANE_MCP=1 AGENTLANE_NAVIGATION_PROBE=1 npm run test:browser
       - run: node experiments/setup.mjs
+      - run: node experiments/browser-bridge-startup.mjs
       - run: node experiments/dropdown.mjs
       - run: AGENTLANE_COUNTS=1,2,5 npm run test:reliability
       - run: npm run test:recovery
