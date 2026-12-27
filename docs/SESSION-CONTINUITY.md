@@ -125,3 +125,38 @@ current safe alternative is to retain the logical session, report
 SESSION_RECOVERY_FAILED, let a human review orphaned tabs, then explicitly acknowledge
 loss with lane_close and create a fresh owned resource. A fresh tab is not recovery.
 A human can re-offer a still-managed disconnected tab during the browser session. That path cannot adopt arbitrary restored or orphaned tabs. See [browser collaboration](BROWSER-COLLABORATION.md).
+
+## Measure natural worker retirement
+
+```sh
+node experiments/browser-natural-idle.mjs --attached-control
+```
+
+Allow about seven minutes. Use the Playwright Chromium executable and a
+disposable profile. The fixture registers a native host only inside that
+profile. It uses a private browser pipe with no listening port. Set
+`AGENTLANE_TEST_EXTENSION` to an absolute path to a freshly extracted
+archive to check a candidate bundle. The fixture leaves the extension
+files unchanged.
+
+The comparison keeps a debugger attached to the extension worker for
+the first 65 seconds, checks the worker's setup instance, detaches and
+repeats the wait. Without the flag the test starts detached. It closes
+the popup during every wait. There is no status polling, forced worker
+stop or action replay during the interval. After each wait a new setup
+view reads the instance ID. A changed ID shows replacement between
+observations. It cannot establish the exact time of retirement.
+
+Then the test repeats the wait with just the native port, with an owned
+MCP tab, after stopping access while holding that tab, and after human
+release. It checks for fresh screenshot tokens after idle, one server
+visit, preserved draft text and a durable stop with no automatic reconnect.
+A missing restart in the detached controls leaves the test inconclusive
+and fails the run. The held-tab phase accepts either worker lifetime
+and checks that the operator can still release the same surface.
+
+Chrome documents the [extension worker lifetime](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle),
+including the effects of native messaging and extension debugger sessions.
+Playwright documents that a [worker object can survive suspension](https://playwright.dev/docs/chrome-extensions).
+An attached test driver can itself affect the observation. Use the
+forced-stop test above to check recovery at a specific operation boundary.
