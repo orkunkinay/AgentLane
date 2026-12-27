@@ -468,3 +468,54 @@ test('unsafe SQLite sidecars and future schemas fail closed without dropping met
   db.close();
   assert.throws(() => openCheckpoints({ directory, secret }));
 });
+
+test('a reader-blocked store close releases its lock and leaves pending work uncertain on reopen', async (t) => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const directory = fixture(t);
+  const store = openCheckpoints({ directory, secret });
+  const spec = input();
+  const active = store.begin(spec);
+  active.chargeOperation();
+  const inference = active.reserveModel(50);
+  active.recordUsage(inference, 10, 1);
+  active.before('save');
+  const attempt = active.attempt;
+  const budget = active.budget;
+  const reader = new DatabaseSync(join(directory, 'checkpoints.sqlite'));
+  let resumedStore;
+  try {
+    reader.exec('BEGIN');
+    assert.equal(reader.prepare('SELECT state FROM objective').get().state, 'dispatched');
+    assert.throws(
+      () => store.close(),
+      (error) => (error.errcode & 0xff) === 5,
+    );
+    reader.exec('ROLLBACK');
+    resumedStore = openCheckpoints({ directory, secret });
+    const resumed = resumedStore.begin(spec);
+    assert.equal(resumed.state, 'unknown');
+    assert.equal(resumed.attempt, attempt);
+    assert.equal(resumed.used('save'), true);
+    assert.deepEqual(resumed.budget, budget);
+    assert.throws(() => resumed.before('save'));
+    assert.throws(() => active.committed());
+    assert.throws(() => active.refused());
+    assert.throws(() => active.chargeOperation());
+    assert.deepEqual(resumed.budget, budget);
+    resumed.close();
+    assert.throws(() =>
+      resumedStore.retire({ id: spec.id, attempt, evidenceSha256: 'a'.repeat(64) }),
+    );
+    resumedStore.retire({
+      id: spec.id,
+      attempt,
+      evidenceSha256: 'a'.repeat(64),
+      disposition: 'abandoned_unknown',
+    });
+    assert.throws(() => resumedStore.begin(spec));
+  } finally {
+    reader.close();
+    resumedStore?.close();
+    store.close();
+  }
+});

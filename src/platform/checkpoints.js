@@ -439,11 +439,27 @@ export function openCheckpoints({ directory, secret }) {
     },
     close() {
       if (closed) return;
-      db.exec("UPDATE objective SET state='unknown' WHERE pending IS NOT NULL");
-      closed = true;
-      db.close();
-      lock.close();
-      key.fill(0);
+      let failure;
+      try {
+        db.exec("UPDATE objective SET state='unknown' WHERE pending IS NOT NULL");
+      } catch (error) {
+        failure = error;
+      } finally {
+        // A blocked final write must not retain the store's process lock or
+        // leave old handles usable. Durable pending intents still fence replay
+        // and become unknown when a replacement store opens successfully.
+        closed = true;
+        for (const connection of [db, lock]) {
+          try {
+            connection.close();
+          } catch (error) {
+            failure ??= error;
+          }
+        }
+        live.clear();
+        key.fill(0);
+      }
+      if (failure) throw failure;
     },
   };
 }
