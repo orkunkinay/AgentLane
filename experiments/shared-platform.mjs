@@ -2,10 +2,15 @@ import { createReportOutput } from './report-output.mjs';
 // Disposable headless Chrome. Human activity is a renderer surrogate.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createRig } from './benchmark/rig.mjs';
+const traceAdmission = process.env.AGENTLANE_TRACE_ADMISSION === '1';
+const resourceMode = process.env.AGENTLANE_RESOURCE_MODE;
+if (resourceMode !== undefined && !['balanced', 'conserve'].includes(resourceMode))
+  throw Error('Choose balanced or conserve for the shared browser experiment.');
 const output = createReportOutput('shared-platform');
 const effects = new Map();
 const server = createServer((req, res) => {
@@ -25,6 +30,7 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let rig;
 const results = {
   schema: 1,
+  requestedResourceMode: resourceMode ?? 'automatic',
   at: new Date().toISOString(),
   trials: [],
   limitations: [
@@ -38,7 +44,13 @@ const results = {
   spaceChanges: null,
 };
 try {
-  rig = await createRig(origin, { backend: 'agentlane', skipOpen: true, timeout: 15000 });
+  rig = await createRig(origin, {
+    backend: 'agentlane',
+    skipOpen: true,
+    timeout: 15000,
+    traceAdmission,
+    resourceMode,
+  });
   process.env.AGENTLANE_STATE_DIR = rig.bridgeState;
   const popup = rig.human2;
   await popup.goto(new URL('setup.html', rig.worker.url()).href);
@@ -92,7 +104,8 @@ try {
           await new Promise((r) => setTimeout(r, 30));
         }
       })();
-      let blockedConflict = null,
+      let stage = 'connect',
+        blockedConflict = null,
         pausedReadDenied = null,
         peerDuringPause = null,
         executionActivationStart = null,
@@ -104,6 +117,7 @@ try {
       try {
         // Match start policy for both paths. Opens are deliberate staging operations.
         for (const [i, path] of paths.entries()) {
+          stage = 'connect';
           if (mode === 'scoped') {
             const policy = {
               tenant: 'fixture',
@@ -168,8 +182,10 @@ try {
               },
             });
           }
+          stage = 'open';
           await clients.at(-1).open();
         }
+        stage = 'observe';
         executionActivationStart = await rig.worker.evaluate(
           () => globalThis.activationEvents.length,
         );
@@ -181,6 +197,7 @@ try {
           blockedConflict = conflicts.filter((r) => r.status === 'rejected').length;
         }
         // Pause one owned surface, keep a peer available, then explicitly hand back.
+        stage = 'pause';
         await clients[0].pause();
         try {
           await clients[0].observe();
@@ -189,9 +206,11 @@ try {
           pausedReadDenied = true;
         }
         if (concurrency > 1) {
+          stage = 'peer-observe';
           await clients[1].observe();
           peerDuringPause = true;
         }
+        stage = 'handback';
         await rig.worker.evaluate(async (url) => {
           const lane = globalThis.benchLane;
           const owner = [...lane.sessions.values()].find((s) => s.control === 'HUMAN_CONTROL');
@@ -201,6 +220,7 @@ try {
             controlEpoch: owner.controlEpoch,
           });
         }, origin + paths[0]);
+        stage = 'execute';
         const outcomes = await Promise.allSettled(
           clients.map(async (c, i) => {
             const receipt = await c.act();
@@ -219,13 +239,16 @@ try {
         );
         outcomes.forEach((r, i) => {
           if (r.status === 'rejected')
-            failures.push({ agent: i, code: r.reason.code ?? r.reason.message });
+            failures.push({ stage, agent: i, code: r.reason.code ?? r.reason.message });
         });
         if (mode === 'scoped' && completed.some((c) => c.agent === 0)) {
+          stage = 'reconnect';
           await clients[0].close();
           const recovered = await connectChrome({ environment, policy: clients[0].policy });
           try {
+            stage = 'recovery-open';
             await recovered.open();
+            stage = 'recovery-inspect';
             await recovered.inspect();
             assert.equal(effects.get(paths[0]), 1);
             freshConnectionWithoutReplay = true;
@@ -234,7 +257,7 @@ try {
           }
         }
       } catch (e) {
-        failures.push({ stage: 'setup-or-control', code: e.code ?? e.message });
+        failures.push({ stage, code: e.code ?? e.message });
       } finally {
         await Promise.allSettled(clients.map((c) => c.close()));
         humanStop = true;
@@ -293,9 +316,17 @@ try {
       });
     }
 } finally {
-  await rig?.close();
-  await new Promise((r) => server.close(r));
-  output.write(results);
+  try {
+    if (rig && traceAdmission)
+      results.admissionTrace = (await readFile(rig.admissionTrace, 'utf8'))
+        .split('\n')
+        .filter(Boolean)
+        .map(JSON.parse);
+  } finally {
+    await rig?.close();
+    await new Promise((r) => server.close(r));
+    output.write(results);
+  }
 }
 console.log(JSON.stringify(results, null, 2));
 if (

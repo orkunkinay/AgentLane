@@ -34,6 +34,15 @@ and the following owner's admission. Only queue lengths enter a temporary
 marker. The broker deadlines are unchanged. For unchanged packaged behavior use
 the standalone setup and browser checks alongside this suite.
 
+To localize a shared-session refusal, run
+`AGENTLANE_TRACE_ADMISSION=1 AGENTLANE_RESOURCE_MODE=conserve node experiments/shared-platform.mjs`.
+The six groups share a broker and exercise both MCP and scoped SDK
+clients at concurrency 1, 2 and 5. The report separates opening, reading,
+handback, execution and recovery. The optional trace records admission
+decisions with local owner numbers. It omits page content and protocol
+identifiers. A rate wait in the trace may end in a successful dispatch.
+Check the per-group failures and application receipts separately.
+
 `node experiments/browser-access-storage.mjs` stalls a permission write
 from the actual popup, attempts a synthetic save, rejects the write,
 checks input again and terminates the worker. Add `--restrict` to change
