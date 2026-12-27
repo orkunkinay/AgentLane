@@ -1,0 +1,146 @@
+{
+  "fixture": "experiments/browser-access-storage.mjs",
+  "method": "See ../../rsi/2026-12-27.md#permission-storage",
+  "browser": "Headless Chrome 159.0.8154.6, synthetic loopback site, disposable profile and instrumented service worker",
+  "before": "07baa5a, 7cf95e743a0754112587a7519fa0df3011390c0049a5cb4d975963059d951fbe, extracted extension",
+  "after": "cdcb4ed source extension",
+  "observations": "One trial per cell. Both versions held the exact surface for human handback after worker replacement, with a single task load, the original unrelated draft and selected tab. Local means effective local policy, witness means proposed or recorded owner access, backup is the session-only restriction. Recovery checks after the before-approval assertions ran only on passing cells.",
+  "cases": [
+    {
+      "requested": "interact",
+      "interruption": "reject write, then stop worker",
+      "baseline": {
+        "pending": "interact",
+        "inputDuringWrite": "accepted",
+        "afterFailure": "interact",
+        "inputAfterFailure": "accepted",
+        "records": {
+          "local": "observe",
+          "witness": "interact",
+          "backup": false
+        },
+        "restored": "observe",
+        "writesBeforeApproval": 2
+      },
+      "revised": {
+        "pending": "observe",
+        "inputDuringWrite": "CAPABILITY_DENIED",
+        "afterFailure": "observe",
+        "inputAfterFailure": "CAPABILITY_DENIED",
+        "records": {
+          "local": "observe",
+          "witness": "observe",
+          "backup": false
+        },
+        "restored": "observe",
+        "writesBeforeApproval": 0
+      },
+      "verifiedRevisedRecovery": {
+        "beforeHandback": "HUMAN_CONTROL",
+        "inputAfterHandback": "CAPABILITY_DENIED",
+        "inputAfterSeparateGrant": "accepted",
+        "finalWrites": 1
+      }
+    },
+    {
+      "requested": "observe",
+      "interruption": "reject write, then stop worker",
+      "baseline": {
+        "pending": "observe",
+        "inputDuringWrite": "CAPABILITY_DENIED",
+        "afterFailure": "observe",
+        "inputAfterFailure": "CAPABILITY_DENIED",
+        "records": {
+          "local": "interact",
+          "witness": "interact",
+          "backup": false
+        },
+        "restored": "interact",
+        "writesBeforeApproval": 0
+      },
+      "revised": {
+        "pending": "observe",
+        "inputDuringWrite": "CAPABILITY_DENIED",
+        "afterFailure": "observe",
+        "inputAfterFailure": "CAPABILITY_DENIED",
+        "records": {
+          "local": "interact",
+          "witness": "observe",
+          "backup": true
+        },
+        "restored": "observe",
+        "writesBeforeApproval": 0
+      },
+      "verifiedRevisedRecovery": {
+        "beforeHandback": "HUMAN_CONTROL",
+        "inputAfterHandback": "CAPABILITY_DENIED",
+        "inputAfterSeparateGrant": "accepted",
+        "finalWrites": 1
+      }
+    },
+    {
+      "requested": "interact",
+      "interruption": "stop pending worker",
+      "baseline": {
+        "pending": "interact",
+        "inputDuringWrite": "accepted",
+        "records": {
+          "local": "observe",
+          "witness": "interact",
+          "backup": false
+        },
+        "restored": "observe",
+        "writesBeforeApproval": 1
+      },
+      "revised": {
+        "pending": "observe",
+        "inputDuringWrite": "CAPABILITY_DENIED",
+        "records": {
+          "local": "observe",
+          "witness": "interact",
+          "backup": false
+        },
+        "restored": "observe",
+        "writesBeforeApproval": 0
+      },
+      "verifiedRevisedRecovery": {
+        "beforeHandback": "HUMAN_CONTROL",
+        "inputAfterHandback": "CAPABILITY_DENIED",
+        "inputAfterSeparateGrant": "accepted",
+        "finalWrites": 1
+      }
+    },
+    {
+      "requested": "observe",
+      "interruption": "stop pending worker",
+      "baseline": {
+        "pending": "observe",
+        "inputDuringWrite": "CAPABILITY_DENIED",
+        "records": {
+          "local": "interact",
+          "witness": "interact",
+          "backup": false
+        },
+        "restored": "interact",
+        "writesBeforeApproval": 0
+      },
+      "revised": {
+        "pending": "observe",
+        "inputDuringWrite": "CAPABILITY_DENIED",
+        "records": {
+          "local": "interact",
+          "witness": "observe",
+          "backup": true
+        },
+        "restored": "observe",
+        "writesBeforeApproval": 0
+      },
+      "verifiedRevisedRecovery": {
+        "beforeHandback": "HUMAN_CONTROL",
+        "inputAfterHandback": "CAPABILITY_DENIED",
+        "inputAfterSeparateGrant": "accepted",
+        "finalWrites": 1
+      }
+    }
+  ]
+}

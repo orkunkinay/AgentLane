@@ -811,3 +811,16 @@ and the simulated user's draft. Five active clients took longer on the
 candidate in both series. A separate idle trial verified 120 rounds
 before cancellation. A shorter run finished all 15 rounds and final
 closes. See the [ordered measurements and limits](rsi/2026-12-26-integration.md).
+
+## 2026-12-27 permission recovery and shared capacity
+
+Four [permission storage trials](rsi/2026-12-27.md#permission-storage)
+reproduced three premature saves across two grants and two lost
+observation-only restrictions. Revised runs recorded zero premature
+saves, retained both restrictions and required a new grant after handback.
+Under [shared browser load](rsi/2026-12-27.md#shared-session-admission),
+complete trials rose from 3/6 to 6/6 with the same rate limits.
+The baseline includes one startup timeout. The
+[counterbalanced workload study](rsi/2026-12-27.md#five-client-order-study)
+found a large order effect from the shared rate budget. Both timing
+series together verified 640 authenticated saves.

@@ -1,0 +1,269 @@
+{
+  "method": "See ../../rsi/2026-12-27.md#shared-session-admission",
+  "fixtureSha256": "8c9d3a351b73e4c2d44a6dfa45ff7e89fe58f1c509813c3fa983913557418fe2",
+  "extensionZipSha256": "c28aa42f8861df6ccb1532058d0a62a8a10e6108a0351ae74a15cf4b964bd3f5",
+  "A": "cdcb4ed runtime with common reporting script",
+  "B": "7a576da runtime with common reporting script",
+  "protocol": "Separate headless disposable Chrome 159 on macOS for each trial. Each includes MCP 1, 2, 5 then scoped SDK 1, 2, 5 on one broker. One POST per acting client. Scoped recovery adds a new session without repeating an effect. Times include only the groups that ran. Attempt order is preserved. Admission trace enabled. A rate decision may resolve in a wait, without a failure.",
+  "limitations": "Host load varied. One baseline did not complete the initial handshake. This is included as a failed trial with no observed writes. No physical desktop observation.",
+  "totals": {
+    "A": {
+      "passed": 3,
+      "attempted": 6,
+      "postReceipts": 75,
+      "openWaitOrRefusalCount": 3
+    },
+    "B": {
+      "passed": 6,
+      "attempted": 6,
+      "postReceipts": 96,
+      "openWaitOrRefusalCount": 8
+    }
+  },
+  "trials": [
+    {
+      "build": "B",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 6,
+      "receipts": 16,
+      "groupMs": [
+        605,
+        1205,
+        2118,
+        398,
+        740,
+        5377
+      ],
+      "failures": []
+    },
+    {
+      "build": "A",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": false,
+      "openRateDecisions": 2,
+      "receipts": 11,
+      "groupMs": [
+        737,
+        1023,
+        2243,
+        480,
+        446,
+        38
+      ],
+      "failures": [
+        {
+          "mode": "scoped",
+          "concurrency": 2,
+          "stage": "recovery-open",
+          "code": "RESOURCE_BUSY"
+        },
+        {
+          "mode": "scoped",
+          "concurrency": 5,
+          "stage": "open",
+          "code": "RESOURCE_BUSY"
+        }
+      ]
+    },
+    {
+      "build": "A",
+      "mode": "conserve",
+      "observedModes": [],
+      "passed": false,
+      "openRateDecisions": 0,
+      "receipts": 0,
+      "groupMs": [],
+      "failures": [
+        {
+          "stage": "fixture native handshake",
+          "code": "timeout"
+        }
+      ]
+    },
+    {
+      "build": "B",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 1,
+      "receipts": 16,
+      "groupMs": [
+        940,
+        1718,
+        3197,
+        735,
+        491,
+        5027
+      ],
+      "failures": []
+    },
+    {
+      "build": "A",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 0,
+      "receipts": 16,
+      "groupMs": [
+        824,
+        1232,
+        2441,
+        1680,
+        672,
+        4491
+      ],
+      "failures": []
+    },
+    {
+      "build": "B",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 0,
+      "receipts": 16,
+      "groupMs": [
+        886,
+        1808,
+        3815,
+        630,
+        766,
+        4815
+      ],
+      "failures": []
+    },
+    {
+      "build": "B",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 0,
+      "receipts": 16,
+      "groupMs": [
+        666,
+        1931,
+        7129,
+        963,
+        1236,
+        6598
+      ],
+      "failures": []
+    },
+    {
+      "build": "A",
+      "mode": "conserve",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 0,
+      "receipts": 16,
+      "groupMs": [
+        1927,
+        3176,
+        11160,
+        3528,
+        3189,
+        3405
+      ],
+      "failures": []
+    },
+    {
+      "build": "A",
+      "mode": "automatic",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": false,
+      "openRateDecisions": 1,
+      "receipts": 16,
+      "groupMs": [
+        1283,
+        2457,
+        5312,
+        891,
+        1242,
+        3442
+      ],
+      "failures": [
+        {
+          "mode": "scoped",
+          "concurrency": 5,
+          "stage": "recovery-open",
+          "code": "RESOURCE_BUSY"
+        }
+      ]
+    },
+    {
+      "build": "B",
+      "mode": "automatic",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 1,
+      "receipts": 16,
+      "groupMs": [
+        1036,
+        1458,
+        3793,
+        1019,
+        1329,
+        3954
+      ],
+      "failures": []
+    },
+    {
+      "build": "B",
+      "mode": "automatic",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 0,
+      "receipts": 16,
+      "groupMs": [
+        2494,
+        1876,
+        3543,
+        991,
+        1145,
+        4161
+      ],
+      "failures": []
+    },
+    {
+      "build": "A",
+      "mode": "automatic",
+      "observedModes": [
+        "conserve"
+      ],
+      "passed": true,
+      "openRateDecisions": 0,
+      "receipts": 16,
+      "groupMs": [
+        1454,
+        1849,
+        3581,
+        924,
+        1206,
+        5868
+      ],
+      "failures": []
+    }
+  ]
+}
