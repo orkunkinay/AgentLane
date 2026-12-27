@@ -206,7 +206,7 @@ function updateState(next, resetSettings = !state) {
   if (state?.needsReload && !next.needsReload) error.hidden = true;
   if (
     state?.bridgeStartupError &&
-    !next.bridgeStartupError &&
+    state.bridgeStartupError !== next.bridgeStartupError &&
     error.textContent === state.bridgeStartupError
   )
     error.hidden = true;

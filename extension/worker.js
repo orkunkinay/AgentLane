@@ -291,10 +291,12 @@ function connect() {
   if (bridge === 'connected') return Promise.resolve();
   if (connectionAttempt) return connectionAttempt;
   bridge = 'connecting';
+  bridgeStartupError = undefined;
   notifySetup();
   const attempt = new Promise((resolve, reject) => {
     const connection = chrome.runtime.connectNative('org.agentlane.browser');
     const opening = new Set();
+    let waitingForConfirmation = false;
     port = connection;
     const fail = (message, startupError) => {
       clearTimeout(timer);
@@ -318,7 +320,10 @@ function connect() {
       reject(Error(message));
     };
     const timer = setTimeout(() => {
-      fail('AgentLane did not hear back from Chrome. Check the setup guide, then try again.');
+      const message = waitingForConfirmation
+        ? 'The local browser bridge did not confirm setup within five seconds. Check the bridge with “npm run doctor”.'
+        : 'The local browser bridge did not respond within five seconds. Check setup with “npm run doctor”, then try Connect browser.';
+      fail(message, message);
       connection.disconnect();
     }, 5000);
     retirePort = () => {
@@ -356,6 +361,7 @@ function connect() {
         try {
           await runtimeReady;
           if (port !== connection || lane.accessStopped) return;
+          waitingForConfirmation = m.disclosureProtocol === 2;
           connection.postMessage({
             event: 'disclosure',
             version: 2,
@@ -451,7 +457,9 @@ function connect() {
     connection.onDisconnect.addListener(() => {
       // Reading lastError consumes Chrome's diagnostic; do not expose local paths in the UI.
       void chrome.runtime.lastError;
-      fail('AgentLane could not connect to Chrome. Finish the one-time setup, then try again.');
+      const message =
+        'AgentLane could not connect to Chrome. Finish the one-time setup, then try again.';
+      fail(message, bridge === 'connecting' ? message : undefined);
     });
   })
     .catch((error) => {

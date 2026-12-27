@@ -331,6 +331,20 @@ its expanded reads and controls. Explicit role, model, image and action grants
 still apply. Use the trusted application SDK path for scoped execution, or the
 MCP route for the eight visual tools. Neither route inherits the other's permissions.
 
+The source popup distinguishes two five-second connection failures.
+**Did not respond** means setup never reached the confirmation step.
+**Did not confirm setup** means the host announced readiness and the
+extension sent the disclosure, but the acknowledgement did not arrive
+in time. The worker keeps the most recent startup error in memory so
+reopening the popup can show it. A retry, stop or worker restart clears
+that diagnostic. Neither timeout establishes why startup stalled.
+
+Run `npm run doctor` in the checkout used to install the bridge. Check
+the native registration, Node path and extension version. After resolving
+the issue, choose **Connect browser**. This reuses the existing agent
+window. Check the current tab before deciding whether an earlier website
+action completed.
+
 If the native process starts but no ready message arrives, check the Node executable,
 checkout and launcher targets for Desktop, Documents or Downloads locations. Controlled
 macOS arm64 trials reproduced pre-entry stalls there with identical bytes succeeding
