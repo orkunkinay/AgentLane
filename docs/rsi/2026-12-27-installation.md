@@ -94,6 +94,23 @@ rollback. [Recovery after interruption](../ONBOARDING.md#disposable-sdk-and-rest
 still requires operator review. A two-rename replacement has a brief gap.
 Keep running tasks off a checkout being upgraded.
 
+## Updating the public clone
+
+An additional trial fetched public main after publication and fast-forwarded
+the same disposable checkout from `b183ded` to `5c57bf6`. Its original npm
+cache lacked the new Hono archive. Offline repair returned
+`DEPENDENCY_CACHE_MISS`. Before retrying, we verified the **old installation
+still worked** by running the platform example against the synthetic site.
+It checked the three expected fields, took one verified action and made
+zero model calls. This exercises code loading and a real browser request
+beyond checking the files on disk.
+
+In the same isolated home, `node scripts/setup.mjs repair --mode sdk --json`
+installed Hono 4.13.28 and returned ready. A second, offline setup was
+ready. npm audit reported zero advisories and the objective example
+completed two verified steps with no duplicated effects. The working
+tree was clean. This used an idle checkout with no active client.
+
 ## End-to-end acceptance
 
 At `284062f` both client CLIs ran in temporary homes. Each run confirmed
