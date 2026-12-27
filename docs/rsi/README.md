@@ -1,6 +1,7 @@
 # AgentLane improvement loop
 
 Start from [installation and repair](2026-12-27-installation.md),
+[interruptions and missing browser replies](2026-12-27-browser-rules.md),
 [human control and recovery](2026-12-27-recovery.md), the
 [installation and reliability checkpoint](2026-12-27.md), the
 [previous integration](2026-12-26-integration.md), the

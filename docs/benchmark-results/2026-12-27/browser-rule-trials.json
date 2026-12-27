@@ -1,0 +1,333 @@
+{
+  "format": 1,
+  "mode": "instrumented-headless",
+  "node": "v24.18.0",
+  "platform": "darwin",
+  "arch": "arm64",
+  "harnessEquivalent": "8f6e924",
+  "extensionTrees": {
+    "baseline": "90f4608a81602f12787c6a856d259fcbb083fcdb",
+    "interruptions": "226bdab0e68dbdbef2d94651cbf6135634a810fc",
+    "ruleUpdates": "ae26b980c75ac7cdf4fed32c27c5cc524161af35"
+  },
+  "runs": [
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--draft",
+        "--rules"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 175,
+        "runtime": 129,
+        "host": 688,
+        "confirmation": 4,
+        "total": 996
+      },
+      "rulesInstalled": 3,
+      "debuggerAttaches": 0,
+      "requestedVisits": 0,
+      "tabSurvived": true,
+      "draftPreserved": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--draft",
+        "--rules"
+      ],
+      "extension": "interruptions",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 209,
+        "runtime": 194,
+        "host": 441,
+        "confirmation": 3,
+        "total": 847
+      },
+      "rulesInstalled": 0,
+      "debuggerAttaches": 0,
+      "requestedVisits": 0,
+      "tabSurvived": true,
+      "draftPreserved": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--select",
+        "--rules"
+      ],
+      "extension": "interruptions",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 325,
+        "runtime": 300,
+        "host": 614,
+        "confirmation": 6,
+        "total": 1245
+      },
+      "rulesInstalled": 0,
+      "debuggerAttaches": 0,
+      "requestedVisits": 0,
+      "tabSurvived": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--select",
+        "--rules"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 196,
+        "runtime": 155,
+        "host": 673,
+        "confirmation": 48,
+        "total": 1072
+      },
+      "rulesInstalled": 3,
+      "debuggerAttaches": 1,
+      "requestedVisits": 0,
+      "tabSurvived": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--active",
+        "--rules"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 290,
+        "runtime": 60,
+        "host": 422,
+        "confirmation": 9,
+        "total": 781
+      },
+      "rulesInstalled": 3,
+      "debuggerAttaches": 1,
+      "requestedVisits": 0,
+      "tabSurvived": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--active",
+        "--rules"
+      ],
+      "extension": "interruptions",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 228,
+        "runtime": 82,
+        "host": 259,
+        "confirmation": 7,
+        "total": 576
+      },
+      "rulesInstalled": 0,
+      "debuggerAttaches": 0,
+      "requestedVisits": 0,
+      "tabSurvived": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--select",
+        "--guarded"
+      ],
+      "extension": "interruptions",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 309,
+        "runtime": 196,
+        "host": 595,
+        "confirmation": 3,
+        "total": 1103
+      },
+      "rulesInstalled": 3,
+      "debuggerAttaches": 0,
+      "requestedVisits": 0,
+      "tabSurvived": true
+    },
+    {
+      "script": "browser-creation-return.mjs",
+      "flags": [
+        "--select",
+        "--guarded"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 177,
+        "runtime": 35,
+        "host": 376,
+        "confirmation": 19,
+        "total": 607
+      },
+      "rulesInstalled": 3,
+      "debuggerAttaches": 1,
+      "requestedVisits": 0,
+      "tabSurvived": true
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--install"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 191,
+        "runtime": 120,
+        "host": 247,
+        "confirmation": 30,
+        "total": 588
+      },
+      "peerOpened": false,
+      "peerWaitMs": 20245
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--install"
+      ],
+      "extension": "ruleUpdates",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 250,
+        "runtime": 109,
+        "host": 353,
+        "confirmation": 7,
+        "total": 719
+      },
+      "peerOpened": true,
+      "peerWaitMs": 10907,
+      "websiteVisits": 1,
+      "peerVisits": 1,
+      "peerGuarded": true,
+      "reusedRuleIds": false,
+      "writes": 3
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--release"
+      ],
+      "extension": "ruleUpdates",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 449,
+        "runtime": 185,
+        "host": 246,
+        "confirmation": 52,
+        "total": 932
+      },
+      "peerOpened": true,
+      "peerWaitMs": 10403,
+      "websiteVisits": 1,
+      "peerVisits": 1,
+      "peerGuarded": true,
+      "reusedRuleIds": false,
+      "writes": 2
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--release"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 246,
+        "runtime": 149,
+        "host": 587,
+        "confirmation": 5,
+        "total": 987
+      },
+      "peerOpened": false,
+      "peerWaitMs": 20002
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--pending-install"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 355,
+        "runtime": 82,
+        "host": 242,
+        "confirmation": 3,
+        "total": 682
+      },
+      "peerOpened": false,
+      "peerWaitMs": 20038
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--pending-install"
+      ],
+      "extension": "ruleUpdates",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 255,
+        "runtime": 110,
+        "host": 142,
+        "confirmation": 84,
+        "total": 591
+      },
+      "peerOpened": true,
+      "peerWaitMs": 10483,
+      "websiteVisits": 0,
+      "peerVisits": 1,
+      "peerGuarded": true,
+      "reusedRuleIds": false,
+      "writes": 3
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--pending-release"
+      ],
+      "extension": "ruleUpdates",
+      "passed": true,
+      "bridgeMs": {
+        "launch": 326,
+        "runtime": 150,
+        "host": 284,
+        "confirmation": 3,
+        "total": 763
+      },
+      "peerOpened": true,
+      "peerWaitMs": 10439,
+      "websiteVisits": 1,
+      "peerVisits": 1,
+      "peerGuarded": true,
+      "reusedRuleIds": false,
+      "writes": 2
+    },
+    {
+      "script": "browser-rule-reply.mjs",
+      "flags": [
+        "--pending-release"
+      ],
+      "extension": "baseline",
+      "passed": false,
+      "bridgeMs": {
+        "launch": 194,
+        "runtime": 195,
+        "host": 728,
+        "confirmation": 11,
+        "total": 1128
+      },
+      "peerOpened": false,
+      "peerWaitMs": 20014
+    }
+  ]
+}

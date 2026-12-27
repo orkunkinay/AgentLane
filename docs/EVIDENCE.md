@@ -853,3 +853,10 @@ upgrade. Guided setup now verifies a replacement before swapping directories.
 The fresh clone and a verified source ZIP both completed the SDK example.
 The [packaged browser run](rsi/2026-12-27-recovery.md#integrated-preparation-and-release-checks)
 passed 73 headless cases at `441ff6f`.
+
+In [eight paired browser trials](rsi/2026-12-27-browser-rules.md),
+late setup checks allowed restrictions on a changed page and debugger
+attachment after selection. Revised checks prevented both in the tested
+cases. Delaying one rule write caused four independent opens to time out
+on the earlier build. All four revised peers opened in 10.403–10.907 s
+with their own rules intact. The delays were injected.
