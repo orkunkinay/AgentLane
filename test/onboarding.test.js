@@ -610,3 +610,65 @@ test('normalized home comparison still rejects a symlinked client configuration 
     code: 'ENOENT',
   });
 });
+
+for (const failure of ['nonzero exit', 'termination']) {
+  test(
+    'partial MCP add with ' + failure + ' preserves the bridge needed by the retained entry',
+    async (t) => {
+      if (process.platform !== 'darwin') return t.skip('Personal setup requires macOS');
+      const f = await fixture(t);
+      const args = ['--extension-id', id, '--extension-version', '0.2.0'];
+      await writeFile(
+        join(f.bin, 'codex'),
+        stubs
+          .replace(
+            "const [command, ...serverArgs] = args.slice(args.indexOf('--') + 1);",
+            "fs.appendFileSync(process.env.HOME + '/add-attempts', 'attempt'); const [command, ...serverArgs] = args.slice(args.indexOf('--') + 1);",
+          )
+          .replace(
+            "args:serverArgs}}),{flag:'wx',mode:0o600});",
+            "args:serverArgs}}),{flag:'wx',mode:0o600}); " +
+              (failure === 'termination'
+                ? "process.kill(process.pid, 'SIGTERM');"
+                : 'process.exit(1);'),
+          ),
+        { mode: 0o700 },
+      );
+      const failed = await f.run('setup', ...args);
+      assert.equal(failed.state, 'blocked');
+      assert.equal(failed.statuses.mcp.state, 'blocked');
+      await assert.rejects(readFile(join(f.fakeHome, '.agentlane-setup.lock/owner')), {
+        code: 'ENOENT',
+      });
+      const config = join(f.fakeHome, '.fixture-mcp.json');
+      const host = join(
+        f.fakeHome,
+        'Library/Application Support/Google/Chrome/NativeMessagingHosts/org.agentlane.browser.json',
+      );
+      const ledger = join(f.fakeHome, '.agentlane/setup-codex.json');
+      const entry = await readFile(config);
+      const registration = await readFile(host);
+      const partial = JSON.parse(await readFile(ledger, 'utf8'));
+      assert(partial.owned.host);
+      assert.equal(partial.owned.mcp, undefined);
+      assert.equal((await f.run('setup', ...args)).problem.code, 'CHROME_ACTION_REQUIRED');
+      assert.equal(await readFile(join(f.fakeHome, 'add-attempts'), 'utf8'), 'attempt');
+      const removed = await f.run('uninstall', ...args, '--revert');
+      assert.equal(removed.state, 'removed');
+      assert(removed.result.retained.includes('codex MCP entry'));
+      assert(removed.result.retained.includes(host));
+      assert.deepEqual(await readFile(config), entry);
+      assert.deepEqual(await readFile(host), registration);
+      assert.equal(JSON.parse(await readFile(ledger, 'utf8')).bridgeInUse, true);
+      const again = await f.run('uninstall', ...args, '--revert');
+      assert.equal(again.state, 'removed');
+      assert.deepEqual(await readFile(host), registration);
+      // The fixture operator explicitly removes the retained entry. A later
+      // uninstall can now retire its own host without a stale usage flag.
+      await rm(config);
+      assert.equal((await f.run('uninstall', ...args, '--revert')).state, 'removed');
+      await assert.rejects(readFile(host), { code: 'ENOENT' });
+      assert.equal(JSON.parse(await readFile(ledger, 'utf8')).bridgeInUse, false);
+    },
+  );
+}

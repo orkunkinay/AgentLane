@@ -615,7 +615,11 @@ async function personal(opts, stage, preview, mutate, installDeps) {
         rm(skill, { recursive: true }),
       );
       const peer = await json(peerLedger);
-      const bridgeInUse = peer?.bridgeInUse || Boolean(await info(join(runtime, 'browser.sock')));
+      const clientBridgeInUse = Boolean(mcp && !removed.includes(opts.client + ' MCP entry'));
+      const bridgeInUse =
+        clientBridgeInUse ||
+        peer?.bridgeInUse ||
+        Boolean(await info(join(runtime, 'browser.sock')));
       await removeOwned(
         'host',
         target,
@@ -623,7 +627,7 @@ async function personal(opts, stage, preview, mutate, installDeps) {
         host && !bridgeInUse && receipt.owned.host === hash(await file(target)),
         () => rm(target),
       );
-      receipt.bridgeInUse = Boolean(mcp && !removed.includes(opts.client + ' MCP entry'));
+      receipt.bridgeInUse = clientBridgeInUse;
       await save();
       return { removed: true, entriesRemoved: removed, retained };
     }
