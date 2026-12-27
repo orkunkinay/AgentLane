@@ -638,6 +638,156 @@ for (const failure of ['initial record', 'debugger', 'browser rules', 'final rec
     assert.equal(f.saved.continuity.owners.length, 0);
   });
 }
+for (const attached of [true, false, undefined]) {
+  test(
+    'missing release acknowledgement checks debugger attachment reported as ' + attached,
+    async (t) => {
+      const f = fixture();
+      await f.open('held');
+      await f.lane.pause('held');
+      const before = f.lane.sessions.get('held');
+      const requested = deferred();
+      const late = deferred();
+      const detach = f.api.debugger.detach;
+      const targets = f.api.debugger.getTargets;
+      let attempts = 0;
+      f.api.debugger.detach = async (target) => {
+        attempts++;
+        if (attempts > 1) return detach(target);
+        requested.resolve();
+        return late.promise;
+      };
+      f.api.debugger.getTargets = async () =>
+        (await targets()).map((target) => ({ ...target, attached }));
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      let result;
+      const release = f.lane.release('held').then(
+        (r) => (result = r),
+        (e) => (result = e),
+      );
+      await requested.promise;
+      t.mock.timers.tick(f.lane.commandTimeoutMs);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert(result, 'A missing detach reply blocked release indefinitely');
+      await release;
+      assert.equal(attempts, 1);
+      if (attached === false) assert.equal(result.released, true);
+      else {
+        assert.match(result.message, /Retry releasing/);
+        const held = f.lane.sessions.get('held');
+        assert(held.releaseOnly && held.releaseFailed && !held.releasing);
+        assert.equal(held.surfaceId, before.surfaceId);
+        assert.equal(f.rules.length, 3);
+        await assert.rejects(f.lane.resume('held'), refused);
+        assert((await f.lane.release('held')).released);
+      }
+      assert.equal(f.rules.length, 0);
+      const replacement = await f.open('held');
+      late.resolve();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(f.lane.sessions.get('held').surfaceId, replacement.id);
+      assert.equal(f.rules.length, 3);
+      assert(f.tabs.has(before.tabId));
+      assert.equal(attempts, attached === false ? 1 : 2);
+    },
+  );
+}
+
+test('stalled detach during failed opening retains the tab and lets another owner open', async (t) => {
+  const f = fixture();
+  const requested = deferred();
+  const late = deferred();
+  const prepare = f.lane.prepareTarget.bind(f.lane);
+  f.lane.prepareTarget = async (owner) => {
+    if (owner.session === 'slow') throw Error('Initial preparation failed');
+    await prepare(owner);
+  };
+  const detach = f.api.debugger.detach;
+  f.api.debugger.detach = async () => {
+    requested.resolve();
+    await late.promise;
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const failed = f.open('slow');
+  await requested.promise;
+  const replies = Promise.allSettled([failed, f.open('peer')]);
+  t.mock.timers.tick(f.lane.commandTimeoutMs);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.lane.queued, 0, 'A stalled debugger blocks the staging queue');
+  const [slow, peer] = await replies;
+  assert(peer.value.opened);
+  assert.equal(slow.reason.details.humanActionRequired, true);
+  assert.match(slow.reason.details.recovery, /Release tab to me/);
+  const held = f.lane.sessions.get('slow');
+  assert(held.releaseOnly && held.control === 'HUMAN_CONTROL');
+  assert.equal(f.rules.length, 6);
+  late.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.lane.sessions.get('slow'), held);
+  assert(!f.calls.some(([method]) => method === 'remove'));
+  f.api.debugger.detach = detach;
+  assert((await f.lane.release('slow')).released);
+  assert.equal(f.lane.sessions.get('peer').surfaceId, peer.value.id);
+  assert.equal(f.rules.length, 3);
+  assert(f.tabs.has(held.tabId));
+});
+
+test('a retired debugger with an unanswered detach is never detached a second time', async (t) => {
+  const f = fixture();
+  const late = deferred();
+  let attempts = 0;
+  f.api.debugger.detach = async () => {
+    attempts++;
+    await late.promise;
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let finished = false;
+  const retired = f.lane.retireDebugger(7).then(() => {
+    finished = true;
+  });
+  t.mock.timers.tick(f.lane.commandTimeoutMs);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert(finished, 'A missing detach reply blocked retirement');
+  await retired;
+  late.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(attempts, 1);
+});
+
+test('failed setup never requests a detach before debugger attachment', async () => {
+  const f = fixture();
+  let attempts = 0;
+  f.lane.safety.installRules = async () => {
+    throw Error('Rules unavailable');
+  };
+  f.api.debugger.detach = async () => {
+    attempts++;
+    throw Error('No such attachment');
+  };
+  await assert.rejects(f.open('a'), /Rules unavailable/);
+  assert.equal(attempts, 0);
+  assert.equal(f.tabs.size, 0);
+  assert.equal(f.lane.sessions.size, 0);
+});
+
+test('human release reuses the confirmed detach from interrupted cleanup', async () => {
+  const f = fixture();
+  f.lane.prepareTarget = async () => {
+    throw Error('Setup interrupted');
+  };
+  let attempts = 0;
+  f.api.debugger.detach = async () => {
+    if (++attempts > 1) throw Error('Already detached');
+    f.lane.focusChanged(7);
+  };
+  await assert.rejects(f.open('a'), /Setup interrupted/);
+  assert(f.lane.sessions.get('a').releaseOnly);
+  assert((await f.lane.release('a')).released);
+  assert.equal(attempts, 1);
+  assert.equal(f.tabs.size, 1);
+  assert.equal(f.rules.length, 0);
+});
+
 test('release accepts verified prior debugger detach, never a concurrent release', async () => {
   const f = fixture();
   await f.open('held');

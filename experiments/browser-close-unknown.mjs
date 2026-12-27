@@ -9,8 +9,14 @@ import { createRig } from './benchmark/rig.mjs';
 const restart = process.argv.includes('--restart');
 const stdio = process.argv.includes('--stdio');
 const stall = process.argv.includes('--stall');
-if (process.argv.length !== 2 + Number(restart) + Number(stdio) + Number(stall))
-  throw Error('Usage: node experiments/browser-close-unknown.mjs [--restart] [--stdio] [--stall]');
+const stallDetach = process.argv.includes('--stall-detach');
+if (
+  process.argv.length !==
+  2 + Number(restart) + Number(stdio) + Number(stall) + Number(stallDetach)
+)
+  throw Error(
+    'Usage: node experiments/browser-close-unknown.mjs [--restart] [--stdio] [--stall] [--stall-detach]',
+  );
 const server = createServer((_, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' });
   res.end('<title>Draft</title><input>');
@@ -159,10 +165,57 @@ try {
   assert.equal(held.control, 'HUMAN_CONTROL');
   assert(held.releaseOnly && held.uncertain && !after.accessStopped);
   assert(!(await button('Hand back to agent').isVisible()));
+  let releaseWorker;
+  if (stallDetach) {
+    releaseWorker = rig.context.serviceWorkers().find((w) => w.url() === worker.url());
+    await releaseWorker.evaluate(() => {
+      const lane = globalThis.benchLane;
+      const [owner] = lane.sessions.values();
+      const detach = lane.api.debugger.detach.bind(lane.api.debugger);
+      const late = Promise.withResolvers();
+      let attempts = 0;
+      lane.api.debugger.detach = async (target) => {
+        if (target.tabId === owner.tabId && ++attempts === 1) {
+          await late.promise;
+          throw Error('Detach unavailable');
+        }
+        return detach(target);
+      };
+      globalThis.detachEvidence = async (finish) => {
+        if (finish) late.resolve();
+        const rules = await chrome.declarativeNetRequest.getSessionRules();
+        return {
+          attempts,
+          guarded: rules.some((r) => r.condition.tabIds?.includes(owner.tabId)),
+        };
+      };
+    });
+  }
+  const started = performance.now();
   await button('Release tab to me').click();
+  if (stallDetach) {
+    const retry = button('Retry releasing tab');
+    const available = await retry.waitFor({ timeout: 16000 }).then(
+      () => true,
+      () => false,
+    );
+    const waitMs = Math.round(performance.now() - started);
+    const [pending] = (await status()).sessions;
+    const proof = await releaseWorker.evaluate(() => globalThis.detachEvidence(false));
+    console.log(JSON.stringify({ available, waitMs, ...proof, releasing: pending?.releasing }));
+    assert(available && pending.releaseOnly && pending.releaseFailed && !pending.releasing);
+    assert.deepEqual(proof, { attempts: 1, guarded: true });
+    assert.equal(await tab.locator('input').inputValue(), 'unsaved draft');
+    await retry.click();
+  }
   await popup.waitForFunction(
     async () => (await chrome.runtime.sendMessage({ op: 'status' })).activeSessions === 0,
   );
+  if (stallDetach) {
+    const proof = await releaseWorker.evaluate(() => globalThis.detachEvidence(true));
+    assert.deepEqual(proof, { attempts: 2, guarded: false });
+    assert.equal((await status()).activeSessions, 0);
+  }
   assert.equal(await tab.locator('input').inputValue(), 'unsaved draft');
   console.log(JSON.stringify({ restart, released: true, draftPreserved: true }));
 } finally {

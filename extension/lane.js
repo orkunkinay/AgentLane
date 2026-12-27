@@ -573,6 +573,7 @@ export class Lane {
     await this.lookupTab(s, { required: true });
     this.assertOwner(s);
     const target = { tabId: s.tabId };
+    s.debuggerReleased = false;
     await this.api.debugger.attach(target, '1.3');
     // A move can retire the owner before Chrome finishes attaching. Its
     // first detach could then have found no debugger. Do not detach a new
@@ -614,15 +615,39 @@ export class Lane {
         },
       );
   }
+  detachDebugger(tabId) {
+    return this.browserChangeReply(
+      this.api.debugger.detach({ tabId }),
+      () =>
+        new CoordinationError(
+          'DEBUGGER_DETACH_TIMEOUT',
+          'Chrome did not confirm debugger detachment.',
+        ),
+    );
+  }
+  async confirmDetachment(tabId) {
+    try {
+      await this.detachDebugger(tabId);
+      return true;
+    } catch {
+      // Chrome may already have detached before a worker restart. An
+      // error or timeout alone cannot establish the end of interception.
+      const targets = await this.readMetadata(() => this.api.debugger.getTargets());
+      if (!Array.isArray(targets)) return false;
+      const pages = targets.filter((t) => t.type === 'page' && t.tabId === tabId);
+      return pages.length === 1 && pages[0].attached === false;
+    }
+  }
   async retireDebugger(tabId) {
     // Fetch interception can stall a moved page if Chrome rejects detach.
     // Retry only this cleanup, once, while the tab has no owner.
     for (let attempt = 0; attempt < 2; attempt++) {
       if (this.ownsTab(tabId)) return;
       try {
-        await this.api.debugger.detach({ tabId });
+        await this.detachDebugger(tabId);
         return;
-      } catch {
+      } catch (error) {
+        if (error.details?.code === 'DEBUGGER_DETACH_TIMEOUT') return;
         // The target can also have already closed or detached.
       }
     }
@@ -927,10 +952,10 @@ export class Lane {
       clearTimeout(timer);
     }
   }
-  async tabEditReply(request, timeout) {
-    // Tab edits share one staging queue. A missing browser reply must
-    // not strand every subsequent owner. Timeout cannot cancel Chrome's
-    // request. Ignore its late reply and keep normal tab events active.
+  async browserChangeReply(request, timeout) {
+    // A missing reply must not strand staging or human release. Timeout
+    // cannot cancel Chrome's request. Ignore a late reply and keep
+    // normal tab and debugger events active.
     let timer;
     try {
       return await Promise.race([
@@ -944,7 +969,7 @@ export class Lane {
     }
   }
   removeTab(tabId) {
-    return this.tabEditReply(
+    return this.browserChangeReply(
       this.api.tabs.remove(tabId),
       () =>
         new CoordinationError(
@@ -963,7 +988,7 @@ export class Lane {
     // Until Chrome replies it could still create a tab. Reserve its
     // capacity, but never claim or remove it on a late acknowledgement.
     this.pendingCreations.add(request);
-    return this.tabEditReply(
+    return this.browserChangeReply(
       request.finally(() => this.pendingCreations.delete(request)),
       () => {
         context.dispatched = true;
@@ -1007,7 +1032,8 @@ export class Lane {
       const tab = await this.lookupTab(s);
       if (!unattended() || tab?.active !== false) break;
       if (step === 'detach') {
-        await this.api.debugger.detach({ tabId }).catch(() => {});
+        if (!s.debuggerReleased && !(await this.confirmDetachment(tabId))) break;
+        s.debuggerReleased = true;
         continue;
       }
       try {
@@ -1351,16 +1377,8 @@ export class Lane {
         await this.checkpoint();
         if (this.sessions.get(session) !== held) return { released: true };
         if (!held.debuggerReleased) {
-          try {
-            await this.api.debugger.detach({ tabId: held.tabId });
-          } catch {
-            // Chrome may have detached before a worker restart. A transient
-            // error alone cannot prove that browser interception has ended.
-            const targets = await this.readMetadata(() => this.api.debugger.getTargets());
-            const target = targets?.find((t) => t.type === 'page' && t.tabId === held.tabId);
-            if (target?.attached !== false && this.sessions.get(session) === held)
-              throw Error('Chrome could not confirm debugger detachment.');
-          }
+          if (!(await this.confirmDetachment(held.tabId)) && this.sessions.get(session) === held)
+            throw Error('Chrome could not confirm debugger detachment.');
           held.debuggerReleased = true;
         }
         if (this.sessions.get(session) !== held) return { released: true };
@@ -1855,6 +1873,8 @@ export class Lane {
         controlEpoch: 0,
         frame: null,
         detached: false,
+        // Only a submitted attach can require debugger cleanup.
+        debuggerReleased: true,
         navigationRevision: 0,
         generation,
       };
